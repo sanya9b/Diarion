@@ -13,6 +13,8 @@ name: iOS simulator launch
 # screenshot in the artifact: "alive" is checked by the script, "looks right" is checked by eye.
 # While the figure harness of spec 22 exists, the last step opens it and reads whether the figure
 # came up in WKWebView.
+# A second job then starts the very same .app on the newest simulator of the previous Xcode, because
+# a build made with the iOS 27 SDK is what phones on older iOS get from the store too.
 #
 # What it does not do: the widgets themselves, purchases, Face ID, notifications and iCloud need a
 # signed build on a phone. So do the widget links (diarion://): `simctl openurl` makes the simulator
@@ -115,6 +117,20 @@ jobs:
           echo "::error::The executable carries no entitlements: the Keychain will refuse the app."
           exit 1
         fi
+
+    # The same .app goes to the second job, which starts it on the iOS before this one. A failed
+    # upload must not take this job's own answer with it; the second job then fails at the download.
+    - name: Pack the app for the older-iOS job
+      run: tar -czf "$RUNNER_TEMP/Diarion-simulator.tgz" -C "$(dirname "$APP_PATH")" Diarion.app
+
+    - name: Upload the app for the older-iOS job
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-app
+        path: ${{ runner.temp }}/Diarion-simulator.tgz
+        retention-days: 1
+        if-no-files-found: error
 
     - name: Boot an iPhone with iOS 27
       run: |
@@ -244,5 +260,116 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: ios-simulator-launch-retry
+        path: ${{ runner.temp }}/simulator
+        if-no-files-found: warn
+
+  # The store hands a build made with the iOS 27 SDK to every iOS from 16 up (SupportedOSPlatformVersion
+  # in the csproj). The runner with Xcode 27 has only iOS 27 simulators, so the very same .app is
+  # carried to the runner with the previous Xcode and started there on the newest iOS it has.
+  older-ios:
+    name: Start the same build on the iOS before it
+    needs: launch
+    runs-on: macos-26
+    timeout-minutes: 40
+
+    steps:
+    - name: Select Xcode 26.6
+      # Only for its simulators: nothing is built here.
+      run: |
+        if [ -d /Applications/Xcode_26.6.app ]; then
+          XCODE_PATH=/Applications/Xcode_26.6.app
+        else
+          XCODE_PATH=$(ls -d /Applications/Xcode_26.6*.app 2>/dev/null | head -n 1)
+        fi
+        if [ -z "$XCODE_PATH" ]; then
+          echo "::error::Xcode 26.6 is not installed on this runner."
+          ls -d /Applications/Xcode*.app || true
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+        echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
+        xcodebuild -version
+
+    - name: Download the app built with Xcode 27.2
+      uses: actions/download-artifact@v4
+      with:
+        name: ios-simulator-app
+        path: ${{ runner.temp }}/app
+
+    - name: Boot an iPhone with the newest iOS this Xcode has
+      run: |
+        # Plain runtimes only (iOS-26-5, not iOS-26-5-iPhone18-3), the highest version among them.
+        UDID=$(xcrun simctl list devices available -j | python3 -c '
+        import json, re, sys
+        devices = json.load(sys.stdin)["devices"]
+        phones = []
+        for runtime, ds in devices.items():
+            m = re.search(r"\.iOS-(\d+)-(\d+)$", runtime)
+            if m:
+                version = (int(m.group(1)), int(m.group(2)))
+                phones += [(version, d["name"], d["udid"], runtime) for d in ds if d["name"].startswith("iPhone")]
+        if not phones:
+            print("runtimes on this runner:", *sorted(devices), sep="\n  ", file=sys.stderr)
+            sys.exit("no available iPhone simulator on this runner")
+        version, name, udid, runtime = max(phones)
+        print(udid)
+        print(name, runtime, file=sys.stderr)')
+        echo "UDID=$UDID" >> $GITHUB_ENV
+        xcrun simctl boot "$UDID"
+        xcrun simctl bootstatus "$UDID" -b
+
+    - name: Start the app twice
+      run: |
+        OUT="$RUNNER_TEMP/simulator"
+        mkdir -p "$OUT"
+        BUNDLE=org.diarion.app
+        FAILED=0
+
+        shot() { xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > "$OUT/shot.log" 2>&1 || echo "::warning::no screenshot for $1: $(tail -n 1 "$OUT/shot.log")"; }
+        alive() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE"; }
+        check() {
+          if alive; then
+            echo "alive: $1"
+          else
+            echo "::error::The app is not running after: $1"
+            FAILED=1
+          fi
+        }
+
+        tar -xzf "$RUNNER_TEMP/app/Diarion-simulator.tgz" -C "$RUNNER_TEMP/app"
+        xcrun simctl install "$UDID" "$RUNNER_TEMP/app/Diarion.app"
+
+        # The same two launches as in the first job: as a new user, then past onboarding.
+        xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 60
+        shot 01-first-launch
+        check "first launch"
+
+        xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        xcrun simctl spawn "$UDID" defaults write "$BUNDLE" OnboardingCompleted -bool YES
+        xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 60
+        shot 02-home
+        check "launch after onboarding"
+
+        xcrun simctl spawn "$UDID" log show --last 10m --style compact \
+          --predicate 'process == "Diarion" OR eventMessage CONTAINS[c] "org.diarion.app"' \
+          > "$OUT/device.log" 2>/dev/null || true
+        grep -i -E "scene life ?cycle|failed to launch|terminating app|uncaught exception" "$OUT/device.log" | head -n 20 || true
+
+        DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
+        if [ -n "$DATA" ]; then
+          find "$DATA" -name "last-crash.log" -exec cp {} "$OUT/" \; 2>/dev/null || true
+        fi
+        cp ~/Library/Logs/DiagnosticReports/Diarion* "$OUT/" 2>/dev/null || true
+        ls -la "$OUT"
+
+        exit $FAILED
+
+    - name: Upload the screenshots and the device log
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-launch-older-ios
         path: ${{ runner.temp }}/simulator
         if-no-files-found: warn

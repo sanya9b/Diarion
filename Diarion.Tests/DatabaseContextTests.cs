@@ -142,6 +142,7 @@ public class DatabaseContextTests : IDisposable
 
         using var stop = new CancellationTokenSource();
         var closedFailures = 0;
+        Exception? firstClosedFailure = null;
         var inFlight = 0;
         var reads = 0;
         var readsAfterLastSwap = 0;
@@ -156,16 +157,27 @@ public class DatabaseContextTests : IDisposable
                     Interlocked.Increment(ref reads);
                     if (!Volatile.Read(ref swapping)) Interlocked.Increment(ref readsAfterLastSwap);
                 }
-                catch (InvalidOperationException)
+                catch (ObjectDisposedException)
+                {
+                    // The in-flight read described below, met one step later: the old instance's
+                    // file was already closed under it ("Cannot access a closed file", once or twice
+                    // in 400 swaps). It inherits from InvalidOperationException and used to be
+                    // counted as the gap, which made this test fail now and then.
+                    Interlocked.Increment(ref inFlight);
+                }
+                catch (InvalidOperationException ex)
                 {
                     // "Database is not initialized or has been closed": the gap this test is about.
+                    Interlocked.CompareExchange(ref firstClosedFailure, ex, null);
                     Interlocked.Increment(ref closedFailures);
                 }
                 catch (LiteException)
                 {
-                    // A read that had already taken its collection from the old instance when the
-                    // swap disposed it. The window is the few microseconds between the two calls;
-                    // what matters is that the next call goes through and reads the new file.
+                    // A read that was already running on the old instance when the swap disposed it
+                    // ("This engine instance already disposed", "This transaction are invalid state").
+                    // The context's lock covers handing out the collection, not the read that
+                    // follows, so a read in progress is hit by every swap; what this test holds
+                    // on to is that the next call goes through and reads the new file.
                     Interlocked.Increment(ref inFlight);
                 }
             }
@@ -184,7 +196,8 @@ public class DatabaseContextTests : IDisposable
         await reader;
 
         reads.Should().BeGreaterThan(0);
-        closedFailures.Should().Be(0, "a reader must wait out the swap, not fall into the gap");
+        closedFailures.Should().Be(0,
+            "a reader must wait out the swap, not fall into the gap (first failure: {0})", firstClosedFailure);
         readsAfterLastSwap.Should().BeGreaterThan(0, "the reader keeps working on the new file");
         ReadContents(context).Should().Equal("відновлене");
     }
