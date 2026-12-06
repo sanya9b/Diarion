@@ -132,7 +132,11 @@ jobs:
         retention-days: 1
         if-no-files-found: error
 
+    # The limits on this step and the next are for a simulator that hangs. One run sat in the next
+    # step for 55 minutes until the job's own limit killed it, and a job killed that way leaves no
+    # log and no screenshots; a step that times out fails like any other, and both are kept.
     - name: Boot an iPhone with iOS 27
+      timeout-minutes: 15
       run: |
         # The iOS of the SDK the app was built with, and an ordinary phone. "The newest runtime in the
         # list" is not that: the first run landed on "iPhone Duo", a device with a runtime of its
@@ -156,6 +160,7 @@ jobs:
         xcrun simctl bootstatus "$UDID" -b
 
     - name: Start the app, leave it and come back
+      timeout-minutes: 20
       run: |
         OUT="$RUNNER_TEMP/simulator"
         mkdir -p "$OUT"
@@ -298,6 +303,7 @@ jobs:
         path: ${{ runner.temp }}/app
 
     - name: Boot an iPhone with the newest iOS this Xcode has
+      timeout-minutes: 15
       run: |
         # Plain runtimes only (iOS-26-5, not iOS-26-5-iPhone18-3), the highest version among them.
         UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -320,6 +326,7 @@ jobs:
         xcrun simctl bootstatus "$UDID" -b
 
     - name: Start the app twice
+      timeout-minutes: 12
       run: |
         OUT="$RUNNER_TEMP/simulator"
         mkdir -p "$OUT"
