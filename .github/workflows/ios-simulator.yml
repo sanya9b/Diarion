@@ -187,22 +187,23 @@ jobs:
         shot 04-back-from-background
         check "return from the background"
 
-        # 6. The figure of spec 22 (phase 0; goes away with the harness page). The variable makes the
+        # 4. The figure of spec 22 (phase 0; goes away with the harness page). The variable makes the
         #    app open the harness by itself, and the page prints its status line to standard output:
         #    "figure: ready in N ms" or "figure: failed: why". WKWebView is the one web view the
         #    figure could not be seen in before a TestFlight round trip, and build 31 showed why
-        #    that matters.
+        #    that matters. On this runner the page can be slower than the control's three seconds:
+        #    then "failed" comes first and "ready" after it, and the last line is the one that counts.
         xcrun simctl terminate "$UDID" "$BUNDLE" || true
         sleep 3
         SIMCTL_CHILD_DIARION_OPEN_FIGURE=1 xcrun simctl launch \
           --stdout="$OUT/figure-stdout.log" --stderr="$OUT/figure-stderr.log" "$UDID" "$BUNDLE"
+        sleep 60
+        shot 05-figure
         sleep 45
-        shot 06-figure
-        sleep 15
-        shot 07-figure-later
+        shot 06-figure-later
         check "figure harness"
         grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null \
-          || echo "::warning::The harness printed no status line; look at 06-figure.png."
+          || echo "::warning::The harness printed no status line; look at 06-figure-later.png."
         LAST=$(grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null | tail -n 1 || true)
         case "$LAST" in
           *"figure: failed"*) echo "::error::The figure did not appear: $LAST"; FAILED=1 ;;
