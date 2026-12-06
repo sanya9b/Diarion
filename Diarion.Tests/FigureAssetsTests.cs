@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Diarion.Models.Workouts;
+using FluentAssertions;
+using Xunit;
+
+namespace Diarion.Tests;
+
+/// <summary>
+/// The exercise figures as the app ships them (spec 22, R7–R9): the files of <c>Resources/Raw/figure</c>,
+/// read where they lie in the repository. The models are built by a script outside CI, so these are
+/// the checks that a rebuilt model still has what the page and the catalogue expect, still fits the
+/// budget, that the page still asks for nothing outside the package and still offers what the
+/// control calls.
+/// </summary>
+public class FigureAssetsTests
+{
+    private static readonly string Assets = FindAssets();
+
+    /// <summary>Budget of R8: one figure with all its movements.</summary>
+    private const int MaxTriangles = 15_000;
+    private const long MaxBytes = 1_500_000;
+
+    /// <summary>
+    /// The least contrast (as WCAG counts it) between a garment and the background of a theme. Low
+    /// on purpose: shading shapes the figure, this only keeps a garment from being the background.
+    /// </summary>
+    private const double MinContrast = 1.8;
+
+    [Theory]
+    [InlineData("a", "squat")]
+    [InlineData("a", "plank")]
+    [InlineData("b", "squat")]
+    [InlineData("b", "plank")]
+    public void Model_HasAClipNamedAfterTheExercise(string figure, string exercise)
+    {
+        using var model = ReadGlb($"figure-{figure}.glb");
+
+        Names(model, "animations").Should().Contain(exercise);
+    }
+
+    [Theory]
+    [InlineData("a")]
+    [InlineData("b")]
+    public void Model_NamesEverySurfaceThePagePaints(string figure)
+    {
+        using var model = ReadGlb($"figure-{figure}.glb");
+
+        // The app may choose the colour of skin, hair, shirt, shorts and accent (spec 22, D17), so
+        // each has to be a surface of its own; the eyes always keep the colour the model brings.
+        Names(model, "materials").Should().Contain(new[] { "skin", "hair", "eye", "iris", "shirt", "shorts", "accent" });
+    }
+
+    [Theory]
+    [InlineData("a")]
+    [InlineData("b")]
+    public void Model_StaysWithinTheFigureBudget(string figure)
+    {
+        using var model = ReadGlb($"figure-{figure}.glb");
+        var accessors = model.RootElement.GetProperty("accessors");
+
+        var triangles = model.RootElement.GetProperty("meshes").EnumerateArray()
+            .SelectMany(mesh => mesh.GetProperty("primitives").EnumerateArray())
+            .Sum(primitive => accessors[primitive.GetProperty("indices").GetInt32()].GetProperty("count").GetInt32() / 3);
+
+        triangles.Should().BeInRange(1, MaxTriangles);
+        new FileInfo(Path.Combine(Assets, $"figure-{figure}.glb")).Length.Should().BeLessThanOrEqualTo(MaxBytes);
+    }
+
+    /// <summary>
+    /// "Not chosen" has to be one of the six tones a person is offered, or the settings could not
+    /// mark it. Both figures are built with the same one.
+    /// </summary>
+    [Theory]
+    [InlineData("a")]
+    [InlineData("b")]
+    public void Model_IsBuiltWithTheDefaultSkinTone(string figure)
+    {
+        using var model = ReadGlb($"figure-{figure}.glb");
+
+        Hex(OwnColor(model, "skin")).Should().Be(FigureAppearance.DefaultSkinTone);
+    }
+
+    /// <summary>
+    /// What the figures wear before anyone chooses has to be among the colours on offer, or the
+    /// settings could not mark it.
+    /// </summary>
+    [Theory]
+    [InlineData("a", "shirt")]
+    [InlineData("a", "shorts")]
+    [InlineData("b", "shirt")]
+    [InlineData("b", "shorts")]
+    public void Model_OwnClothesAreAmongTheColoursOnOffer(string figure, string surface)
+    {
+        using var model = ReadGlb($"figure-{figure}.glb");
+
+        FigureAppearance.ClothingColors.Should().Contain(Hex(OwnColor(model, surface)));
+    }
+
+    /// <summary>
+    /// The figure does not follow the theme (spec 22, D17), so the clothes it comes with have to
+    /// read on the background of every theme: shorts of the dark theme's own colour would vanish.
+    /// </summary>
+    [Theory]
+    [InlineData("a", "shirt")]
+    [InlineData("a", "shorts")]
+    [InlineData("b", "shirt")]
+    [InlineData("b", "shorts")]
+    public void Model_OwnClothesStandOutOnEveryTheme(string figure, string surface)
+    {
+        using var model = ReadGlb($"figure-{figure}.glb");
+        var cloth = Luminance(OwnColor(model, surface));
+
+        foreach (var theme in new[] { "Light", "Dark", "Pink" })
+        {
+            var xaml = File.ReadAllText(Path.Combine(Assets, "..", "..", "Themes", $"{theme}Theme.xaml"));
+            var hex = Regex.Match(xaml, @"x:Key=""Theme_Earth_Midnight"">#([0-9A-Fa-f]{6})<").Groups[1].Value;
+            hex.Should().NotBeEmpty($"the {theme} theme names the colour pages stand on");
+            var background = Luminance(Enumerable.Range(0, 3)
+                .Select(i => Linear(Convert.ToInt32(hex.Substring(2 * i, 2), 16) / 255.0)).ToArray());
+
+            var contrast = (Math.Max(cloth, background) + 0.05) / (Math.Min(cloth, background) + 0.05);
+            contrast.Should().BeGreaterThan(MinContrast, $"the {surface} of figure {figure} on the {theme} theme");
+        }
+    }
+
+    [Theory]
+    [InlineData("index.html")]
+    [InlineData("figure.css")]
+    [InlineData("figure.js")]
+    public void Page_NamesNoAddressOutsideThePackage(string file)
+    {
+        var text = File.ReadAllText(Path.Combine(Assets, file));
+
+        var addresses = Regex.Matches(text, @"(?:https?|wss?|ftp):\/\/[^\s""'`<>)\\]+")
+            .Select(match => match.Value)
+            // XML namespaces three.js compares element names against; nothing is fetched from them
+            .Where(address => !address.StartsWith("http://www.w3.org/", StringComparison.Ordinal))
+            .Distinct();
+
+        addresses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Page_ContentPolicyAllowsOwnFilesOnly()
+    {
+        var html = File.ReadAllText(Path.Combine(Assets, "index.html"));
+
+        var policy = Regex.Match(html, @"Content-Security-Policy""\s+content=""([^""]+)""").Groups[1].Value;
+
+        policy.Should().Contain("default-src 'none'");
+        policy.Should().NotContain("http").And.NotContain("*").And.NotContain("unsafe");
+    }
+
+    /// <summary>
+    /// The control talks to the page by name (<c>figure.setColors(…)</c> as text). A page bundle that
+    /// was not rebuilt after the page's source changed, or a renamed call, would fail in silence.
+    /// </summary>
+    [Fact]
+    public void Page_OffersEveryCallTheControlMakes()
+    {
+        var control = File.ReadAllText(Path.Combine(Assets, "..", "..", "..", "Controls", "ExerciseFigureView.cs"));
+        var page = File.ReadAllText(Path.Combine(Assets, "figure.js"));
+
+        var calls = Regex.Matches(control, @"figure\.(set[A-Za-z]+)\(")
+            .Select(match => match.Groups[1].Value)
+            .Distinct()
+            .ToList();
+
+        calls.Should().Contain(new[] { "setExercise", "setFigure", "setColors" });
+        calls.Should().OnlyContain(call => page.Contains(call + "(", StringComparison.Ordinal));
+    }
+
+    /// <summary>The test project copies nothing from the app: walk up to the solution and look there.</summary>
+    private static string FindAssets()
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
+        {
+            var figure = Path.Combine(folder.FullName, "Resources", "Raw", "figure");
+            if (File.Exists(Path.Combine(folder.FullName, "Diarion.sln")) && Directory.Exists(figure)) return figure;
+        }
+
+        throw new DirectoryNotFoundException("Resources/Raw/figure was not found above the test folder.");
+    }
+
+    private static IEnumerable<string?> Names(JsonDocument model, string collection) =>
+        model.RootElement.GetProperty(collection).EnumerateArray().Select(item => item.GetProperty("name").GetString());
+
+    /// <summary>The colour a surface comes with, as glTF stores it: linear red, green and blue.</summary>
+    private static double[] OwnColor(JsonDocument model, string surface)
+    {
+        var material = model.RootElement.GetProperty("materials").EnumerateArray()
+            .Single(item => item.GetProperty("name").GetString() == surface);
+        return material.GetProperty("pbrMetallicRoughness").GetProperty("baseColorFactor").EnumerateArray()
+            .Take(3).Select(channel => channel.GetDouble()).ToArray();
+    }
+
+    private static double Luminance(double[] linear) => 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+
+    private static double Linear(double srgb) => srgb <= 0.04045 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
+
+    private static string Hex(double[] linear) => "#" + string.Concat(linear.Select(channel =>
+    {
+        var srgb = channel <= 0.0031308 ? channel * 12.92 : 1.055 * Math.Pow(channel, 1 / 2.4) - 0.055;
+        return ((int)Math.Round(srgb * 255)).ToString("X2", CultureInfo.InvariantCulture);
+    }));
+
+    /// <summary>A .glb is a 12-byte header and chunks; the first chunk is the glTF JSON.</summary>
+    private static JsonDocument ReadGlb(string file)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(Assets, file));
+        Encoding.ASCII.GetString(bytes, 0, 4).Should().Be("glTF");
+        var length = BitConverter.ToInt32(bytes, 12);
+        Encoding.ASCII.GetString(bytes, 16, 4).Should().Be("JSON");
+        return JsonDocument.Parse(bytes.AsMemory(20, length));
+    }
+}

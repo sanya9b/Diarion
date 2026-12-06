@@ -1,0 +1,483 @@
+// The page that shows the exercise figure (spec 22, D6 / R7).
+//
+// It runs inside the app's HybridWebView and also on its own in a browser, which is how it is
+// developed and screenshotted. Everything it needs sits next to it in the app package; it never
+// asks the network for anything, and index.html's content policy would refuse it if it tried.
+//
+// The host talks to it through `window.figure` (plain function calls, strings and numbers only)
+// and hears back through raw messages:
+//   "ready"         the calls below are heard from now on
+//   "shown"         the first frame in the host's colours has been drawn: safe to show the page
+//   "failed:<why>"  no WebGL, or the model did not load
+//
+// Standalone query parameters, for development only:
+//   ?exercise=plank  ?theme=dark|pink (the background only)  ?figure=a|b
+//   ?freeze=0.44 (clip position, paused)
+//   ?skin=8D5A3B  ?hair=D9B36B  ?shirt=C26D53  ?shorts=FFFFFF  ?accent=22282C
+//   ?yaw=90&pitch=10  ?debug=1 (frame-rate readout)
+
+import {
+  AnimationMixer,
+  Box3,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  HemisphereLight,
+  LoopRepeat,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  PCFSoftShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  ShadowMaterial,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const query = new URLSearchParams(location.search);
+
+// Stand-ins for what the figure stands on in the app's three themes. The figure itself looks the
+// same on all of them (spec 22, D17): a theme is a background here and nothing else. In the app
+// the real colour arrives through setColors().
+const BACKGROUNDS = { light: '#E9E7E1', dark: '#22282C', pink: '#FFF0F5' };
+
+// How each named surface of the model takes the light.
+const SURFACES = {
+  skin: { roughness: 0.62 },
+  hair: { roughness: 0.82 },
+  eye: { roughness: 0.3 },
+  iris: { roughness: 0.25 },
+  shirt: { roughness: 0.95 },
+  shorts: { roughness: 0.95 },
+  accent: { roughness: 0.9 },
+};
+// What the host may paint, because a person may choose it. A colour it leaves empty stays the
+// figure's own, which comes with the model; the eyes are always the model's.
+const PAINTED = ['skin', 'hair', 'shirt', 'shorts', 'accent'];
+
+// Where the camera stands for each exercise: yaw 0 is the front, 90 the figure's left side.
+// Temporary home; the workout catalogue carries these once it exists (R1).
+const VIEWS = {
+  default: { yaw: 30, pitch: 10 },
+  plank: { yaw: 58, pitch: 13 },
+};
+
+const FOV = 30;
+const FADE_SECONDS = 0.35;
+const MAX_PIXEL_RATIO = 2;
+
+const canvas = document.getElementById('stage');
+const readout = document.getElementById('readout');
+
+const asked = (name) => (/^[0-9a-f]{6}$/i.test(query.get(name) ?? '') ? `#${query.get(name)}` : '');
+
+const state = {
+  background: BACKGROUNDS[query.get('theme')] ?? BACKGROUNDS.light,
+  colors: { skin: asked('skin'), hair: asked('hair'), shirt: asked('shirt'), shorts: asked('shorts'), accent: asked('accent') },
+  // Inside the app the host names the figure, and nothing is loaded before it has: a guess
+  // would be fetched and built only to be thrown away.
+  figure: window.HybridWebView ? null : (query.get('figure') ?? 'a'),
+  exercise: query.get('exercise') ?? 'squat',
+  playing: true,
+  reduceMotion: false,
+  freeze: query.has('freeze') ? Number(query.get('freeze')) : null,
+};
+
+let renderer, scene, camera, keyLight, ground;
+let model = null;        // { root, mixer, actions, bounds, bones }
+let own = {};            // the colours the loaded model came with, by surface
+let current = null;      // the action that is playing
+let dirty = true;        // something changed that needs a new frame even when paused
+// Inside the app the host decides the colours, so nothing is shown until it has said them.
+const hosted = Boolean(window.HybridWebView);
+let themed = !hosted;    // the colours are the ones to show: the host's, or the figure's own when alone
+let shown = false;       // the first frame in those colours has been drawn
+let loading = 0;         // the newest figure request; an older one that finishes late is dropped
+
+// Everything is drawn from both sides. A sleeve stands off the arm, and an arm that reaches for
+// the camera shows the inside of it; the skin the clothes hide is not in the model, so a look
+// into a sleeve also meets the skin of the neck from behind. Drawn from one side only, either
+// would be a hole to the background.
+const materials = Object.fromEntries(Object.entries(SURFACES).map(([name, surface]) => [name, new MeshStandardMaterial({
+  roughness: surface.roughness, metalness: 0, side: DoubleSide,
+})]));
+
+// The camera eases towards `goal`; dragging adds an offset on top of the exercise's own angle.
+const view = {
+  yaw: 0, pitch: 0, distance: 6, target: new Vector3(0, 0.9, 0),
+  goal: { yaw: 0, pitch: 0, distance: 6, target: new Vector3(0, 0.9, 0) },
+  offsetYaw: 0, offsetPitch: 0,
+  snap: true,
+};
+
+const frames = { times: [], last: 0, drawn: 0, first: 0 };
+
+function post(message) {
+  try {
+    window.HybridWebView?.SendRawMessage(message);
+  } catch {
+    // no host: running in a plain browser
+  }
+}
+
+function start() {
+  try {
+    renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  } catch (error) {
+    post(`failed:webgl ${error?.message ?? ''}`.trim());
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+
+  scene = new Scene();
+  camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
+
+  const sky = new HemisphereLight(0xffffff, 0x8a8a8a, 2.1);
+  scene.add(sky);
+  keyLight = new DirectionalLight(0xffffff, 1.9);
+  keyLight.position.set(2.2, 4.5, 3.2);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.02;
+  scene.add(keyLight, keyLight.target);
+
+  ground = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: 0.2 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  applyColors();
+  resize();
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => { frames.last = 0; dirty = true; });
+  bindPointer();
+  if (hosted) document.documentElement.classList.add('hosted');
+  post('ready');
+  if (state.figure) loadFigure(state.figure);
+  requestAnimationFrame(tick);
+}
+
+async function loadFigure(id) {
+  const request = ++loading;
+  try {
+    const gltf = await new GLTFLoader().loadAsync(`figure-${id}.glb`);
+    if (request !== loading) return;
+    if (model) discard(model);
+
+    const root = gltf.scene;
+    const bones = [];
+    own = {};
+    root.traverse((node) => {
+      if (node.isBone) bones.push(node);
+      if (node.isMesh) {
+        const name = node.material.name in materials ? node.material.name : 'skin';
+        own[name] = node.material.color.clone();
+        node.material = materials[name];
+        node.castShadow = true;
+        // the bind-pose bounds say nothing about where a plank puts the body
+        node.frustumCulled = false;
+      }
+    });
+    scene.add(root);
+
+    const mixer = new AnimationMixer(root);
+    const actions = {};
+    const bounds = {};
+    for (const clip of gltf.animations) {
+      const action = mixer.clipAction(clip);
+      action.setLoop(LoopRepeat, Infinity);
+      actions[clip.name] = action;
+      bounds[clip.name] = measure(root, bones, mixer, action, clip.duration);
+    }
+    mixer.stopAllAction();
+    model = { root, mixer, actions, bounds, bones };
+    applyColors();
+    current = null;
+    view.snap = true;
+    showExercise(state.exercise, true);
+    reveal();
+  } catch (error) {
+    if (request === loading) post(`failed:model ${error?.message ?? ''}`.trim());
+  }
+}
+
+// The figure that was on screen before another one took its place. The materials are shared and
+// stay; the mesh buffers and the bone texture are this figure's own and would otherwise stay on
+// the graphics card for as long as the page lives.
+function discard(old) {
+  old.mixer.stopAllAction();
+  old.mixer.uncacheRoot(old.root);
+  scene.remove(old.root);
+  old.root.traverse((node) => {
+    if (!node.isMesh) return;
+    node.geometry.dispose();
+    node.skeleton?.dispose();
+  });
+}
+
+// Draws the first frame anyone sees and says so. It does not wait for tick(): a web view the host
+// still keeps invisible is not promised animation frames, and the host shows it on this message.
+function reveal() {
+  if (shown || !model || !themed) return;
+  shown = true;
+  easeCamera(0);
+  model.mixer.update(0);
+  renderer.render(scene, camera);
+  frames.first = Math.round(performance.now());   // since the page began to load
+  canvas.classList.add('shown');
+  post('shown');
+}
+
+// The space a clip sweeps through, from the joints, so the camera can frame the whole movement
+// instead of chasing the figure.
+function measure(root, bones, mixer, action, duration) {
+  const box = new Box3();
+  const point = new Vector3();
+  action.reset().play();
+  const samples = 12;
+  for (let i = 0; i < samples; i++) {
+    mixer.setTime((duration * i) / samples);
+    root.updateMatrixWorld(true);
+    for (const bone of bones) box.expandByPoint(bone.getWorldPosition(point));
+  }
+  action.stop();
+  mixer.setTime(0);
+  box.expandByScalar(0.14);   // limbs have thickness; the head is wider than its bone
+  box.min.y = 0;
+  return box;
+}
+
+function showExercise(name, instant = false) {
+  state.exercise = name;
+  if (!model) return;
+  const next = model.actions[name];
+  if (!next) return;
+  // before anything is on screen there is nothing to fade from
+  instant = instant || !shown || state.reduceMotion;
+  const fade = instant ? 0 : FADE_SECONDS;
+  if (next !== current) {
+    next.reset().setEffectiveWeight(1).play();
+    if (current && fade > 0) current.crossFadeTo(next, fade, false);
+    else if (current) current.stop();
+    current = next;
+  } else {
+    next.time = 0;
+  }
+  if (state.freeze !== null) next.time = next.getClip().duration * state.freeze;
+
+  const angles = VIEWS[name] ?? VIEWS.default;
+  view.goal.yaw = query.has('yaw') ? Number(query.get('yaw')) : angles.yaw;
+  view.goal.pitch = query.has('pitch') ? Number(query.get('pitch')) : angles.pitch;
+  view.offsetYaw = 0;
+  view.offsetPitch = 0;
+  if (instant) view.snap = true;
+  frameExercise();
+  dirty = true;
+}
+
+// Finds the closest distance from which the whole box is inside the picture at the goal angle.
+function frameExercise() {
+  if (!model) return;
+  const box = model.bounds[state.exercise];
+  if (!box) return;
+  const target = box.getCenter(new Vector3());
+  const yaw = MathUtils.degToRad(view.goal.yaw + view.offsetYaw);
+  const pitch = MathUtils.degToRad(view.goal.pitch + view.offsetPitch);
+  const probe = 10;
+  camera.position.copy(orbit(target, yaw, pitch, probe));
+  camera.lookAt(target);
+  camera.updateMatrixWorld(true);
+
+  const tanV = Math.tan(MathUtils.degToRad(FOV) / 2);
+  const tanH = tanV * camera.aspect;
+  const corner = new Vector3();
+  let extra = -Infinity;
+  for (let i = 0; i < 8; i++) {
+    corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+    corner.applyMatrix4(camera.matrixWorldInverse);
+    extra = Math.max(extra, Math.abs(corner.x) / tanH + corner.z, Math.abs(corner.y) / tanV + corner.z);
+  }
+  view.goal.distance = (probe + extra) * 1.06;
+  view.goal.target.copy(target);
+
+  // the shadow has to cover the same box, whatever the exercise
+  const reach = box.getSize(new Vector3()).length() / 2 + 0.3;
+  const shadow = keyLight.shadow.camera;
+  shadow.left = shadow.bottom = -reach;
+  shadow.right = shadow.top = reach;
+  shadow.near = 0.5;
+  shadow.far = 14;
+  shadow.updateProjectionMatrix();
+  keyLight.target.position.copy(target);
+  keyLight.position.copy(target).add(new Vector3(2.2, 4.5, 3.2));
+}
+
+function orbit(target, yaw, pitch, distance) {
+  return new Vector3(
+    target.x + distance * Math.sin(yaw) * Math.cos(pitch),
+    target.y + distance * Math.sin(pitch),
+    target.z + distance * Math.cos(yaw) * Math.cos(pitch),
+  );
+}
+
+function applyColors() {
+  for (const [name, material] of Object.entries(materials)) {
+    const chosen = PAINTED.includes(name) ? state.colors[name] : '';
+    if (chosen) material.color.set(chosen);
+    else if (own[name]) material.color.copy(own[name]);
+  }
+  const background = new Color(state.background);
+  renderer.setClearColor(background, 1);
+  document.documentElement.style.backgroundColor = state.background;
+  // a shadow that reads on cream is invisible on Midnight, and the other way round
+  const luminance = 0.2126 * background.r + 0.7152 * background.g + 0.0722 * background.b;
+  ground.material.opacity = luminance > 0.25 ? 0.16 : 0.45;
+  dirty = true;
+}
+
+function resize() {
+  const width = Math.max(1, canvas.clientWidth);
+  const height = Math.max(1, canvas.clientHeight);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  frameExercise();
+  view.snap = true;
+  dirty = true;
+}
+
+function bindPointer() {
+  let drag = null;
+  let lastTap = 0;
+  canvas.addEventListener('pointerdown', (event) => {
+    drag = { x: event.clientX, y: event.clientY, yaw: view.offsetYaw, pitch: view.offsetPitch, moved: false };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    view.offsetYaw = drag.yaw - dx * 0.45;
+    view.offsetPitch = MathUtils.clamp(drag.pitch + dy * 0.25, -view.goal.pitch + 2, 55 - view.goal.pitch);
+    frameExercise();
+    dirty = true;
+  });
+  const release = (event) => {
+    if (!drag) return;
+    if (!drag.moved) {
+      const now = performance.now();
+      if (now - lastTap < 320) resetView();
+      lastTap = now;
+    }
+    drag = null;
+    canvas.releasePointerCapture?.(event.pointerId);
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+}
+
+function resetView() {
+  view.offsetYaw = 0;
+  view.offsetPitch = 0;
+  if (state.reduceMotion) view.snap = true;
+  frameExercise();
+  dirty = true;
+}
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (document.hidden) return;
+  const delta = frames.last ? Math.min((now - frames.last) / 1000, 0.1) : 0;
+  const moving = state.playing && state.freeze === null;
+
+  if (frames.last && moving) {
+    frames.times.push(now - frames.last);
+    if (frames.times.length > 180) frames.times.shift();
+  }
+  frames.last = now;
+
+  const cameraMoved = easeCamera(delta);
+  if (!moving && !cameraMoved && !dirty) return;
+
+  if (model) model.mixer.update(moving ? delta : 0);
+  renderer.render(scene, camera);
+  frames.drawn++;
+  dirty = false;
+
+  if (readout && frames.drawn % 20 === 0) {
+    const s = stats();
+    readout.textContent = `${s.fps} fps · worst ${s.worstMs} ms · ${s.triangles} tris · ${s.width}×${s.height} @${s.pixelRatio} · page ${s.firstFrameMs} ms`;
+  }
+}
+
+function easeCamera(delta) {
+  const goalYaw = view.goal.yaw + view.offsetYaw;
+  const goalPitch = view.goal.pitch + view.offsetPitch;
+  const before = view.yaw + view.pitch + view.distance + view.target.x + view.target.y + view.target.z;
+  if (view.snap) {
+    view.yaw = goalYaw;
+    view.pitch = goalPitch;
+    view.distance = view.goal.distance;
+    view.target.copy(view.goal.target);
+    view.snap = false;
+  } else {
+    const k = 1 - Math.exp(-delta * 9);
+    view.yaw += (goalYaw - view.yaw) * k;
+    view.pitch += (goalPitch - view.pitch) * k;
+    view.distance += (view.goal.distance - view.distance) * k;
+    view.target.lerp(view.goal.target, k);
+  }
+  camera.position.copy(orbit(view.target, MathUtils.degToRad(view.yaw), MathUtils.degToRad(view.pitch), view.distance));
+  camera.lookAt(view.target);
+  const after = view.yaw + view.pitch + view.distance + view.target.x + view.target.y + view.target.z;
+  return Math.abs(after - before) > 1e-4;
+}
+
+function stats() {
+  const times = frames.times;
+  const mean = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+  const size = renderer.getSize(new Vector3());
+  return {
+    fps: mean ? Math.round(1000 / mean) : 0,
+    worstMs: times.length ? Math.round(Math.max(...times)) : 0,
+    samples: times.length,
+    firstFrameMs: frames.first,
+    triangles: renderer.info.render.triangles,
+    width: Math.round(size.x * renderer.getPixelRatio()),
+    height: Math.round(size.y * renderer.getPixelRatio()),
+    pixelRatio: renderer.getPixelRatio(),
+  };
+}
+
+// What the host may call. Arguments are strings, numbers and booleans, so the host can build the
+// call as text without a serializer.
+window.figure = {
+  setExercise(name) { showExercise(String(name)); },
+  setFigure(id) {
+    if (String(id) === state.figure) return;
+    state.figure = String(id);
+    if (renderer) loadFigure(state.figure);
+  },
+  // '#RRGGBB' each; an empty string for anything but the background keeps the figure's own colour
+  setColors(background, skin, hair, shirt, shorts, accent) {
+    state.background = String(background);
+    state.colors = { skin, hair, shirt, shorts, accent };
+    themed = true;
+    if (renderer) { applyColors(); reveal(); }
+  },
+  setPlaying(playing) { state.playing = Boolean(playing); frames.last = 0; dirty = true; },
+  setReduceMotion(on) { state.reduceMotion = Boolean(on); },
+  setDebug(on) { if (readout) readout.hidden = !on; },
+  resetView,
+  stats() { return renderer ? JSON.stringify(stats()) : '{}'; },
+};
+
+if (query.has('debug') && readout) readout.hidden = false;
+start();

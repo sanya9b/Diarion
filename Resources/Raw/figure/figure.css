@@ -1,0 +1,41 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hidden until the first frame in the app's colours is drawn, so a dark theme never flashes light. */
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+#stage.shown {
+  opacity: 1;
+}
+
+/* Inside the app the host fades the whole web view in; a second fade here would only slow it. */
+.hosted #stage {
+  transition: none;
+}
+
+#readout {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}

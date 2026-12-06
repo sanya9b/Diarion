@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- Own files only: the figure never needs the network, and this makes sure it cannot ask (spec 22, R7). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:">
+  <title>Figure</title>
+  <link rel="stylesheet" href="figure.css">
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div id="readout" hidden></div>
+  <script src="_framework/hybridwebview.js"></script>
+  <script src="figure.js"></script>
+</body>
+</html>
