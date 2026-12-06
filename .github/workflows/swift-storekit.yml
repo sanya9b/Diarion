@@ -1,11 +1,25 @@
 name: Swift StoreKit facade
 
 # The short loop for the only Swift in the repository (spec 15, R3.5). Builds the static
-# xcframework exactly as build-ios.yml does and then runs the facade against a local StoreKit
+# xcframework exactly as build-ios.yml does and runs the facade against a local StoreKit
 # configuration on a simulator — products, prices, the free-trial offer, empty entitlements and
 # the failure path — with no Apple ID, no sandbox and no App Store Connect. Purchases and the app
-# receipt need a host app, which a package test bundle is not; those are checked on a phone. A compile error in DiarionStoreKit.swift costs these few minutes, not
-# the twenty of a full iOS publish.
+# receipt need a host app, which a package test bundle is not; those are checked on a phone. A
+# compile error in DiarionStoreKit.swift costs these few minutes, not the twenty of a full iOS publish.
+#
+# Two jobs on two Xcodes since 2026-12-06, and the reason is the tests, not the facade:
+#   build — Xcode 27.2, the toolchain the app is built with, so that a compile error or an ABI
+#           change shows up here.
+#   test  — Xcode 26.6. With Xcode 27.2 a test bundle that has no host app cannot hand its
+#           .storekit configuration to the simulator's store daemon: every SKTestSession call logs
+#           "SKServiceErrorDomain Code=2 / SKInternalErrorDomain Code=4" for the client
+#           com.apple.dt.xctest.tool, the session reports no error, and Product.products(for:)
+#           comes back empty. Seen on the iOS 27.1 and the iOS 27.2 simulator alike; the two tests
+#           that load products failed, the three that do not passed. Others report the same and
+#           fixed it by giving the tests a host app, which a Swift package cannot have. Until this
+#           package gets a small host project — or Apple lets a hostless bundle in again — the
+#           tests run where they work. They check the facade's own code against a local
+#           configuration, and that code is the same under either Xcode.
 
 on:
   push:
@@ -19,11 +33,10 @@ on:
   workflow_dispatch:
 
 jobs:
-  facade:
-    name: Build the xcframework and run the StoreKit tests
+  build:
+    name: Build the xcframework with the app's Xcode
     runs-on: xcode-27
-    # A hung test once ran for 34 minutes with no output. A normal run takes under ten.
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     steps:
     - name: Checkout repository
@@ -49,23 +62,51 @@ jobs:
     - name: Build the xcframework
       run: native/ios-storekit/build-xcframework.sh
 
+    - name: Upload the xcframework
+      uses: actions/upload-artifact@v4
+      with:
+        name: DiarionStoreKit.xcframework
+        path: native/ios-storekit/DiarionStoreKit.xcframework
+        if-no-files-found: error
+
+  test:
+    name: Run the StoreKit tests on a simulator
+    runs-on: macos-26
+    # A hung test once ran for 34 minutes with no output. A normal run takes under ten.
+    timeout-minutes: 25
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Select Xcode 26.6
+      # The last Xcode whose StoreKitTest serves a test bundle without a host app (see the top).
+      run: |
+        if [ -d /Applications/Xcode_26.6.app ]; then
+          XCODE_PATH=/Applications/Xcode_26.6.app
+        else
+          XCODE_PATH=$(ls -d /Applications/Xcode_26.6*.app 2>/dev/null | head -n 1)
+        fi
+        if [ -z "$XCODE_PATH" ]; then
+          echo "::error::Xcode 26.6 is not installed on this runner."
+          ls -d /Applications/Xcode*.app || true
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+        echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
+        xcodebuild -version
+
     - name: Pick a simulator
       id: simulator
       run: |
-        # The simulator has to carry the iOS of the selected Xcode's SDK. StoreKitTest comes from
-        # Xcode and talks to the store daemon inside the simulator: with Xcode 27.2 and an iOS 27.1
-        # simulator (the last one in the list, which is what this step used to take) every
-        # SKTestSession call failed with SKServiceErrorDomain 2 and no product was ever loaded.
-        SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
-        UDID=$(xcrun simctl list devices available -j | SDK="$SDK" python3 -c '
-        import json, os, sys
-        wanted = "iOS-" + os.environ["SDK"].replace(".", "-")
+        UDID=$(xcrun simctl list devices available -j | python3 -c '
+        import json, sys
         devices = json.load(sys.stdin)["devices"]
-        phones = [(runtime, d) for runtime, ds in devices.items() if runtime.endswith(wanted)
-                  for d in ds if d["name"].startswith("iPhone")]
-        if not phones:
-            sys.exit("no available iPhone simulator with " + wanted + " on this runner")
-        runtime, device = phones[-1]
+        candidates = [(runtime, d) for runtime, ds in devices.items() if "iOS" in runtime
+                      for d in ds if d["name"].startswith("iPhone")]
+        if not candidates:
+            sys.exit("no available iPhone simulator on this runner")
+        runtime, device = candidates[-1]
         print(device["udid"])
         print(device["name"], runtime, file=sys.stderr)')
         echo "udid=$UDID" >> "$GITHUB_OUTPUT"
@@ -104,10 +145,3 @@ jobs:
           ${{ runner.temp }}/xcodebuild-test.log
           ${{ runner.temp }}/DiarionStoreKit.xcresult
         if-no-files-found: ignore
-
-    - name: Upload the xcframework
-      uses: actions/upload-artifact@v4
-      with:
-        name: DiarionStoreKit.xcframework
-        path: native/ios-storekit/DiarionStoreKit.xcframework
-        if-no-files-found: error
