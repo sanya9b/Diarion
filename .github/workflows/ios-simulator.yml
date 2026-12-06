@@ -77,14 +77,18 @@ jobs:
     # Release, like the store build: the linker settings and the interpreter live there. No widgets
     # and no iCloud: both need signing the simulator cannot do, and neither changes how the app starts.
     # The entitlements file is the simulator's own: it stands in for the Keychain access a
-    # provisioning profile gives the app on a phone (the reasons are written in the file).
+    # provisioning profile gives the app on a phone (the reasons are written in the file). With any
+    # live key in that file the SDK starts asking for a signing certificate and a profile, even
+    # for a simulator ("No valid iOS code signing keys found in keychain"); the last property says
+    # that none is needed, which for a simulator is simply true.
     - name: Build the app for the simulator
       run: |
         dotnet build Diarion.csproj -f net10.0-ios -c Release \
           -p:RuntimeIdentifier=iossimulator-arm64 \
           -p:DiarionWidgets=false \
           -p:DiarionCloud=false \
-          -p:CodesignEntitlements=Platforms/iOS/Entitlements.Simulator.plist
+          -p:CodesignEntitlements=Platforms/iOS/Entitlements.Simulator.plist \
+          -p:CodesignRequireProvisioningProfile=false
         APP=$(find bin -type d -name "Diarion.app" -path "*iossimulator*" | head -n 1)
         if [ -z "$APP" ]; then
           echo "::error::The build left no Diarion.app for the simulator."
