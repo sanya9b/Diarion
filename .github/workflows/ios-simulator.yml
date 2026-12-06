@@ -11,6 +11,8 @@ name: iOS simulator launch
 # starts it, checks that the process is still alive, then follows the two ways a widget link comes in
 # (to a running app and to a closed one) and a trip to the background and back. Every step leaves a
 # screenshot in the artifact: "alive" is checked by the script, "looks right" is checked by eye.
+# While the figure harness of spec 22 exists, the last step opens it and reads whether the figure
+# came up in WKWebView.
 #
 # What it does not do: the widgets themselves, purchases, Face ID, notifications and iCloud need a
 # signed build on a phone.
@@ -27,6 +29,8 @@ on:
       - 'App.xaml.cs'
       - 'Diarion.csproj'
       - 'native/ios-storekit/**'
+      - 'Controls/ExerciseFigureView.cs'
+      - 'Resources/Raw/figure/**'
       - '.github/workflows/ios-simulator.yml'
 
 jobs:
@@ -87,6 +91,7 @@ jobs:
           -p:RuntimeIdentifier=iossimulator-arm64 \
           -p:DiarionWidgets=false \
           -p:DiarionCloud=false \
+          -p:DiarionFigureProto=true \
           -p:CodesignEntitlements=Platforms/iOS/Entitlements.Simulator.plist \
           -p:CodesignRequireProvisioningProfile=false
         APP=$(find bin -type d -name "Diarion.app" -path "*iossimulator*" | head -n 1)
@@ -193,6 +198,27 @@ jobs:
         sleep 10
         shot 05-back-from-background
         check "return from the background"
+
+        # 6. The figure of spec 22 (phase 0; goes away with the harness page). The variable makes the
+        #    app open the harness by itself, and the page prints its status line to standard output:
+        #    "figure: ready in N ms" or "figure: failed: why". WKWebView is the one web view the
+        #    figure could not be seen in before a TestFlight round trip, and build 31 showed why
+        #    that matters.
+        xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        sleep 3
+        SIMCTL_CHILD_DIARION_OPEN_FIGURE=1 xcrun simctl launch \
+          --stdout="$OUT/figure-stdout.log" --stderr="$OUT/figure-stderr.log" "$UDID" "$BUNDLE"
+        sleep 45
+        shot 06-figure
+        sleep 15
+        shot 07-figure-later
+        check "figure harness"
+        grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null \
+          || echo "::warning::The harness printed no status line; look at 06-figure.png."
+        LAST=$(grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null | tail -n 1 || true)
+        case "$LAST" in
+          *"figure: failed"*) echo "::error::The figure did not appear: $LAST"; FAILED=1 ;;
+        esac
 
         # What the device said, for the run that fails: the scene message is one line in here.
         xcrun simctl spawn "$UDID" log show --last 20m --style compact \

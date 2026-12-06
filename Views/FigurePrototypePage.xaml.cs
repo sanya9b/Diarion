@@ -76,6 +76,9 @@ public partial class FigurePrototypePage : ContentPage
             ExerciseFigureStatus.Failed => $"{status}: {Figure.Failure}",
             _ => status
         };
+
+        // The simulator run in CI has no eyes: it reads this line from the app's standard output.
+        Console.WriteLine($"figure: {StatusLabel.Text}");
     }
 
     private void AddSwatches(string surface, IEnumerable<string> colors, Action<Color?> pick)
