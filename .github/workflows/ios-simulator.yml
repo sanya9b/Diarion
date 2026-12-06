@@ -207,7 +207,8 @@ jobs:
         check "return from the background"
 
         # 4. The figure of spec 22 (phase 0; goes away with the harness page). The variable makes the
-        #    app open the harness by itself, and the page prints its status line to standard output:
+        #    harness the app's whole window, and the page writes its status line to the console
+        #    (on iOS that goes through NSLog and lands in the stderr file, the stdout one stays empty):
         #    "figure: ready in N ms" or "figure: failed: why". WKWebView is the one web view the
         #    figure could not be seen in before a TestFlight round trip, and build 31 showed why
         #    that matters. On this runner the page can be slower than the control's three seconds:
