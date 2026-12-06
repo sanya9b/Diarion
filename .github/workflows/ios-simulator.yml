@@ -175,7 +175,14 @@ jobs:
         xcrun simctl terminate "$UDID" "$BUNDLE" || true
         sleep 3
         xcrun simctl openurl "$UDID" "diarion://tasks"
-        sleep 45
+        # "Never started" and "started and died" are different findings; say which one it was.
+        STARTED=no
+        for i in $(seq 1 15); do
+          if alive; then STARTED=yes; break; fi
+          sleep 3
+        done
+        echo "the link started the app: $STARTED"
+        sleep 20
         shot 04-link-that-starts-the-app
         check "link that starts the app"
 
@@ -203,9 +210,21 @@ jobs:
         exit $FAILED
 
     - name: Upload the screenshots and the device log
+      id: upload
       if: always()
+      continue-on-error: true
       uses: actions/upload-artifact@v4
       with:
         name: ios-simulator-launch
+        path: ${{ runner.temp }}/simulator
+        if-no-files-found: warn
+
+    # The artifact service timed out five times in a row on 2026-12-06 and took the only evidence
+    # of that run with it. A run without its screenshots has to be done again, so try once more.
+    - name: Upload again if the first upload failed
+      if: always() && steps.upload.outcome == 'failure'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-launch-retry
         path: ${{ runner.temp }}/simulator
         if-no-files-found: warn
