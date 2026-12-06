@@ -1,0 +1,192 @@
+name: iOS simulator launch
+
+# The one thing no other check does: start the app on iOS. build-ios.yml proves the IPA builds and
+# signs, ci.yml proves the iOS target compiles, and neither would notice an app that shows its splash
+# screen and exits — which is exactly how an app built with the iOS 27 SDK fails when its scene
+# configuration is wrong ("UIScene life cycle is required for apps built with this SDK"). There is no
+# Mac in the team, so the simulator on the runner is the only iOS 27 that can be looked at without
+# a TestFlight round trip.
+#
+# What it does: builds the app for the simulator with the same Xcode and .NET SDK as build-ios.yml,
+# starts it, checks that the process is still alive, then follows the two ways a widget link comes in
+# (to a running app and to a closed one) and a trip to the background and back. Every step leaves a
+# screenshot in the artifact: "alive" is checked by the script, "looks right" is checked by eye.
+#
+# What it does not do: the widgets themselves, purchases, Face ID, notifications and iCloud need a
+# signed build on a phone.
+#
+# Runs by itself on a push that touches what decides how the app starts on iOS (the platform folder
+# with Info.plist, the app's start-up code, the csproj with the MAUI version, this file with the Xcode
+# pin), and by hand at any time.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Platforms/iOS/**'
+      - 'MauiProgram.cs'
+      - 'App.xaml.cs'
+      - 'Diarion.csproj'
+      - 'native/ios-storekit/**'
+      - '.github/workflows/ios-simulator.yml'
+
+jobs:
+  launch:
+    name: Start the app on an iOS 27 simulator
+    runs-on: xcode-27
+    timeout-minutes: 60
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Select Xcode 27.2
+      # Same toolchain as build-ios.yml, or the answer is about a different build.
+      run: |
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          XCODE_PATH=/Applications/Xcode_27.2.app
+        else
+          XCODE_PATH=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -n 1)
+        fi
+        if [ -z "$XCODE_PATH" ]; then
+          echo "::error::Xcode 27.2 is not installed on this runner."
+          ls -d /Applications/Xcode*.app || true
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+        echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
+        echo "MD_APPLE_SDK_ROOT=$XCODE_PATH" >> $GITHUB_ENV
+        xcodebuild -version
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.404'
+
+    - name: Pin the .NET SDK the iOS workload matches
+      run: |
+        dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
+        dotnet --version
+
+    - name: Restore required workloads
+      run: dotnet workload restore Diarion.csproj --skip-manifest-update
+
+    # The paywall code calls into the facade at startup; without the simulator slice linked in, the
+    # first of those calls would be the failure this run reports.
+    - name: Build the StoreKit facade
+      run: native/ios-storekit/build-xcframework.sh
+
+    # Release, like the store build: the linker settings and the interpreter live there. No widgets
+    # and no iCloud: both need signing the simulator cannot do, and neither changes how the app starts.
+    - name: Build the app for the simulator
+      run: |
+        dotnet build Diarion.csproj -f net10.0-ios -c Release \
+          -p:RuntimeIdentifier=iossimulator-arm64 \
+          -p:DiarionWidgets=false \
+          -p:DiarionCloud=false
+        APP=$(find bin -type d -name "Diarion.app" -path "*iossimulator*" | head -n 1)
+        if [ -z "$APP" ]; then
+          echo "::error::The build left no Diarion.app for the simulator."
+          exit 1
+        fi
+        echo "APP_PATH=$APP" >> $GITHUB_ENV
+        echo "Built: $APP"
+        /usr/libexec/PlistBuddy -c 'Print UIApplicationSceneManifest' "$APP/Info.plist"
+        /usr/libexec/PlistBuddy -c 'Print DTSDKName' "$APP/Info.plist"
+
+    - name: Boot an iPhone with iOS 27
+      run: |
+        UDID=$(xcrun simctl list devices available -j | python3 -c '
+        import json, sys
+        devices = json.load(sys.stdin)["devices"]
+        phones = [(runtime, d) for runtime, ds in devices.items() if "iOS-27" in runtime
+                  for d in ds if d["name"].startswith("iPhone")]
+        if not phones:
+            sys.exit("no available iPhone simulator with iOS 27 on this runner")
+        phones.sort(key=lambda p: (p[0], p[1]["name"] == "iPhone 17"))
+        runtime, device = phones[-1]
+        print(device["udid"])
+        print(device["name"], runtime, file=sys.stderr)')
+        echo "UDID=$UDID" >> $GITHUB_ENV
+        xcrun simctl boot "$UDID"
+        xcrun simctl bootstatus "$UDID" -b
+
+    - name: Start the app and follow the ways into it
+      run: |
+        OUT="$RUNNER_TEMP/simulator"
+        mkdir -p "$OUT"
+        BUNDLE=org.diarion.app
+        FAILED=0
+
+        shot() { xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > /dev/null 2>&1 || echo "::warning::no screenshot for $1"; }
+        alive() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE"; }
+        check() {
+          if alive; then
+            echo "alive: $1"
+          else
+            echo "::error::The app is not running after: $1"
+            FAILED=1
+          fi
+        }
+
+        xcrun simctl install "$UDID" "$APP_PATH"
+
+        # 1. A first launch, the way a new user meets the app. The interpreter on a shared runner is
+        #    slow, hence the long waits: a short one reports a healthy app as a dead one.
+        xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 60
+        shot 01-first-launch
+        check "first launch"
+
+        # 2. Past onboarding, so that the links below have a home screen to land on. The flag is the
+        #    one App.xaml.cs reads from Preferences.
+        xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        xcrun simctl spawn "$UDID" defaults write "$BUNDLE" OnboardingCompleted -bool YES
+        xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 45
+        shot 02-home
+        check "launch after onboarding"
+
+        # 3. A widget link to a running app: scene:openURLContexts:.
+        xcrun simctl openurl "$UDID" "diarion://tasks"
+        sleep 12
+        shot 03-link-to-running-app
+        check "link to a running app"
+
+        # 4. A widget link that starts the app: the URL comes with the scene's connection options.
+        xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        sleep 3
+        xcrun simctl openurl "$UDID" "diarion://tasks"
+        sleep 45
+        shot 04-link-that-starts-the-app
+        check "link that starts the app"
+
+        # 5. To the background and back: the lock and the widgets hang on these callbacks.
+        xcrun simctl launch "$UDID" com.apple.Preferences
+        sleep 6
+        xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 10
+        shot 05-back-from-background
+        check "return from the background"
+
+        # What the device said, for the run that fails: the scene message is one line in here.
+        xcrun simctl spawn "$UDID" log show --last 20m --style compact \
+          --predicate 'process == "Diarion" OR eventMessage CONTAINS[c] "org.diarion.app"' \
+          > "$OUT/device.log" 2>/dev/null || true
+        grep -i -E "scene life ?cycle|failed to launch|terminating app|uncaught exception" "$OUT/device.log" | head -n 20 || true
+
+        DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
+        if [ -n "$DATA" ]; then
+          find "$DATA" -name "last-crash.log" -exec cp {} "$OUT/" \; 2>/dev/null || true
+        fi
+        cp ~/Library/Logs/DiagnosticReports/Diarion* "$OUT/" 2>/dev/null || true
+        ls -la "$OUT"
+
+        exit $FAILED
+
+    - name: Upload the screenshots and the device log
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-launch
+        path: ${{ runner.temp }}/simulator
+        if-no-files-found: warn

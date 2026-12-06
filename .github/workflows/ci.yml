@@ -290,6 +290,33 @@ jobs:
                   "The Preferences API is used but PrivacyInfo.xcprivacy does not declare "
                   "NSPrivacyAccessedAPICategoryUserDefaults. Expect an ITMS-91053 email.")
 
+          # An app built with the iOS 27 SDK is closed by UIKit right after the splash screen unless
+          # Info.plist declares a scene configuration and the delegate it names exists. The compiler
+          # checks neither half, and the only symptom is an app that never opens.
+          scenes = (info.get("UIApplicationSceneManifest", {})
+                    .get("UISceneConfigurations", {})
+                    .get("UIWindowSceneSessionRoleApplication", []))
+          if len(scenes) != 1:
+              errors.append(
+                  "Info.plist: UIApplicationSceneManifest must declare exactly one "
+                  "UIWindowSceneSessionRoleApplication configuration. Without it an app built with "
+                  "Xcode 27 exits after the splash screen.")
+          else:
+              if scenes[0].get("UISceneConfigurationName") != "__MAUI_DEFAULT_SCENE_CONFIGURATION__":
+                  errors.append(
+                      "Info.plist: UISceneConfigurationName is not __MAUI_DEFAULT_SCENE_CONFIGURATION__, "
+                      "the one name MAUI creates its window for.")
+              delegate = scenes[0].get("UISceneDelegateClassName", "")
+              declaration = re.compile(
+                  r'\[Register\("' + re.escape(delegate) + r'"\)\]\s*public\s+class\s+\w+\s*:\s*MauiUISceneDelegate')
+              registered = any(
+                  declaration.search(p.read_text(encoding="utf-8", errors="ignore"))
+                  for p in (root / "Platforms/iOS").rglob("*.cs"))
+              if not delegate or not registered:
+                  errors.append(
+                      f"Info.plist names the scene delegate '{delegate}', but no class under "
+                      "Platforms/iOS is registered under that name and derives from MauiUISceneDelegate.")
+
           # iPhone-only is a claim the store listing depends on: an app that also runs on iPad needs
           # iPad screenshots, and Apple will not accept the submission without them.
           if info.get("UIDeviceFamily") != [1]:

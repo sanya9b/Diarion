@@ -21,7 +21,7 @@ on:
 jobs:
   facade:
     name: Build the xcframework and run the StoreKit tests
-    runs-on: macos-26
+    runs-on: xcode-27
     # A hung test once ran for 34 minutes with no output. A normal run takes under ten.
     timeout-minutes: 25
 
@@ -29,16 +29,16 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Select Xcode 26.6
+    - name: Select Xcode 27.2
       # Same toolchain the app is built with, so the facade and the app agree on the Swift ABI.
       run: |
-        if [ -d /Applications/Xcode_26.6.app ]; then
-          XCODE_PATH=/Applications/Xcode_26.6.app
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          XCODE_PATH=/Applications/Xcode_27.2.app
         else
-          XCODE_PATH=$(ls -d /Applications/Xcode_26.6*.app 2>/dev/null | head -n 1)
+          XCODE_PATH=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -n 1)
         fi
         if [ -z "$XCODE_PATH" ]; then
-          echo "::error::Xcode 26.6 is not installed on this runner."
+          echo "::error::Xcode 27.2 is not installed on this runner."
           ls -d /Applications/Xcode*.app || true
           exit 1
         fi
