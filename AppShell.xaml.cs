@@ -33,11 +33,6 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("SnapshotPreview", typeof(Views.SnapshotPreviewPage));
 #if DEBUG || FIGURE_PROTO
         Routing.RegisterRoute(Views.FigurePrototypePage.Route, typeof(Views.FigurePrototypePage));
-        // The simulator run in CI has nothing to tap with: this variable opens the harness by itself.
-        if (Environment.GetEnvironmentVariable("DIARION_OPEN_FIGURE") == "1")
-        {
-            Loaded += async (_, _) => await GoToAsync(Views.FigurePrototypePage.Route);
-        }
 #endif
     }
 }
