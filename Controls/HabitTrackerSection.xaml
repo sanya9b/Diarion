@@ -15,7 +15,7 @@
                 <Label Grid.Column="0" Text="{x:Static localization:AppResources.HabitsLabel}" Style="{StaticResource SectionHeader}" VerticalOptions="Center" />
                 <Grid behaviors:PressFeedback.IsEnabled="True" Grid.Column="1" Padding="8,4" BackgroundColor="Transparent">
                     <Grid.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding BindingContext.HabitsSection.ToggleEditHabitsModeCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}" />
+                        <TapGestureRecognizer Command="{Binding HabitsSection.ToggleEditHabitsModeCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}" />
                     </Grid.GestureRecognizers>
                     <Label Text="✎" FontSize="14" InputTransparent="True" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                 </Grid>
@@ -30,12 +30,12 @@
                              Reading the name matters more than the density; revert by putting the basis back. -->
                         <ContentView FlexLayout.Basis="100%">
                             <ContentView.GestureRecognizers>
-                                <DragGestureRecognizer CanDrag="{Binding BindingContext.HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type ContentPage}}}"
-                                                       DragStartingCommand="{Binding BindingContext.HabitsSection.DragHabitStartingCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}"
+                                <DragGestureRecognizer CanDrag="{Binding HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}"
+                                                       DragStartingCommand="{Binding HabitsSection.DragHabitStartingCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}"
                                                        DragStartingCommandParameter="{Binding .}"
-                                                       DropCompletedCommand="{Binding BindingContext.HabitsSection.DropHabitCompletedCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}" />
-                                <DropGestureRecognizer AllowDrop="{Binding BindingContext.HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type ContentPage}}}"
-                                                       DropCommand="{Binding BindingContext.HabitsSection.ReorderHabitsCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}"
+                                                       DropCompletedCommand="{Binding HabitsSection.DropHabitCompletedCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}" />
+                                <DropGestureRecognizer AllowDrop="{Binding HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}"
+                                                       DropCommand="{Binding HabitsSection.ReorderHabitsCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}"
                                                        DropCommandParameter="{Binding .}" />
                             </ContentView.GestureRecognizers>
                             <Grid ColumnDefinitions="Auto, *, Auto, Auto" ColumnSpacing="8" MinimumHeightRequest="32">
@@ -46,9 +46,9 @@
                                       WidthRequest="20" HeightRequest="20"
                                       VerticalOptions="Center"
                                       BackgroundColor="Transparent"
-                                      IsVisible="{Binding BindingContext.HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type ContentPage}}}">
+                                      IsVisible="{Binding HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}">
                                     <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer Command="{Binding BindingContext.HabitsSection.EditHabitCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}" CommandParameter="{Binding .}" />
+                                        <TapGestureRecognizer Command="{Binding HabitsSection.EditHabitCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}" CommandParameter="{Binding .}" />
                                     </Grid.GestureRecognizers>
                                     <Label Text="✎" FontSize="13" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                                 </Grid>
@@ -57,9 +57,9 @@
                                       WidthRequest="20" HeightRequest="20"
                                       VerticalOptions="Center"
                                       BackgroundColor="Transparent"
-                                      IsVisible="{Binding BindingContext.HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type ContentPage}}}">
+                                      IsVisible="{Binding HabitsSection.IsEditHabitsMode, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}">
                                     <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer Command="{Binding BindingContext.HabitsSection.DeleteHabitCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}" CommandParameter="{Binding .}" />
+                                        <TapGestureRecognizer Command="{Binding HabitsSection.DeleteHabitCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}" CommandParameter="{Binding .}" />
                                     </Grid.GestureRecognizers>
                                     <Label Text="✖" FontSize="12" InputTransparent="True" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
                                 </Grid>
@@ -77,7 +77,7 @@
                    HorizontalOptions="Start"
                    Padding="0,4">
                 <Label.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding BindingContext.HabitsSection.AddHabitCommand, Source={RelativeSource AncestorType={x:Type ContentPage}}}" />
+                    <TapGestureRecognizer Command="{Binding HabitsSection.AddHabitCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}" />
                 </Label.GestureRecognizers>
             </Label>
         </VerticalStackLayout>
