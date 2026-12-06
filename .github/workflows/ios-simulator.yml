@@ -8,14 +8,18 @@ name: iOS simulator launch
 # a TestFlight round trip.
 #
 # What it does: builds the app for the simulator with the same Xcode and .NET SDK as build-ios.yml,
-# starts it, checks that the process is still alive, then follows the two ways a widget link comes in
-# (to a running app and to a closed one) and a trip to the background and back. Every step leaves a
+# starts it as a new user would, starts it again past onboarding, sends it to the background and
+# brings it back, and checks each time that the process is still alive. Every step leaves a
 # screenshot in the artifact: "alive" is checked by the script, "looks right" is checked by eye.
 # While the figure harness of spec 22 exists, the last step opens it and reads whether the figure
 # came up in WKWebView.
 #
 # What it does not do: the widgets themselves, purchases, Face ID, notifications and iCloud need a
-# signed build on a phone.
+# signed build on a phone. So do the widget links (diarion://): `simctl openurl` makes the simulator
+# ask «Open in "Diarion"?», nothing on a runner can tap Open, the app never gets the URL, and the
+# alert stays over every later screenshot. Both ways a link comes in — to a running app through
+# scene:openURLContexts:, to a closed one through the scene's connection options — are checked on a
+# phone with a real widget.
 #
 # Runs by itself on a push that touches what decides how the app starts on iOS (the platform folder
 # with Info.plist, the app's start-up code, the csproj with the MAUI version, this file with the Xcode
@@ -134,7 +138,7 @@ jobs:
         xcrun simctl boot "$UDID"
         xcrun simctl bootstatus "$UDID" -b
 
-    - name: Start the app and follow the ways into it
+    - name: Start the app, leave it and come back
       run: |
         OUT="$RUNNER_TEMP/simulator"
         mkdir -p "$OUT"
@@ -161,42 +165,26 @@ jobs:
         shot 01-first-launch
         check "first launch"
 
-        # 2. Past onboarding, so that the links below have a home screen to land on. The flag is the
-        #    one App.xaml.cs reads from Preferences.
+        # 2. Past onboarding, to the home screen. The flag is the one App.xaml.cs reads from
+        #    Preferences.
         xcrun simctl terminate "$UDID" "$BUNDLE" || true
         xcrun simctl spawn "$UDID" defaults write "$BUNDLE" OnboardingCompleted -bool YES
         xcrun simctl launch "$UDID" "$BUNDLE"
         sleep 45
         shot 02-home
         check "launch after onboarding"
+        # The day's blocks appear once the profile is read, and on this runner the first screenshot
+        # still shows the spinner. The second one tells "slow" from "never".
+        sleep 75
+        shot 03-home-later
+        check "two minutes on the home screen"
 
-        # 3. A widget link to a running app: scene:openURLContexts:.
-        xcrun simctl openurl "$UDID" "diarion://tasks"
-        sleep 12
-        shot 03-link-to-running-app
-        check "link to a running app"
-
-        # 4. A widget link that starts the app: the URL comes with the scene's connection options.
-        xcrun simctl terminate "$UDID" "$BUNDLE" || true
-        sleep 3
-        xcrun simctl openurl "$UDID" "diarion://tasks"
-        # "Never started" and "started and died" are different findings; say which one it was.
-        STARTED=no
-        for i in $(seq 1 15); do
-          if alive; then STARTED=yes; break; fi
-          sleep 3
-        done
-        echo "the link started the app: $STARTED"
-        sleep 20
-        shot 04-link-that-starts-the-app
-        check "link that starts the app"
-
-        # 5. To the background and back: the lock and the widgets hang on these callbacks.
+        # 3. To the background and back: the lock and the widgets hang on these callbacks.
         xcrun simctl launch "$UDID" com.apple.Preferences
         sleep 6
         xcrun simctl launch "$UDID" "$BUNDLE"
         sleep 10
-        shot 05-back-from-background
+        shot 04-back-from-background
         check "return from the background"
 
         # 6. The figure of spec 22 (phase 0; goes away with the harness page). The variable makes the
