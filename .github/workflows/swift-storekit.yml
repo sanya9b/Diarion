@@ -52,13 +52,22 @@ jobs:
     - name: Pick a simulator
       id: simulator
       run: |
-        UDID=$(xcrun simctl list devices available -j | python3 -c '
-        import json, sys
+        # The simulator has to carry the iOS of the selected Xcode's SDK. StoreKitTest comes from
+        # Xcode and talks to the store daemon inside the simulator: with Xcode 27.2 and an iOS 27.1
+        # simulator (the last one in the list, which is what this step used to take) every
+        # SKTestSession call failed with SKServiceErrorDomain 2 and no product was ever loaded.
+        SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+        UDID=$(xcrun simctl list devices available -j | SDK="$SDK" python3 -c '
+        import json, os, sys
+        wanted = "iOS-" + os.environ["SDK"].replace(".", "-")
         devices = json.load(sys.stdin)["devices"]
-        candidates = [d for runtime, ds in devices.items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
-        if not candidates:
-            sys.exit("no available iPhone simulator on this runner")
-        print(candidates[-1]["udid"])')
+        phones = [(runtime, d) for runtime, ds in devices.items() if runtime.endswith(wanted)
+                  for d in ds if d["name"].startswith("iPhone")]
+        if not phones:
+            sys.exit("no available iPhone simulator with " + wanted + " on this runner")
+        runtime, device = phones[-1]
+        print(device["udid"])
+        print(device["name"], runtime, file=sys.stderr)')
         echo "udid=$UDID" >> "$GITHUB_OUTPUT"
         xcrun simctl boot "$UDID" || true
 

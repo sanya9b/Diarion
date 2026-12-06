@@ -111,10 +111,10 @@ jobs:
         fi
         echo "Using Xcode at: $XCODE_PATH"
         sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
-        # DEVELOPER_DIR points at .../Contents/Developer, but MD_APPLE_SDK_ROOT
-        # must point at the .app bundle root itself (not the Developer subfolder).
+        # DEVELOPER_DIR alone tells the iOS workload which Xcode to use. MD_APPLE_SDK_ROOT, which
+        # this step also exported until 2026-12-06, is deprecated: the 27.2 workload warns about
+        # it on every build and .NET 11 ignores it.
         echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
-        echo "MD_APPLE_SDK_ROOT=$XCODE_PATH" >> $GITHUB_ENV
         xcodebuild -version
         # Fail early (with a clear message) if the macOS SDK actool relies on is missing.
         xcrun --sdk macosx --show-sdk-path

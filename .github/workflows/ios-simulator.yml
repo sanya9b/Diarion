@@ -54,7 +54,6 @@ jobs:
         fi
         sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
         echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
-        echo "MD_APPLE_SDK_ROOT=$XCODE_PATH" >> $GITHUB_ENV
         xcodebuild -version
 
     - name: Setup .NET
@@ -77,12 +76,15 @@ jobs:
 
     # Release, like the store build: the linker settings and the interpreter live there. No widgets
     # and no iCloud: both need signing the simulator cannot do, and neither changes how the app starts.
+    # The entitlements file is the simulator's own: it stands in for the Keychain access a
+    # provisioning profile gives the app on a phone (the reasons are written in the file).
     - name: Build the app for the simulator
       run: |
         dotnet build Diarion.csproj -f net10.0-ios -c Release \
           -p:RuntimeIdentifier=iossimulator-arm64 \
           -p:DiarionWidgets=false \
-          -p:DiarionCloud=false
+          -p:DiarionCloud=false \
+          -p:CodesignEntitlements=Platforms/iOS/Entitlements.Simulator.plist
         APP=$(find bin -type d -name "Diarion.app" -path "*iossimulator*" | head -n 1)
         if [ -z "$APP" ]; then
           echo "::error::The build left no Diarion.app for the simulator."
@@ -92,17 +94,30 @@ jobs:
         echo "Built: $APP"
         /usr/libexec/PlistBuddy -c 'Print UIApplicationSceneManifest' "$APP/Info.plist"
         /usr/libexec/PlistBuddy -c 'Print DTSDKName' "$APP/Info.plist"
+        # A simulator reads entitlements from a section of the executable, not from the signature.
+        if otool -l "$APP/Diarion" | grep -q "__entitlements"; then
+          echo "Entitlements are inside the executable."
+        else
+          echo "::error::The executable carries no entitlements: the Keychain will refuse the app."
+          exit 1
+        fi
 
     - name: Boot an iPhone with iOS 27
       run: |
-        UDID=$(xcrun simctl list devices available -j | python3 -c '
-        import json, sys
+        # The iOS of the SDK the app was built with, and an ordinary phone. "The newest runtime in the
+        # list" is not that: the first run landed on "iPhone Duo", a device with a runtime of its
+        # own (iOS-27-2-iPhone19-4) and a 466 pt wide screen, and not one screenshot came out of it.
+        SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+        UDID=$(xcrun simctl list devices available -j | SDK="$SDK" python3 -c '
+        import json, os, sys
+        wanted = "iOS-" + os.environ["SDK"].replace(".", "-")
         devices = json.load(sys.stdin)["devices"]
-        phones = [(runtime, d) for runtime, ds in devices.items() if "iOS-27" in runtime
+        phones = [(runtime, d) for runtime, ds in devices.items() if runtime.endswith(wanted)
                   for d in ds if d["name"].startswith("iPhone")]
         if not phones:
-            sys.exit("no available iPhone simulator with iOS 27 on this runner")
-        phones.sort(key=lambda p: (p[0], p[1]["name"] == "iPhone 17"))
+            print("runtimes on this runner:", *sorted(devices), sep="\n  ", file=sys.stderr)
+            sys.exit("no available iPhone simulator with " + wanted)
+        phones.sort(key=lambda p: (p[1]["name"] == "iPhone 17", p[1]["name"]))
         runtime, device = phones[-1]
         print(device["udid"])
         print(device["name"], runtime, file=sys.stderr)')
@@ -117,7 +132,7 @@ jobs:
         BUNDLE=org.diarion.app
         FAILED=0
 
-        shot() { xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > /dev/null 2>&1 || echo "::warning::no screenshot for $1"; }
+        shot() { xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > "$OUT/shot.log" 2>&1 || echo "::warning::no screenshot for $1: $(tail -n 1 "$OUT/shot.log")"; }
         alive() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE"; }
         check() {
           if alive; then
