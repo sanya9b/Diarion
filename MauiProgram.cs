@@ -30,13 +30,14 @@ public static class MauiProgram
 			.ConfigureLifecycleEvents(events =>
 			{
 #if IOS
-				events.AddiOS(ios => ios.OpenUrl((app, url, options) =>
-				{
-					var link = url?.AbsoluteString;
-					if (string.IsNullOrEmpty(link) || !Diarion.Services.Widgets.WidgetDeepLink.TryParse(link, out _)) return false;
-					IPlatformApplication.Current?.Services.GetService<Diarion.Services.Widgets.IDeepLinkService>()?.Open(link);
-					return true;
-				}));
+				// Three ways in, because with scenes (required by the iOS 27 SDK) UIKit hands a link to
+				// the scene and not to the application: a tap that starts the app arrives with the
+				// scene's connection options, a tap on a running app through SceneOpenUrl. OpenUrl is
+				// the path of a build without the scene manifest and costs nothing to keep.
+				events.AddiOS(ios => ios
+					.OpenUrl((app, url, options) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(url))
+					.SceneWillConnect((scene, session, options) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(options.UrlContexts))
+					.SceneOpenUrl((scene, contexts) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(contexts)));
 #endif
 			})
 			// The note editor's line: a field that draws bold as bold. See Controls/Handlers.

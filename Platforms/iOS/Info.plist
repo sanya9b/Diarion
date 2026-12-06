@@ -77,6 +77,28 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
+	<!-- Scene lifecycle, required by the iOS 27 SDK: an app built with Xcode 27 that does not declare
+	     it is closed by UIKit right after the splash screen. The configuration name is the one MAUI
+	     creates its window for and must stay exactly this; the delegate name is the [Register] name of
+	     Platforms/iOS/SceneDelegate.cs. Multiple scenes stay off: one window, iPhone only. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>__MAUI_DEFAULT_SCENE_CONFIGURATION__</string>
+					<key>UISceneDelegateClassName</key>
+					<string>SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+
 	<!-- The diarion:// scheme the home-screen widgets open the app with (spec 20, D3/R5). A custom
 	     scheme, not a universal link: nothing outside the phone needs to open the app, and the only
 	     code that builds these links lives in this repository (WidgetDeepLink). -->

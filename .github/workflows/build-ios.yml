@@ -36,7 +36,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26 # .NET 10.0.300 iOS workload (26.5.10301) requires Xcode 26.6
+    runs-on: xcode-27 # macOS 27 image; .NET 10.0.404 iOS workload (27.2.10000) requires Xcode 27.2
 
     env:
       SIGNED: ${{ inputs.mode == 'appstore' }}
@@ -97,44 +97,50 @@ jobs:
             exit 1;;
         esac
 
-    - name: Select Xcode 26.6
-      # The .NET for iOS workload restored below requires Xcode 26.6, so select it.
+    - name: Select Xcode 27.2
+      # The .NET for iOS workload restored below requires exactly Xcode 27.2, so select it. From
+      # April 2027 App Store Connect takes only builds made with the iOS 27 SDK (altool warning
+      # 90725 on the last Xcode 26.6 upload), which is why this is no longer 26.6.
       run: |
         echo "Installed Xcode versions:"
         ls -d /Applications/Xcode*.app || true
-        # Prefer the canonical alias (Xcode_26.6.app). The patch-suffixed bundle
-        # (Xcode_26.6.0.app) on this runner is missing the macOS SDK that actool needs.
-        if [ -d /Applications/Xcode_26.6.app ]; then
-          XCODE_PATH=/Applications/Xcode_26.6.app
+        # Prefer the canonical alias (Xcode_27.2.app): on the 26.6 image the patch-suffixed bundle
+        # (Xcode_26.6.0.app) was missing the macOS SDK that actool needs.
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          XCODE_PATH=/Applications/Xcode_27.2.app
         else
-          XCODE_PATH=$(ls -d /Applications/Xcode_26.6*.app 2>/dev/null | head -n 1)
+          XCODE_PATH=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -n 1)
         fi
         if [ -z "$XCODE_PATH" ]; then
-          echo "::error::Xcode 26.6 is not installed on this runner. See the list above and pin a matching .NET iOS workload instead."
+          echo "::error::Xcode 27.2 is not installed on this runner. See the list above and pin a matching .NET iOS workload instead."
           exit 1
         fi
         echo "Using Xcode at: $XCODE_PATH"
         sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
-        # DEVELOPER_DIR points at .../Contents/Developer, but MD_APPLE_SDK_ROOT
-        # must point at the .app bundle root itself (not the Developer subfolder).
+        # DEVELOPER_DIR alone tells the iOS workload which Xcode to use. MD_APPLE_SDK_ROOT, which
+        # this step also exported until 2026-12-06, is deprecated: the 27.2 workload warns about
+        # it on every build and .NET 11 ignores it.
         echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
-        echo "MD_APPLE_SDK_ROOT=$XCODE_PATH" >> $GITHUB_ENV
         xcodebuild -version
         # Fail early (with a clear message) if the macOS SDK actool relies on is missing.
         xcrun --sdk macosx --show-sdk-path
+        # The upload step is altool; say so here, in every mode, if a new Xcode ever drops it.
+        xcrun --find altool || echo "::warning::altool is not part of this Xcode; the appstore mode cannot upload."
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: '10.0.300' # Використовуємо поточний SDK, сумісний з iOS workload 26.5
+        dotnet-version: '10.0.404' # SDK, чий набір воркладів несе iOS 27.2 під Xcode 27.2
 
-    # setup-dotnet ставить 10.0.300 поруч із тим, що вже є на образі, а без global.json dotnet бере
-    # найновіший SDK. У жовтні 2026 на образі з'явився 10.0.4xx — і разом із ним набір воркладів
-    # 10.0.401.1 з iOS 27.0, який вимагає Xcode 27, якого на раннері немає. global.json лише тут, а
-    # не в корені: ci.yml на Linux бере «найновіший 10.0.x» і з таким файлом не знайшов би SDK.
-    - name: Pin the .NET SDK band the iOS workload matches
+    # Пара «SDK ↔ Xcode» жорстка: набір воркладів кожного SDK несе iOS-ворклад під рівно одну версію
+    # Xcode (10.0.404 → iOS 27.2.10000 → Xcode 27.2; попередні патчі 10.0.4xx — під 27.0 і 27.1). setup-dotnet ставить SDK
+    # поруч із тим, що вже є на образі, а без global.json dotnet бере найновіший: так у жовтні 2026
+    # збірка зламалась, коли на образі з'явився 10.0.4xx з iOS 27.0 під Xcode, якого на раннері не
+    # було. Тому версія закріплена точно, без переходу на новіший патч. global.json лише тут, а не в
+    # корені: ci.yml на Linux бере «найновіший 10.0.x» і з таким файлом не знайшов би SDK.
+    - name: Pin the .NET SDK the iOS workload matches
       run: |
-        dotnet new globaljson --sdk-version 10.0.300 --roll-forward latestPatch --force
+        dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
         dotnet --version
 
     - name: Restore required workloads
