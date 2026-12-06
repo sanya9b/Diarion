@@ -17,7 +17,8 @@ name: iOS simulator launch
 # ask «Open in "Diarion"?», nothing on a runner can tap Open, the app never gets the URL, and the
 # alert stays over every later screenshot. Both ways a link comes in — to a running app through
 # scene:openURLContexts:, to a closed one through the scene's connection options — are checked on a
-# phone with a real widget.
+# phone with a real widget. The content of the home screen is a phone check too: here it stays
+# empty behind the notification permission alert, which the runner cannot answer either.
 #
 # Runs by itself on a push that touches what decides how the app starts on iOS (the platform folder
 # with Info.plist, the app's start-up code, the csproj with the MAUI version, this file with the Xcode
@@ -168,8 +169,10 @@ jobs:
         sleep 45
         shot 02-home
         check "launch after onboarding"
-        # The day's blocks appear once the profile is read, and on this runner the first screenshot
-        # still shows the spinner. The second one tells "slow" from "never".
+        # The day itself never shows here. The home screen asks for the notification permission
+        # before it loads the day (MainPage.OnAppearing), and nothing on a runner can answer the
+        # alert: the first screenshot has the spinner, the second has the alert over an empty day.
+        # What the second wait proves is that the app is still alive two minutes in, no more.
         sleep 75
         shot 03-home-later
         check "two minutes on the home screen"
