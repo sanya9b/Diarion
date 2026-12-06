@@ -22,6 +22,8 @@ namespace Diarion.Tests;
 public class FigureAssetsTests
 {
     private static readonly string Assets = FindAssets();
+    private static readonly string ControlSource =
+        Path.Combine(Assets, "..", "..", "..", "Controls", "ExerciseFigureView.cs");
 
     /// <summary>Budget of R8: one figure with all its movements.</summary>
     private const int MaxTriangles = 15_000;
@@ -159,22 +161,39 @@ public class FigureAssetsTests
     }
 
     /// <summary>
-    /// The control talks to the page by name (<c>figure.setColors(…)</c> as text). A page bundle that
+    /// The control names the page's calls as text (<c>Call("setColors", …)</c>). A page bundle that
     /// was not rebuilt after the page's source changed, or a renamed call, would fail in silence.
     /// </summary>
     [Fact]
     public void Page_OffersEveryCallTheControlMakes()
     {
-        var control = File.ReadAllText(Path.Combine(Assets, "..", "..", "..", "Controls", "ExerciseFigureView.cs"));
+        var control = File.ReadAllText(ControlSource);
         var page = File.ReadAllText(Path.Combine(Assets, "figure.js"));
 
-        var calls = Regex.Matches(control, @"figure\.(set[A-Za-z]+)\(")
+        var calls = Regex.Matches(control, @"Call\(\s*""(set[A-Za-z]+)""")
             .Select(match => match.Groups[1].Value)
             .Distinct()
             .ToList();
 
         calls.Should().Contain(new[] { "setExercise", "setFigure", "setColors" });
         calls.Should().OnlyContain(call => page.Contains(call + "(", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// On iOS and Windows a HybridWebView runs evaluated script through <c>eval()</c>, and the
+    /// page's content policy forbids <c>eval()</c>: on an iPhone every such call was dropped without
+    /// an error and the figure never appeared (build 31). So the control sends raw messages, and the
+    /// page has to be listening for them.
+    /// </summary>
+    [Fact]
+    public void Control_SendsMessagesAndNeverScript()
+    {
+        var control = File.ReadAllText(ControlSource);
+        var page = File.ReadAllText(Path.Combine(Assets, "figure.js"));
+
+        control.Should().Contain("SendRawMessage(");
+        control.Should().NotContain("EvaluateJavaScriptAsync(").And.NotContain("InvokeJavaScriptAsync");
+        page.Should().Contain("HybridWebViewMessageReceived");
     }
 
     /// <summary>The test project copies nothing from the app: walk up to the solution and look there.</summary>

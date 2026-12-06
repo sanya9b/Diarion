@@ -456,9 +456,8 @@ function stats() {
   };
 }
 
-// What the host may call. Arguments are strings, numbers and booleans, so the host can build the
-// call as text without a serializer.
-window.figure = {
+// What the host may ask for. Arguments are strings, numbers and booleans.
+const api = {
   setExercise(name) { showExercise(String(name)); },
   setFigure(id) {
     if (String(id) === state.figure) return;
@@ -478,6 +477,27 @@ window.figure = {
   resetView,
   stats() { return renderer ? JSON.stringify(stats()) : '{}'; },
 };
+
+// The same calls by hand, in a plain browser or a web inspector.
+window.figure = api;
+
+// The host's calls arrive as one raw message: a JSON list of [name, ...arguments], carried out in
+// order. Not as script: a HybridWebView on iOS and Windows runs host script through eval(), which
+// this page's content policy forbids, so on an iPhone such calls were dropped without a word.
+window.addEventListener('HybridWebViewMessageReceived', (event) => {
+  let calls;
+  try {
+    calls = JSON.parse(event.detail?.message);
+  } catch {
+    return;
+  }
+  if (!Array.isArray(calls)) return;
+  for (const call of calls) {
+    if (!Array.isArray(call)) continue;
+    const [name, ...args] = call;
+    if (Object.prototype.hasOwnProperty.call(api, name)) api[name](...args);
+  }
+});
 
 if (query.has('debug') && readout) readout.hidden = false;
 start();

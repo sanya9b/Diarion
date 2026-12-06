@@ -70,9 +70,12 @@ public partial class FigurePrototypePage : ContentPage
         if (e.PropertyName != ExerciseFigureView.StatusProperty.PropertyName) return;
 
         var status = Figure.Status.ToString().ToLowerInvariant();
-        StatusLabel.Text = Figure.Status == ExerciseFigureStatus.Ready
-            ? $"{status} in {_sinceOpened.ElapsedMilliseconds} ms"
-            : status;
+        StatusLabel.Text = Figure.Status switch
+        {
+            ExerciseFigureStatus.Ready => $"{status} in {_sinceOpened.ElapsedMilliseconds} ms",
+            ExerciseFigureStatus.Failed => $"{status}: {Figure.Failure}",
+            _ => status
+        };
     }
 
     private void AddSwatches(string surface, IEnumerable<string> colors, Action<Color?> pick)
