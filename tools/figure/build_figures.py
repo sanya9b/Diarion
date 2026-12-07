@@ -1093,9 +1093,19 @@ def knee_push_up(rig):
 
 
 def mountain_climbers(rig):
-    """Mountain climbers: in the top of a push-up, the knees run to the chest one after the other."""
+    """Mountain climbers: in the top of a push-up the knees go to the chest in turn, at a run.
+    The knee comes under the chest with that foot on its toes below the hips, and goes back.
+
+    The legs take turns rather than mirror each other in time: the one in front kicks back
+    first, and the other knee comes through as it lands, so one leg is always straight behind.
+    Legs that pass each other half way have both thighs straight down and both shins along the
+    floor for a moment, and a figure drawn like that is crawling on its knees."""
     fig = rig.fig
-    pike = 24.0      # the hips stand higher than in a push-up, or the knees would scrape the floor
+    pike = 45.0      # hips level with the shoulders, so the knee passes clear of the floor
+    tiptoe = 62.0    # the foot in front stands on its toes, the heel this far up
+    drive, kick = 0.28, 0.32     # of the round: the knee coming to the chest, the leg going back
+    straight = 0.8   # of the way back: by here the leg is straight and as high as it goes
+    over = 6.5       # degrees the straight leg is above its place before it comes down
     top, _, _, with_arms = press(rig, lambda pitch: straight_body(rig, pitch, pike),
                                  wide=0.30 * fig["upper_arm"], behind=0.02, clearance=0.07)
     # the body stays where the top of the push-up puts it: the feet it stood on are about to run
@@ -1103,20 +1113,55 @@ def mountain_climbers(rig):
     _, at_top = rig.solve(base)
     back = {side: at_top[f"shin_{side}"] @ rig.head[f"foot_{side}"] for side, _ in SIDES}
     hips = {side: at_top["hips"] @ rig.head[f"thigh_{side}"] for side, _ in SIDES}
+    front = {}
+    for side, sx in SIDES:
+        # forward, the ball of the foot stands under the hip and the knee is under the chest
+        ball = rx(tiptoe) @ (rig.ball(sx) - rig.head[f"foot_{side}"])
+        front[side] = Vector((back[side].x, hips[side].y - 0.02 - ball.y, rig.ball(sx).z - ball.z))
+
+    def coming(side, q):
+        """The ankle of the leg coming forward: the heel is tucked up and the knee leads."""
+        return back[side].lerp(front[side], q) + Vector((0.0, 0.0, 0.06 * math.sin(math.pi * q)))
+
+    def going(side, s):
+        """The ankle of the leg going back. It swings back about the hip as it straightens, is
+        straight a little above the floor and puts the toes down from above. A foot that slides
+        to its place along the floor keeps its knee bent to the last, hanging over the floor."""
+        hip = hips[side]
+        a, b = front[side] - hip, back[side] - hip
+        place = math.atan2(-b.z, b.y)
+        high = place - math.radians(over)
+        if s >= straight:
+            swing, length = lerp(high, place, sstep(straight, 1.0, s)), b.length
+        else:
+            # the swing ends as flat as a fourth power. The knee opens in step with it and so
+            # slows into the straight leg; ending like a square, it stops there within one key
+            way = 1.0 - (1.0 - sstep(0.0, straight, s)) ** 2
+            swing = lerp(math.atan2(-a.z, a.y), high, way)
+            # bent, the foot travels level, rising to where the straight leg will hold it
+            length = lerp(-a.z, b.length * math.sin(high), way) / math.sin(swing)
+        return hip + Vector((lerp(a.x, b.x, s), length * math.cos(swing), -length * math.sin(swing)))
 
     def pose(t):
         made = with_arms(base)
         made["legs"] = {}
         for side, _ in SIDES:
-            q = 0.5 - 0.5 * math.cos(2.0 * math.pi * (t + (0.0 if side == "l" else 0.5)))
-            # forward, the foot hangs under the hip and the knee is under the chest
-            front = Vector((back[side].x, hips[side].y - 0.02, 0.15))
-            target = back[side].lerp(front, q) + Vector((0.0, 0.0, 0.13 * math.sin(math.pi * q)))
+            u = (t + (0.0 if side == "l" else 0.5)) % 1.0
+            if u < 0.5:
+                # leaving as flat as a fourth power: a straight leg that starts to bend any
+                # sharper has its knee at full speed within one key
+                q = sstep(0.5 - drive, 0.5, u) ** 2
+                target, flick = coming(side, q), 12.0
+            else:
+                s = min(1.0, (u - 0.5) / kick)
+                q, target, flick = 1.0 - sstep(0.0, 1.0, s), going(side, s), 0.0
+            air = math.sin(math.pi * q)
             made["legs"][side] = (target, Vector((0.0, -1.0, 0.2)))
-            made["rot"][f"foot_{side}"] = W(rx(lerp(top - 22.0, 62.0, q)))
+            made["rot"][f"foot_{side}"] = W(rx(lerp(top - 22.0, tiptoe, q) + flick * air))
+            made["rot"][f"toe_{side}"] = B(Matrix.Identity(3), 1.0 - 0.6 * air)
         return made
 
-    return 40, pose
+    return 36, pose
 
 
 def push_up_rotation(rig):
