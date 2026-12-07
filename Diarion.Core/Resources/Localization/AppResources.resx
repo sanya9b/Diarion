@@ -2656,4 +2656,202 @@
   <data name="StatsYearInPixelsShare" xml:space="preserve">
     <value>Share</value>
   </data>
+  <data name="WorkoutCatalogExerciseJumpingJacks" xml:space="preserve">
+    <value>Jumping jacks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHighKnees" xml:space="preserve">
+    <value>High knees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseButtKicks" xml:space="preserve">
+    <value>Butt kicks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMountainClimbers" xml:space="preserve">
+    <value>Mountain climbers</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpee" xml:space="preserve">
+    <value>Burpees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpeeNoJump" xml:space="preserve">
+    <value>Burpees without the jump</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSkaterJumps" xml:space="preserve">
+    <value>Skater jumps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSquat" xml:space="preserve">
+    <value>Squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseJumpSquat" xml:space="preserve">
+    <value>Jump squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseForwardLunges" xml:space="preserve">
+    <value>Forward lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseReverseLunges" xml:space="preserve">
+    <value>Reverse lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLunges" xml:space="preserve">
+    <value>Side lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseGluteBridge" xml:space="preserve">
+    <value>Glute bridge</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCalfRaises" xml:space="preserve">
+    <value>Calf raises</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUp" xml:space="preserve">
+    <value>Push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseKneePushUp" xml:space="preserve">
+    <value>Knee push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExercisePikePushUp" xml:space="preserve">
+    <value>Pike push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUpRotation" xml:space="preserve">
+    <value>Push-ups with rotation</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFloorDips" xml:space="preserve">
+    <value>Floor dips</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSuperman" xml:space="preserve">
+    <value>Superman</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlank" xml:space="preserve">
+    <value>Forearm plank</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlank" xml:space="preserve">
+    <value>Side plank</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCrunches" xml:space="preserve">
+    <value>Crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBicycleCrunches" xml:space="preserve">
+    <value>Bicycle crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLegRaises" xml:space="preserve">
+    <value>Lying leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRussianTwists" xml:space="preserve">
+    <value>Russian twists</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDeadBug" xml:space="preserve">
+    <value>Dead bug</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBirdDog" xml:space="preserve">
+    <value>Bird dog</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankShoulderTaps" xml:space="preserve">
+    <value>Plank shoulder taps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMarchArmSwings" xml:space="preserve">
+    <value>March in place with arm swings</value>
+  </data>
+  <data name="WorkoutCatalogExerciseArmCircles" xml:space="preserve">
+    <value>Arm circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseTorsoTwists" xml:space="preserve">
+    <value>Torso twists</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHipCircles" xml:space="preserve">
+    <value>Hip circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseChildsPose" xml:space="preserve">
+    <value>Child's pose</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCatCow" xml:space="preserve">
+    <value>Cat-cow</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCobra" xml:space="preserve">
+    <value>Cobra</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSeatedForwardFold" xml:space="preserve">
+    <value>Seated forward fold</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHipFlexorStretch" xml:space="preserve">
+    <value>Hip flexor stretch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDownwardDog" xml:space="preserve">
+    <value>Downward dog</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutClassicCircuit" xml:space="preserve">
+    <value>Classic circuit</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutEasyStart" xml:space="preserve">
+    <value>Easy start</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutFullBodyQuiet" xml:space="preserve">
+    <value>Full body, no jumping</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutLegsGlutes" xml:space="preserve">
+    <value>Legs and glutes</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutUpperBody" xml:space="preserve">
+    <value>Upper body</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardio" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
+  <data name="WorkoutCatalogPlanStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="WorkoutCatalogPlanFullBody" xml:space="preserve">
+    <value>Full body</value>
+  </data>
+  <data name="WorkoutCatalogPlanStrongCore" xml:space="preserve">
+    <value>Strong core</value>
+  </data>
+  <data name="WorkoutLevelBeginner" xml:space="preserve">
+    <value>Beginner</value>
+  </data>
+  <data name="WorkoutLevelIntermediate" xml:space="preserve">
+    <value>Intermediate</value>
+  </data>
+  <data name="WorkoutLevelAdvanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="WorkoutGroupCardio" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
+  <data name="WorkoutGroupLegs" xml:space="preserve">
+    <value>Legs</value>
+  </data>
+  <data name="WorkoutGroupUpper" xml:space="preserve">
+    <value>Upper body</value>
+  </data>
+  <data name="WorkoutGroupCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="WorkoutGroupWarmup" xml:space="preserve">
+    <value>Warm-up</value>
+  </data>
+  <data name="WorkoutGroupStretch" xml:space="preserve">
+    <value>Stretch</value>
+  </data>
+  <data name="WorkoutCueGetReady" xml:space="preserve">
+    <value>Get ready. {0}</value>
+  </data>
+  <data name="WorkoutCueRestNext" xml:space="preserve">
+    <value>Rest. Next: {0}</value>
+  </data>
+  <data name="WorkoutCueHalfway" xml:space="preserve">
+    <value>Halfway</value>
+  </data>
+  <data name="WorkoutCueSwitchSide" xml:space="preserve">
+    <value>Switch sides</value>
+  </data>
+  <data name="WorkoutCueThree" xml:space="preserve">
+    <value>Three</value>
+  </data>
+  <data name="WorkoutCueTwo" xml:space="preserve">
+    <value>Two</value>
+  </data>
+  <data name="WorkoutCueOne" xml:space="preserve">
+    <value>One</value>
+  </data>
+  <data name="WorkoutCueFinished" xml:space="preserve">
+    <value>Workout complete</value>
+  </data>
 </root>

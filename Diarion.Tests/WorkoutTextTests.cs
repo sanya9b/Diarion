@@ -1,0 +1,158 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Diarion.Models.Workouts;
+using Diarion.Resources.Localization;
+using Diarion.Services.Workouts;
+using FluentAssertions;
+using Xunit;
+
+namespace Diarion.Tests;
+
+/// <summary>
+/// Names of exercises, workouts, plans, levels and groups (spec 22, R1): the catalogue holds ids, the
+/// resources hold the words, and nothing but these tests keeps the two in step. Each language is read
+/// with <c>tryParents: false</c>, like <see cref="AppResourcesCompletenessTests"/>, so a name missing
+/// in Ukrainian cannot hide behind the English one.
+/// </summary>
+public class WorkoutTextTests : IDisposable
+{
+    private static readonly WorkoutCatalog Catalog = WorkoutCatalog.LoadEmbedded();
+
+    private readonly CultureInfo? _previous = AppResources.Culture;
+
+    public void Dispose() => AppResources.Culture = _previous;
+
+    /// <summary>The strings of one language alone; an empty name is the neutral, English set.</summary>
+    private static Dictionary<string, string> Strings(string culture)
+    {
+        var set = AppResources.ResourceManager.GetResourceSet(
+            culture.Length == 0 ? CultureInfo.InvariantCulture : new CultureInfo(culture),
+            createIfNotExists: true,
+            tryParents: false);
+        set.Should().NotBeNull($"the resources for '{culture}' must be compiled into the assembly");
+
+        return set!.Cast<DictionaryEntry>().ToDictionary(e => (string)e.Key, e => e.Value as string ?? string.Empty);
+    }
+
+    private static IEnumerable<string> ExerciseKeys =>
+        Catalog.Exercises.Select(e => WorkoutText.ResourceKey(WorkoutText.ExerciseKeyPrefix, e.Id));
+
+    private static IEnumerable<string> WorkoutKeys =>
+        Catalog.Workouts.Select(w => WorkoutText.ResourceKey(WorkoutText.WorkoutKeyPrefix, w.Id));
+
+    private static IEnumerable<string> PlanKeys =>
+        Catalog.Plans.Select(p => WorkoutText.ResourceKey(WorkoutText.PlanKeyPrefix, p.Id));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("uk")]
+    public void EverythingTheCatalogueNames_HasItsWords(string culture)
+    {
+        var strings = Strings(culture);
+
+        var keys = ExerciseKeys
+            .Concat(WorkoutKeys)
+            .Concat(PlanKeys)
+            .Concat(Enum.GetValues<WorkoutLevel>().Select(l => WorkoutText.LevelKeyPrefix + l))
+            .Concat(Enum.GetValues<ExerciseGroup>().Select(g => WorkoutText.GroupKeyPrefix + g))
+            .ToList();
+
+        keys.Should().HaveCountGreaterThan(50, "39 exercises, 7 workouts, 3 plans, 3 levels and 6 groups");
+        keys.Where(key => !strings.TryGetValue(key, out var name) || string.IsNullOrWhiteSpace(name))
+            .Should().BeEmpty("every id of the catalogue needs a name in this language");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("uk")]
+    public void NoNameIsLeftBehind_ByAnIdTheCatalogueDropped(string culture)
+    {
+        // "WorkoutCatalog…" keys are names of catalogue ids and nothing else; a label of a screen
+        // takes another prefix. A name whose exercise is gone would otherwise stay for ever.
+        var expected = ExerciseKeys.Concat(WorkoutKeys).Concat(PlanKeys).ToHashSet();
+
+        Strings(culture).Keys.Where(key => key.StartsWith("WorkoutCatalog", StringComparison.Ordinal))
+            .Should().BeEquivalentTo(expected);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("uk")]
+    public void NoTwoExercisesWorkoutsOrPlans_ShareAName(string culture)
+    {
+        var strings = Strings(culture);
+
+        // Within a kind only: the workout «Кор» and the group «Кор» are the same word on purpose.
+        foreach (var keys in new[] { ExerciseKeys, WorkoutKeys, PlanKeys })
+        {
+            keys.Select(key => strings[key]).Should().OnlyHaveUniqueItems();
+        }
+    }
+
+    [Fact]
+    public void Names_FollowTheLanguageOfTheApp()
+    {
+        AppResources.Culture = new CultureInfo("uk");
+        WorkoutText.ExerciseName("squat").Should().Be("Присідання");
+        WorkoutText.ExerciseName("burpee-no-jump").Should().Be("Берпі без стрибка");
+        WorkoutText.WorkoutName("classic-circuit").Should().Be("Класичне коло");
+        WorkoutText.PlanName("strong-core").Should().Be("Сильний кор");
+        WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Початківець");
+        WorkoutText.GroupName(ExerciseGroup.Warmup).Should().Be("Розминка");
+
+        AppResources.Culture = new CultureInfo("en");
+        WorkoutText.ExerciseName("squat").Should().Be("Squats");
+        WorkoutText.ExerciseName("burpee-no-jump").Should().Be("Burpees without the jump");
+        WorkoutText.WorkoutName("classic-circuit").Should().Be("Classic circuit");
+        WorkoutText.PlanName("strong-core").Should().Be("Strong core");
+        WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Beginner");
+        WorkoutText.GroupName(ExerciseGroup.Warmup).Should().Be("Warm-up");
+    }
+
+    [Theory]
+    [InlineData("WorkoutCatalogExercise", "jumping-jacks", "WorkoutCatalogExerciseJumpingJacks")]
+    [InlineData("WorkoutCatalogExercise", "squat", "WorkoutCatalogExerciseSquat")]
+    [InlineData("WorkoutCatalogExercise", "childs-pose", "WorkoutCatalogExerciseChildsPose")]
+    [InlineData("WorkoutCatalogWorkout", "full-body-quiet", "WorkoutCatalogWorkoutFullBodyQuiet")]
+    public void ResourceKey_IsThePrefixAndTheIdInPascalCase(string prefix, string id, string expected)
+    {
+        WorkoutText.ResourceKey(prefix, id).Should().Be(expected);
+    }
+
+    [Fact]
+    public void AnIdWithoutAName_IsShownAsItIs_AndNoIdAsNothing()
+    {
+        // A record restored from a newer build may name an exercise this build has never heard of.
+        WorkoutText.ExerciseName("handstand-walk").Should().Be("handstand-walk");
+        WorkoutText.WorkoutName("custom-0f8fad5bd9cb469fa16570867728950e").Should().Be("custom-0f8fad5bd9cb469fa16570867728950e");
+        WorkoutText.PlanName("marathon").Should().Be("marathon");
+
+        // LiteDB hands an empty string back as null.
+        WorkoutText.ExerciseName(null).Should().BeEmpty();
+        WorkoutText.WorkoutName(string.Empty).Should().BeEmpty();
+        WorkoutText.PlanName(null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SessionName_IsTheKeptNameOfABuiltWorkout_OrTheShippedOneInTodaysLanguage()
+    {
+        var shipped = new WorkoutSessionRecord { WorkoutId = "easy-start" };
+        var built = new WorkoutSessionRecord
+        {
+            WorkoutId = "custom-0f8fad5bd9cb469fa16570867728950e",
+            CustomWorkoutId = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e"),
+            WorkoutName = "Ранкова десятка"
+        };
+
+        AppResources.Culture = new CultureInfo("uk");
+        WorkoutText.SessionName(shipped).Should().Be("Легкий старт");
+        WorkoutText.SessionName(built).Should().Be("Ранкова десятка");
+
+        AppResources.Culture = new CultureInfo("en");
+        WorkoutText.SessionName(shipped).Should().Be("Easy start");
+        WorkoutText.SessionName(built).Should().Be("Ранкова десятка");
+    }
+}
