@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Diarion.Models.Workouts;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using Xunit;
 
@@ -35,16 +36,32 @@ public class FigureAssetsTests
     /// </summary>
     private const double MinContrast = 1.8;
 
+    /// <summary>
+    /// Phase B ships the Classic circuit. Whatever it can show has its movement in both figures: its
+    /// own twelve exercises, the easier one a beginner gets instead and the harder one an advanced
+    /// person gets. The page shows an exercise without a movement as a person standing still, and
+    /// the owner saw exactly that on the first walk through the session.
+    /// </summary>
     [Theory]
-    [InlineData("a", "squat")]
-    [InlineData("a", "plank")]
-    [InlineData("b", "squat")]
-    [InlineData("b", "plank")]
-    public void Model_HasAClipNamedAfterTheExercise(string figure, string exercise)
+    [InlineData("a")]
+    [InlineData("b")]
+    public void Model_MovesThroughEveryExerciseTheClassicCircuitCanShow(string figure)
     {
+        var catalog = WorkoutCatalog.LoadEmbedded();
+        var circuit = catalog.FindWorkout("classic-circuit");
+        circuit.Should().NotBeNull();
+        var clips = circuit!.Exercises
+            .Select(catalog.Exercise)
+            .SelectMany(exercise => new[] { exercise.Id, exercise.Easier, exercise.Harder })
+            .Where(id => id != null)
+            .Select(id => catalog.Exercise(id!).Clip)
+            .Distinct()
+            .ToList();
+        clips.Should().HaveCountGreaterThan(circuit.Exercises.Count, "the circuit has easier and harder variants");
+
         using var model = ReadGlb($"figure-{figure}.glb");
 
-        Names(model, "animations").Should().Contain(exercise);
+        Names(model, "animations").Should().Contain(clips);
     }
 
     [Theory]

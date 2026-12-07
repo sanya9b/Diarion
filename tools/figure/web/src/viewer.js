@@ -59,10 +59,22 @@ const SURFACES = {
 const PAINTED = ['skin', 'hair', 'shirt', 'shorts', 'accent'];
 
 // Where the camera stands for each exercise: yaw 0 is the front, 90 the figure's left side.
-// Temporary home; the workout catalogue carries these once it exists (R1).
+// Temporary home: these are the cameras the workout catalogue names (workout-catalog.json), and
+// the host will send them with the exercise.
+const FLOOR = { yaw: 58, pitch: 13 };
 const VIEWS = {
   default: { yaw: 30, pitch: 10 },
-  plank: { yaw: 58, pitch: 13 },
+  'jumping-jacks': { yaw: 20, pitch: 10 },
+  'forward-lunges': { yaw: 58, pitch: 10 },
+  plank: FLOOR,
+  'side-plank': { yaw: 20, pitch: 13 },
+  'push-up': FLOOR,
+  'knee-push-up': FLOOR,
+  'push-up-rotation': FLOOR,
+  'mountain-climbers': FLOOR,
+  'glute-bridge': FLOOR,
+  crunches: FLOOR,
+  'floor-dips': FLOOR,
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of
