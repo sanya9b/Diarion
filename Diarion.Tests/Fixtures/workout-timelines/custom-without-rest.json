@@ -1,0 +1,19 @@
+{
+  "name": "custom-without-rest",
+  "custom": {"id": "custom-b", "exercises": ["plank", "crunches", "leg-raises", "plank"], "workSeconds": 20, "restSeconds": 0},
+  "level": "Advanced",
+  "options": {"durationMinutes": 5, "warmup": false, "stretch": true},
+  "totalSeconds": 210,
+  "circuitExercises": 4,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "plank", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 10, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "crunches", "start": 30, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "leg-raises", "start": 50, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 70, "duration": 20},
+    {"kind": "Work", "part": "Stretch", "exercise": "cat-cow", "start": 90, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "cobra", "start": 120, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "downward-dog", "start": 150, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "childs-pose", "start": 180, "duration": 30}
+  ]
+}

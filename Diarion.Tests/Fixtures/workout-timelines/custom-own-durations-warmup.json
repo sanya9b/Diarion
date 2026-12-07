@@ -1,0 +1,21 @@
+{
+  "name": "custom-own-durations-warmup",
+  "custom": {"id": "custom-a", "exercises": ["squat", "side-plank", "hip-flexor-stretch"], "workSeconds": 45, "restSeconds": 15},
+  "level": "Intermediate",
+  "options": {"durationMinutes": 7, "warmup": true, "stretch": false},
+  "totalSeconds": 310,
+  "circuitExercises": 3,
+  "segments": [
+    {"kind": "Prepare", "part": "Warmup", "exercise": "march-arm-swings", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Warmup", "exercise": "march-arm-swings", "start": 10, "duration": 30},
+    {"kind": "Work", "part": "Warmup", "exercise": "arm-circles", "start": 40, "duration": 30},
+    {"kind": "Work", "part": "Warmup", "exercise": "torso-twists", "start": 70, "duration": 30},
+    {"kind": "Work", "part": "Warmup", "exercise": "hip-circles", "start": 100, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "squat", "start": 130, "duration": 15},
+    {"kind": "Work", "part": "Circuit", "exercise": "squat", "start": 145, "duration": 45},
+    {"kind": "Rest", "part": "Circuit", "exercise": "side-plank", "start": 190, "duration": 15},
+    {"kind": "Work", "part": "Circuit", "exercise": "side-plank", "start": 205, "duration": 45, "switchSideAt": 22},
+    {"kind": "Rest", "part": "Circuit", "exercise": "hip-flexor-stretch", "start": 250, "duration": 15},
+    {"kind": "Work", "part": "Circuit", "exercise": "hip-flexor-stretch", "start": 265, "duration": 45, "switchSideAt": 22}
+  ]
+}

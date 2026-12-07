@@ -1,0 +1,26 @@
+{
+  "name": "classic-7-advanced",
+  "workout": "classic-circuit",
+  "level": "Advanced",
+  "options": {"durationMinutes": 7, "warmup": false, "stretch": false},
+  "totalSeconds": 400,
+  "circuitExercises": 8,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "jumping-jacks", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jumping-jacks", "start": 10, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "glute-bridge", "start": 50, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "glute-bridge", "start": 60, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "push-up", "start": 100, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "push-up", "start": 110, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "crunches", "start": 150, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "crunches", "start": 160, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "mountain-climbers", "start": 200, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "mountain-climbers", "start": 210, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "jump-squat", "start": 250, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jump-squat", "start": 260, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "floor-dips", "start": 300, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "floor-dips", "start": 310, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "plank", "start": 350, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 360, "duration": 40}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "core-5-intermediate-stretch",
+  "workout": "core",
+  "level": "Intermediate",
+  "options": {"durationMinutes": 5, "warmup": false, "stretch": true},
+  "totalSeconds": 410,
+  "circuitExercises": 7,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "plank", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 10, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "crunches", "start": 40, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "crunches", "start": 50, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "bicycle-crunches", "start": 80, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "bicycle-crunches", "start": 90, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "side-plank", "start": 120, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "side-plank", "start": 130, "duration": 30, "switchSideAt": 15},
+    {"kind": "Rest", "part": "Circuit", "exercise": "leg-raises", "start": 160, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "leg-raises", "start": 170, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "russian-twists", "start": 200, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "russian-twists", "start": 210, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "dead-bug", "start": 240, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "dead-bug", "start": 250, "duration": 30},
+    {"kind": "Rest", "part": "Stretch", "exercise": "cat-cow", "start": 280, "duration": 10},
+    {"kind": "Work", "part": "Stretch", "exercise": "cat-cow", "start": 290, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "cobra", "start": 320, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "downward-dog", "start": 350, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "childs-pose", "start": 380, "duration": 30}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "classic-7-intermediate",
+  "workout": "classic-circuit",
+  "level": "Intermediate",
+  "options": {"durationMinutes": 7, "warmup": false, "stretch": false},
+  "totalSeconds": 400,
+  "circuitExercises": 10,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "jumping-jacks", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jumping-jacks", "start": 10, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "glute-bridge", "start": 40, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "glute-bridge", "start": 50, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "push-up", "start": 80, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "push-up", "start": 90, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "crunches", "start": 120, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "crunches", "start": 130, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "mountain-climbers", "start": 160, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "mountain-climbers", "start": 170, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "squat", "start": 200, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "squat", "start": 210, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "floor-dips", "start": 240, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "floor-dips", "start": 250, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "plank", "start": 280, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 290, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "high-knees", "start": 320, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "high-knees", "start": 330, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "forward-lunges", "start": 360, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "forward-lunges", "start": 370, "duration": 30}
+  ]
+}

@@ -24,6 +24,12 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <!-- The workout catalogue (spec 22, R1): one file for the phone and, copied at build time, for the
+       watch. Embedded so Core can read it on every platform without a file system of its own. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Workouts\workout-catalog.json" LogicalName="Diarion.Workouts.workout-catalog.json" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="LiteDB" Version="5.0.21" />

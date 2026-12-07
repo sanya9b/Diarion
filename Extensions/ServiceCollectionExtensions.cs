@@ -6,6 +6,7 @@ using Diarion.Services.Ai.Reports;
 using Diarion.Services.Backup;
 using Diarion.Services.Store;
 using Diarion.Services.Widgets;
+using Diarion.Services.Workouts;
 using Diarion.ViewModels;
 using Diarion.ViewModels.Statistics;
 using Diarion.Views;
@@ -138,6 +139,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISnapshotBuilder, SnapshotBuilder>();
         // The local review tab: the same snapshot, twice, compared on the device. No network, no model.
         services.AddSingleton<Diarion.Services.Reports.IPeriodReviewService, Diarion.Services.Reports.PeriodReviewService>();
+
+        // Workouts (spec 22). The catalogue is a file inside the app, read and checked once; the
+        // timeline builder is a pure function of it.
+        services.AddSingleton<IWorkoutCatalog>(_ => WorkoutCatalog.LoadEmbedded());
+        services.AddSingleton<WorkoutTimelineBuilder>();
 
         // Home-screen widgets (spec 20). The widget process never opens the database: the app writes a
         // small snapshot at the privacy level in force and the widgets only read it. Where there are no

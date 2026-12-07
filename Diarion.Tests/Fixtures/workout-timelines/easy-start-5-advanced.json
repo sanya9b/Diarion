@@ -1,0 +1,22 @@
+{
+  "name": "easy-start-5-advanced",
+  "workout": "easy-start",
+  "level": "Advanced",
+  "options": {"durationMinutes": 5, "warmup": false, "stretch": false},
+  "totalSeconds": 300,
+  "circuitExercises": 6,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "squat", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "squat", "start": 10, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "push-up", "start": 50, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "push-up", "start": 60, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "glute-bridge", "start": 100, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "glute-bridge", "start": 110, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "bird-dog", "start": 150, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "bird-dog", "start": 160, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "calf-raises", "start": 200, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "calf-raises", "start": 210, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "dead-bug", "start": 250, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "dead-bug", "start": 260, "duration": 40}
+  ]
+}
