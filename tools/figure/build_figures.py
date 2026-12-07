@@ -161,6 +161,15 @@ def lerp(a, b, t):
     return a + (b - a) * t
 
 
+def hermite(x, y0, y1, m0, m1):
+    """From y0 to y1 as x goes from 0 to 1, leaving with the slope m0 and arriving with m1.
+
+    For joining two stretches of a movement so that the speed does not jump where they meet."""
+    x = max(0.0, min(1.0, x))
+    x2, x3 = x * x, x * x * x
+    return (2 * x3 - 3 * x2 + 1) * y0 + (x3 - 2 * x2 + x) * m0 + (3 * x2 - 2 * x3) * y1 + (x3 - x2) * m1
+
+
 def there_and_back(t, a, b, c, d):
     """0 until `a`, eased up to 1 by `b`, held, eased back down between `c` and `d`."""
     if t <= b:
@@ -697,19 +706,22 @@ SUPINE = rx(90.0) @ rz(180.0)   # on the back, head to the front (-Y): where the
 
 def jumping_jacks(rig):
     """Jumping jacks: two hops to a cycle. The feet land wide as the arms go up overhead, and
-    together again as the arms come down."""
+    together again as the arms come down. The arms swing as one wave through the whole cycle and
+    turn round while the knees give: with arms that waited on the floor for the next hop, every
+    landing was a stop, and the figure looked as if it stuck twice a cycle."""
     fig = rig.fig
     leg = rig.thigh_len + rig.shin_len
     arm_out = fig["arm_angle"]
     wide = 0.36 * leg            # how far each foot lands outside its hip
     hop, give, soft = 0.05, 0.03, 0.012
     low, high = 10.0, 172.0      # the arm's angle from straight down
+    floor = 0.32                 # the share of a hop the feet spend on the floor
 
     def one_hop(u):
-        """(how far the limbs have got, how high the feet are, how much the knees give)"""
-        if u < 0.32:
-            return 0.0, 0.0, math.sin(math.pi * u / 0.32)
-        v = (u - 0.32) / 0.68
+        """(how far the feet have got, how high they are, how much the knees give)"""
+        if u < floor:
+            return 0.0, 0.0, math.sin(math.pi * u / floor)
+        v = (u - floor) / (1.0 - floor)
         return ease(v), math.sin(math.pi * v), 0.0
 
     def pose(t):
@@ -717,7 +729,10 @@ def jumping_jacks(rig):
         travel, air, bend = one_hop(2.0 * t if out else 2.0 * t - 1.0)
         spread = travel if out else 1.0 - travel
         dx = wide * spread
-        angle = lerp(low, high, spread)
+        # lowest in the middle of the stay on the floor with the feet together, highest in the
+        # middle of the one with the feet wide
+        swing = 0.5 - 0.5 * math.cos(2.0 * math.pi * (t - 0.25 * floor))
+        angle = lerp(low, high, swing)
         rot, legs = {}, {}
         for side, sx in SIDES:
             rot[f"shoulder_{side}"] = L(ry(-sx * 24.0 * sstep(70.0, 170.0, angle)))
@@ -760,28 +775,51 @@ def high_knees(rig):
 
 
 def jump_squat(rig):
-    """Jump squat: down as in a squat, then up off the floor, and a soft landing."""
+    """Jump squat: down as in a squat, then up off the floor, and a soft landing.
+
+    The hips keep their speed through the moment the feet let go and through the landing, as a
+    body in the air has to: they rise on the drive, fly a throw's curve and come down into the
+    give of the knees. The legs are still a little bent when the feet let go and finish
+    straightening in the air, slowing as they do, and bend the same little before the feet
+    touch down. Without that the knees snapped straight in one key at the take-off and folded
+    in one key at the landing, and the hips lost two thirds of their speed between two keys,
+    which read as a stutter."""
     fig = rig.fig
     leg = fig["hip_z"]
     stance, toes_out = 0.173 * leg, 12.0
     arm_out = fig["arm_angle"]
-    height = 0.17 * leg
+    depth = 0.473 * leg           # how far the hips come down in the squat
+    height = 0.17 * leg           # how high the feet get
+    down, hold, off, land = 0.34, 0.37, 0.50, 0.72     # where in the cycle each stretch ends
+    air = land - off
+    bent = 0.12                   # the share of the squat in the legs as the feet let go and as they land
+    give = 0.40                   # the share of it the landing sinks to
+
+    # The hips in the air: up with `speed`, pulled back by `pull`, down onto the landing with the
+    # same speed, and the feet `height` off the floor at the top.
+    slack = depth * bent
+    speed = 4.0 * (height + slack) / air
+    pull = 2.0 * speed / air
+    unbend = 3.0 * slack / speed  # the legs straighten in this long, the fastest way without a jolt
 
     def moment(t):
         """(how deep the squat is, how high the feet are, how far through the flight: 0, 1, 0)"""
-        if t < 0.36:
-            return ease(t / 0.36), 0.0, 0.0
-        if t < 0.40:
+        if t < down:
+            return ease(t / down), 0.0, 0.0
+        if t < hold:
             return 1.0, 0.0, 0.0
-        if t < 0.50:    # the drive: slow out of the bottom, fastest as the feet leave the floor
-            return math.cos(0.5 * math.pi * (t - 0.40) / 0.10), 0.0, 0.0
-        if t < 0.72:
-            v = (t - 0.50) / 0.22
-            return 0.0, height * 4.0 * v * (1.0 - v), math.sin(math.pi * v)
-        w = (t - 0.72) / 0.28      # the landing gives quickly and comes back slowly
+        if t < off:      # the drive: slow out of the bottom, at the speed of the flight as the feet let go
+            return hermite((t - hold) / (off - hold), 1.0, bent, 0.0, -speed / depth * (off - hold)), 0.0, 0.0
+        if t < land:
+            since = t - off
+            hips = -slack + speed * since - 0.5 * pull * since * since
+            edge = min(since, land - t)
+            d = bent * (1.0 - edge / unbend) ** 3 if edge < unbend else 0.0
+            return d, max(0.0, hips + depth * d), 0.5 - 0.5 * math.cos(2.0 * math.pi * since / air)
+        w = (t - land) / (1.0 - land)      # the landing gives quickly and comes back slowly
         if w < 0.3:
-            return 0.34 * math.sin(0.5 * math.pi * w / 0.3), 0.0, 0.0
-        return 0.34 * (1.0 - ease((w - 0.3) / 0.7)), 0.0, 0.0
+            return hermite(w / 0.3, bent, give, speed / depth * 0.3 * (1.0 - land), 0.0), 0.0, 0.0
+        return give * (1.0 - ease((w - 0.3) / 0.7)), 0.0, 0.0
 
     def pose(t):
         d, h, flight = moment(t)
