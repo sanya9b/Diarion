@@ -2,6 +2,15 @@
 
 Research date: 2026-12-07, for spec 22 (`specs/22-workouts.md`, phase B). Input: the 39 exercises of the workout catalogue with the names they had. Web research only. The names recommended here are the ones in `AppResources.resx` and `AppResources.uk.resx` (keys `WorkoutCatalogExercise…`).
 
+## Decided by the owner after this research (2026-12-07)
+
+The owner read the five open questions of spec 22 (question 18) and answered. Two Ukrainian names in the resources now differ from the recommendation below:
+
+- `russian-twists`: «Повороти тулуба сидячи» instead of «Російський твіст». It is the descriptive wording one of the sources below uses to explain the exercise («оберти тулуба сидячи»), not an attested title.
+- `superman`: «Човник» instead of «Супермен»: the school physical-education name listed below as the alternative.
+
+«Відтискання» and «Джампінг-джек» stay as recommended. English names are unchanged.
+
 ## How to read this
 
 - **english** – recommended English name; a note follows when it differs from the name the catalogue had or when the references disagree.
