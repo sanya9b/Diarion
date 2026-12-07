@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -387,7 +386,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         Phase = state.Phase;
         IsPaused = state.Phase == WorkoutSessionPhase.Paused;
         SessionProgress = timeline.TotalSeconds > 0 ? Math.Clamp(state.PositionSeconds / timeline.TotalSeconds, 0, 1) : 0;
-        SessionTimeLeft = FormatClock(state.RemainingSeconds);
+        SessionTimeLeft = WorkoutText.Clock(state.RemainingSeconds);
 
         if (state.Segment is not { } segment) return;
 
@@ -506,11 +505,5 @@ public partial class WorkoutSessionViewModel : BaseViewModel
             _crashReporter?.Record("WorkoutSession.Record (survived)", ex);
             return null;
         }
-    }
-
-    private static string FormatClock(double seconds)
-    {
-        var whole = (int)Math.Ceiling(Math.Max(0, seconds));
-        return string.Create(CultureInfo.InvariantCulture, $"{whole / 60}:{whole % 60:00}");
     }
 }

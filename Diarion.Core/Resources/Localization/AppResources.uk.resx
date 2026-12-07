@@ -2866,4 +2866,58 @@
   <data name="WorkoutSessionEndCancel" xml:space="preserve">
     <value>Продовжити</value>
   </data>
+  <data name="WorkoutExercisesOne" xml:space="preserve">
+    <value>{0} вправа</value>
+  </data>
+  <data name="WorkoutExercisesFew" xml:space="preserve">
+    <value>{0} вправи</value>
+  </data>
+  <data name="WorkoutExercisesMany" xml:space="preserve">
+    <value>{0} вправ</value>
+  </data>
+  <data name="WorkoutExercisesDoneFormat" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="WorkoutRatingEasy" xml:space="preserve">
+    <value>Легко</value>
+  </data>
+  <data name="WorkoutRatingJustRight" xml:space="preserve">
+    <value>Якраз</value>
+  </data>
+  <data name="WorkoutRatingHard" xml:space="preserve">
+    <value>Важко</value>
+  </data>
+  <data name="WorkoutOutcomeEndedEarly" xml:space="preserve">
+    <value>Завершено достроково</value>
+  </data>
+  <data name="WorkoutOutcomeAborted" xml:space="preserve">
+    <value>Перервано</value>
+  </data>
+  <data name="WorkoutDurationFullCircle" xml:space="preserve">
+    <value>Повне коло</value>
+  </data>
+  <data name="WorkoutDurationMinutesFormat" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="WorkoutLevelOfferRaise" xml:space="preserve">
+    <value>Два останні тренування були легкими. Перейти на рівень «{0}»?</value>
+  </data>
+  <data name="WorkoutLevelOfferLower" xml:space="preserve">
+    <value>Два останні тренування були важкими. Перейти на рівень «{0}»?</value>
+  </data>
+  <data name="WorkoutDisclaimerTitle" xml:space="preserve">
+    <value>Перш ніж почати</value>
+  </data>
+  <data name="WorkoutDisclaimerText" xml:space="preserve">
+    <value>Ці тренування не є медичною порадою. Якщо маєте протипоказання чи сумніви, спершу порадьтеся з лікарем. Якщо відчуваєте біль, зупиніться.</value>
+  </data>
+  <data name="WorkoutDisclaimerAccept" xml:space="preserve">
+    <value>Зрозуміло</value>
+  </data>
+  <data name="WorkoutDisclaimerCancel" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="WorkoutsTitle" xml:space="preserve">
+    <value>Тренування</value>
+  </data>
 </root>

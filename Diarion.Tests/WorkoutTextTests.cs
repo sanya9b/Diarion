@@ -155,4 +155,59 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.SessionName(shipped).Should().Be("Easy start");
         WorkoutText.SessionName(built).Should().Be("Ранкова десятка");
     }
+
+    [Theory]
+    [InlineData(1, "1 вправа")]
+    [InlineData(2, "2 вправи")]
+    [InlineData(4, "4 вправи")]
+    [InlineData(5, "5 вправ")]
+    [InlineData(11, "11 вправ")]
+    [InlineData(12, "12 вправ")]
+    [InlineData(14, "14 вправ")]
+    [InlineData(21, "21 вправа")]
+    [InlineData(22, "22 вправи")]
+    [InlineData(25, "25 вправ")]
+    public void ExerciseCount_PutsTheUkrainianNounInItsForm(int count, string expected)
+    {
+        AppResources.Culture = new CultureInfo("uk");
+
+        WorkoutText.ExerciseCount(count).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(1, "1 exercise")]
+    [InlineData(2, "2 exercises")]
+    [InlineData(11, "11 exercises")]
+    [InlineData(21, "21 exercises")]
+    public void ExerciseCount_InEnglish_HasTheSingularForOneOnly(int count, string expected)
+    {
+        AppResources.Culture = new CultureInfo("en");
+
+        WorkoutText.ExerciseCount(count).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(0, "0:00")]
+    [InlineData(59, "0:59")]
+    [InlineData(60, "1:00")]
+    [InlineData(470, "7:50")]
+    [InlineData(480, "8:00")]
+    [InlineData(479.2, "8:00")]
+    [InlineData(600, "10:00")]
+    [InlineData(-3, "0:00")]
+    public void Clock_ShowsSecondsAsMinutesAndSeconds_RoundedUpLikeACountdown(double seconds, string expected)
+    {
+        WorkoutText.Clock(seconds).Should().Be(expected);
+    }
+
+    [Fact]
+    public void RatingName_IsTheWordOnTheButton_AndNothingForNoAnswer()
+    {
+        AppResources.Culture = new CultureInfo("uk");
+
+        WorkoutText.RatingName(WorkoutRating.Easy).Should().Be("Легко");
+        WorkoutText.RatingName(WorkoutRating.JustRight).Should().Be("Якраз");
+        WorkoutText.RatingName(WorkoutRating.Hard).Should().Be("Важко");
+        WorkoutText.RatingName(WorkoutRating.None).Should().BeEmpty();
+    }
 }

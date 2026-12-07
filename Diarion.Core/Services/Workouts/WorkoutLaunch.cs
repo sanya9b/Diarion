@@ -27,6 +27,7 @@ public static class WorkoutRoutes
     public const string Module = "Workouts";
     public const string Session = "WorkoutSession";
     public const string Summary = "WorkoutSummary";
+    public const string Settings = "WorkoutSettings";
 
     /// <summary>A <see cref="WorkoutLaunch"/> for the session screen.</summary>
     public const string LaunchParameter = "Launch";

@@ -2866,4 +2866,58 @@
   <data name="WorkoutSessionEndCancel" xml:space="preserve">
     <value>Keep going</value>
   </data>
+  <data name="WorkoutExercisesOne" xml:space="preserve">
+    <value>{0} exercise</value>
+  </data>
+  <data name="WorkoutExercisesFew" xml:space="preserve">
+    <value>{0} exercises</value>
+  </data>
+  <data name="WorkoutExercisesMany" xml:space="preserve">
+    <value>{0} exercises</value>
+  </data>
+  <data name="WorkoutExercisesDoneFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="WorkoutRatingEasy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="WorkoutRatingJustRight" xml:space="preserve">
+    <value>Just right</value>
+  </data>
+  <data name="WorkoutRatingHard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="WorkoutOutcomeEndedEarly" xml:space="preserve">
+    <value>Ended early</value>
+  </data>
+  <data name="WorkoutOutcomeAborted" xml:space="preserve">
+    <value>Broken off</value>
+  </data>
+  <data name="WorkoutDurationFullCircle" xml:space="preserve">
+    <value>Full circle</value>
+  </data>
+  <data name="WorkoutDurationMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="WorkoutLevelOfferRaise" xml:space="preserve">
+    <value>The last two workouts felt easy. Move up to “{0}”?</value>
+  </data>
+  <data name="WorkoutLevelOfferLower" xml:space="preserve">
+    <value>The last two workouts felt hard. Step down to “{0}”?</value>
+  </data>
+  <data name="WorkoutDisclaimerTitle" xml:space="preserve">
+    <value>Before you start</value>
+  </data>
+  <data name="WorkoutDisclaimerText" xml:space="preserve">
+    <value>These workouts are not medical advice. If you have a health condition or doubts, talk to a doctor first. If something hurts, stop.</value>
+  </data>
+  <data name="WorkoutDisclaimerAccept" xml:space="preserve">
+    <value>Got it</value>
+  </data>
+  <data name="WorkoutDisclaimerCancel" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="WorkoutsTitle" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
 </root>

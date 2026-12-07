@@ -39,6 +39,46 @@ public static class WorkoutText
         return string.IsNullOrWhiteSpace(session.WorkoutName) ? WorkoutName(session.WorkoutId) : session.WorkoutName;
     }
 
+    /// <summary>The word for how a session felt; empty for a session nobody rated.</summary>
+    public static string RatingName(WorkoutRating rating) => rating switch
+    {
+        WorkoutRating.Easy => AppResources.WorkoutRatingEasy,
+        WorkoutRating.JustRight => AppResources.WorkoutRatingJustRight,
+        WorkoutRating.Hard => AppResources.WorkoutRatingHard,
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// "12 exercises" with the noun in the right form. Ukrainian has three (1 вправа, 3 вправи,
+    /// 12 вправ) and picks by the last digits; any other language gets the singular for one only.
+    /// </summary>
+    public static string ExerciseCount(int count)
+    {
+        var culture = AppResources.Culture ?? CultureInfo.CurrentUICulture;
+        string form;
+        if (culture.TwoLetterISOLanguageName == "uk")
+        {
+            var mod10 = count % 10;
+            var mod100 = count % 100;
+            form = mod10 == 1 && mod100 != 11 ? AppResources.WorkoutExercisesOne
+                : mod10 is >= 2 and <= 4 && mod100 is < 12 or > 14 ? AppResources.WorkoutExercisesFew
+                : AppResources.WorkoutExercisesMany;
+        }
+        else
+        {
+            form = count == 1 ? AppResources.WorkoutExercisesOne : AppResources.WorkoutExercisesMany;
+        }
+
+        return string.Format(culture, form, count);
+    }
+
+    /// <summary>A length of time as a clock shows it: 480 seconds are "8:00".</summary>
+    public static string Clock(double seconds)
+    {
+        var whole = (int)Math.Ceiling(Math.Max(0, seconds));
+        return string.Create(CultureInfo.InvariantCulture, $"{whole / 60}:{whole % 60:00}");
+    }
+
     /// <summary>The resource key of an id: <c>jumping-jacks</c> under <c>WorkoutCatalogExercise</c> is <c>WorkoutCatalogExerciseJumpingJacks</c>.</summary>
     public static string ResourceKey(string prefix, string id)
     {
