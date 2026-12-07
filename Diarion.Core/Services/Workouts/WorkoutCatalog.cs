@@ -91,11 +91,13 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     public ExerciseDefinition Exercise(string id) =>
         FindExercise(id) ?? throw new KeyNotFoundException($"The workout catalogue has no exercise '{id}'.");
 
-    public ExerciseDefinition? FindExercise(string id) => _exercises.GetValueOrDefault(id);
+    // The Find methods take ids read back from the diary, and LiteDB hands an empty string back as
+    // null: a missing id is "not found", never an exception.
+    public ExerciseDefinition? FindExercise(string id) => id is null ? null : _exercises.GetValueOrDefault(id);
 
-    public WorkoutDefinition? FindWorkout(string id) => _workouts.GetValueOrDefault(id);
+    public WorkoutDefinition? FindWorkout(string id) => id is null ? null : _workouts.GetValueOrDefault(id);
 
-    public WorkoutPlanDefinition? FindPlan(string id) => _plans.GetValueOrDefault(id);
+    public WorkoutPlanDefinition? FindPlan(string id) => id is null ? null : _plans.GetValueOrDefault(id);
 
     private static List<string> Check(WorkoutCatalogData data)
     {
@@ -281,14 +283,31 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
             foreach (var day in plan.Weeks.SelectMany(w => w.Days))
             {
-                if (!workouts.ContainsKey(day.Workout))
+                if (!workouts.TryGetValue(day.Workout, out var workout))
                 {
                     faults.Add($"plan '{plan.Id}' names the missing workout '{day.Workout}'");
                 }
 
-                if (!data.Timing.DurationsMinutes.Contains(day.Minutes))
+                if (!day.FullCircle)
                 {
-                    faults.Add($"plan '{plan.Id}' asks for {day.Minutes} minutes, which is not a duration on offer");
+                    if (!data.Timing.DurationsMinutes.Contains(day.Minutes))
+                    {
+                        faults.Add($"plan '{plan.Id}' asks for {day.Minutes} minutes, which is not a duration on offer");
+                    }
+
+                    continue;
+                }
+
+                // A day is either a duration or the full circle; both at once would leave two readers
+                // (this one and the watch) free to pick different ones.
+                if (day.Minutes != 0)
+                {
+                    faults.Add($"plan '{plan.Id}' asks '{day.Workout}' for the full circle and for {day.Minutes} minutes at once");
+                }
+
+                if (workout is { FullCircle: false })
+                {
+                    faults.Add($"plan '{plan.Id}' asks for the full circle of '{day.Workout}', which does not offer one");
                 }
             }
         }

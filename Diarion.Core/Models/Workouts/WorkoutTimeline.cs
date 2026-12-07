@@ -25,8 +25,17 @@ public enum WorkoutSessionPart
 /// <summary>What the person chooses before the start, beside the workout and the level.</summary>
 public sealed record WorkoutOptions
 {
+    public const int DefaultDurationMinutes = 7;
+
     /// <summary>The time budget of the circuit, in minutes. Ignored by a workout with its own durations.</summary>
-    public int DurationMinutes { get; init; } = 7;
+    public int DurationMinutes { get; init; } = DefaultDurationMinutes;
+
+    /// <summary>
+    /// Every exercise of the workout once, instead of the time budget. Only a workout that offers
+    /// the full circle (<see cref="WorkoutDefinition.FullCircle"/>) honours it; any other is laid
+    /// out by <see cref="DurationMinutes"/>, so one remembered choice can be handed to every workout.
+    /// </summary>
+    public bool FullCircle { get; init; }
 
     public bool Warmup { get; init; }
 

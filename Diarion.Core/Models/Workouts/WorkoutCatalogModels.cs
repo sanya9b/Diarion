@@ -133,6 +133,12 @@ public sealed record WorkoutDefinition
     /// <summary>Promised to have no jumps: a level never swaps a jumping variant into it.</summary>
     public bool Quiet { get; init; }
 
+    /// <summary>
+    /// The workout offers "the full circle" beside the durations: every exercise once, however long
+    /// that takes (owner, 2026-12-07: seven minutes of the classic circuit held ten of its twelve).
+    /// </summary>
+    public bool FullCircle { get; init; }
+
     /// <summary>Own work time of a builder workout; null for a catalogue workout.</summary>
     public int? WorkSeconds { get; init; }
 
@@ -144,12 +150,27 @@ public sealed record WorkoutDefinition
     public bool HasOwnDurations => WorkSeconds is not null && RestSeconds is not null;
 }
 
-/// <summary>One training day of a plan: which workout and for how long.</summary>
+/// <summary>
+/// One training day of a plan: which workout, and either for how long or "the full circle" of a
+/// workout that offers one. A day says exactly one of the two.
+/// </summary>
 public sealed record WorkoutPlanDay
 {
     public required string Workout { get; init; }
 
-    public required int Minutes { get; init; }
+    /// <summary>The time budget in minutes; 0 on a day that asks for the full circle.</summary>
+    public int Minutes { get; init; }
+
+    public bool FullCircle { get; init; }
+
+    /// <summary>What the session of this day is built with; warm-up and stretch stay the person's choice.</summary>
+    public WorkoutOptions ToOptions(bool warmup, bool stretch) => new()
+    {
+        DurationMinutes = FullCircle ? WorkoutOptions.DefaultDurationMinutes : Minutes,
+        FullCircle = FullCircle,
+        Warmup = warmup,
+        Stretch = stretch
+    };
 }
 
 public sealed record WorkoutPlanWeek

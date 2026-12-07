@@ -40,7 +40,7 @@ def block(ids):
     return [ids[i % len(ids)] for i in range(n)]
 
 
-def build(workout, level, minutes, warmup, stretch):
+def build(workout, level, minutes, warmup, stretch, full=False):
     own = workout.get("workSeconds") is not None and workout.get("restSeconds") is not None
     if own:
         work, rest = workout["workSeconds"], workout["restSeconds"]
@@ -48,11 +48,16 @@ def build(workout, level, minutes, warmup, stretch):
     else:
         work, rest = LEVELS[level]["workSeconds"], LEVELS[level]["restSeconds"]
         lap = [for_level(workout, e, level) for e in workout["exercises"]]
-        n = 0
-        while (n + 1) * work + n * rest <= minutes * 60:
-            n += 1
-        n = max(1, n)
-        circuit = [lap[i % len(lap)] for i in range(n)]
+        if full and workout.get("fullCircle"):
+            # The full circle: every exercise once. Asked of a workout that does not offer it,
+            # it is not honoured and the minutes decide, as below.
+            circuit = lap
+        else:
+            n = 0
+            while (n + 1) * work + n * rest <= minutes * 60:
+                n += 1
+            n = max(1, n)
+            circuit = [lap[i % len(lap)] for i in range(n)]
 
     warm = block(catalog["blocks"]["warmup"]) if warmup else []
     cool = block(catalog["blocks"]["stretch"]) if stretch else []
@@ -94,19 +99,29 @@ CASES = [
                                      "workSeconds": 45, "restSeconds": 15}, "Intermediate", 7, True, False),
     ("custom-without-rest", {"id": "custom-b", "exercises": ["plank", "crunches", "leg-raises", "plank"],
                              "workSeconds": 20, "restSeconds": 0}, "Advanced", 5, False, True),
+    # The full circle (owner, 2026-12-07); the last element asks for it.
+    ("classic-full-intermediate", "classic-circuit", "Intermediate", 7, False, False, True),
+    ("classic-full-beginner", "classic-circuit", "Beginner", 7, False, False, True),
+    ("classic-full-advanced-warmup-stretch", "classic-circuit", "Advanced", 5, True, True, True),
+    ("core-full-circle-not-offered", "core", "Intermediate", 5, False, False, True),
 ]
 
-for name, workout, level, minutes, warmup, stretch in CASES:
+for name, workout, level, minutes, warmup, stretch, *asked in CASES:
+    full = bool(asked and asked[0])
     definition = WORKOUTS[workout] if isinstance(workout, str) else workout
-    segments, total, count = build(definition, level, minutes, warmup, stretch)
+    segments, total, count = build(definition, level, minutes, warmup, stretch, full)
     fixture = {"name": name}
     if isinstance(workout, str):
         fixture["workout"] = workout
     else:
         fixture["custom"] = workout
+    options = {"durationMinutes": minutes}
+    if full:
+        options["fullCircle"] = True
+    options.update({"warmup": warmup, "stretch": stretch})
     fixture.update({
         "level": level,
-        "options": {"durationMinutes": minutes, "warmup": warmup, "stretch": stretch},
+        "options": options,
         "totalSeconds": total,
         "circuitExercises": count,
         "segments": segments,

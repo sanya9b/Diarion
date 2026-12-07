@@ -78,6 +78,35 @@ public class WorkoutCatalogTests
         plan.Weeks.Should().OnlyContain(w => w.Days.Count == daysPerWeek);
     }
 
+    [Fact]
+    public void ClassicCircuit_OffersTheFullCircle_AndNoOtherWorkoutDoes()
+    {
+        Catalog.Workouts.Where(w => w.FullCircle).Select(w => w.Id).Should().Equal("classic-circuit");
+    }
+
+    [Fact]
+    public void PlanDays_AskForADurationOnOffer_OrForTheFullCircle_NeverBoth()
+    {
+        var days = Catalog.Plans.SelectMany(p => p.Weeks).SelectMany(w => w.Days).ToList();
+
+        days.Where(d => d.FullCircle).Should().NotBeEmpty()
+            .And.OnlyContain(d => d.Minutes == 0 && Catalog.FindWorkout(d.Workout)!.FullCircle);
+        days.Where(d => !d.FullCircle).Should().OnlyContain(d => Catalog.Timing.DurationsMinutes.Contains(d.Minutes));
+        // Seven minutes of the classic circuit are ten exercises of twelve: no plan asks for that
+        // (owner, 2026-12-07), such a day is the full circle.
+        days.Should().NotContain(d => d.Workout == "classic-circuit" && d.Minutes == 7);
+    }
+
+    [Fact]
+    public void PlanDay_BecomesTheOptionsOfItsSession()
+    {
+        var minutes = new WorkoutPlanDay { Workout = "core", Minutes = 10 }.ToOptions(warmup: true, stretch: false);
+        var circle = new WorkoutPlanDay { Workout = "classic-circuit", FullCircle = true }.ToOptions(warmup: false, stretch: true);
+
+        minutes.Should().Be(new WorkoutOptions { DurationMinutes = 10, Warmup = true });
+        circle.Should().Be(new WorkoutOptions { FullCircle = true, Stretch = true });
+    }
+
     [Theory]
     [InlineData(WorkoutLevel.Beginner, 20, 20)]
     [InlineData(WorkoutLevel.Intermediate, 30, 10)]
@@ -180,6 +209,32 @@ public class WorkoutCatalogTests
         });
 
         Refused(json).Should().Contain("no-such-workout").And.Contain("6 minutes");
+    }
+
+    [Fact]
+    public void Parse_RefusesAPlanDayThatAsksForTheFullCircleOfAWorkoutWithoutOne()
+    {
+        var json = Mutate(root =>
+        {
+            var day = root["plans"]![0]!["weeks"]![0]!["days"]![0]!.AsObject();
+            day.Remove("minutes");
+            day["fullCircle"] = true;
+        });
+
+        Refused(json).Should().Contain("easy-start").And.Contain("does not offer one");
+    }
+
+    [Fact]
+    public void Parse_RefusesAPlanDayThatAsksForTheFullCircleAndForMinutes()
+    {
+        var json = Mutate(root =>
+        {
+            var day = root["plans"]!.AsArray().SelectMany(p => p!["weeks"]!.AsArray())
+                .SelectMany(w => w!["days"]!.AsArray()).First(d => (bool?)d!["fullCircle"] == true)!;
+            day["minutes"] = 7;
+        });
+
+        Refused(json).Should().Contain("at once");
     }
 
     [Fact]

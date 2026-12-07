@@ -62,19 +62,27 @@ public sealed class WorkoutTimelineBuilder
         }
         else
         {
-            if (options.DurationMinutes <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(options), "The duration must be positive.");
-            }
-
             var timing = _catalog.TimingFor(level);
             work = timing.WorkSeconds;
             rest = timing.RestSeconds;
 
             var lap = workout.Exercises.Select(id => ForLevel(workout, id, level)).ToList();
-            // n exercises take n * work + (n - 1) * rest seconds; the largest n within the budget.
-            var count = Math.Max(1, (options.DurationMinutes * 60 + rest) / (work + rest));
-            circuit = Enumerable.Range(0, count).Select(i => lap[i % lap.Count]).ToList();
+            if (options.FullCircle && workout.FullCircle)
+            {
+                // The full circle: every exercise once at the level's pace, whatever that adds up to.
+                circuit = lap;
+            }
+            else
+            {
+                if (options.DurationMinutes <= 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(options), "The duration must be positive.");
+                }
+
+                // n exercises take n * work + (n - 1) * rest seconds; the largest n within the budget.
+                var count = Math.Max(1, (options.DurationMinutes * 60 + rest) / (work + rest));
+                circuit = Enumerable.Range(0, count).Select(i => lap[i % lap.Count]).ToList();
+            }
         }
 
         var warmup = options.Warmup ? Block(_catalog.WarmupExercises, rules) : [];

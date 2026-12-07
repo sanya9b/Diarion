@@ -42,7 +42,7 @@ public class WorkoutTimelineBuilderTests
     public void ReferenceTimelines_AreInTheTestOutput()
     {
         // An empty folder would make the theory below pass by having nothing to check.
-        Fixtures().Count().Should().BeGreaterThanOrEqualTo(10);
+        Fixtures().Count().Should().BeGreaterThanOrEqualTo(14);
     }
 
     [Theory]
@@ -105,6 +105,48 @@ public class WorkoutTimelineBuilderTests
 
         work.Should().HaveCount(22); // 22 * 30 + 21 * 10 = 870 of 900
         work.Skip(12).Select(s => s.ExerciseId).Should().Equal(work.Take(10).Select(s => s.ExerciseId));
+    }
+
+    // ---- The full circle -----------------------------------------------------
+
+    [Theory]
+    [InlineData(WorkoutLevel.Beginner, 10 + 12 * 20 + 11 * 20)]
+    [InlineData(WorkoutLevel.Intermediate, 10 + 12 * 30 + 11 * 10)]
+    [InlineData(WorkoutLevel.Advanced, 10 + 12 * 40 + 11 * 10)]
+    public void TheFullCircle_IsEveryExerciseOfTheClassicCircuitOnce(WorkoutLevel level, int seconds)
+    {
+        var classic = Catalog.FindWorkout("classic-circuit")!;
+
+        var timeline = Builder.Build(classic, level, new WorkoutOptions { FullCircle = true });
+
+        timeline.CircuitExercises.Should().Be(12);
+        timeline.TotalSeconds.Should().Be(seconds);
+        CircuitWork(timeline).Select(s => s.ExerciseId).Should().OnlyHaveUniqueItems();
+        timeline.Segments[^1].Kind.Should().Be(WorkoutSegmentKind.Work);
+    }
+
+    [Fact]
+    public void TheFullCircle_DoesNotLookAtTheDuration()
+    {
+        var classic = Catalog.FindWorkout("classic-circuit")!;
+
+        var five = Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 5, FullCircle = true });
+        var fifteen = Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 15, FullCircle = true });
+        var none = Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 0, FullCircle = true });
+
+        fifteen.Segments.Should().BeEquivalentTo(five.Segments);
+        none.Segments.Should().BeEquivalentTo(five.Segments);
+    }
+
+    [Fact]
+    public void TheFullCircle_AskedOfAWorkoutThatDoesNotOfferIt_IsLaidOutByTheMinutes()
+    {
+        // One remembered choice goes to every workout; only the one that offers the circle honours it.
+        var core = Catalog.FindWorkout("core")!;
+
+        var asked = Builder.Build(core, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 5, FullCircle = true });
+
+        asked.Segments.Should().BeEquivalentTo(Build("core", WorkoutLevel.Intermediate, 5).Segments);
     }
 
     // ---- The rules, over everything the catalogue offers ---------------------
