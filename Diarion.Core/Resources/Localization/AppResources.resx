@@ -2672,7 +2672,7 @@
     <value>Burpees</value>
   </data>
   <data name="WorkoutCatalogExerciseBurpeeNoJump" xml:space="preserve">
-    <value>Burpees without the jump</value>
+    <value>No-jump burpees</value>
   </data>
   <data name="WorkoutCatalogExerciseSkaterJumps" xml:space="preserve">
     <value>Skater jumps</value>
@@ -2681,7 +2681,7 @@
     <value>Squats</value>
   </data>
   <data name="WorkoutCatalogExerciseJumpSquat" xml:space="preserve">
-    <value>Jump squats</value>
+    <value>Squat jumps</value>
   </data>
   <data name="WorkoutCatalogExerciseForwardLunges" xml:space="preserve">
     <value>Forward lunges</value>
@@ -2711,13 +2711,13 @@
     <value>Push-ups with rotation</value>
   </data>
   <data name="WorkoutCatalogExerciseFloorDips" xml:space="preserve">
-    <value>Floor dips</value>
+    <value>Floor triceps dips</value>
   </data>
   <data name="WorkoutCatalogExerciseSuperman" xml:space="preserve">
     <value>Superman</value>
   </data>
   <data name="WorkoutCatalogExercisePlank" xml:space="preserve">
-    <value>Forearm plank</value>
+    <value>Plank</value>
   </data>
   <data name="WorkoutCatalogExerciseSidePlank" xml:space="preserve">
     <value>Side plank</value>
@@ -2738,7 +2738,7 @@
     <value>Dead bug</value>
   </data>
   <data name="WorkoutCatalogExerciseBirdDog" xml:space="preserve">
-    <value>Bird dog</value>
+    <value>Bird-dog</value>
   </data>
   <data name="WorkoutCatalogExercisePlankShoulderTaps" xml:space="preserve">
     <value>Plank shoulder taps</value>
@@ -2768,10 +2768,10 @@
     <value>Seated forward fold</value>
   </data>
   <data name="WorkoutCatalogExerciseHipFlexorStretch" xml:space="preserve">
-    <value>Hip flexor stretch</value>
+    <value>Kneeling hip flexor stretch</value>
   </data>
   <data name="WorkoutCatalogExerciseDownwardDog" xml:space="preserve">
-    <value>Downward dog</value>
+    <value>Downward-facing dog</value>
   </data>
   <data name="WorkoutCatalogWorkoutClassicCircuit" xml:space="preserve">
     <value>Classic circuit</value>

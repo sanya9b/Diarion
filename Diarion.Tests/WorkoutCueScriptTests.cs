@@ -46,7 +46,7 @@ public class WorkoutCueScriptTests : IDisposable
         var opening = Cues(timeline).Where(c => c.AtSeconds == 0).ToList();
 
         opening.Select(c => WorkoutCueScript.Phrase(c, timeline)).Where(p => p != null)
-            .Should().Equal("Приготуйтесь. Стрибки «зірочка»");
+            .Should().Equal("Приготуйтесь. Джампінг-джек");
         opening.Select(c => WorkoutCueScript.Signal(c, timeline))
             .Should().OnlyContain(s => s == WorkoutSignal.None);
     }
@@ -92,20 +92,20 @@ public class WorkoutCueScriptTests : IDisposable
         // The first of each block was named by the "get ready" or the rest that leads into it.
         AtStartOf("march-arm-swings").Should().BeNull();
         AtStartOf("arm-circles").Should().Be("Кругові рухи руками");
-        AtStartOf("torso-twists").Should().Be("Повороти корпусу");
+        AtStartOf("torso-twists").Should().Be("Повороти тулуба");
         AtStartOf("hip-circles").Should().Be("Кругові рухи тазом");
 
         AtStartOf("cat-cow").Should().BeNull();
         AtStartOf("cobra").Should().Be("Кобра");
-        AtStartOf("downward-dog").Should().Be("«Собака мордою вниз»");
+        AtStartOf("downward-dog").Should().Be("Собака мордою вниз");
         AtStartOf("childs-pose").Should().Be("Поза дитини");
 
         WorkoutCueScript.Phrase(Cue(timeline, WorkoutCueKind.NextExercise, 0), timeline)
-            .Should().Be("Приготуйтесь. Кроки на місці з махами рук");
+            .Should().Be("Приготуйтесь. Ходьба на місці з махами руками");
         WorkoutCueScript.Phrase(
                 Cue(timeline, WorkoutCueKind.NextExercise, SegmentOf(timeline, "cat-cow", WorkoutSegmentKind.Rest).Index),
                 timeline)
-            .Should().Be("Відпочинок. Далі: «Кішка-корова»");
+            .Should().Be("Відпочинок. Далі: Кішка-корова");
     }
 
     [Fact]

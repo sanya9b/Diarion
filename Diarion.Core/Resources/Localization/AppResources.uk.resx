@@ -2657,13 +2657,13 @@
     <value>Поділитись</value>
   </data>
   <data name="WorkoutCatalogExerciseJumpingJacks" xml:space="preserve">
-    <value>Стрибки «зірочка»</value>
+    <value>Джампінг-джек</value>
   </data>
   <data name="WorkoutCatalogExerciseHighKnees" xml:space="preserve">
-    <value>Біг на місці з високими колінами</value>
+    <value>Біг із високим підніманням стегна</value>
   </data>
   <data name="WorkoutCatalogExerciseButtKicks" xml:space="preserve">
-    <value>Захльости гомілки</value>
+    <value>Біг із закиданням гомілки</value>
   </data>
   <data name="WorkoutCatalogExerciseMountainClimbers" xml:space="preserve">
     <value>Альпініст</value>
@@ -2681,13 +2681,13 @@
     <value>Присідання</value>
   </data>
   <data name="WorkoutCatalogExerciseJumpSquat" xml:space="preserve">
-    <value>Присідання зі стрибком</value>
+    <value>Присідання з вистрибуванням</value>
   </data>
   <data name="WorkoutCatalogExerciseForwardLunges" xml:space="preserve">
     <value>Випади вперед</value>
   </data>
   <data name="WorkoutCatalogExerciseReverseLunges" xml:space="preserve">
-    <value>Зворотні випади</value>
+    <value>Випади назад</value>
   </data>
   <data name="WorkoutCatalogExerciseSideLunges" xml:space="preserve">
     <value>Бічні випади</value>
@@ -2705,16 +2705,16 @@
     <value>Відтискання з колін</value>
   </data>
   <data name="WorkoutCatalogExercisePikePushUp" xml:space="preserve">
-    <value>Відтискання «щука»</value>
+    <value>Відтискання куточком</value>
   </data>
   <data name="WorkoutCatalogExercisePushUpRotation" xml:space="preserve">
-    <value>Відтискання з поворотом у бічну планку</value>
+    <value>Відтискання з поворотом</value>
   </data>
   <data name="WorkoutCatalogExerciseFloorDips" xml:space="preserve">
     <value>Зворотні відтискання від підлоги</value>
   </data>
   <data name="WorkoutCatalogExerciseSuperman" xml:space="preserve">
-    <value>«Супермен»</value>
+    <value>Супермен</value>
   </data>
   <data name="WorkoutCatalogExercisePlank" xml:space="preserve">
     <value>Планка на передпліччях</value>
@@ -2726,31 +2726,31 @@
     <value>Скручування</value>
   </data>
   <data name="WorkoutCatalogExerciseBicycleCrunches" xml:space="preserve">
-    <value>«Велосипед»</value>
+    <value>Велосипед</value>
   </data>
   <data name="WorkoutCatalogExerciseLegRaises" xml:space="preserve">
     <value>Підйоми ніг лежачи</value>
   </data>
   <data name="WorkoutCatalogExerciseRussianTwists" xml:space="preserve">
-    <value>Російські скручування</value>
+    <value>Російський твіст</value>
   </data>
   <data name="WorkoutCatalogExerciseDeadBug" xml:space="preserve">
-    <value>«Мертвий жук»</value>
+    <value>Мертвий жук</value>
   </data>
   <data name="WorkoutCatalogExerciseBirdDog" xml:space="preserve">
-    <value>«Птах-собака»</value>
+    <value>Птах-собака</value>
   </data>
   <data name="WorkoutCatalogExercisePlankShoulderTaps" xml:space="preserve">
-    <value>Дотики до плечей у планці</value>
+    <value>Планка з торканням плечей</value>
   </data>
   <data name="WorkoutCatalogExerciseMarchArmSwings" xml:space="preserve">
-    <value>Кроки на місці з махами рук</value>
+    <value>Ходьба на місці з махами руками</value>
   </data>
   <data name="WorkoutCatalogExerciseArmCircles" xml:space="preserve">
     <value>Кругові рухи руками</value>
   </data>
   <data name="WorkoutCatalogExerciseTorsoTwists" xml:space="preserve">
-    <value>Повороти корпусу</value>
+    <value>Повороти тулуба</value>
   </data>
   <data name="WorkoutCatalogExerciseHipCircles" xml:space="preserve">
     <value>Кругові рухи тазом</value>
@@ -2759,19 +2759,19 @@
     <value>Поза дитини</value>
   </data>
   <data name="WorkoutCatalogExerciseCatCow" xml:space="preserve">
-    <value>«Кішка-корова»</value>
+    <value>Кішка-корова</value>
   </data>
   <data name="WorkoutCatalogExerciseCobra" xml:space="preserve">
     <value>Кобра</value>
   </data>
   <data name="WorkoutCatalogExerciseSeatedForwardFold" xml:space="preserve">
-    <value>Нахил до ніг сидячи</value>
+    <value>Нахил вперед сидячи</value>
   </data>
   <data name="WorkoutCatalogExerciseHipFlexorStretch" xml:space="preserve">
-    <value>Розтяжка стегна у випаді</value>
+    <value>Розтягування згиначів стегна</value>
   </data>
   <data name="WorkoutCatalogExerciseDownwardDog" xml:space="preserve">
-    <value>«Собака мордою вниз»</value>
+    <value>Собака мордою вниз</value>
   </data>
   <data name="WorkoutCatalogWorkoutClassicCircuit" xml:space="preserve">
     <value>Класичне коло</value>

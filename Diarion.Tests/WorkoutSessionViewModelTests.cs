@@ -111,7 +111,7 @@ public class WorkoutSessionViewModelTests : IDisposable
         screen.Phase.Should().Be(WorkoutSessionPhase.NotStarted);
         screen.IsPrepare.Should().BeTrue();
         screen.ExerciseId.Should().Be("jumping-jacks");
-        screen.ExerciseName.Should().Be("Стрибки «зірочка»");
+        screen.ExerciseName.Should().Be("Джампінг-джек");
         screen.NextExerciseName.Should().Be("Сідничний місток");
         screen.ExerciseNumber.Should().Be(1);
         screen.ExerciseCount.Should().Be(12);
@@ -148,7 +148,7 @@ public class WorkoutSessionViewModelTests : IDisposable
         _timer.Interval.Should().Be(WorkoutSessionViewModel.TickInterval);
         _timer.IsRunning.Should().BeTrue();
         _cues.Prepared.Should().Be(1);
-        _cues.Said.Should().Equal("Приготуйтесь. Стрибки «зірочка»");
+        _cues.Said.Should().Equal("Приготуйтесь. Джампінг-джек");
         _cues.Played.Should().BeEmpty();
     }
 
@@ -175,11 +175,11 @@ public class WorkoutSessionViewModelTests : IDisposable
 
         Walk(10);
         screen.IsWork.Should().BeTrue();
-        screen.ExerciseName.Should().Be("Стрибки «зірочка»");
+        screen.ExerciseName.Should().Be("Джампінг-джек");
         screen.SecondsLeft.Should().Be(30);
         screen.ExerciseNumber.Should().Be(1);
         _cues.Played.Should().Equal(WorkoutSignal.EndingSoon, WorkoutSignal.ExerciseStart);
-        _cues.Said.Should().Equal("Приготуйтесь. Стрибки «зірочка»", "Три", "Два", "Один");
+        _cues.Said.Should().Equal("Приготуйтесь. Джампінг-джек", "Три", "Два", "Один");
 
         Walk(15);
         _cues.Said.Last().Should().Be("Половина");
@@ -368,7 +368,7 @@ public class WorkoutSessionViewModelTests : IDisposable
         Walk(10);
 
         _cues.Interrupted.Should().Be(1);
-        _cues.Said.Should().Equal("Приготуйтесь. Стрибки «зірочка»");
+        _cues.Said.Should().Equal("Приготуйтесь. Джампінг-джек");
         _cues.Played.Should().BeEmpty();
 
         var profile = await _profiles.GetUserProfileAsync();

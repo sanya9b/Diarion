@@ -105,7 +105,7 @@ public class WorkoutTextTests : IDisposable
 
         AppResources.Culture = new CultureInfo("en");
         WorkoutText.ExerciseName("squat").Should().Be("Squats");
-        WorkoutText.ExerciseName("burpee-no-jump").Should().Be("Burpees without the jump");
+        WorkoutText.ExerciseName("burpee-no-jump").Should().Be("No-jump burpees");
         WorkoutText.WorkoutName("classic-circuit").Should().Be("Classic circuit");
         WorkoutText.PlanName("strong-core").Should().Be("Strong core");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Beginner");
