@@ -131,10 +131,12 @@ public abstract class ChartViewBase : GraphicsView, IDrawable
 
         if (drawTrack || positive == 0)
         {
+            // A whole circle, not an arc from 0 to 360: Android brings both angles into one turn,
+            // finds the arc ends where it starts and draws nothing, so the track was never there.
             canvas.StrokeColor = TrackColor;
             canvas.StrokeSize = thickness;
             canvas.StrokeLineCap = LineCap.Butt;
-            canvas.DrawArc(x, y, size, size, 0, 360, true, false);
+            canvas.DrawEllipse(x, y, size, size);
         }
 
         float start = 90f; // 12 o'clock, sweeping clockwise
@@ -149,7 +151,9 @@ public abstract class ChartViewBase : GraphicsView, IDrawable
             canvas.StrokeColor = seg.Color;
             canvas.StrokeSize = thickness;
             canvas.StrokeLineCap = roundCap ? LineCap.Round : LineCap.Butt;
-            canvas.DrawArc(x, y, size, size, start, end, true, false);
+            // A slice that is the whole ring is a circle, for the same reason as the track.
+            if (drawnSweep >= 359.9f) canvas.DrawEllipse(x, y, size, size);
+            else canvas.DrawArc(x, y, size, size, start, end, true, false);
 
             start -= fullSweep;
         }

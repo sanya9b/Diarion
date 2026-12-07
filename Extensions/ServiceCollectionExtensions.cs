@@ -9,6 +9,7 @@ using Diarion.Services.Widgets;
 using Diarion.Services.Workouts;
 using Diarion.ViewModels;
 using Diarion.ViewModels.Statistics;
+using Diarion.ViewModels.Workouts;
 using Diarion.Views;
 
 namespace Diarion.Extensions;
@@ -147,11 +148,11 @@ public static class ServiceCollectionExtensions
         // Session records, built workouts and runs of plans, with the streak, the marks and the
         // offer about the level worked out from them.
         services.AddSingleton<IWorkoutService, WorkoutService>();
-        // What the session screen needs from the device: a timer that ticks on the UI thread and a
-        // display that stays on. The session's view model is registered together with its page
-        // and the cue player (R6), which are not written yet.
+        // What the session screen needs from the device: a timer that ticks on the UI thread, a
+        // display that stays on, and the voice with its four signals (R6).
         services.AddSingleton<IUiTimer, MauiUiTimer>();
         services.AddSingleton<IScreenAwakeService, MauiScreenAwakeService>();
+        services.AddSingleton<IWorkoutCuePlayer, WorkoutCuePlayer>();
 
         // Home-screen widgets (spec 20). The widget process never opens the database: the app writes a
         // small snapshot at the privacy level in force and the widgets only read it. Where there are no
@@ -220,6 +221,9 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ScheduledBackupViewModel>();
         services.AddTransient<CloudRecoveryViewModel>();
         services.AddTransient<RecoveryViewModel>();
+        services.AddTransient<WorkoutsViewModel>();
+        services.AddTransient<WorkoutSessionViewModel>();
+        services.AddTransient<WorkoutSummaryViewModel>();
 
         return services;
     }
@@ -252,6 +256,9 @@ public static class ServiceCollectionExtensions
         services.AddTransient<CyclePage>();
         services.AddTransient<SnapshotPreviewPage>();
         services.AddTransient<PaywallPage>();
+        services.AddTransient<WorkoutsPage>();
+        services.AddTransient<WorkoutSessionPage>();
+        services.AddTransient<WorkoutSummaryPage>();
 
         return services;
     }

@@ -2920,4 +2920,79 @@
   <data name="WorkoutsTitle" xml:space="preserve">
     <value>Workouts</value>
   </data>
+  <data name="WorkoutsStreakCaption" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="WorkoutsBestStreakCaption" xml:space="preserve">
+    <value>Longest</value>
+  </data>
+  <data name="WorkoutsTotalCaption" xml:space="preserve">
+    <value>Total workouts</value>
+  </data>
+  <data name="WorkoutLevelLabel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="WorkoutDurationLabel" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="WorkoutStartButton" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="WorkoutsHistoryTitle" xml:space="preserve">
+    <value>Recent workouts</value>
+  </data>
+  <data name="WorkoutsHistoryEmpty" xml:space="preserve">
+    <value>Your first workout will show up here.</value>
+  </data>
+  <data name="WorkoutSessionRest" xml:space="preserve">
+    <value>Rest</value>
+  </data>
+  <data name="WorkoutSessionGetReady" xml:space="preserve">
+    <value>Get ready</value>
+  </data>
+  <data name="WorkoutSessionPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="WorkoutSessionNextFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+  </data>
+  <data name="WorkoutSessionSecondSide" xml:space="preserve">
+    <value>Other side</value>
+  </data>
+  <data name="WorkoutSessionPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="WorkoutSessionResume" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="WorkoutSessionSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="WorkoutSessionVoice" xml:space="preserve">
+    <value>Voice</value>
+  </data>
+  <data name="WorkoutSessionSounds" xml:space="preserve">
+    <value>Signals</value>
+  </data>
+  <data name="WorkoutSessionFigureUnavailable" xml:space="preserve">
+    <value>The figure could not be shown. The workout goes on.</value>
+  </data>
+  <data name="WorkoutSummaryQuestion" xml:space="preserve">
+    <value>How was it?</value>
+  </data>
+  <data name="WorkoutSummaryMoodQuestion" xml:space="preserve">
+    <value>How do you feel now?</value>
+  </data>
+  <data name="WorkoutSummaryDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="WorkoutLevelOfferAccept" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="WorkoutLevelOfferDecline" xml:space="preserve">
+    <value>Keep as is</value>
+  </data>
+  <data name="OnboardingModuleWorkoutsDescription" xml:space="preserve">
+    <value>Short home workouts: a figure shows each move, a voice keeps the time</value>
+  </data>
 </root>

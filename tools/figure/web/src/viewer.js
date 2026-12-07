@@ -65,6 +65,11 @@ const VIEWS = {
   plank: { yaw: 58, pitch: 13 },
 };
 
+// A movement the model does not have yet. The figure then stands still, on the first frame of
+// this clip, which is a person standing upright: going on with the exercise before would show
+// the wrong movement with full confidence.
+const STANDING = 'squat';
+
 const FOV = 30;
 const FADE_SECONDS = 0.35;
 const MAX_PIXEL_RATIO = 2;
@@ -253,10 +258,16 @@ function measure(root, bones, mixer, action, duration) {
   return box;
 }
 
+// The clip that shows the exercise asked for: its own, or the standing one when it has none.
+function clipName() {
+  return model.actions[state.exercise] ? state.exercise : STANDING;
+}
+
 function showExercise(name, instant = false) {
   state.exercise = name;
   if (!model) return;
-  const next = model.actions[name];
+  const known = Boolean(model.actions[name]);
+  const next = model.actions[clipName()];
   if (!next) return;
   // before anything is on screen there is nothing to fade from
   instant = instant || !shown || state.reduceMotion;
@@ -269,6 +280,7 @@ function showExercise(name, instant = false) {
   } else {
     next.time = 0;
   }
+  next.paused = !known;
   if (state.freeze !== null) next.time = next.getClip().duration * state.freeze;
 
   const angles = VIEWS[name] ?? VIEWS.default;
@@ -284,7 +296,7 @@ function showExercise(name, instant = false) {
 // Finds the closest distance from which the whole box is inside the picture at the goal angle.
 function frameExercise() {
   if (!model) return;
-  const box = model.bounds[state.exercise];
+  const box = model.bounds[clipName()];
   if (!box) return;
   const target = box.getCenter(new Vector3());
   const yaw = MathUtils.degToRad(view.goal.yaw + view.offsetYaw);

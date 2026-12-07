@@ -246,8 +246,11 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task SaveCustomWorkoutAsync_Again_ReplacesTheWorkout()
     {
-        var workout = await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = ["squat"] });
-        var another = await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Друге", Exercises = ["plank"] });
+        // The list is in the order the workouts were made. Two made within one millisecond, as a
+        // test makes them, have no order between them, so each is given its moment here.
+        var first = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        var workout = await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = ["squat"], CreatedAt = first });
+        var another = await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Друге", Exercises = ["plank"], CreatedAt = first.AddMinutes(1) });
 
         workout.Name = "Коло, довше";
         workout.Exercises.Add("crunches");

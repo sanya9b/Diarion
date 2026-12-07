@@ -251,6 +251,35 @@ public class WorkoutSessionViewModelTests : IDisposable
         _cues.Played.Should().HaveCount(playedBefore);
     }
 
+    [Fact]
+    public async Task TheWordsOnTheScreen_FollowTheSession()
+    {
+        var screen = await Started();
+        screen.StageText.Should().Be("Приготуйтесь");
+        screen.NextText.Should().BeEmpty("the exercise that follows the get-ready is the one on screen");
+        screen.ProgressText.Should().Be("1 з 12");
+
+        Walk(12);
+        screen.HasStageText.Should().BeFalse("an exercise being done needs no word over its name");
+        screen.NextText.Should().Be("Далі: Сідничний місток");
+
+        screen.TogglePauseCommand.Execute(null);
+        screen.StageText.Should().Be("Пауза");
+        screen.TogglePauseCommand.Execute(null);
+
+        Walk(30);
+        screen.StageText.Should().Be("Відпочинок");
+        screen.HasNextText.Should().BeFalse();
+        screen.ProgressText.Should().Be("2 з 12");
+
+        Walk(418);
+        screen.ExerciseName.Should().Be("Бічна планка");
+        screen.HasSideText.Should().BeFalse();
+        screen.HasNextText.Should().BeFalse("the last exercise has nothing after it");
+        Walk(10);
+        screen.SideText.Should().Be("Друга сторона");
+    }
+
     // ---- Pause and skip ------------------------------------------------------------
 
     [Fact]

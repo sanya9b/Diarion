@@ -3516,5 +3516,105 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutsTitle {
             get { return ResourceManager.GetString("WorkoutsTitle", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutsStreakCaption {
+            get { return ResourceManager.GetString("WorkoutsStreakCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsBestStreakCaption {
+            get { return ResourceManager.GetString("WorkoutsBestStreakCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsTotalCaption {
+            get { return ResourceManager.GetString("WorkoutsTotalCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLevelLabel {
+            get { return ResourceManager.GetString("WorkoutLevelLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutDurationLabel {
+            get { return ResourceManager.GetString("WorkoutDurationLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutStartButton {
+            get { return ResourceManager.GetString("WorkoutStartButton", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsHistoryTitle {
+            get { return ResourceManager.GetString("WorkoutsHistoryTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsHistoryEmpty {
+            get { return ResourceManager.GetString("WorkoutsHistoryEmpty", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionRest {
+            get { return ResourceManager.GetString("WorkoutSessionRest", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionGetReady {
+            get { return ResourceManager.GetString("WorkoutSessionGetReady", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionPaused {
+            get { return ResourceManager.GetString("WorkoutSessionPaused", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionNextFormat {
+            get { return ResourceManager.GetString("WorkoutSessionNextFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionSecondSide {
+            get { return ResourceManager.GetString("WorkoutSessionSecondSide", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionPause {
+            get { return ResourceManager.GetString("WorkoutSessionPause", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionResume {
+            get { return ResourceManager.GetString("WorkoutSessionResume", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionSkip {
+            get { return ResourceManager.GetString("WorkoutSessionSkip", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionVoice {
+            get { return ResourceManager.GetString("WorkoutSessionVoice", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionSounds {
+            get { return ResourceManager.GetString("WorkoutSessionSounds", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionFigureUnavailable {
+            get { return ResourceManager.GetString("WorkoutSessionFigureUnavailable", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSummaryQuestion {
+            get { return ResourceManager.GetString("WorkoutSummaryQuestion", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSummaryMoodQuestion {
+            get { return ResourceManager.GetString("WorkoutSummaryMoodQuestion", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSummaryDone {
+            get { return ResourceManager.GetString("WorkoutSummaryDone", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLevelOfferAccept {
+            get { return ResourceManager.GetString("WorkoutLevelOfferAccept", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLevelOfferDecline {
+            get { return ResourceManager.GetString("WorkoutLevelOfferDecline", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string OnboardingModuleWorkoutsDescription {
+            get { return ResourceManager.GetString("OnboardingModuleWorkoutsDescription", resourceCulture) ?? string.Empty; }
+        }
     }
 }

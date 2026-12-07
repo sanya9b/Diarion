@@ -2920,4 +2920,79 @@
   <data name="WorkoutsTitle" xml:space="preserve">
     <value>Тренування</value>
   </data>
+  <data name="WorkoutsStreakCaption" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="WorkoutsBestStreakCaption" xml:space="preserve">
+    <value>Найдовша</value>
+  </data>
+  <data name="WorkoutsTotalCaption" xml:space="preserve">
+    <value>Усього тренувань</value>
+  </data>
+  <data name="WorkoutLevelLabel" xml:space="preserve">
+    <value>Рівень</value>
+  </data>
+  <data name="WorkoutDurationLabel" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
+  <data name="WorkoutStartButton" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="WorkoutsHistoryTitle" xml:space="preserve">
+    <value>Останні тренування</value>
+  </data>
+  <data name="WorkoutsHistoryEmpty" xml:space="preserve">
+    <value>Тут з'явиться ваше перше тренування.</value>
+  </data>
+  <data name="WorkoutSessionRest" xml:space="preserve">
+    <value>Відпочинок</value>
+  </data>
+  <data name="WorkoutSessionGetReady" xml:space="preserve">
+    <value>Приготуйтесь</value>
+  </data>
+  <data name="WorkoutSessionPaused" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="WorkoutSessionNextFormat" xml:space="preserve">
+    <value>Далі: {0}</value>
+  </data>
+  <data name="WorkoutSessionSecondSide" xml:space="preserve">
+    <value>Друга сторона</value>
+  </data>
+  <data name="WorkoutSessionPause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="WorkoutSessionResume" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="WorkoutSessionSkip" xml:space="preserve">
+    <value>Пропустити</value>
+  </data>
+  <data name="WorkoutSessionVoice" xml:space="preserve">
+    <value>Голос</value>
+  </data>
+  <data name="WorkoutSessionSounds" xml:space="preserve">
+    <value>Сигнали</value>
+  </data>
+  <data name="WorkoutSessionFigureUnavailable" xml:space="preserve">
+    <value>Фігуру не вдалося показати. Тренування триває.</value>
+  </data>
+  <data name="WorkoutSummaryQuestion" xml:space="preserve">
+    <value>Як воно було?</value>
+  </data>
+  <data name="WorkoutSummaryMoodQuestion" xml:space="preserve">
+    <value>Як ви почуваєтесь зараз?</value>
+  </data>
+  <data name="WorkoutSummaryDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="WorkoutLevelOfferAccept" xml:space="preserve">
+    <value>Перейти</value>
+  </data>
+  <data name="WorkoutLevelOfferDecline" xml:space="preserve">
+    <value>Лишити як є</value>
+  </data>
+  <data name="OnboardingModuleWorkoutsDescription" xml:space="preserve">
+    <value>Короткі домашні тренування: фігура показує вправу, голос веде час</value>
+  </data>
 </root>

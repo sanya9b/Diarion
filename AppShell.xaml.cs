@@ -31,6 +31,9 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("Cycle", typeof(Views.CyclePage));
         Routing.RegisterRoute("Search", typeof(Views.SearchPage));
         Routing.RegisterRoute("SnapshotPreview", typeof(Views.SnapshotPreviewPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Module, typeof(Views.WorkoutsPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Session, typeof(Views.WorkoutSessionPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Summary, typeof(Views.WorkoutSummaryPage));
 #if DEBUG || FIGURE_PROTO
         Routing.RegisterRoute(Views.FigurePrototypePage.Route, typeof(Views.FigurePrototypePage));
 #endif

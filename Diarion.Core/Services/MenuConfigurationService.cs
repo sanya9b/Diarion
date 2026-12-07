@@ -10,6 +10,8 @@ public class MenuConfigurationService : IMenuConfigurationService
     /// <summary>Ids that are conditional, so the filters and the catalogue cannot drift apart.</summary>
     public const string SearchId = "Search";
 
+    public const string WorkoutsId = "Workouts";
+
     /// <summary>
     /// Whether the search screen is reachable. Retired on 2026-08-16 together with the generative
     /// model, on the grounds that the notes and reading screens each had a keyword box of their own.
@@ -90,6 +92,16 @@ public class MenuConfigurationService : IMenuConfigurationService
                 StrokeColorKey = "Theme_Sage", 
                 UsesUniformAspect = true,
                 PathData = "M 18 26 C 18 21 21 21 22 21 H 42 C 43 21 46 21 46 26 V 42 C 46 47 43 47 42 47 H 22 C 21 47 18 47 18 42 V 26 Z M 18 26 H 46 M 38 31 H 46 V 39 H 38 C 35 39 35 31 38 31 Z M 41.5 33.5 A 1.5 1.5 0 1 1 41.5 36.5 A 1.5 1.5 0 1 1 41.5 33.5 Z"
+            },
+            new QuickMenuItem
+            {
+                // Workouts (spec 22). The last tile, by the owner's word (2026-12-07); a strip saved
+                // before this tile existed gets it at its end as well.
+                Id = WorkoutsId,
+                StrokeColorKey = "Theme_Coral",
+                UsesUniformAspect = true,
+                // A dumbbell: a bar, a plate at each end and a smaller one outside it.
+                PathData = "M 7 6 V 18 M 17 6 V 18 M 3.5 9 V 15 M 20.5 9 V 15 M 7 12 H 17"
             }
         };
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -88,11 +89,11 @@ public partial class WorkoutSessionViewModel : BaseViewModel
 
     /// <summary>The session stands still at the person's word; the figure freezes with it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFigurePlaying))]
+    [NotifyPropertyChangedFor(nameof(IsFigurePlaying), nameof(StageText), nameof(HasStageText))]
     private bool _isPaused;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWork), nameof(IsRest), nameof(IsPrepare))]
+    [NotifyPropertyChangedFor(nameof(IsWork), nameof(IsRest), nameof(IsPrepare), nameof(StageText), nameof(HasStageText), nameof(NextText), nameof(HasNextText))]
     private WorkoutSegmentKind _segmentKind = WorkoutSegmentKind.Prepare;
 
     [ObservableProperty]
@@ -104,6 +105,33 @@ public partial class WorkoutSessionViewModel : BaseViewModel
 
     public bool IsPrepare => SegmentKind == WorkoutSegmentKind.Prepare;
 
+    /// <summary>The word over the exercise's name: "Paused", "Rest", "Get ready"; nothing while an exercise is being done.</summary>
+    public string StageText => IsPaused ? AppResources.WorkoutSessionPaused
+        : IsRest ? AppResources.WorkoutSessionRest
+        : IsPrepare ? AppResources.WorkoutSessionGetReady
+        : string.Empty;
+
+    public bool HasStageText => StageText.Length > 0;
+
+    /// <summary>
+    /// "Next: …" under the countdown while an exercise is being done. A rest says nothing here: the
+    /// exercise that follows is already the one on screen.
+    /// </summary>
+    public string NextText => IsWork && HasNextExercise
+        ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutSessionNextFormat, NextExerciseName)
+        : string.Empty;
+
+    public bool HasNextText => NextText.Length > 0;
+
+    /// <summary>"3 of 12": which exercise of the session is on screen.</summary>
+    public string ProgressText =>
+        string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, ExerciseNumber, ExerciseCount);
+
+    /// <summary>"Other side" once an exercise held on each side has passed its change; nothing otherwise.</summary>
+    public string SideText => IsSecondSide ? AppResources.WorkoutSessionSecondSide : string.Empty;
+
+    public bool HasSideText => SideText.Length > 0;
+
     /// <summary>The exercise on screen: the one being done, or during a rest the one that follows.</summary>
     [ObservableProperty]
     private string? _exerciseId;
@@ -113,7 +141,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
 
     /// <summary>The exercise after the one on screen; empty when the one on screen is the last.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNextExercise))]
+    [NotifyPropertyChangedFor(nameof(HasNextExercise), nameof(NextText), nameof(HasNextText))]
     private string _nextExerciseName = string.Empty;
 
     public bool HasNextExercise => NextExerciseName.Length > 0;
@@ -136,9 +164,11 @@ public partial class WorkoutSessionViewModel : BaseViewModel
 
     /// <summary>Which exercise of the session is on screen, counted from one.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressText))]
     private int _exerciseNumber;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressText))]
     private int _exerciseCount;
 
     /// <summary>The exercise on screen is held on each side in turn.</summary>
@@ -146,6 +176,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private bool _hasTwoSides;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SideText), nameof(HasSideText))]
     private bool _isSecondSide;
 
     /// <summary>The figure moves while the session runs, in a rest too: it shows what comes next.</summary>

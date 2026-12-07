@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The session screen (spec 22, R11): one workout from "get ready" to its end.
+
+  The figure is small, about a quarter of the screen (owner, 2026-12-07): it shows how the move
+  goes, and the screen is read from two metres away with the phone on the floor, so what is large
+  is the name of the exercise and the seconds left. The rows below the header share the height as
+  one part figure to two parts countdown.
+
+  Only what the figure stands on is the theme's. Its own colours are the person's (D17) and come
+  from the profile through the view model.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:converters="clr-namespace:Diarion.Converters"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutSessionPage"
+             x:DataType="workouts:WorkoutSessionViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <converters:HexColorConverter x:Key="HexColor" />
+
+        <!-- A line through an icon: the voice or the signals are off. -->
+        <Style x:Key="OffSlash" TargetType="Path">
+            <Setter Property="Data" Value="M 4 4 L 20 20" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Ocean_Dust}" />
+            <Setter Property="StrokeThickness" Value="1.7" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="WidthRequest" Value="16" />
+            <Setter Property="HeightRequest" Value="16" />
+            <Setter Property="Aspect" Value="Uniform" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="InputTransparent" Value="True" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*,2*,Auto">
+
+        <!-- The way out, the workout's name, and the two switches of sound. -->
+        <Grid Grid.Row="0" Padding="24,18,24,6" ColumnDefinitions="44,*,Auto,Auto" ColumnSpacing="8">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+
+            <Label Grid.Column="1" Text="{Binding Title}" FontSize="16" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+            <Border Grid.Column="2" Style="{StaticResource HeaderChip}"
+                    SemanticProperties.Description="{x:Static localization:AppResources.WorkoutSessionVoice}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ToggleVoiceCommand}" />
+                </Border.GestureRecognizers>
+                <Border Style="{StaticResource HeaderChipSurface}">
+                    <Grid>
+                        <!-- a speaker with one wave -->
+                        <Path Data="M 4 9 H 8 L 13 5 V 19 L 8 15 H 4 Z M 16.5 9 C 18 10.7 18 13.3 16.5 15"
+                              Style="{StaticResource HeaderChipIcon}"
+                              Stroke="{DynamicResource Theme_Midnight_Snow}">
+                            <Path.Triggers>
+                                <DataTrigger TargetType="Path" Binding="{Binding IsVoiceEnabled}" Value="False">
+                                    <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+                                </DataTrigger>
+                            </Path.Triggers>
+                        </Path>
+                        <Path Style="{StaticResource OffSlash}" IsVisible="False">
+                            <Path.Triggers>
+                                <DataTrigger TargetType="Path" Binding="{Binding IsVoiceEnabled}" Value="False">
+                                    <Setter Property="IsVisible" Value="True" />
+                                </DataTrigger>
+                            </Path.Triggers>
+                        </Path>
+                    </Grid>
+                </Border>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource HeaderChip}"
+                    SemanticProperties.Description="{x:Static localization:AppResources.WorkoutSessionSounds}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ToggleSoundsCommand}" />
+                </Border.GestureRecognizers>
+                <Border Style="{StaticResource HeaderChipSurface}">
+                    <Grid>
+                        <!-- a bell -->
+                        <Path Data="M 6 16 V 11 C 6 7.5 8.5 5 12 5 C 15.5 5 18 7.5 18 11 V 16 L 19.5 18 H 4.5 Z M 10 20.5 H 14"
+                              Style="{StaticResource HeaderChipIcon}"
+                              Stroke="{DynamicResource Theme_Midnight_Snow}">
+                            <Path.Triggers>
+                                <DataTrigger TargetType="Path" Binding="{Binding IsSoundsEnabled}" Value="False">
+                                    <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+                                </DataTrigger>
+                            </Path.Triggers>
+                        </Path>
+                        <Path Style="{StaticResource OffSlash}" IsVisible="False">
+                            <Path.Triggers>
+                                <DataTrigger TargetType="Path" Binding="{Binding IsSoundsEnabled}" Value="False">
+                                    <Setter Property="IsVisible" Value="True" />
+                                </DataTrigger>
+                            </Path.Triggers>
+                        </Path>
+                    </Grid>
+                </Border>
+            </Border>
+        </Grid>
+
+        <!-- How far the whole session has gone: which exercise, and the time left. -->
+        <VerticalStackLayout Grid.Row="1" Padding="24,4,24,0" Spacing="6">
+            <ProgressBar Progress="{Binding SessionProgress}"
+                         ProgressColor="{DynamicResource Theme_Midnight_Snow}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0" Text="{Binding ProgressText}" FontSize="12" FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                <Label Grid.Column="1" Text="{Binding SessionTimeLeft}" FontSize="12" FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <!-- The figure: during a rest it already shows the exercise that follows. -->
+        <controls:ExerciseFigureView Grid.Row="2" Margin="0,6,0,0"
+                                     Exercise="{Binding ExerciseId}"
+                                     Figure="{Binding Figure}"
+                                     IsPlaying="{Binding IsFigurePlaying}"
+                                     SkinColor="{Binding SkinColor, Converter={StaticResource HexColor}}"
+                                     HairColor="{Binding HairColor, Converter={StaticResource HexColor}}"
+                                     ShirtColor="{Binding ShirtColor, Converter={StaticResource HexColor}}"
+                                     ShortsColor="{Binding ShortsColor, Converter={StaticResource HexColor}}"
+                                     SurfaceColor="{DynamicResource Theme_Earth_Midnight}">
+            <controls:ExerciseFigureView.Fallback>
+                <Label Text="{x:Static localization:AppResources.WorkoutSessionFigureUnavailable}"
+                       FontSize="12" Margin="32,0"
+                       HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </controls:ExerciseFigureView.Fallback>
+        </controls:ExerciseFigureView>
+
+        <!-- What is being done and for how long. The word above the name and the line under the ring
+             keep their height when empty, so nothing jumps as a rest turns into an exercise. -->
+        <Grid Grid.Row="3" Padding="24,6,24,0" RowDefinitions="18,Auto,*,20" RowSpacing="4">
+            <Label Grid.Row="0" Text="{Binding StageText}" Style="{StaticResource SectionHeader}"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+
+            <Label Grid.Row="1" Text="{Binding ExerciseName}" FontSize="26" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" LineBreakMode="WordWrap" MaxLines="2"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+            <!-- The seconds left, in a ring that fills as the stretch goes: Coral while an exercise
+                 is done, Sage while resting or getting ready. The ring's track is the colour of a
+                 card: the charts' own faint track is made for a card and vanishes on the page. -->
+            <Grid Grid.Row="2">
+                <controls:ProgressDonutChart Progress="{Binding SegmentProgress}"
+                                             ProgressColor="{DynamicResource Theme_Sage}"
+                                             TrackColor="{DynamicResource Theme_Snow_Black}"
+                                             MaximumWidthRequest="260" MaximumHeightRequest="260">
+                    <controls:ProgressDonutChart.Triggers>
+                        <DataTrigger TargetType="controls:ProgressDonutChart" Binding="{Binding IsWork}" Value="True">
+                            <Setter Property="ProgressColor" Value="{DynamicResource Theme_Coral}" />
+                        </DataTrigger>
+                    </controls:ProgressDonutChart.Triggers>
+                </controls:ProgressDonutChart>
+
+                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="0" InputTransparent="True">
+                    <Label Text="{Binding SecondsLeft}" FontSize="64" FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                    <Label Text="{Binding SideText}" IsVisible="{Binding HasSideText}"
+                           FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Label Grid.Row="3" Text="{Binding NextText}" FontSize="13"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+        </Grid>
+
+        <!-- Pause and continue; skip to the next stretch. -->
+        <Grid Grid.Row="4" Padding="24,12,24,24" ColumnDefinitions="2*,*" ColumnSpacing="12">
+            <Button Grid.Column="0" Style="{StaticResource PrimaryButton}"
+                    Text="{x:Static localization:AppResources.WorkoutSessionPause}"
+                    Command="{Binding TogglePauseCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsPaused}" Value="True">
+                        <Setter Property="Text" Value="{x:Static localization:AppResources.WorkoutSessionResume}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}"
+                    Text="{x:Static localization:AppResources.WorkoutSessionSkip}"
+                    Command="{Binding SkipCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The screen after a session (spec 22, D5): what was done, one tap for how it went, an offer to
+  change the level when two sessions in a row said the same, and the usual mood of the day.
+  Nothing here is required: "Done" leaves at any moment.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:viewModels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             xmlns:workoutModels="clr-namespace:Diarion.Models.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutSummaryPage"
+             x:Name="RootPage"
+             x:DataType="workouts:WorkoutSummaryViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <!-- An answer to "how was it". The surface is one layer under the element that takes the
+             press: press feedback writes the background of the element it sits on. -->
+        <Style x:Key="RatingSurface" TargetType="Border">
+            <Setter Property="HeightRequest" Value="44" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 22" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+        </Style>
+        <Style x:Key="RatingText" TargetType="Label">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="LineBreakMode" Value="NoWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+        </Style>
+
+        <!-- The five faces, as the mood card of the home screen draws them (Controls/MoodSection.xaml). -->
+        <Style x:Key="MoodFaceCell" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HeightRequest" Value="60" />
+            <Setter Property="behaviors:PressFeedback.IsEnabled" Value="True" />
+        </Style>
+        <Style x:Key="MoodFaceDisc" TargetType="Border">
+            <Setter Property="StrokeShape" Value="Ellipse" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Earth_Midnight}" />
+            <Setter Property="WidthRequest" Value="48" />
+            <Setter Property="HeightRequest" Value="48" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="InputTransparent" Value="True" />
+        </Style>
+        <Style x:Key="MoodFill" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="InputTransparent" Value="True" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" Padding="24,18,24,6" ColumnDefinitions="44,*,44">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+            <Label Grid.Column="1" Text="{Binding Title}" FontSize="20" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="24,10,24,16" Spacing="16">
+
+                <!-- What was done: the time spent and the exercises done to their end. -->
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,*">
+                        <Label Grid.Column="0" Text="{Binding DurationText}" FontSize="32" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Grid.Column="1" Text="{Binding ExercisesText}" FontSize="32" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                    </Grid>
+                </Border>
+
+                <!-- How was it: one tap, another tap changes the answer. The three answers wear the
+                     palette's low, medium and high. -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{localization:Translate Key=WorkoutSummaryQuestion}" Style="{StaticResource SectionHeader}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <ContentView Grid.Column="0" behaviors:PressFeedback.IsEnabled="True">
+                                <ContentView.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding RateCommand}"
+                                                          CommandParameter="{x:Static workoutModels:WorkoutRating.Easy}" />
+                                </ContentView.GestureRecognizers>
+                                <Border Style="{StaticResource RatingSurface}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsEasy}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Sage}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Sage}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{localization:Translate Key=WorkoutRatingEasy}" Style="{StaticResource RatingText}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsEasy}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_OnAccent}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </ContentView>
+
+                            <ContentView Grid.Column="1" behaviors:PressFeedback.IsEnabled="True">
+                                <ContentView.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding RateCommand}"
+                                                          CommandParameter="{x:Static workoutModels:WorkoutRating.JustRight}" />
+                                </ContentView.GestureRecognizers>
+                                <Border Style="{StaticResource RatingSurface}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsJustRight}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Amber}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Amber}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{localization:Translate Key=WorkoutRatingJustRight}" Style="{StaticResource RatingText}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsJustRight}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_OnAccent}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </ContentView>
+
+                            <ContentView Grid.Column="2" behaviors:PressFeedback.IsEnabled="True">
+                                <ContentView.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding RateCommand}"
+                                                          CommandParameter="{x:Static workoutModels:WorkoutRating.Hard}" />
+                                </ContentView.GestureRecognizers>
+                                <Border Style="{StaticResource RatingSurface}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsHard}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Coral}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Coral}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{localization:Translate Key=WorkoutRatingHard}" Style="{StaticResource RatingText}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsHard}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_OnAccent}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </ContentView>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Two sessions in a row said "easy" or "hard": the level changes at the person's word only. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasLevelOffer}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{Binding LevelOfferText}" FontSize="14" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}"
+                                    Text="{localization:Translate Key=WorkoutLevelOfferDecline}"
+                                    Command="{Binding DeclineLevelOfferCommand}" />
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButton}"
+                                    Text="{localization:Translate Key=WorkoutLevelOfferAccept}"
+                                    Command="{Binding AcceptLevelOfferCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The mood of the day, written the way the home screen writes it; may be passed over. -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{localization:Translate Key=WorkoutSummaryMoodQuestion}" Style="{StaticResource SectionHeader}" />
+                        <Grid ColumnDefinitions="*,*,*,*,*" BindableLayout.ItemsSource="{Binding Day.Quadrants}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="viewModels:MoodQuadrantViewModel">
+                                    <Border Style="{StaticResource MoodFaceCell}" Grid.Column="{Binding Column}"
+                                            SemanticProperties.Description="{Binding Name}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectMoodCommand}"
+                                                                  CommandParameter="{Binding Quadrant}" />
+                                        </Border.GestureRecognizers>
+                                        <Border Style="{StaticResource MoodFaceDisc}" behaviors:SelectionEmphasis.IsActive="{Binding IsSelected}">
+                                            <Border Style="{StaticResource MoodFill}" StrokeShape="Ellipse" behaviors:ThemeColor.BackgroundKey="{Binding FillColorKey}">
+                                                <controls:MoodGlyph Quadrant="{Binding Quadrant}" IconSet="{Binding IconSet}"
+                                                                    IsActive="{Binding IsSelected}"
+                                                                    WidthRequest="38" HeightRequest="38"
+                                                                    HorizontalOptions="Center" VerticalOptions="Center"
+                                                                    Opacity="{x:Static behaviors:MoodIconMotion.RestOpacity}"
+                                                                    behaviors:MoodIconMotion.IsActive="{Binding IsSelected}" />
+                                            </Border>
+                                        </Border>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button Grid.Row="2" Style="{StaticResource PrimaryButton}" Margin="24,8,24,24"
+                Text="{localization:Translate Key=WorkoutSummaryDone}"
+                Command="{Binding DoneCommand}" />
+    </Grid>
+</ContentPage>

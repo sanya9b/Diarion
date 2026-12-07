@@ -345,7 +345,7 @@ public sealed partial class ExerciseFigureView : ContentView
     }
 
     /// <summary>Exercise ids as the catalogue writes them; anything else never reaches the page.</summary>
-    [GeneratedRegex("^[a-z0-9_]{1,40}$")]
+    [GeneratedRegex("^[a-z0-9_-]{1,40}$")]
     private static partial Regex Identifier();
 }
 

@@ -67,6 +67,22 @@ public class QuickMenuViewModelTests
     }
 
     [Fact]
+    public async Task TheWorkoutsTileIsTheLastOne_AndOpensTheModule()
+    {
+        // The owner's word (spec 22, 2026-12-07): the tile is the last in the strip, for a strip in
+        // its catalogue order and for one saved before the tile existed.
+        var viewModel = Build();
+        Ids(viewModel).Last().Should().Be(MenuConfigurationService.WorkoutsId);
+
+        _profile.QuickMenuOrder = ["Finance", "Notes", "Habits"];
+        await viewModel.RefreshAsync();
+        Ids(viewModel).Last().Should().Be(MenuConfigurationService.WorkoutsId);
+
+        viewModel.QuickMenuItems.Last().Command!.Execute(null);
+        _navigation.Verify(n => n.NavigateToAsync(Diarion.Services.Workouts.WorkoutRoutes.Module), Times.Once);
+    }
+
+    [Fact]
     public async Task ANewTileLandsAtTheEndOfAnOrderThatPredatesIt()
     {
         // Saved orders can predate tiles an update adds. Skipping unknown ids and appending the
