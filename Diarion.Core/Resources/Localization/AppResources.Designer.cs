@@ -3541,6 +3541,22 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutStartButton", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutPreviewWorkFormat {
+            get { return ResourceManager.GetString("WorkoutPreviewWorkFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPreviewRestFormat {
+            get { return ResourceManager.GetString("WorkoutPreviewRestFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPreviewEachSide {
+            get { return ResourceManager.GetString("WorkoutPreviewEachSide", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPreviewLapFormat {
+            get { return ResourceManager.GetString("WorkoutPreviewLapFormat", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutsHistoryTitle {
             get { return ResourceManager.GetString("WorkoutsHistoryTitle", resourceCulture) ?? string.Empty; }
         }

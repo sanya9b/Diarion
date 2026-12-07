@@ -2938,6 +2938,18 @@
   <data name="WorkoutStartButton" xml:space="preserve">
     <value>Почати</value>
   </data>
+  <data name="WorkoutPreviewWorkFormat" xml:space="preserve">
+    <value>Вправа {0} с</value>
+  </data>
+  <data name="WorkoutPreviewRestFormat" xml:space="preserve">
+    <value>відпочинок {0} с</value>
+  </data>
+  <data name="WorkoutPreviewEachSide" xml:space="preserve">
+    <value>на кожен бік</value>
+  </data>
+  <data name="WorkoutPreviewLapFormat" xml:space="preserve">
+    <value>Коло {0}</value>
+  </data>
   <data name="WorkoutsHistoryTitle" xml:space="preserve">
     <value>Останні тренування</value>
   </data>

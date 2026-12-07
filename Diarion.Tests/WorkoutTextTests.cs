@@ -200,6 +200,19 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.Clock(seconds).Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("uk", 30, 10, "Вправа 30 с · відпочинок 10 с")]
+    [InlineData("uk", 45, 0, "Вправа 45 с")]
+    [InlineData("en", 20, 20, "Exercise 20 s · rest 20 s")]
+    [InlineData("en", 40, 0, "Exercise 40 s")]
+    public void Pace_SaysTheSecondsOfAnExerciseAndOfARest_AndLeavesOutARestThatIsNotThere(
+        string language, int work, int rest, string expected)
+    {
+        AppResources.Culture = new CultureInfo(language);
+
+        WorkoutText.Pace(work, rest).Should().Be(expected);
+    }
+
     [Fact]
     public void RatingName_IsTheWordOnTheButton_AndNothingForNoAnswer()
     {

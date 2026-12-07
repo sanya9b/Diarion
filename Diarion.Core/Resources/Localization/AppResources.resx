@@ -2938,6 +2938,18 @@
   <data name="WorkoutStartButton" xml:space="preserve">
     <value>Start</value>
   </data>
+  <data name="WorkoutPreviewWorkFormat" xml:space="preserve">
+    <value>Exercise {0} s</value>
+  </data>
+  <data name="WorkoutPreviewRestFormat" xml:space="preserve">
+    <value>rest {0} s</value>
+  </data>
+  <data name="WorkoutPreviewEachSide" xml:space="preserve">
+    <value>each side</value>
+  </data>
+  <data name="WorkoutPreviewLapFormat" xml:space="preserve">
+    <value>Lap {0}</value>
+  </data>
   <data name="WorkoutsHistoryTitle" xml:space="preserve">
     <value>Recent workouts</value>
   </data>

@@ -72,6 +72,19 @@ public static class WorkoutText
         return string.Format(culture, form, count);
     }
 
+    /// <summary>
+    /// "30 s exercise · 10 s rest": how long each exercise is done and how long the rest between
+    /// two is. A session with no rest in it says the first half only.
+    /// </summary>
+    public static string Pace(int workSeconds, int restSeconds)
+    {
+        var culture = AppResources.Culture ?? CultureInfo.CurrentUICulture;
+        var work = string.Format(culture, AppResources.WorkoutPreviewWorkFormat, workSeconds);
+        return restSeconds > 0
+            ? work + " · " + string.Format(culture, AppResources.WorkoutPreviewRestFormat, restSeconds)
+            : work;
+    }
+
     /// <summary>A length of time as a clock shows it: 480 seconds are "8:00".</summary>
     public static string Clock(double seconds)
     {

@@ -19,8 +19,9 @@ namespace Diarion.Tests;
 
 /// <summary>
 /// The module's own screen (spec 22, R11) in phase B: one workout, the choice of level and length
-/// with the real length of the session, the way into it past the health notice, and the last few
-/// sessions. The diary behind it is real and in memory.
+/// with the real length of the session, the list of its exercises that "Start" opens, the way into
+/// the session from that list past the health notice, and the last few sessions. The diary behind
+/// it is real and in memory.
 /// </summary>
 public class WorkoutsViewModelTests : IDisposable
 {
@@ -64,6 +65,15 @@ public class WorkoutsViewModelTests : IDisposable
         await screen.LoadAsync();
         return screen;
     }
+
+    /// <summary>The way a person starts: the button on the card opens the list, the button on the list begins.</summary>
+    private static async Task Begin(WorkoutsViewModel screen)
+    {
+        screen.StartCommand.Execute(null);
+        await screen.BeginCommand.ExecuteAsync(null);
+    }
+
+    private static string[] Names(params string[] exerciseIds) => exerciseIds.Select(WorkoutText.ExerciseName).ToArray();
 
     private void TheNoticeIsAnsweredWith(bool agreed) =>
         _dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -177,7 +187,7 @@ public class WorkoutsViewModelTests : IDisposable
         TheNoticeIsAnsweredWith(true);
 
         var screen = await Loaded();
-        await screen.StartCommand.ExecuteAsync(null);
+        await Begin(screen);
 
         screen.Durations.Single(d => d.IsSelected).Minutes.Should().Be(7);
         _launched!.Options.DurationMinutes.Should().Be(7, "the session is laid out by what the card shows");
@@ -242,6 +252,94 @@ public class WorkoutsViewModelTests : IDisposable
         screen.SessionsDone.Should().Be(0);
     }
 
+    // ---- The list before the start ---------------------------------------------------
+
+    [Fact]
+    public async Task Start_OpensTheListOfWhatTheSessionHolds_AndStartsNothingYet()
+    {
+        var screen = await Loaded();
+        screen.IsPreviewOpen.Should().BeFalse();
+
+        screen.StartCommand.Execute(null);
+
+        screen.IsPreviewOpen.Should().BeTrue();
+        screen.Preview.Select(r => r.Number).Should().Equal(Enumerable.Range(1, 12));
+        screen.Preview.Select(r => r.Name).Should().Equal(Names(
+            "jumping-jacks", "glute-bridge", "knee-push-up", "crunches", "mountain-climbers", "squat",
+            "floor-dips", "plank", "high-knees", "forward-lunges", "push-up-rotation", "side-plank"),
+            "a beginner is shown the easier push-up they will really do");
+        screen.Preview.Select(r => r.Name).Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
+        screen.Preview.Where(r => r.HasNote).Select(r => (r.Number, r.Note)).Should().Equal((12, "на кожен бік"));
+        screen.Preview.Should().OnlyContain(r => !r.StartsLap, "one lap needs no lap marks");
+        screen.PaceText.Should().Be("Вправа 20 с · відпочинок 20 с");
+
+        _launched.Should().BeNull();
+        VerifyNotice(Times.Never());
+    }
+
+    [Fact]
+    public async Task TheList_FollowsTheLevel()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[1]);
+
+        screen.Preview[2].Name.Should().Be(WorkoutText.ExerciseName("push-up"));
+        screen.Preview[5].Name.Should().Be(WorkoutText.ExerciseName("squat"));
+        screen.PaceText.Should().Be("Вправа 30 с · відпочинок 10 с");
+
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[2]);
+
+        screen.Preview[5].Name.Should().Be(WorkoutText.ExerciseName("jump-squat"));
+        screen.PaceText.Should().Be("Вправа 40 с · відпочинок 10 с");
+    }
+
+    [Fact]
+    public async Task TheList_FollowsTheLength_AndMarksTheLapsOfALongSession()
+    {
+        var screen = await Loaded();
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[1]);
+
+        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.Minutes == 5));
+
+        screen.Preview.Select(r => r.Name).Should().Equal(Names(
+            "jumping-jacks", "glute-bridge", "push-up", "crunches", "mountain-climbers", "squat", "floor-dips"));
+        screen.Preview.Should().OnlyContain(r => !r.StartsLap);
+
+        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.Minutes == 15));
+
+        screen.Preview.Should().HaveCount(22);
+        screen.Preview.Where(r => r.StartsLap).Select(r => (r.Number, r.LapText)).Should().Equal((1, "Коло 1"), (13, "Коло 2"));
+        screen.Preview[12].Name.Should().Be(screen.Preview[0].Name, "the second lap begins where the first did");
+        screen.Preview[21].Name.Should().Be(WorkoutText.ExerciseName("forward-lunges"));
+    }
+
+    [Fact]
+    public async Task TheList_IsInTheLanguageOfTheApp()
+    {
+        AppResources.Culture = new CultureInfo("en");
+        var screen = await Loaded();
+
+        screen.StartCommand.Execute(null);
+
+        screen.PaceText.Should().Be("Exercise 20 s · rest 20 s");
+        screen.Preview[11].Note.Should().Be("each side");
+        screen.Preview[0].Name.Should().Be(WorkoutText.ExerciseName("jumping-jacks"));
+    }
+
+    [Fact]
+    public async Task ClosingTheList_StartsNothing()
+    {
+        var screen = await Loaded();
+        screen.StartCommand.Execute(null);
+
+        screen.ClosePreviewCommand.Execute(null);
+
+        screen.IsPreviewOpen.Should().BeFalse();
+        _launched.Should().BeNull();
+        VerifyNotice(Times.Never());
+    }
+
     // ---- Into the session -----------------------------------------------------------
 
     [Fact]
@@ -251,8 +349,9 @@ public class WorkoutsViewModelTests : IDisposable
         var screen = await Loaded();
         await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[1]);
 
-        await screen.StartCommand.ExecuteAsync(null);
+        await Begin(screen);
 
+        screen.IsPreviewOpen.Should().BeFalse("the list makes way for the session");
         _dialogs.Verify(d => d.ShowConfirmationAsync(
             "Перш ніж почати",
             It.Is<string>(text => text.Contains("не є медичною порадою") && text.Contains("лікарем") && text.Contains("біль")),
@@ -266,7 +365,7 @@ public class WorkoutsViewModelTests : IDisposable
         _launched.Context.Should().BeNull();
         _launched.Name.Should().Be("Класичне коло");
 
-        await screen.StartCommand.ExecuteAsync(null);
+        await Begin(screen);
 
         VerifyNotice(Times.Once());
         _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Session, It.IsAny<IDictionary<string, object>?>()), Times.Exactly(2));
@@ -278,8 +377,11 @@ public class WorkoutsViewModelTests : IDisposable
         TheNoticeIsAnsweredWith(false);
         var screen = await Loaded();
 
-        await screen.StartCommand.ExecuteAsync(null);
-        await screen.StartCommand.ExecuteAsync(null);
+        await Begin(screen);
+
+        screen.IsPreviewOpen.Should().BeFalse("declining leaves the person on the card, not on the list");
+
+        await Begin(screen);
 
         _launched.Should().BeNull();
         VerifyNotice(Times.Exactly(2));
@@ -293,9 +395,14 @@ public class WorkoutsViewModelTests : IDisposable
         var screen = await Loaded();
         using var paywall = new PaywallRequests();
 
-        await screen.StartCommand.ExecuteAsync(null);
+        screen.StartCommand.Execute(null);
 
         paywall.Reasons.Should().Equal(PaywallReason.WriteBlocked);
+        screen.IsPreviewOpen.Should().BeFalse("a list one can do nothing with is not shown");
+
+        await screen.BeginCommand.ExecuteAsync(null);
+
+        paywall.Reasons.Should().Equal(PaywallReason.WriteBlocked, PaywallReason.WriteBlocked);
         _launched.Should().BeNull();
         VerifyNotice(Times.Never());
     }
@@ -312,9 +419,10 @@ public class WorkoutsViewModelTests : IDisposable
         TheNoticeIsAnsweredWith(true);
         var screen = await Loaded();
 
-        await screen.StartCommand.ExecuteAsync(null);
+        await Begin(screen);
 
         screen.LengthText.Should().Be("8:00");
+        screen.Preview.Should().HaveCount(12, "the list holds the circuit alone as well");
         _launched!.Options.Warmup.Should().BeFalse();
         _launched.Options.Stretch.Should().BeFalse();
     }

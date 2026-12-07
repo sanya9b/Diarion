@@ -75,10 +75,34 @@ public sealed record WorkoutHistoryRow
     public bool HasNote => Note.Length > 0;
 }
 
+/// <summary>One exercise of the session in the list a person reads before the start.</summary>
+public sealed record WorkoutPreviewRow
+{
+    /// <summary>Its place in the session, from one.</summary>
+    public required int Number { get; init; }
+
+    public required string Name { get; init; }
+
+    /// <summary>"each side" for an exercise held on one side and then the other; empty otherwise.</summary>
+    public required string Note { get; init; }
+
+    public bool HasNote => Note.Length > 0;
+
+    /// <summary>"Lap 2" over the first exercise of a lap, when the session goes round more than once; empty otherwise.</summary>
+    public required string LapText { get; init; }
+
+    public bool StartsLap => LapText.Length > 0;
+}
+
 /// <summary>
 /// The module's own screen (spec 22, R11): the streak, the workout with the choice of level and
 /// length, the way into a session and the last few sessions. In phase B it offers one workout, the
 /// classic circuit; the other six arrive with their motions in phase C.
+/// <para>
+/// "Start" does not start: it opens the list of the exercises the session will hold as chosen, and
+/// the session begins from there (the owner's word of 2026-12-07: a circuit that only says
+/// "12 exercises" does not say what one is about to do).
+/// </para>
 /// </summary>
 public partial class WorkoutsViewModel : BaseViewModel
 {
@@ -162,6 +186,17 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     public ObservableCollection<WorkoutHistoryRow> History { get; } = new();
 
+    /// <summary>The exercises of the session as chosen, in the order they come: the easier or harder ones of the level included.</summary>
+    public ObservableCollection<WorkoutPreviewRow> Preview { get; } = new();
+
+    /// <summary>"30 s exercise · 10 s rest": the pace of the session as chosen.</summary>
+    [ObservableProperty]
+    private string _paceText = string.Empty;
+
+    /// <summary>The list of exercises is on the screen, over the card.</summary>
+    [ObservableProperty]
+    private bool _isPreviewOpen;
+
     [ObservableProperty]
     private bool _hasHistory;
 
@@ -210,12 +245,33 @@ public partial class WorkoutsViewModel : BaseViewModel
     }
 
     /// <summary>
-    /// Into the session. A read-only diary starts nothing and is shown why (AC7); before the very
-    /// first session the person reads the health notice once (D16).
+    /// The button on the card: shows what the session holds. A read-only diary starts nothing and
+    /// is shown why (AC7), before it is shown a list it could do nothing with.
     /// </summary>
     [RelayCommand]
-    private async Task StartAsync()
+    private void Start()
     {
+        if (!_access.CanWrite)
+        {
+            WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.WriteBlocked));
+            return;
+        }
+
+        IsPreviewOpen = true;
+    }
+
+    [RelayCommand]
+    private void ClosePreview() => IsPreviewOpen = false;
+
+    /// <summary>
+    /// Into the session, from the list. Before the very first session the person reads the health
+    /// notice once (D16); declining it leaves them on the card.
+    /// </summary>
+    [RelayCommand]
+    private async Task BeginAsync()
+    {
+        IsPreviewOpen = false;
+
         if (!_access.CanWrite)
         {
             WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.WriteBlocked));
@@ -288,6 +344,35 @@ public partial class WorkoutsViewModel : BaseViewModel
         var timeline = _builder.Build(_workout, profile.WorkoutLevel, options);
         LengthText = WorkoutText.Clock(timeline.TotalSeconds);
         ExercisesText = WorkoutText.ExerciseCount(timeline.CircuitExercises);
+        ShowPreview(timeline);
+    }
+
+    /// <summary>
+    /// The list before the start, read off the very timeline the session will walk: what is listed
+    /// is what is done. A session that goes round the circle more than once says where each lap begins.
+    /// </summary>
+    private void ShowPreview(WorkoutTimeline timeline)
+    {
+        var work = timeline.Segments.Where(s => s.Kind == WorkoutSegmentKind.Work).ToList();
+        var rest = timeline.Segments.FirstOrDefault(s => s.Kind == WorkoutSegmentKind.Rest);
+        PaceText = WorkoutText.Pace(work[0].DurationSeconds, rest?.DurationSeconds ?? 0);
+
+        var lap = _workout.Exercises.Count;
+        var laps = work.Count > lap;
+
+        Preview.Clear();
+        for (var i = 0; i < work.Count; i++)
+        {
+            Preview.Add(new WorkoutPreviewRow
+            {
+                Number = i + 1,
+                Name = WorkoutText.ExerciseName(work[i].ExerciseId),
+                Note = work[i].SwitchSideAtSeconds is null ? string.Empty : AppResources.WorkoutPreviewEachSide,
+                LapText = laps && i % lap == 0
+                    ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutPreviewLapFormat, i / lap + 1)
+                    : string.Empty
+            });
+        }
     }
 
     private static WorkoutHistoryRow Row(WorkoutSessionRecord session) => new()

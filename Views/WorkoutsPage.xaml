@@ -2,7 +2,8 @@
 <!--
   The workouts module's own screen (spec 22, R11): the streak, the workout with its level and
   length, the way into a session and the last few sessions. Phase B offers one workout; the list
-  of all seven, the plans and the settings arrive in phase C.
+  of all seven, the plans and the settings arrive in phase C. "Start" brings up the list of the
+  exercises the session holds as chosen, and the session begins from that list.
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -205,5 +206,76 @@
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
+
+        <!--
+          What the session holds, as chosen, before it starts. The root is a Grid: an overlay's
+          root must be a layout, or what lies in it cannot be pressed. The code-behind fades the
+          scrim, brings the sheet up from the bottom edge and limits the height of the list, so
+          the button under it stays on the screen however long the session is.
+        -->
+        <Grid x:Name="PreviewOverlay" Grid.RowSpan="2" IsVisible="False">
+            <BoxView x:Name="PreviewScrim" Color="{DynamicResource Theme_Val_99000000_B3000000}">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ClosePreviewCommand}" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+
+            <Border x:Name="PreviewSheet" VerticalOptions="End" Padding="24,14,24,28"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 24,24,0,0"
+                    BackgroundColor="{DynamicResource Theme_Snow_Black}">
+                <Border.GestureRecognizers>
+                    <!-- A press on the sheet is not a press on the scrim behind it. -->
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,44" ColumnSpacing="8">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                            <Label Text="{Binding WorkoutName}" FontSize="20" FontAttributes="Bold"
+                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="{Binding LengthText}" FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="·" FontSize="14" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                <Label Text="{Binding ExercisesText}" FontSize="14"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                        <controls:CloseButton Grid.Column="1" VerticalOptions="Start" Tapped="OnPreviewCloseTapped" />
+                    </Grid>
+
+                    <Label Grid.Row="1" Text="{Binding PaceText}" FontSize="13"
+                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                    <ScrollView x:Name="PreviewList" Grid.Row="2">
+                        <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding Preview}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="workouts:WorkoutPreviewRow">
+                                    <VerticalStackLayout Spacing="0">
+                                        <Label Text="{Binding LapText}" IsVisible="{Binding StartsLap}"
+                                               Style="{StaticResource SectionHeader}" Margin="0,10,0,2" />
+                                        <Grid ColumnDefinitions="28,*,Auto" ColumnSpacing="8" MinimumHeightRequest="36">
+                                            <Label Grid.Column="0" Text="{Binding Number}" FontSize="13"
+                                                   VerticalTextAlignment="Center"
+                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                            <Label Grid.Column="1" Text="{Binding Name}" FontSize="15"
+                                                   VerticalTextAlignment="Center" LineBreakMode="WordWrap"
+                                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Label Grid.Column="2" Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                                   FontSize="12" VerticalTextAlignment="Center"
+                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        </Grid>
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <Button Grid.Row="3" Style="{StaticResource PrimaryButton}" Margin="0,4,0,0"
+                            Text="{localization:Translate Key=WorkoutStartButton}"
+                            Command="{Binding BeginCommand}" />
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>
