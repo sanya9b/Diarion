@@ -1,0 +1,63 @@
+{
+  "model": "gemini-2.5-pro-tts",
+  "languages": {
+    "uk": {
+      "locale": "uk-UA",
+      "voice": "Kore",
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "say": {
+        "get-ready": "Приготу́йтесь.",
+        "rest-next": "Відпочи́нок. Да́лі:",
+        "halfway": "Полови́на",
+        "switch-side": "Зміні́ть сто́рону",
+        "one": "Оди́н",
+        "finished": "Тренува́ння заве́ршено",
+        "exercise-jumping-jacks": "Джа́мпінг-джек",
+        "exercise-high-knees": "Біг із висо́ким підніма́нням стегна́",
+        "exercise-butt-kicks": "Біг із закида́нням гомі́лки",
+        "exercise-mountain-climbers": "Альпіні́ст",
+        "exercise-burpee": "Бе́рпі",
+        "exercise-burpee-no-jump": "Бе́рпі без стрибка́",
+        "exercise-skater-jumps": "Стрибки́ ковзаняра́",
+        "exercise-squat": "Присіда́ння",
+        "exercise-jump-squat": "Присіда́ння з вистри́буванням",
+        "exercise-forward-lunges": "Ви́пади впере́д",
+        "exercise-reverse-lunges": "Ви́пади наза́д",
+        "exercise-side-lunges": "Бічні́ ви́пади",
+        "exercise-glute-bridge": "Сідни́чний місто́к",
+        "exercise-calf-raises": "Підйо́ми на носки́",
+        "exercise-push-up": "Відтиска́ння",
+        "exercise-knee-push-up": "Відтиска́ння з колі́н",
+        "exercise-pike-push-up": "Відтиска́ння куто́чком",
+        "exercise-push-up-rotation": "Відтиска́ння з поворо́том",
+        "exercise-floor-dips": "Зворо́тні відтиска́ння від підло́ги",
+        "exercise-superman": "Чо́вник",
+        "exercise-plank": "Пла́нка на передплі́ччях",
+        "exercise-side-plank": "Бічна́ пла́нка",
+        "exercise-crunches": "Скру́чування",
+        "exercise-bicycle-crunches": "Велосипе́д",
+        "exercise-leg-raises": "Підйо́ми ніг ле́жачи",
+        "exercise-russian-twists": "Поворо́ти ту́луба си́дячи",
+        "exercise-dead-bug": "Ме́ртвий жук",
+        "exercise-bird-dog": "Птах-соба́ка",
+        "exercise-plank-shoulder-taps": "Пла́нка з торка́нням плече́й",
+        "exercise-march-arm-swings": "Ходьба́ на мі́сці з ма́хами рука́ми",
+        "exercise-arm-circles": "Кругові́ ру́хи рука́ми",
+        "exercise-torso-twists": "Поворо́ти ту́луба",
+        "exercise-hip-circles": "Кругові́ ру́хи та́зом",
+        "exercise-childs-pose": "По́за дити́ни",
+        "exercise-cat-cow": "Кі́шка-коро́ва",
+        "exercise-cobra": "Ко́бра",
+        "exercise-seated-forward-fold": "На́хил впере́д си́дячи",
+        "exercise-hip-flexor-stretch": "Розтя́гування згиначі́в стегна́",
+        "exercise-downward-dog": "Соба́ка мо́рдою вниз"
+      }
+    },
+    "en": {
+      "locale": "en-US",
+      "voice": "Kore",
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "say": {}
+    }
+  }
+}

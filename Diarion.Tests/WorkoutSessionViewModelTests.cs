@@ -77,14 +77,19 @@ public class WorkoutSessionViewModelTests : IDisposable
         return screen;
     }
 
-    /// <summary>Lets time pass the way the screen lives it: a tick every tenth of a second.</summary>
+    /// <summary>
+    /// Lets time pass the way the screen lives it: a tick every <see cref="WorkoutSessionViewModel.TickInterval"/>,
+    /// the last one landing exactly on the moment asked for.
+    /// </summary>
     private void Walk(double seconds)
     {
-        var ticks = (int)Math.Round(seconds * 10);
-        for (var i = 0; i < ticks; i++)
+        var left = TimeSpan.FromSeconds(seconds);
+        while (left > TimeSpan.Zero)
         {
-            _clock.Advance(WorkoutSessionViewModel.TickInterval);
+            var step = left < WorkoutSessionViewModel.TickInterval ? left : WorkoutSessionViewModel.TickInterval;
+            _clock.Advance(step);
             _timer.Tick();
+            left -= step;
         }
     }
 
@@ -149,6 +154,9 @@ public class WorkoutSessionViewModelTests : IDisposable
         _timer.IsRunning.Should().BeTrue();
         _cues.Prepared.Should().Be(1);
         _cues.Said.Should().Equal("Приготуйтесь. Джампінг-джек");
+        _cues.SaidLines.Should().Equal("get-ready+exercise-jumping-jacks");
+        _cues.Ready.Should().Contain(["get-ready", "rest-next", "three", "finished", "exercise-jumping-jacks", "exercise-side-plank"],
+            "every line of the session is got ready before the first one is due");
         _cues.Played.Should().BeEmpty();
     }
 
@@ -195,6 +203,7 @@ public class WorkoutSessionViewModelTests : IDisposable
         screen.ExerciseNumber.Should().Be(2);
         screen.NextExerciseName.Should().Be("Відтискання");
         _cues.Said.Last().Should().Be("Відпочинок. Далі: Сідничний місток");
+        _cues.SaidLines.Last().Should().Be("rest-next+exercise-glute-bridge");
         _cues.Played.Last().Should().Be(WorkoutSignal.Rest);
         screen.SessionTimeLeft.Should().Be("7:20");
     }
@@ -664,7 +673,14 @@ public class WorkoutSessionViewModelTests : IDisposable
     /// <summary>A voice that writes down what it was asked to say and play.</summary>
     private sealed class WrittenDownCues : IWorkoutCuePlayer
     {
+        /// <summary>What was said, as the words its lines stand for.</summary>
         public List<string> Said { get; } = [];
+
+        /// <summary>The same, as the recorded lines that were asked for.</summary>
+        public List<string> SaidLines { get; } = [];
+
+        /// <summary>The lines the session asked to have ready.</summary>
+        public List<string> Ready { get; } = [];
 
         public List<WorkoutSignal> Played { get; } = [];
 
@@ -674,15 +690,20 @@ public class WorkoutSessionViewModelTests : IDisposable
 
         public int Released { get; private set; }
 
-        public Task PrepareAsync()
+        public Task PrepareAsync(IReadOnlyCollection<string> lines)
         {
             Prepared++;
+            Ready.AddRange(lines);
             return Task.CompletedTask;
         }
 
         public void Play(WorkoutSignal signal) => Played.Add(signal);
 
-        public void Say(string phrase) => Said.Add(phrase);
+        public void Say(IReadOnlyList<string> lines)
+        {
+            Said.Add(string.Join(' ', lines.Select(WorkoutCueScript.Words)));
+            SaidLines.Add(string.Join('+', lines));
+        }
 
         public void Interrupt() => Interrupted++;
 

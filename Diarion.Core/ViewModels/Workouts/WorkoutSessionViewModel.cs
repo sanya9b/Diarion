@@ -22,8 +22,11 @@ namespace Diarion.ViewModels.Workouts;
 [QueryProperty(nameof(Launch), WorkoutRoutes.LaunchParameter)]
 public partial class WorkoutSessionViewModel : BaseViewModel
 {
-    /// <summary>How often the screen is redrawn. A cue is at most this late.</summary>
-    public static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(100);
+    /// <summary>
+    /// How often the screen is redrawn: thirty times a second, so that the ring of the countdown
+    /// turns and does not tick (at ten it moved in visible steps). A cue is at most this late.
+    /// </summary>
+    public static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(1000.0 / 30);
 
     private readonly WorkoutTimelineBuilder _builder;
     private readonly IWorkoutService _workouts;
@@ -222,7 +225,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         ShirtColor = profile.WorkoutShirtColor;
         ShortsColor = profile.WorkoutShortsColor;
 
-        await _cues.PrepareAsync();
+        await _cues.PrepareAsync(WorkoutCueScript.LinesOf(_engine.Timeline));
 
         // The screen may have been closed while the sound was getting ready.
         if (_over)
@@ -472,9 +475,9 @@ public partial class WorkoutSessionViewModel : BaseViewModel
             _cues.Play(signal);
         }
 
-        if (IsVoiceEnabled && WorkoutCueScript.Phrase(cue, timeline) is { } phrase)
+        if (IsVoiceEnabled && WorkoutCueScript.Lines(cue, timeline) is { Count: > 0 } lines)
         {
-            _cues.Say(phrase);
+            _cues.Say(lines);
         }
     }
 

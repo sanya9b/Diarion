@@ -1,0 +1,852 @@
+{
+  "en": {
+    "exercise-arm-circles": {
+      "fingerprint": "5639356367278816",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Arm circles",
+      "seconds": 1.07,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Arm circles"
+    },
+    "exercise-bicycle-crunches": {
+      "fingerprint": "8d11ffee802f033b",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Bicycle crunches",
+      "seconds": 1.38,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Bicycle crunches"
+    },
+    "exercise-bird-dog": {
+      "fingerprint": "2fb637d9dfdb6fa2",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Bird-dog",
+      "seconds": 0.92,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Bird-dog"
+    },
+    "exercise-burpee": {
+      "fingerprint": "a14375113d7ff446",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Burpees",
+      "seconds": 0.89,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Burpees"
+    },
+    "exercise-burpee-no-jump": {
+      "fingerprint": "276b6f659cbc9741",
+      "model": "gemini-2.5-pro-tts",
+      "say": "No-jump burpees",
+      "seconds": 1.6,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "No-jump burpees"
+    },
+    "exercise-butt-kicks": {
+      "fingerprint": "ccd1ee01c0205710",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Butt kicks",
+      "seconds": 0.99,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Butt kicks"
+    },
+    "exercise-calf-raises": {
+      "fingerprint": "acfb517ee4933016",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Calf raises",
+      "seconds": 0.85,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Calf raises"
+    },
+    "exercise-cat-cow": {
+      "fingerprint": "d7f38fd51ba2872c",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Cat-cow",
+      "seconds": 0.81,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Cat-cow"
+    },
+    "exercise-childs-pose": {
+      "fingerprint": "483960add6acaefa",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Child's pose",
+      "seconds": 1.24,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Child's pose"
+    },
+    "exercise-cobra": {
+      "fingerprint": "406bb24171bcfc14",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Cobra",
+      "seconds": 0.7,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Cobra"
+    },
+    "exercise-crunches": {
+      "fingerprint": "3a34a7ef3f2b9732",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Crunches",
+      "seconds": 0.7,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Crunches"
+    },
+    "exercise-dead-bug": {
+      "fingerprint": "e6c1897ee54b878f",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Dead bug",
+      "seconds": 0.81,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Dead bug"
+    },
+    "exercise-downward-dog": {
+      "fingerprint": "308d1f358ccb49e2",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Downward-facing dog",
+      "seconds": 1.67,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Downward-facing dog"
+    },
+    "exercise-floor-dips": {
+      "fingerprint": "7b8916a76bd276d7",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Floor triceps dips",
+      "seconds": 2.03,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Floor triceps dips"
+    },
+    "exercise-forward-lunges": {
+      "fingerprint": "daa48f165726c9a8",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Forward lunges",
+      "seconds": 1.27,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Forward lunges"
+    },
+    "exercise-glute-bridge": {
+      "fingerprint": "b4293cbc0d8ee896",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Glute bridge",
+      "seconds": 1.25,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Glute bridge"
+    },
+    "exercise-high-knees": {
+      "fingerprint": "0a6ad036f88d4fb8",
+      "model": "gemini-2.5-pro-tts",
+      "say": "High knees",
+      "seconds": 1.26,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "High knees"
+    },
+    "exercise-hip-circles": {
+      "fingerprint": "41afaf89eba19537",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Hip circles",
+      "seconds": 1.12,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Hip circles"
+    },
+    "exercise-hip-flexor-stretch": {
+      "fingerprint": "d23a32926f67175b",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Kneeling hip flexor stretch",
+      "seconds": 1.86,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Kneeling hip flexor stretch"
+    },
+    "exercise-jump-squat": {
+      "fingerprint": "1354d67232a8e06f",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Squat jumps",
+      "seconds": 1.11,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Squat jumps"
+    },
+    "exercise-jumping-jacks": {
+      "fingerprint": "9b8877c8b0800e04",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Jumping jacks",
+      "seconds": 0.99,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Jumping jacks"
+    },
+    "exercise-knee-push-up": {
+      "fingerprint": "2ab06f66bc906ccd",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Knee push-ups",
+      "seconds": 1.17,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Knee push-ups"
+    },
+    "exercise-leg-raises": {
+      "fingerprint": "4707d6fd4eb9574a",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Lying leg raises",
+      "seconds": 1.68,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Lying leg raises"
+    },
+    "exercise-march-arm-swings": {
+      "fingerprint": "82dc26740ff4025f",
+      "model": "gemini-2.5-pro-tts",
+      "say": "March in place with arm swings",
+      "seconds": 1.95,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "March in place with arm swings"
+    },
+    "exercise-mountain-climbers": {
+      "fingerprint": "49ef50ca40325b0c",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Mountain climbers",
+      "seconds": 1.24,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Mountain climbers"
+    },
+    "exercise-pike-push-up": {
+      "fingerprint": "9bb14e5510069341",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Pike push-ups",
+      "seconds": 1.04,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Pike push-ups"
+    },
+    "exercise-plank": {
+      "fingerprint": "1577dfd022a72c74",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Plank",
+      "seconds": 0.7,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Plank"
+    },
+    "exercise-plank-shoulder-taps": {
+      "fingerprint": "0591fc6693efc523",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Plank shoulder taps",
+      "seconds": 1.21,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Plank shoulder taps"
+    },
+    "exercise-push-up": {
+      "fingerprint": "5b4aba940f26cc0a",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Push-ups",
+      "seconds": 0.65,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Push-ups"
+    },
+    "exercise-push-up-rotation": {
+      "fingerprint": "f45a01e67b7862bb",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Push-ups with rotation",
+      "seconds": 1.59,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Push-ups with rotation"
+    },
+    "exercise-reverse-lunges": {
+      "fingerprint": "72f346b1a7fadbae",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Reverse lunges",
+      "seconds": 1.29,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Reverse lunges"
+    },
+    "exercise-russian-twists": {
+      "fingerprint": "3193252a2d42c81b",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Russian twists",
+      "seconds": 1.08,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Russian twists"
+    },
+    "exercise-seated-forward-fold": {
+      "fingerprint": "ec6ad0de36a0281b",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Seated forward fold",
+      "seconds": 1.85,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Seated forward fold"
+    },
+    "exercise-side-lunges": {
+      "fingerprint": "230d0af4d63d6fa5",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Side lunges",
+      "seconds": 1.15,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Side lunges"
+    },
+    "exercise-side-plank": {
+      "fingerprint": "b4cfa4a7d60ea98c",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Side plank",
+      "seconds": 0.94,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Side plank"
+    },
+    "exercise-skater-jumps": {
+      "fingerprint": "334af3191e0bb508",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Skater jumps",
+      "seconds": 1.18,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Skater jumps"
+    },
+    "exercise-squat": {
+      "fingerprint": "7525371d13c72178",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Squats",
+      "seconds": 0.81,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Squats"
+    },
+    "exercise-superman": {
+      "fingerprint": "1fc65d6d1bd040d9",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Superman",
+      "seconds": 1.07,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Superman"
+    },
+    "exercise-torso-twists": {
+      "fingerprint": "65b870baa744846d",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Torso twists",
+      "seconds": 1.18,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Torso twists"
+    },
+    "finished": {
+      "fingerprint": "0b66d81258255da1",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Workout complete",
+      "seconds": 1.25,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Workout complete"
+    },
+    "get-ready": {
+      "fingerprint": "8a3e7db2c8faecba",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Get ready.",
+      "seconds": 0.95,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Get ready."
+    },
+    "halfway": {
+      "fingerprint": "b3050a742788b953",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Halfway",
+      "seconds": 0.81,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Halfway"
+    },
+    "one": {
+      "fingerprint": "aeeed43902378c33",
+      "model": "gemini-2.5-pro-tts",
+      "say": "One",
+      "seconds": 0.56,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "One"
+    },
+    "rest-next": {
+      "fingerprint": "a2fb41b5abfa3efa",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Rest. Next:",
+      "seconds": 2.06,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Rest. Next:"
+    },
+    "switch-side": {
+      "fingerprint": "d8c0ccee0588eee8",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Switch sides",
+      "seconds": 1.35,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Switch sides"
+    },
+    "three": {
+      "fingerprint": "959e278a01e6489e",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Three",
+      "seconds": 0.46,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Three"
+    },
+    "two": {
+      "fingerprint": "8bc584e002ef57e9",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Two",
+      "seconds": 0.49,
+      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Kore",
+      "words": "Two"
+    }
+  },
+  "uk": {
+    "exercise-arm-circles": {
+      "fingerprint": "aabdcb6a3a77e81d",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Кругові́ ру́хи рука́ми",
+      "seconds": 1.73,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Кругові рухи руками"
+    },
+    "exercise-bicycle-crunches": {
+      "fingerprint": "27661485b58b0010",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Велосипе́д",
+      "seconds": 1.0,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Велосипед"
+    },
+    "exercise-bird-dog": {
+      "fingerprint": "97973b5ff0fbfa4f",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Птах-соба́ка",
+      "seconds": 1.44,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Птах-собака"
+    },
+    "exercise-burpee": {
+      "fingerprint": "b4cb7f563d66d376",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Бе́рпі",
+      "seconds": 0.75,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Берпі"
+    },
+    "exercise-burpee-no-jump": {
+      "fingerprint": "6b95780f88ff5e0b",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Бе́рпі без стрибка́",
+      "seconds": 1.49,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Берпі без стрибка"
+    },
+    "exercise-butt-kicks": {
+      "fingerprint": "c307f314510a3318",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Біг із закида́нням гомі́лки",
+      "seconds": 2.17,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Біг із закиданням гомілки"
+    },
+    "exercise-calf-raises": {
+      "fingerprint": "2b5cc26f77b1d91c",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Підйо́ми на носки́",
+      "seconds": 1.35,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Підйоми на носки"
+    },
+    "exercise-cat-cow": {
+      "fingerprint": "994a8a59fd13ca79",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Кі́шка-коро́ва",
+      "seconds": 1.21,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Кішка-корова"
+    },
+    "exercise-childs-pose": {
+      "fingerprint": "1dda7a87f2e620e3",
+      "model": "gemini-2.5-pro-tts",
+      "say": "По́за дити́ни",
+      "seconds": 1.39,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Поза дитини"
+    },
+    "exercise-cobra": {
+      "fingerprint": "87dbc9c1dd1c440f",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Ко́бра",
+      "seconds": 0.59,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Кобра"
+    },
+    "exercise-crunches": {
+      "fingerprint": "4a1cd97c82ad004c",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Скру́чування",
+      "seconds": 0.93,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Скручування"
+    },
+    "exercise-dead-bug": {
+      "fingerprint": "a5eb43dc57041af0",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Ме́ртвий жук",
+      "seconds": 0.94,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Мертвий жук"
+    },
+    "exercise-downward-dog": {
+      "fingerprint": "bd52a93b5f7f8739",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Соба́ка мо́рдою вниз",
+      "seconds": 1.77,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Собака мордою вниз"
+    },
+    "exercise-floor-dips": {
+      "fingerprint": "0839fb2c431e2aec",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Зворо́тні відтиска́ння від підло́ги",
+      "seconds": 2.15,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Зворотні відтискання від підлоги"
+    },
+    "exercise-forward-lunges": {
+      "fingerprint": "e6fdd3b3061c6aa1",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Ви́пади впере́д",
+      "seconds": 1.47,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Випади вперед"
+    },
+    "exercise-glute-bridge": {
+      "fingerprint": "59ba4fc5169fcc81",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Сідни́чний місто́к",
+      "seconds": 1.49,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Сідничний місток"
+    },
+    "exercise-high-knees": {
+      "fingerprint": "79673d2d9277b729",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Біг із висо́ким підніма́нням стегна́",
+      "seconds": 2.65,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Біг із високим підніманням стегна"
+    },
+    "exercise-hip-circles": {
+      "fingerprint": "291883ffa017ce50",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Кругові́ ру́хи та́зом",
+      "seconds": 1.44,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Кругові рухи тазом"
+    },
+    "exercise-hip-flexor-stretch": {
+      "fingerprint": "a3505301c73dc8ef",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Розтя́гування згиначі́в стегна́",
+      "seconds": 2.36,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Розтягування згиначів стегна"
+    },
+    "exercise-jump-squat": {
+      "fingerprint": "60764c7a2e878e3a",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Присіда́ння з вистри́буванням",
+      "seconds": 2.14,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Присідання з вистрибуванням"
+    },
+    "exercise-jumping-jacks": {
+      "fingerprint": "7e5813dbeb845a2b",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Джа́мпінг-джек",
+      "seconds": 1.1,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Джампінг-джек"
+    },
+    "exercise-knee-push-up": {
+      "fingerprint": "a3ec50e2f32a29f8",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Відтиска́ння з колі́н",
+      "seconds": 1.33,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Відтискання з колін"
+    },
+    "exercise-leg-raises": {
+      "fingerprint": "aa330fa3f6e26e78",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Підйо́ми ніг ле́жачи",
+      "seconds": 1.5,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Підйоми ніг лежачи"
+    },
+    "exercise-march-arm-swings": {
+      "fingerprint": "846c22583cce5da4",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Ходьба́ на мі́сці з ма́хами рука́ми",
+      "seconds": 2.32,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Ходьба на місці з махами руками"
+    },
+    "exercise-mountain-climbers": {
+      "fingerprint": "edbf4c3221e03717",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Альпіні́ст",
+      "seconds": 1.14,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Альпініст"
+    },
+    "exercise-pike-push-up": {
+      "fingerprint": "5ae5a91203017157",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Відтиска́ння куто́чком",
+      "seconds": 1.78,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Відтискання куточком"
+    },
+    "exercise-plank": {
+      "fingerprint": "11e817acf22a6abe",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Пла́нка на передплі́ччях",
+      "seconds": 1.78,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Планка на передпліччях"
+    },
+    "exercise-plank-shoulder-taps": {
+      "fingerprint": "0556353c87db12de",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Пла́нка з торка́нням плече́й",
+      "seconds": 1.97,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Планка з торканням плечей"
+    },
+    "exercise-push-up": {
+      "fingerprint": "2e3f95bcaf5768d5",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Відтиска́ння",
+      "seconds": 1.15,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Відтискання"
+    },
+    "exercise-push-up-rotation": {
+      "fingerprint": "648383c8dadbb826",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Відтиска́ння з поворо́том",
+      "seconds": 1.95,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Відтискання з поворотом"
+    },
+    "exercise-reverse-lunges": {
+      "fingerprint": "d72966e0571df52d",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Ви́пади наза́д",
+      "seconds": 1.17,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Випади назад"
+    },
+    "exercise-russian-twists": {
+      "fingerprint": "885844bc1d1a36b0",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Поворо́ти ту́луба си́дячи",
+      "seconds": 2.28,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Повороти тулуба сидячи"
+    },
+    "exercise-seated-forward-fold": {
+      "fingerprint": "76444bd9ea6a0eee",
+      "model": "gemini-2.5-pro-tts",
+      "say": "На́хил впере́д си́дячи",
+      "seconds": 2.41,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Нахил вперед сидячи"
+    },
+    "exercise-side-lunges": {
+      "fingerprint": "f08082be10fc37cf",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Бічні́ ви́пади",
+      "seconds": 1.25,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Бічні випади"
+    },
+    "exercise-side-plank": {
+      "fingerprint": "9441d08475362ffa",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Бічна́ пла́нка",
+      "seconds": 1.24,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Бічна планка"
+    },
+    "exercise-skater-jumps": {
+      "fingerprint": "2a25524dc7eac472",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Стрибки́ ковзаняра́",
+      "seconds": 1.4,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Стрибки ковзаняра"
+    },
+    "exercise-squat": {
+      "fingerprint": "03ee19f7c5e8ab3a",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Присіда́ння",
+      "seconds": 1.14,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Присідання"
+    },
+    "exercise-superman": {
+      "fingerprint": "efe3731c0ce84575",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Чо́вник",
+      "seconds": 0.69,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Човник"
+    },
+    "exercise-torso-twists": {
+      "fingerprint": "1067b31c6a01f3cc",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Поворо́ти ту́луба",
+      "seconds": 1.53,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Повороти тулуба"
+    },
+    "finished": {
+      "fingerprint": "426e84b593634442",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Тренува́ння заве́ршено",
+      "seconds": 1.55,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Тренування завершено"
+    },
+    "get-ready": {
+      "fingerprint": "665cd827228b3fc0",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Приготу́йтесь.",
+      "seconds": 1.27,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Приготуйтесь."
+    },
+    "halfway": {
+      "fingerprint": "1d8221f2eae62db2",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Полови́на",
+      "seconds": 0.73,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Половина"
+    },
+    "one": {
+      "fingerprint": "059e74f7dd89c749",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Оди́н",
+      "seconds": 0.64,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Один"
+    },
+    "rest-next": {
+      "fingerprint": "16b0d264fa4be800",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Відпочи́нок. Да́лі:",
+      "seconds": 2.09,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Відпочинок. Далі:"
+    },
+    "switch-side": {
+      "fingerprint": "0782726975a56257",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Зміні́ть сто́рону",
+      "seconds": 1.43,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Змініть сторону"
+    },
+    "three": {
+      "fingerprint": "286bc639fb004820",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Три",
+      "seconds": 0.44,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Три"
+    },
+    "two": {
+      "fingerprint": "e18b7e397a222cf6",
+      "model": "gemini-2.5-pro-tts",
+      "say": "Два",
+      "seconds": 0.57,
+      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Kore",
+      "words": "Два"
+    }
+  }
+}

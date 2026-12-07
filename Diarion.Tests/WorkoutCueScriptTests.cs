@@ -259,6 +259,83 @@ public class WorkoutCueScriptTests : IDisposable
         WorkoutCueScript.Phrase(Cues(timeline).Last(), timeline).Should().Be("Workout complete");
     }
 
+    // ---- The recorded lines ------------------------------------------------------
+
+    [Fact]
+    public void ACue_IsSaidInRecordedLines_TheNameOfAnExerciseBeingALineOfItsOwn()
+    {
+        var timeline = Classic(warmup: true);
+        var rest = SegmentOf(timeline, "glute-bridge", WorkoutSegmentKind.Rest);
+        var plank = SegmentOf(timeline, "side-plank", WorkoutSegmentKind.Work);
+        var named = SegmentOf(timeline, "arm-circles", WorkoutSegmentKind.Work);
+
+        WorkoutCueScript.Lines(Cue(timeline, WorkoutCueKind.NextExercise, 0), timeline)
+            .Should().Equal("get-ready", "exercise-march-arm-swings");
+        WorkoutCueScript.Lines(Cue(timeline, WorkoutCueKind.NextExercise, rest.Index), timeline)
+            .Should().Equal("rest-next", "exercise-glute-bridge");
+        WorkoutCueScript.Lines(Cue(timeline, WorkoutCueKind.SegmentStarted, named.Index), timeline)
+            .Should().Equal("exercise-arm-circles");
+        WorkoutCueScript.Lines(Cue(timeline, WorkoutCueKind.SegmentStarted, rest.Index), timeline).Should().BeEmpty();
+        WorkoutCueScript.Lines(
+                Cue(timeline, WorkoutCueKind.Halfway, SegmentOf(timeline, "squat", WorkoutSegmentKind.Work).Index), timeline)
+            .Should().Equal("halfway");
+        WorkoutCueScript.Lines(Cue(timeline, WorkoutCueKind.SwitchSide, plank.Index), timeline).Should().Equal("switch-side");
+        new[] { 3, 2, 1 }
+            .SelectMany(count => WorkoutCueScript.Lines(Cue(timeline, WorkoutCueKind.Countdown, plank.Index, count), timeline))
+            .Should().Equal("three", "two", "one");
+        WorkoutCueScript.Lines(Cues(timeline).Last(), timeline).Should().Equal("finished");
+    }
+
+    [Fact]
+    public void ThePhraseOfACue_IsWhatItsLinesSay_ReadInARow()
+    {
+        var timeline = Classic(warmup: true, stretch: true);
+
+        foreach (var cue in Cues(timeline))
+        {
+            var lines = WorkoutCueScript.Lines(cue, timeline);
+            var phrase = WorkoutCueScript.Phrase(cue, timeline);
+
+            if (lines.Count == 0) phrase.Should().BeNull();
+            else phrase.Should().Be(string.Join(' ', lines.Select(WorkoutCueScript.Words)));
+        }
+
+        WorkoutCueScript.Words(WorkoutVoiceLine.GetReady).Should().Be("Приготуйтесь.");
+        WorkoutCueScript.Words(WorkoutVoiceLine.RestNext).Should().Be("Відпочинок. Далі:");
+        WorkoutCueScript.Words(WorkoutVoiceLine.Exercise("superman")).Should().Be("Човник");
+        WorkoutVoiceLine.ExerciseOf("exercise-side-plank").Should().Be("side-plank");
+        WorkoutVoiceLine.ExerciseOf(WorkoutVoiceLine.Halfway).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(WorkoutLevel.Beginner)]
+    [InlineData(WorkoutLevel.Intermediate)]
+    [InlineData(WorkoutLevel.Advanced)]
+    public void TheLinesOfATimeline_HoldEveryLineItsCuesCallFor(WorkoutLevel level)
+    {
+        var timeline = Classic(level, warmup: true, stretch: true);
+
+        var ready = WorkoutCueScript.LinesOf(timeline);
+
+        ready.Should().OnlyHaveUniqueItems();
+        ready.Should().Contain(WorkoutVoiceLine.Fixed);
+        Cues(timeline).SelectMany(cue => WorkoutCueScript.Lines(cue, timeline)).Distinct()
+            .Should().BeSubsetOf(ready, "a line that was not got ready is a line that is not said");
+    }
+
+    [Theory]
+    [InlineData("uk", "uk")]
+    [InlineData("uk-UA", "uk")]
+    [InlineData("en", "en")]
+    [InlineData("en-GB", "en")]
+    [InlineData("de", "en")]
+    public void TheVoice_SpeaksTheLanguageOfTheApp_OrEnglishWhereItWasNotRecorded(string culture, string expected)
+    {
+        AppResources.Culture = new CultureInfo(culture);
+
+        WorkoutCueScript.VoiceLanguage.Should().Be(expected);
+    }
+
     [Fact]
     public void ACueThatPointsOutsideTheTimeline_IsAnsweredWithoutAnError()
     {
@@ -268,6 +345,9 @@ public class WorkoutCueScriptTests : IDisposable
         WorkoutCueScript.Phrase(stray, timeline).Should().BeNull();
         WorkoutCueScript.Signal(stray, timeline).Should().Be(WorkoutSignal.None);
         WorkoutCueScript.Phrase(stray with { Kind = WorkoutCueKind.Countdown, Count = 7 }, timeline).Should().BeNull();
+        WorkoutCueScript.Lines(stray, timeline).Should().BeEmpty();
+        WorkoutCueScript.Lines(stray with { Kind = WorkoutCueKind.NextExercise, ExerciseId = null }, timeline)
+            .Should().Equal(new[] { "rest-next" }, "a lead-in with no exercise to name is said alone");
     }
 
     private static bool IsCount(string phrase) => phrase is "Три" or "Два" or "Один";
