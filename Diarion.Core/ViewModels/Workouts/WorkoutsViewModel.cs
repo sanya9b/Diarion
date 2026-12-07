@@ -75,9 +75,16 @@ public sealed record WorkoutHistoryRow
     public bool HasNote => Note.Length > 0;
 }
 
-/// <summary>One exercise of the session in the list a person reads before the start.</summary>
-public sealed record WorkoutPreviewRow
+/// <summary>
+/// One exercise of the session in the list a person reads before the start. Everything but the
+/// picture is known when the row is made; the picture is drawn from the person's own figure and
+/// may arrive a moment later.
+/// </summary>
+public partial class WorkoutPreviewRow : ObservableObject
 {
+    /// <summary>The exercise as the catalogue names it: what the figure is asked to show.</summary>
+    public required string ExerciseId { get; init; }
+
     /// <summary>Its place in the session, from one.</summary>
     public required int Number { get; init; }
 
@@ -92,6 +99,13 @@ public sealed record WorkoutPreviewRow
     public required string LapText { get; init; }
 
     public bool StartsLap => LapText.Length > 0;
+
+    /// <summary>The file of the small picture of the exercise; null until there is one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPicture))]
+    private string? _picture;
+
+    public bool HasPicture => Picture is not null;
 }
 
 /// <summary>
@@ -102,6 +116,13 @@ public sealed record WorkoutPreviewRow
 /// "Start" does not start: it opens the list of the exercises the session will hold as chosen, and
 /// the session begins from there (the owner's word of 2026-12-07: a circuit that only says
 /// "12 exercises" does not say what one is about to do).
+/// </para>
+/// <para>
+/// Each row of that list has a small picture of its exercise, and a press on a row shows the figure
+/// doing it (the owner's second word of the same day: a list of names alone is "too primitive").
+/// The pictures are not shipped: the screen draws them from the person's own figure in the
+/// person's own colours (D17) and hands them here to be kept; this class only knows which are
+/// missing and which file shows which exercise.
 /// </para>
 /// </summary>
 public partial class WorkoutsViewModel : BaseViewModel
@@ -118,6 +139,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly IAccessGuard _access;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
+    private readonly IExercisePictureStore _pictures;
     private readonly TimeProvider _time;
     private readonly WorkoutDefinition _workout;
 
@@ -129,6 +151,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         IAccessGuard access,
         INavigationService navigation,
         IDialogService dialogs,
+        IExercisePictureStore pictures,
         TimeProvider time)
     {
         _catalog = catalog;
@@ -138,6 +161,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         _access = access;
         _navigation = navigation;
         _dialogs = dialogs;
+        _pictures = pictures;
         _time = time;
 
         _workout = catalog.FindWorkout(FeaturedWorkoutId)
@@ -197,6 +221,61 @@ public partial class WorkoutsViewModel : BaseViewModel
     [ObservableProperty]
     private bool _isPreviewOpen;
 
+    /// <summary>The row whose exercise the figure is showing, in place of the list; null while the list is read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsExerciseShown), nameof(ShownExerciseId), nameof(ShownName), nameof(ShownNote),
+        nameof(HasShownNote), nameof(ShownPositionText))]
+    private WorkoutPreviewRow? _shownRow;
+
+    public bool IsExerciseShown => ShownRow is not null;
+
+    /// <summary>
+    /// What the figure shows. Like the three lines below, it stays what it was after the list is
+    /// back: the figure and its caption fade away as they are, and do not empty on the way out.
+    /// </summary>
+    public string? ShownExerciseId => (ShownRow ?? _lastShown)?.ExerciseId;
+
+    public string ShownName => (ShownRow ?? _lastShown)?.Name ?? string.Empty;
+
+    public string ShownNote => (ShownRow ?? _lastShown)?.Note ?? string.Empty;
+
+    public bool HasShownNote => ShownNote.Length > 0;
+
+    /// <summary>"5 of 12": where the exercise on show stands in the session.</summary>
+    public string ShownPositionText => (ShownRow ?? _lastShown) is { } row
+        ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, row.Number, Preview.Count)
+        : string.Empty;
+
+    /// <summary>Which figure shows the exercises; null until the profile is read, and the figure loads nothing before.</summary>
+    [ObservableProperty]
+    private ExerciseFigure? _figure;
+
+    /// <summary>The figure's colours as "#RRGGBB"; null leaves the colour the model carries (spec 22, D17).</summary>
+    [ObservableProperty]
+    private string? _skinColor;
+
+    [ObservableProperty]
+    private string? _hairColor;
+
+    [ObservableProperty]
+    private string? _shirtColor;
+
+    [ObservableProperty]
+    private string? _shortsColor;
+
+    /// <summary>
+    /// What the screen draws the small pictures on and how large, as it likes to write it
+    /// ("#E9E7E1/168"). Only the screen knows the theme and the density of the display; here it is
+    /// a part of what makes two pictures the same picture. Set before <see cref="LoadAsync"/>.
+    /// </summary>
+    public string PictureStyle { get; set; } = string.Empty;
+
+    /// <summary>The exercises of the list that have no picture yet, each once: what the screen is to draw.</summary>
+    public IReadOnlyList<string> MissingPictures =>
+        Preview.Where(row => !row.HasPicture).Select(row => row.ExerciseId).Distinct().ToList();
+
+    private WorkoutPreviewRow? _lastShown;
+
     [ObservableProperty]
     private bool _hasHistory;
 
@@ -204,6 +283,11 @@ public partial class WorkoutsViewModel : BaseViewModel
     public async Task LoadAsync()
     {
         var profile = await _profiles.GetUserProfileAsync();
+        Figure = profile.GetWorkoutFigure();
+        SkinColor = profile.WorkoutSkinColor;
+        HairColor = profile.WorkoutHairColor;
+        ShirtColor = profile.WorkoutShirtColor;
+        ShortsColor = profile.WorkoutShortsColor;
         ShowChoice(profile);
 
         var overview = await _workouts.GetOverviewAsync(_time.GetLocalNow().Date);
@@ -257,11 +341,46 @@ public partial class WorkoutsViewModel : BaseViewModel
             return;
         }
 
+        ShownRow = null;
         IsPreviewOpen = true;
     }
 
     [RelayCommand]
-    private void ClosePreview() => IsPreviewOpen = false;
+    private void ClosePreview()
+    {
+        IsPreviewOpen = false;
+        ShownRow = null;
+    }
+
+    /// <summary>A press on a row of the list: the figure shows that exercise, in place of the list.</summary>
+    [RelayCommand]
+    private void ShowExercise(WorkoutPreviewRow? row)
+    {
+        if (row is null || !IsPreviewOpen) return;
+
+        _lastShown = row;
+        ShownRow = row;
+    }
+
+    /// <summary>Back from the exercise on show to the list.</summary>
+    [RelayCommand]
+    private void HideExercise() => ShownRow = null;
+
+    /// <summary>
+    /// Takes the pictures the screen has drawn (PNG, by exercise), has them kept and shows them in
+    /// the rows they belong to. A picture that could not be kept is not shown: the row stays as it was.
+    /// </summary>
+    public async Task KeepPicturesAsync(IReadOnlyDictionary<string, byte[]> pictures)
+    {
+        if (pictures.Count == 0) return;
+
+        var look = Look();
+        var files = await _pictures.SaveAsync(look, pictures);
+
+        // The person may have changed the level meanwhile, and the figure hardly ever: the rows
+        // are whatever is listed now, and the files are theirs only if the look is still the same.
+        if (look == Look()) ShowPictures(files);
+    }
 
     /// <summary>
     /// Into the session, from the list. Before the very first session the person reads the health
@@ -271,6 +390,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private async Task BeginAsync()
     {
         IsPreviewOpen = false;
+        ShownRow = null;
 
         if (!_access.CanWrite)
         {
@@ -360,11 +480,14 @@ public partial class WorkoutsViewModel : BaseViewModel
         var lap = _workout.Exercises.Count;
         var laps = work.Count > lap;
 
+        ShownRow = null;
+        _lastShown = null;
         Preview.Clear();
         for (var i = 0; i < work.Count; i++)
         {
             Preview.Add(new WorkoutPreviewRow
             {
+                ExerciseId = work[i].ExerciseId,
                 Number = i + 1,
                 Name = WorkoutText.ExerciseName(work[i].ExerciseId),
                 Note = work[i].SwitchSideAtSeconds is null ? string.Empty : AppResources.WorkoutPreviewEachSide,
@@ -373,7 +496,24 @@ public partial class WorkoutsViewModel : BaseViewModel
                     : string.Empty
             });
         }
+
+        ShowPictures(_pictures.Find(Look(), Preview.Select(row => row.ExerciseId).Distinct()));
     }
+
+    private void ShowPictures(IReadOnlyDictionary<string, string> files)
+    {
+        foreach (var row in Preview)
+        {
+            if (files.TryGetValue(row.ExerciseId, out var file)) row.Picture = file;
+        }
+    }
+
+    /// <summary>
+    /// Everything that makes a picture what it is, as one text: the figure, its four colours, and
+    /// what the screen draws it on. Another figure or another colour is another look, and the
+    /// pictures of the old one are no longer shown.
+    /// </summary>
+    private string Look() => string.Join('|', Figure?.ToString(), SkinColor, HairColor, ShirtColor, ShortsColor, PictureStyle);
 
     private static WorkoutHistoryRow Row(WorkoutSessionRecord session) => new()
     {

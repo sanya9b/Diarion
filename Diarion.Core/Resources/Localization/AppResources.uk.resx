@@ -2950,6 +2950,15 @@
   <data name="WorkoutPreviewLapFormat" xml:space="preserve">
     <value>Коло {0}</value>
   </data>
+  <data name="WorkoutPreviewAllExercises" xml:space="preserve">
+    <value>Усі вправи</value>
+  </data>
+  <data name="WorkoutPreviewShowExercise" xml:space="preserve">
+    <value>Показати, як виконувати</value>
+  </data>
+  <data name="WorkoutPreviewFigureUnavailable" xml:space="preserve">
+    <value>Фігуру не вдалося показати.</value>
+  </data>
   <data name="WorkoutsHistoryTitle" xml:space="preserve">
     <value>Останні тренування</value>
   </data>

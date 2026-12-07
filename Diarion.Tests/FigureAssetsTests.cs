@@ -187,12 +187,12 @@ public class FigureAssetsTests
         var control = File.ReadAllText(ControlSource);
         var page = File.ReadAllText(Path.Combine(Assets, "figure.js"));
 
-        var calls = Regex.Matches(control, @"Call\(\s*""(set[A-Za-z]+)""")
+        var calls = Regex.Matches(control, @"Call\(\s*""([a-z][A-Za-z]+)""")
             .Select(match => match.Groups[1].Value)
             .Distinct()
             .ToList();
 
-        calls.Should().Contain(new[] { "setExercise", "setFigure", "setColors" });
+        calls.Should().Contain(new[] { "setExercise", "setFigure", "setColors", "shoot" });
         calls.Should().OnlyContain(call => page.Contains(call + "(", StringComparison.Ordinal));
     }
 

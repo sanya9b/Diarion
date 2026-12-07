@@ -3,7 +3,8 @@
   The workouts module's own screen (spec 22, R11): the streak, the workout with its level and
   length, the way into a session and the last few sessions. Phase B offers one workout; the list
   of all seven, the plans and the settings arrive in phase C. "Start" brings up the list of the
-  exercises the session holds as chosen, and the session begins from that list.
+  exercises the session holds as chosen, and the session begins from that list. Each row of the
+  list has a small picture of its exercise, and a press on a row shows the figure doing it.
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -212,6 +213,15 @@
           root must be a layout, or what lies in it cannot be pressed. The code-behind fades the
           scrim, brings the sheet up from the bottom edge and limits the height of the list, so
           the button under it stays on the screen however long the session is.
+
+          The list and the exercise on show lie in the same cell of the sheet, the list over the
+          exercise, and the code-behind fades between them. The exercise's panel is transparent
+          while the list is read, never hidden: its figure also draws the small pictures of the
+          list, and a web view that is not laid out draws nothing. Neither is it ever closed to
+          presses: on Android a panel made that way does not take them again when it is opened.
+          The list is what goes away, hidden once it has faded. The figure itself is put into
+          FigureHost by the code-behind the first time it is needed, so opening this screen costs
+          no web view.
         -->
         <Grid x:Name="PreviewOverlay" Grid.RowSpan="2" IsVisible="False">
             <BoxView x:Name="PreviewScrim" Color="{DynamicResource Theme_Val_99000000_B3000000}">
@@ -247,6 +257,42 @@
                     <Label Grid.Row="1" Text="{Binding PaceText}" FontSize="13"
                            TextColor="{DynamicResource Theme_Ocean_Dust}" />
 
+                    <!-- The exercise a row was pressed for: the figure doing it, its name, and the way
+                         back to the list. It lies under the list and is never closed to presses: the
+                         list above it takes them while it is there. -->
+                    <Grid x:Name="ExercisePanel" Grid.Row="2" RowDefinitions="Auto,*,Auto" RowSpacing="4"
+                          Opacity="0">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                            <Grid Grid.Column="0" behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                                  ColumnDefinitions="Auto,Auto" ColumnSpacing="6" Padding="0,0,12,0" MinimumHeightRequest="44">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding HideExerciseCommand}" />
+                                </Grid.GestureRecognizers>
+                                <Label Grid.Column="0" Text="‹" FontSize="18" FontAttributes="Bold"
+                                       VerticalTextAlignment="Center" InputTransparent="True"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Grid.Column="1" Text="{localization:Translate Key=WorkoutPreviewAllExercises}"
+                                       FontSize="14" FontAttributes="Bold"
+                                       VerticalTextAlignment="Center" InputTransparent="True"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            </Grid>
+                            <Label Grid.Column="2" Text="{Binding ShownPositionText}" FontSize="12" FontAttributes="Bold"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        </Grid>
+
+                        <ContentView x:Name="FigureHost" Grid.Row="1" />
+
+                        <VerticalStackLayout Grid.Row="2" Spacing="2">
+                            <Label Text="{Binding ShownName}" FontSize="20" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center" LineBreakMode="WordWrap" MaxLines="2"
+                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Label Text="{Binding ShownNote}" IsVisible="{Binding HasShownNote}" FontSize="12"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        </VerticalStackLayout>
+                    </Grid>
+
                     <ScrollView x:Name="PreviewList" Grid.Row="2">
                         <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding Preview}">
                             <BindableLayout.ItemTemplate>
@@ -254,15 +300,32 @@
                                     <VerticalStackLayout Spacing="0">
                                         <Label Text="{Binding LapText}" IsVisible="{Binding StartsLap}"
                                                Style="{StaticResource SectionHeader}" Margin="0,10,0,2" />
-                                        <Grid ColumnDefinitions="28,*,Auto" ColumnSpacing="8" MinimumHeightRequest="36">
+                                        <!-- The row takes the press and has no colour of its own: press
+                                             feedback writes the background of what it sits on. -->
+                                        <Grid behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                                              ColumnDefinitions="20,64,*,Auto" ColumnSpacing="10" Padding="0,4"
+                                              SemanticProperties.Hint="{localization:Translate Key=WorkoutPreviewShowExercise}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ShowExerciseCommand}" CommandParameter="{Binding .}" />
+                                            </Grid.GestureRecognizers>
                                             <Label Grid.Column="0" Text="{Binding Number}" FontSize="13"
-                                                   VerticalTextAlignment="Center"
+                                                   VerticalTextAlignment="Center" InputTransparent="True"
                                                    TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                                            <Label Grid.Column="1" Text="{Binding Name}" FontSize="15"
-                                                   VerticalTextAlignment="Center" LineBreakMode="WordWrap"
-                                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                            <Label Grid.Column="2" Text="{Binding Note}" IsVisible="{Binding HasNote}"
-                                                   FontSize="12" VerticalTextAlignment="Center"
+                                            <!-- The picture is the person's own figure, drawn on the phone on
+                                                 this very colour; until it is there the tile is empty. -->
+                                            <Border Grid.Column="1" WidthRequest="64" HeightRequest="64" InputTransparent="True"
+                                                    StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                                    BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+                                                <Image Source="{Binding Picture}" Aspect="AspectFit" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                                <Label Text="{Binding Name}" FontSize="15" LineBreakMode="WordWrap"
+                                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="12"
+                                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                            </VerticalStackLayout>
+                                            <Label Grid.Column="3" Text="›" FontSize="18" FontAttributes="Bold"
+                                                   VerticalTextAlignment="Center" InputTransparent="True"
                                                    TextColor="{DynamicResource Theme_Ocean_Dust}" />
                                         </Grid>
                                     </VerticalStackLayout>

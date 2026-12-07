@@ -9,12 +9,14 @@
 //   "ready"         the calls below are heard from now on
 //   "shown"         the first frame in the host's colours has been drawn: safe to show the page
 //   "failed:<why>"  no WebGL, or the model did not load
+//   "picture:<exercise>:<base64 PNG>", then "pictures"   what shoot() was asked for
 //
 // Standalone query parameters, for development only:
 //   ?exercise=plank  ?theme=dark|pink (the background only)  ?figure=a|b
 //   ?freeze=0.44 (clip position, paused)  ?mirror=1 (the second side)
 //   ?skin=8D5A3B  ?hair=D9B36B  ?shirt=C26D53  ?shorts=FFFFFF  ?accent=22282C
 //   ?yaw=90&pitch=10  ?debug=1 (frame-rate readout)
+//   ?shoot=squat,plank&pixels=168&tile=E9E7E1 (the list pictures, laid over the page to look at)
 
 import {
   AnimationMixer,
@@ -32,6 +34,7 @@ import {
   PlaneGeometry,
   Scene,
   ShadowMaterial,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -77,6 +80,26 @@ const VIEWS = {
   'floor-dips': FLOOR,
 };
 
+// The moment of each clip that tells the exercise apart in a still picture: the bottom of a
+// squat, the top of a bridge, the arms up in a jumping jack. As a share of the clip. Temporary
+// home, like the cameras above.
+const POSTERS = {
+  squat: 0.44,
+  'jump-squat': 0.46,   // the push off the floor: in the air it is a person standing
+  'jumping-jacks': 0.5,
+  'high-knees': 0.25,
+  'forward-lunges': 0.25,
+  'glute-bridge': 0.46,
+  crunches: 0.45,
+  'floor-dips': 0.43,
+  'push-up': 0.44,
+  'knee-push-up': 0.44,
+  'push-up-rotation': 0.35,
+  'mountain-climbers': 0,
+  plank: 0,
+  'side-plank': 0,
+};
+
 // A movement the model does not have yet. The figure then stands still, on the first frame of
 // this clip, which is a person standing upright: going on with the exercise before would show
 // the wrong movement with full confidence.
@@ -116,6 +139,7 @@ const hosted = Boolean(window.HybridWebView);
 let themed = !hosted;    // the colours are the ones to show: the host's, or the figure's own when alone
 let shown = false;       // the first frame in those colours has been drawn
 let loading = 0;         // the newest figure request; an older one that finishes late is dropped
+let wanted = null;       // list pictures asked for before there was a figure to draw them from
 
 // Everything is drawn from both sides. A sleeve stands off the arm, and an arm that reaches for
 // the camera shows the inside of it; the skin the clothes hide is not in the model, so a look
@@ -178,6 +202,14 @@ function start() {
   document.addEventListener('visibilitychange', () => { frames.last = 0; dirty = true; });
   bindPointer();
   if (hosted) document.documentElement.classList.add('hosted');
+  if (query.has('shoot')) {
+    wanted = {
+      names: query.get('shoot').split(',').filter(Boolean),
+      pixels: Number(query.get('pixels')) || 168,
+      background: asked('tile'),
+      board: true,
+    };
+  }
   post('ready');
   if (state.figure) loadFigure(state.figure);
   requestAnimationFrame(tick);
@@ -223,6 +255,7 @@ async function loadFigure(id) {
     view.snap = true;
     showExercise(state.exercise, true);
     reveal();
+    takePictures();
   } catch (error) {
     if (request === loading) post(`failed:model ${error?.message ?? ''}`.trim());
   }
@@ -341,9 +374,19 @@ function frameExercise() {
   const box = state.mirrored
     ? new Box3(new Vector3(-swept.max.x, swept.min.y, swept.min.z), new Vector3(-swept.min.x, swept.max.y, swept.max.z))
     : swept;
-  const target = box.getCenter(new Vector3());
   const yaw = MathUtils.degToRad(view.goal.yaw + view.offsetYaw);
   const pitch = MathUtils.degToRad(view.goal.pitch + view.offsetPitch);
+  const placed = fit(box, yaw, pitch);
+  view.goal.distance = placed.distance;
+  view.goal.target.copy(placed.target);
+  light(box, placed.target);
+}
+
+// Where to look and from how far, so the whole box is inside the picture at these angles, with
+// some air around it. Leaves the camera at a far point on that line; whoever asks puts it where
+// it belongs.
+function fit(box, yaw, pitch, air = 1.06) {
+  const target = box.getCenter(new Vector3());
   const probe = 10;
   camera.position.copy(orbit(target, yaw, pitch, probe));
   camera.lookAt(target);
@@ -358,10 +401,11 @@ function frameExercise() {
     corner.applyMatrix4(camera.matrixWorldInverse);
     extra = Math.max(extra, Math.abs(corner.x) / tanH + corner.z, Math.abs(corner.y) / tanV + corner.z);
   }
-  view.goal.distance = (probe + extra) * 1.06;
-  view.goal.target.copy(target);
+  return { target, distance: (probe + extra) * air };
+}
 
-  // the shadow has to cover the same box, whatever the exercise
+// The shadow has to cover the same box, whatever the exercise.
+function light(box, target) {
   const reach = box.getSize(new Vector3()).length() / 2 + 0.3;
   const shadow = keyLight.shadow.camera;
   shadow.left = shadow.bottom = -reach;
@@ -379,6 +423,98 @@ function orbit(target, yaw, pitch, distance) {
     target.y + distance * Math.sin(pitch),
     target.z + distance * Math.cos(yaw) * Math.cos(pitch),
   );
+}
+
+// The space the figure takes as it stands right now, from the joints: what measure() takes for a
+// whole clip, for one moment of it. A little tighter: a list picture is small, and the figure
+// has to be as large in it as it can.
+function poseBox() {
+  const box = new Box3();
+  const point = new Vector3();
+  model.root.updateMatrixWorld(true);
+  for (const bone of model.bones) box.expandByPoint(bone.getWorldPosition(point));
+  box.expandByScalar(0.12);
+  box.min.y = 0;
+  return box;
+}
+
+// Pictures of exercises for a list: each clip stopped at its telling moment and drawn small, with
+// the figure and the colours on screen, on the colour the host names. Each goes to the host as
+// "picture:<exercise>:<base64 PNG>", and "pictures" follows the last. A movement the model does
+// not have gets no picture: a person standing still under its name would be a wrong answer given
+// with confidence. All of it happens between two frames; what was on screen is put back, from
+// the beginning of its movement. Asked before there is a figure, it waits for one.
+function takePictures() {
+  if (!wanted || !model || !themed) return;
+  const { names, pixels, background, board } = wanted;
+  wanted = null;
+
+  const size = renderer.getSize(new Vector2());
+  const ratio = renderer.getPixelRatio();
+  const aspect = camera.aspect;
+  const kept = state.background;
+
+  renderer.setPixelRatio(1);
+  renderer.setSize(pixels, pixels, false);
+  camera.aspect = 1;
+  camera.updateProjectionMatrix();
+  state.background = background || kept;
+  applyColors();
+  model.root.scale.x = 1;
+  model.mixer.stopAllAction();
+  const paste = board ? contactSheet(names.length, pixels) : null;
+
+  for (const name of names) {
+    const action = model.actions[name];
+    if (!action) continue;
+    action.reset().setEffectiveWeight(1).play();
+    action.time = action.getClip().duration * (POSTERS[name] ?? 0.5);
+    model.mixer.update(0);
+
+    const box = poseBox();
+    const angles = VIEWS[name] ?? VIEWS.default;
+    const yaw = MathUtils.degToRad(angles.yaw);
+    const pitch = MathUtils.degToRad(angles.pitch);
+    const placed = fit(box, yaw, pitch, 1);
+    camera.position.copy(orbit(placed.target, yaw, pitch, placed.distance));
+    camera.lookAt(placed.target);
+    light(box, placed.target);
+    renderer.render(scene, camera);
+
+    // read at once: the drawing is not kept past this turn of the page
+    if (paste) paste();
+    else post(`picture:${name}:${canvas.toDataURL('image/png').split(',')[1] ?? ''}`);
+    action.stop();
+  }
+
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(size.x, size.y, false);
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  state.background = kept;
+  applyColors();
+  model.root.scale.x = state.mirrored ? -1 : 1;
+  current = null;
+  showExercise(state.exercise, true);
+  post('pictures');
+}
+
+// Standalone only: the pictures side by side over the page, to look at them in a browser.
+function contactSheet(count, pixels) {
+  const columns = Math.ceil(Math.sqrt(count));
+  const sheet = document.createElement('canvas');
+  sheet.width = columns * pixels;
+  sheet.height = Math.ceil(count / columns) * pixels;
+  sheet.style.position = 'fixed';
+  sheet.style.left = '0';
+  sheet.style.top = '0';
+  document.body.append(sheet);
+  const pen = sheet.getContext('2d');
+  let drawn = 0;
+  return () => {
+    pen.drawImage(canvas, (drawn % columns) * pixels, Math.floor(drawn / columns) * pixels);
+    drawn++;
+  };
 }
 
 function applyColors() {
@@ -525,7 +661,17 @@ const api = {
     state.background = String(background);
     state.colors = { skin, hair, shirt, shorts, accent };
     themed = true;
-    if (renderer) { applyColors(); reveal(); }
+    if (renderer) { applyColors(); reveal(); takePictures(); }
+  },
+  // Pictures for a list of exercises: their names in one string with commas between, the side of
+  // the square in pixels, the colour they stand on. They come back as messages: see takePictures().
+  shoot(names, pixels, background) {
+    wanted = {
+      names: String(names).split(',').filter(Boolean),
+      pixels: MathUtils.clamp(Math.round(Number(pixels)) || 168, 32, 512),
+      background: String(background ?? ''),
+    };
+    if (renderer) takePictures();
   },
   setPlaying(playing) { state.playing = Boolean(playing); frames.last = 0; dirty = true; },
   setReduceMotion(on) { state.reduceMotion = Boolean(on); },

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -32,11 +33,19 @@ namespace Diarion.Controls;
 /// <c>eval()</c>, which that content policy forbids: on an iPhone every call vanished without a
 /// trace, the page never heard which figure to show, and the fallback came up (build 31).
 /// </para>
+/// <para>
+/// The same page draws the small pictures a list of exercises shows (<see cref="ShootAsync"/>):
+/// stills of the figure and the colours this control holds, so a picture is always of the figure
+/// the person chose and nothing of the kind is shipped ready-made.
+/// </para>
 /// </summary>
 public sealed partial class ExerciseFigureView : ContentView
 {
     /// <summary>How long the page gets to draw its first frame before the fallback takes its place.</summary>
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long the page gets to draw the pictures of a list before the list goes without them.</summary>
+    private static readonly TimeSpan PicturesTimeout = TimeSpan.FromSeconds(10);
 
     private readonly HybridWebView _web;
     // the fallback, when there is one, lies under the web view, so a page that is merely late can
@@ -45,6 +54,7 @@ public sealed partial class ExerciseFigureView : ContentView
     private IDispatcherTimer? _loadTimer;
     private bool _listening;
     private bool _broken;
+    private PictureRequest? _pictures;
 
     public static readonly BindableProperty ExerciseProperty = BindableProperty.Create(
         nameof(Exercise), typeof(string), typeof(ExerciseFigureView), null,
@@ -246,7 +256,70 @@ public sealed partial class ExerciseFigureView : ContentView
         _loadTimer.Start();
     }
 
-    private void OnUnloaded(object? sender, EventArgs e) => _loadTimer?.Stop();
+    private void OnUnloaded(object? sender, EventArgs e)
+    {
+        _loadTimer?.Stop();
+        FinishPictures();
+    }
+
+    /// <summary>
+    /// Small square pictures of exercises, for a list: each one a still of the figure this control
+    /// shows, in its colours, at the moment that tells the exercise apart, on
+    /// <paramref name="background"/>. The answer is PNG by exercise. An exercise the figure has no
+    /// movement for is not in it, and neither is anything when the page cannot draw or takes too
+    /// long: a list without pictures is still a list.
+    /// <para>
+    /// May be asked before the page has loaded; the request waits for it. One request at a time: a
+    /// second one ends the first with what it has so far.
+    /// </para>
+    /// </summary>
+    public Task<IReadOnlyDictionary<string, byte[]>> ShootAsync(IEnumerable<string> exercises, int pixels, Color background)
+    {
+        FinishPictures();
+
+        var names = exercises.Where(id => Identifier().IsMatch(id)).Distinct().ToList();
+        if (names.Count == 0 || _broken || Status == ExerciseFigureStatus.Failed)
+        {
+            return Task.FromResult<IReadOnlyDictionary<string, byte[]>>(new Dictionary<string, byte[]>());
+        }
+
+        var request = new PictureRequest(string.Join(',', names), pixels, Hex(background));
+        _pictures = request;
+        Send([PicturesCall(request)]);
+        Dispatcher.DispatchDelayed(PicturesTimeout, () =>
+        {
+            if (ReferenceEquals(_pictures, request)) FinishPictures();
+        });
+        return request.Done.Task;
+    }
+
+    /// <summary>"picture:{exercise}:{base64 PNG}", as the page writes it.</summary>
+    private void TakePicture(string message)
+    {
+        if (_pictures is not { } request) return;
+
+        var name = message.IndexOf(':') + 1;
+        var data = message.IndexOf(':', name);
+        if (data < 0) return;
+
+        try
+        {
+            var picture = Convert.FromBase64String(message[(data + 1)..]);
+            if (picture.Length > 0) request.Taken[message[name..data]] = picture;
+        }
+        catch (FormatException)
+        {
+            // Not a picture: the exercise goes without one.
+        }
+    }
+
+    private void FinishPictures()
+    {
+        if (_pictures is not { } request) return;
+
+        _pictures = null;
+        request.Done.TrySetResult(request.Taken);
+    }
 
     /// <summary>
     /// What the page says: "ready" when it hears calls, "shown" when its first frame in the colours
@@ -272,11 +345,20 @@ public sealed partial class ExerciseFigureView : ContentView
                 // One entrance per screen, so it may animate; a fade is what reduce motion keeps.
                 _ = RevealAsync();
             }
+            else if (message.StartsWith("picture:", StringComparison.Ordinal))
+            {
+                TakePicture(message);
+            }
+            else if (message == "pictures")
+            {
+                FinishPictures();
+            }
             else if (message.StartsWith("failed", StringComparison.Ordinal))
             {
                 _broken = true;
                 _listening = false;
                 Fail(message["failed".Length..].TrimStart(':').Trim());
+                FinishPictures();
             }
         });
     }
@@ -306,6 +388,8 @@ public sealed partial class ExerciseFigureView : ContentView
         if (ExerciseCall() is { } exercise) calls.Add(exercise);
         calls.Add(MirroredCall());
         calls.Add(ColorsCall());
+        // pictures asked for before the page was there: they are drawn from the state just sent
+        if (_pictures is { } request) calls.Add(PicturesCall(request));
         Send(calls);
     }
 
@@ -331,6 +415,9 @@ public sealed partial class ExerciseFigureView : ContentView
 
     private JsonArray ColorsCall() => Call(
         "setColors", Hex(SurfaceColor), Hex(SkinColor), Hex(HairColor), Hex(ShirtColor), Hex(ShortsColor), Hex(AccentColor));
+
+    private static JsonArray PicturesCall(PictureRequest request) =>
+        Call("shoot", request.Names, request.Pixels, request.Background);
 
     // #RRGGBB, or empty: the page's word for "the figure's own colour".
     private static string Hex(Color? color) => color?.ToArgbHex() ?? string.Empty;
@@ -365,6 +452,20 @@ public sealed partial class ExerciseFigureView : ContentView
     /// <summary>Exercise ids as the catalogue writes them; anything else never reaches the page.</summary>
     [GeneratedRegex("^[a-z0-9_-]{1,40}$")]
     private static partial Regex Identifier();
+
+    /// <summary>Pictures being asked of the page: what was asked, what has come, and who waits.</summary>
+    private sealed class PictureRequest(string names, int pixels, string background)
+    {
+        public string Names { get; } = names;
+
+        public int Pixels { get; } = pixels;
+
+        public string Background { get; } = background;
+
+        public Dictionary<string, byte[]> Taken { get; } = new(StringComparer.Ordinal);
+
+        public TaskCompletionSource<IReadOnlyDictionary<string, byte[]>> Done { get; } = new();
+    }
 }
 
 public enum ExerciseFigureStatus

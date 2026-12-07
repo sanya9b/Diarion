@@ -3557,6 +3557,18 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutPreviewLapFormat", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutPreviewAllExercises {
+            get { return ResourceManager.GetString("WorkoutPreviewAllExercises", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPreviewShowExercise {
+            get { return ResourceManager.GetString("WorkoutPreviewShowExercise", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPreviewFigureUnavailable {
+            get { return ResourceManager.GetString("WorkoutPreviewFigureUnavailable", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutsHistoryTitle {
             get { return ResourceManager.GetString("WorkoutsHistoryTitle", resourceCulture) ?? string.Empty; }
         }

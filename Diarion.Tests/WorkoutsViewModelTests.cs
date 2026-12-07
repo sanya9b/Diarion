@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Messages;
@@ -19,9 +20,10 @@ namespace Diarion.Tests;
 
 /// <summary>
 /// The module's own screen (spec 22, R11) in phase B: one workout, the choice of level and length
-/// with the real length of the session, the list of its exercises that "Start" opens, the way into
-/// the session from that list past the health notice, and the last few sessions. The diary behind
-/// it is real and in memory.
+/// with the real length of the session, the list of its exercises that "Start" opens, the pictures
+/// of that list and the exercise a press on a row shows, the way into the session from that list
+/// past the health notice, and the last few sessions. The diary behind it is real and in memory;
+/// the pictures are kept in a real folder that goes away with the test.
 /// </summary>
 public class WorkoutsViewModelTests : IDisposable
 {
@@ -36,6 +38,8 @@ public class WorkoutsViewModelTests : IDisposable
     private readonly Mock<IAccessGuard> _access = new();
     private readonly Mock<INavigationService> _navigation = new();
     private readonly Mock<IDialogService> _dialogs = new();
+    private readonly string _pictureFolder = Path.Combine(Path.GetTempPath(), "diarion-tests", Guid.NewGuid().ToString("N"));
+    private readonly ExercisePictureStore _pictures;
     private WorkoutLaunch? _launched;
 
     public WorkoutsViewModelTests()
@@ -43,6 +47,7 @@ public class WorkoutsViewModelTests : IDisposable
         AppResources.Culture = new CultureInfo("uk");
         _profiles = new ProfileService(_db);
         _workouts = new WorkoutService(_db, Catalog, _profiles);
+        _pictures = new ExercisePictureStore(_pictureFolder, "1");
         _access.SetupGet(a => a.CanWrite).Returns(true);
         _navigation.Setup(n => n.NavigateToAsync(WorkoutRoutes.Session, It.IsAny<IDictionary<string, object>?>()))
             .Callback<string, IDictionary<string, object>?>((_, p) => _launched = (WorkoutLaunch)p![WorkoutRoutes.LaunchParameter])
@@ -53,11 +58,12 @@ public class WorkoutsViewModelTests : IDisposable
     {
         AppResources.Culture = _previousCulture;
         _db.Dispose();
+        if (Directory.Exists(_pictureFolder)) Directory.Delete(_pictureFolder, recursive: true);
     }
 
     private WorkoutsViewModel Screen() =>
         new(Catalog, new WorkoutTimelineBuilder(Catalog), _workouts, _profiles, _access.Object, _navigation.Object,
-            _dialogs.Object, _clock);
+            _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
 
     private async Task<WorkoutsViewModel> Loaded()
     {
@@ -74,6 +80,10 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     private static string[] Names(params string[] exerciseIds) => exerciseIds.Select(WorkoutText.ExerciseName).ToArray();
+
+    /// <summary>What the screen hands over once the figure has drawn: a picture for each exercise asked for.</summary>
+    private static Dictionary<string, byte[]> Drawn(IEnumerable<string> exerciseIds) =>
+        exerciseIds.ToDictionary(id => id, id => new byte[] { 0x89, 0x50, 0x4E, 0x47, (byte)id.Length });
 
     private void TheNoticeIsAnsweredWith(bool agreed) =>
         _dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -341,6 +351,187 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     // ---- Into the session -----------------------------------------------------------
+
+    [Fact]
+    public async Task TheList_HasNoPicturesUntilTheScreenDrawsThem_AndAsksForEachExerciseOnce()
+    {
+        await Remember(p =>
+        {
+            p.IsWorkoutFullCircle = false;
+            p.WorkoutDurationMinutes = 15;
+            p.WorkoutLevel = WorkoutLevel.Intermediate;
+        });
+        var screen = await Loaded();
+
+        screen.Preview.Should().HaveCount(22, "fifteen minutes go round the circle almost twice");
+        screen.Preview.Should().OnlyContain(r => !r.HasPicture && r.Picture == null);
+        screen.Preview.Take(3).Select(r => r.ExerciseId).Should().Equal("jumping-jacks", "glute-bridge", "push-up");
+        screen.MissingPictures.Should().HaveCount(12).And.OnlyHaveUniqueItems()
+            .And.Contain("push-up", "the figure is asked by the name the catalogue gives the exercise");
+    }
+
+    [Fact]
+    public async Task PicturesTheScreenDraws_AreKeptAndShownInEveryRowOfTheirExercise()
+    {
+        await Remember(p =>
+        {
+            p.IsWorkoutFullCircle = false;
+            p.WorkoutDurationMinutes = 15;
+            p.WorkoutLevel = WorkoutLevel.Intermediate;
+        });
+        var screen = await Loaded();
+
+        await screen.KeepPicturesAsync(Drawn(screen.MissingPictures));
+
+        screen.MissingPictures.Should().BeEmpty();
+        screen.Preview.Should().OnlyContain(r => r.HasPicture && File.Exists(r.Picture));
+        screen.Preview[0].Picture.Should().Be(screen.Preview[12].Picture, "the second lap begins with the same exercise");
+        screen.Preview[0].Picture.Should().NotBe(screen.Preview[1].Picture);
+        Path.GetFileName(screen.Preview[0].Picture).Should().Be("jumping-jacks.png");
+    }
+
+    [Fact]
+    public async Task KeptPictures_AreThereTheNextTimeTheScreenOpens_AndAnotherLevelAsksOnlyForItsOwn()
+    {
+        var first = await Loaded();
+        await first.KeepPicturesAsync(Drawn(first.MissingPictures));
+
+        var again = await Loaded();
+
+        again.MissingPictures.Should().BeEmpty("the list does not wait for the figure a second time");
+        again.Preview.Should().OnlyContain(r => r.HasPicture);
+
+        await again.SelectLevelCommand.ExecuteAsync(again.Levels.Single(l => l.Level == WorkoutLevel.Advanced));
+
+        again.MissingPictures.Should().BeEquivalentTo(new[] { "push-up", "jump-squat" },
+            "a beginner's list had the push-up from the knees and the plain squat");
+        again.Preview.Count(r => r.HasPicture).Should().Be(10);
+    }
+
+    [Fact]
+    public async Task AnotherColourOfTheFigure_IsAnotherLook_AndItsPicturesAreDrawnAnew()
+    {
+        var first = await Loaded();
+        await first.KeepPicturesAsync(Drawn(first.MissingPictures));
+        var before = first.Preview[0].Picture;
+
+        await Remember(p => p.WorkoutShirtColor = "#C26D53");
+        var again = await Loaded();
+
+        again.ShirtColor.Should().Be("#C26D53");
+        again.MissingPictures.Should().HaveCount(12, "a picture in the old shirt is not a picture of this figure");
+
+        await again.KeepPicturesAsync(Drawn(again.MissingPictures));
+
+        again.Preview[0].Picture.Should().NotBe(before);
+        File.Exists(before).Should().BeFalse("pictures of one look are kept, not of every look there ever was");
+    }
+
+    [Fact]
+    public async Task AnotherSurfaceUnderThePictures_IsAnotherLookToo()
+    {
+        var light = await Loaded();
+        await light.KeepPicturesAsync(Drawn(light.MissingPictures));
+
+        var dark = Screen();
+        dark.PictureStyle = "#22282C/168";
+        await dark.LoadAsync();
+
+        dark.MissingPictures.Should().HaveCount(12, "a picture drawn on cream would be a pale square on the dark theme");
+    }
+
+    [Fact]
+    public async Task TheFigureOfTheList_IsThePersonsOwn()
+    {
+        await Remember(p =>
+        {
+            p.WorkoutFigure = ExerciseFigure.Male;
+            p.WorkoutSkinColor = "#8D5A3B";
+            p.WorkoutHairColor = "#1E1A19";
+            p.WorkoutShortsColor = "#FFFFFF";
+        });
+
+        var screen = await Loaded();
+
+        screen.Figure.Should().Be(ExerciseFigure.Male);
+        screen.SkinColor.Should().Be("#8D5A3B");
+        screen.HairColor.Should().Be("#1E1A19");
+        screen.ShirtColor.Should().BeNull("a colour that was not chosen stays the model's own");
+        screen.ShortsColor.Should().Be("#FFFFFF");
+    }
+
+    [Fact]
+    public async Task APressOnARow_ShowsThatExercise_AndBackReturnsToTheList()
+    {
+        var screen = await Loaded();
+        screen.StartCommand.Execute(null);
+        screen.IsExerciseShown.Should().BeFalse();
+
+        screen.ShowExerciseCommand.Execute(screen.Preview[4]);
+
+        screen.IsExerciseShown.Should().BeTrue();
+        screen.ShownExerciseId.Should().Be("mountain-climbers");
+        screen.ShownName.Should().Be(WorkoutText.ExerciseName("mountain-climbers"));
+        screen.ShownPositionText.Should().Be("5 з 12");
+        screen.HasShownNote.Should().BeFalse();
+        screen.IsPreviewOpen.Should().BeTrue("the exercise is shown in the list's place, not instead of the sheet");
+
+        screen.ShowExerciseCommand.Execute(screen.Preview[11]);
+
+        screen.ShownExerciseId.Should().Be("side-plank");
+        screen.ShownNote.Should().Be("на кожен бік");
+        screen.ShownPositionText.Should().Be("12 з 12");
+
+        screen.HideExerciseCommand.Execute(null);
+
+        screen.IsExerciseShown.Should().BeFalse();
+        screen.IsPreviewOpen.Should().BeTrue();
+        screen.ShownExerciseId.Should().Be("side-plank", "the figure keeps its exercise while it fades away");
+        _launched.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ClosingTheList_PutsTheExerciseAway_AndTheListOpensOnTheListAgain()
+    {
+        var screen = await Loaded();
+        screen.StartCommand.Execute(null);
+        screen.ShowExerciseCommand.Execute(screen.Preview[0]);
+
+        screen.ClosePreviewCommand.Execute(null);
+
+        screen.IsPreviewOpen.Should().BeFalse();
+        screen.IsExerciseShown.Should().BeFalse();
+
+        screen.StartCommand.Execute(null);
+
+        screen.IsExerciseShown.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task BeginningFromTheExerciseOnShow_GoesIntoTheSession()
+    {
+        TheNoticeIsAnsweredWith(true);
+        var screen = await Loaded();
+        screen.StartCommand.Execute(null);
+        screen.ShowExerciseCommand.Execute(screen.Preview[2]);
+
+        await screen.BeginCommand.ExecuteAsync(null);
+
+        _launched.Should().NotBeNull();
+        screen.IsExerciseShown.Should().BeFalse();
+        screen.IsPreviewOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ARow_IsNotShownWhileTheListIsClosed()
+    {
+        var screen = await Loaded();
+
+        screen.ShowExerciseCommand.Execute(screen.Preview[0]);
+        screen.ShowExerciseCommand.Execute(null);
+
+        screen.IsExerciseShown.Should().BeFalse();
+    }
 
     [Fact]
     public async Task TheFirstStart_ShowsTheHealthNoticeOnce_AndGoesIntoTheSessionAsChosen()

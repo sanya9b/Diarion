@@ -2950,6 +2950,15 @@
   <data name="WorkoutPreviewLapFormat" xml:space="preserve">
     <value>Lap {0}</value>
   </data>
+  <data name="WorkoutPreviewAllExercises" xml:space="preserve">
+    <value>All exercises</value>
+  </data>
+  <data name="WorkoutPreviewShowExercise" xml:space="preserve">
+    <value>Show how it is done</value>
+  </data>
+  <data name="WorkoutPreviewFigureUnavailable" xml:space="preserve">
+    <value>The figure could not be shown.</value>
+  </data>
   <data name="WorkoutsHistoryTitle" xml:space="preserve">
     <value>Recent workouts</value>
   </data>
