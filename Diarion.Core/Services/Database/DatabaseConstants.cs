@@ -20,4 +20,7 @@ public static class DatabaseConstants
     public const string GuidedPromptsCollection = "guided_prompts";
     public const string CycleLogsCollection = "cycle_logs";
     public const string RecurringTasksCollection = "todo_recurring";
+    public const string WorkoutSessionsCollection = "workout_sessions";
+    public const string CustomWorkoutsCollection = "custom_workouts";
+    public const string WorkoutPlanProgressCollection = "workout_plan_progress";
 }

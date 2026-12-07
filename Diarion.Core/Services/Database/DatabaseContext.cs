@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Diarion.Diagnostics;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using LiteDB;
 
 namespace Diarion.Services.Database;
@@ -119,8 +120,14 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         db.GetCollection<RecurringTransaction>(DatabaseConstants.RecurringTransactionsCollection);
         // Same again for repeating tasks: a handful of rules, read once per day-load, no date to index.
         db.GetCollection<RecurringTask>(DatabaseConstants.RecurringTasksCollection);
+        // Workouts (spec 22). Sessions are read by day and by range, and are the one collection here
+        // that grows for as long as the person trains; built workouts and runs of plans are a handful.
+        var workoutSessionsCollection = db.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection);
+        db.GetCollection<CustomWorkout>(DatabaseConstants.CustomWorkoutsCollection);
+        db.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection);
 
         entriesCollection.EnsureIndex(x => x.Date);
+        workoutSessionsCollection.EnsureIndex(x => x.Date);
         wishlistCollection.EnsureIndex(x => x.Date);
         financeCollection.EnsureIndex(x => x.Date);
         transfersCollection.EnsureIndex(x => x.Date);

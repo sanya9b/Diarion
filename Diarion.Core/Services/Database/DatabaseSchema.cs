@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 
 namespace Diarion.Services.Database;
 
@@ -35,5 +36,8 @@ public static class DatabaseSchema
         new Collection(DatabaseConstants.GuidedPromptsCollection, typeof(GuidedPrompt)),
         new Collection(DatabaseConstants.CycleLogsCollection, typeof(CycleLog)),
         new Collection(DatabaseConstants.RecurringTasksCollection, typeof(RecurringTask)),
+        new Collection(DatabaseConstants.WorkoutSessionsCollection, typeof(WorkoutSessionRecord)),
+        new Collection(DatabaseConstants.CustomWorkoutsCollection, typeof(CustomWorkout)),
+        new Collection(DatabaseConstants.WorkoutPlanProgressCollection, typeof(WorkoutPlanProgress)),
     };
 }

@@ -144,6 +144,9 @@ public static class ServiceCollectionExtensions
         // timeline builder is a pure function of it.
         services.AddSingleton<IWorkoutCatalog>(_ => WorkoutCatalog.LoadEmbedded());
         services.AddSingleton<WorkoutTimelineBuilder>();
+        // Session records, built workouts and runs of plans, with the streak, the marks and the
+        // offer about the level worked out from them.
+        services.AddSingleton<IWorkoutService, WorkoutService>();
 
         // Home-screen widgets (spec 20). The widget process never opens the database: the app writes a
         // small snapshot at the privacy level in force and the widgets only read it. Where there are no

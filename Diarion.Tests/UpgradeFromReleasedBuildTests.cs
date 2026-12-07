@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using Diarion.Services;
 using Diarion.Services.Database;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using LiteDB;
 using Xunit;
@@ -127,6 +129,72 @@ public class UpgradeFromReleasedBuildTests : IDisposable
         (await finance.GetAccountsAsync(includeArchived: true)).Should().NotBeEmpty();
     }
 
+    [Theory]
+    [InlineData("schema-v7-build2.db")]
+    [InlineData("schema-v9-build27.db")]
+    public async Task DatabaseFromBeforeTheWorkoutModule_TakesIt(string fixture)
+    {
+        // Spec 22, R4: three new collections and new profile fields, no migration. A diary written
+        // before the module must read with the module's defaults, take its first session, and still
+        // hold it after the file is closed and opened again. The two fixtures are named because the
+        // ones written from now on carry workouts of their own (FixtureContent below).
+        var path = CopyFixture(fixture);
+        var catalog = WorkoutCatalog.LoadEmbedded();
+        var day = new DateTime(2026, 12, 7);
+
+        using (var context = new DatabaseContext(path, new DatabaseSeeder()))
+        {
+            context.MigrationFailure.Should().BeNull();
+            var profiles = new ProfileService(context);
+            var profile = await profiles.GetUserProfileAsync();
+            profile.WorkoutLevel.Should().Be(WorkoutLevel.Beginner);
+            profile.IsWorkoutFullCircle.Should().BeTrue();
+            profile.IsWorkoutVoiceEnabled.Should().BeTrue();
+            profile.WorkoutFigure.Should().BeNull();
+            profile.WorkoutDisclaimerAcceptedAt.Should().BeNull();
+
+            var workouts = new WorkoutService(context, catalog, profiles);
+            (await workouts.GetSessionsAsync()).Should().BeEmpty();
+            (await workouts.GetOverviewAsync(day)).SessionsDone.Should().Be(0);
+
+            var run = await workouts.StartPlanAsync("start", WorkoutPlanProgress.DefaultTrainingDays(3), day);
+            await workouts.SaveSessionAsync(new WorkoutSessionRecord
+            {
+                Date = day,
+                StartedAt = day.AddHours(19).ToUniversalTime(),
+                EndedAt = day.AddHours(19).AddMinutes(8).ToUniversalTime(),
+                WorkoutId = "easy-start",
+                ExercisesPlanned = 9,
+                ExercisesDone = 9,
+                PlanRunId = run.Run.Id,
+                PlanDayIndex = 0
+            });
+            await workouts.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = new List<string> { "squat", "plank" } });
+
+            profile.WorkoutLevel = WorkoutLevel.Intermediate;
+            profile.WorkoutDisclaimerAcceptedAt = day;
+            await profiles.SaveUserProfileAsync(profile);
+
+            // What the old build wrote is where it was.
+            context.GetCollection<DiaryEntry>(DatabaseConstants.EntriesCollection).Count().Should().BeGreaterThan(0);
+        }
+
+        using (var reopened = new DatabaseContext(path, new DatabaseSeeder()))
+        {
+            var profiles = new ProfileService(reopened);
+            var workouts = new WorkoutService(reopened, catalog, profiles);
+
+            (await workouts.GetSessionsAsync(day, day)).Should().ContainSingle().Which.WorkoutId.Should().Be("easy-start");
+            (await workouts.GetCustomWorkoutsAsync()).Should().ContainSingle();
+            (await workouts.GetActivePlanAsync())!.DaysDone.Should().Equal(0);
+            var overview = await workouts.GetOverviewAsync(day);
+            overview.SessionsDone.Should().Be(1);
+            overview.Streak.Length.Should().Be(1);
+            (await profiles.GetUserProfileAsync()).WorkoutLevel.Should().Be(WorkoutLevel.Intermediate);
+            reopened.GetCollection<UserProfile>(DatabaseConstants.ProfileCollection).Count().Should().Be(1);
+        }
+    }
+
     /// <summary>
     /// Writes <c>Fixtures/schema-v{N}-build{B}.db</c> from the current code when
     /// <c>DIARION_WRITE_FIXTURE</c> holds the build number. Run once per release, commit the file:
@@ -208,6 +276,16 @@ public class UpgradeFromReleasedBuildTests : IDisposable
                 IsDailyReminderEnabled = true,
                 CurrencyCode = "UAH",
                 QuickMenuOrder = new List<string> { "Finance", "Notes", "Habits" },
+                WorkoutLevel = WorkoutLevel.Intermediate,
+                WorkoutDurationMinutes = 10,
+                IsWorkoutFullCircle = false,
+                IsWorkoutWarmupEnabled = true,
+                IsWorkoutReminderEnabled = true,
+                WorkoutReminderTime = new TimeSpan(7, 30, 0),
+                WorkoutDisclaimerAcceptedAt = today.AddDays(-14),
+                WorkoutFigure = ExerciseFigure.Male,
+                WorkoutSkinColor = "#8D5A3B",
+                WorkoutShirtColor = "#C26D53",
             });
 
             var accounts = context.GetCollection<Account>(DatabaseConstants.AccountsCollection);
@@ -239,6 +317,41 @@ public class UpgradeFromReleasedBuildTests : IDisposable
             {
                 TaskDescription = "Щоденна зарядка", Priority = TodoPriority.High, HasTime = true, TargetTime = new TimeSpan(7, 0, 0),
                 Recurrence = new RecurrenceRule { Kind = RecurrenceKind.Daily, Anchor = today.AddDays(-30) }, CreatedAt = today.AddDays(-30)
+            });
+
+            // Workouts (spec 22): a built workout, a run of a plan, and a session of each kind.
+            var custom = new CustomWorkout { Name = "Ранкове коло", Exercises = new List<string> { "squat", "side-plank", "crunches" }, WorkSeconds = 40, RestSeconds = 20, CreatedAt = today.AddDays(-20), UpdatedAt = today.AddDays(-20) };
+            context.GetCollection<CustomWorkout>(DatabaseConstants.CustomWorkoutsCollection).Insert(custom);
+            var run = new WorkoutPlanProgress
+            {
+                PlanId = "start", StartDate = today.AddDays(-14), CreatedAt = today.AddDays(-14),
+                Schedule = new RecurrenceRule { Kind = RecurrenceKind.Weekly, DaysOfWeek = new List<int> { 1, 3, 5 }, Anchor = today.AddDays(-14) },
+            };
+            context.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection).Insert(run);
+            context.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection).Insert(new WorkoutPlanProgress
+            {
+                PlanId = "strong-core", StartDate = today.AddDays(-40), StoppedOn = today.AddDays(-14), CreatedAt = today.AddDays(-40),
+                Schedule = new RecurrenceRule { Kind = RecurrenceKind.Weekly, DaysOfWeek = new List<int> { 2, 4, 6 }, Anchor = today.AddDays(-40) },
+            });
+            var sessions = context.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection);
+            sessions.Insert(new WorkoutSessionRecord
+            {
+                Date = today.AddDays(-14), StartedAt = today.AddDays(-14).AddHours(19).ToUniversalTime(), EndedAt = today.AddDays(-14).AddHours(19).AddMinutes(8).ToUniversalTime(),
+                WorkoutId = "easy-start", Level = WorkoutLevel.Beginner, PlannedSeconds = 310, ActiveSeconds = 310, ExercisesPlanned = 6, ExercisesDone = 6,
+                Outcome = WorkoutOutcome.Completed, Rating = WorkoutRating.Easy, Source = WorkoutSource.Phone, PlanRunId = run.Id, PlanDayIndex = 0,
+            });
+            sessions.Insert(new WorkoutSessionRecord
+            {
+                Date = today.AddDays(-12), StartedAt = today.AddDays(-12).AddHours(7).ToUniversalTime(), EndedAt = today.AddDays(-12).AddHours(7).AddMinutes(6).ToUniversalTime(),
+                WorkoutId = custom.DefinitionId, CustomWorkoutId = custom.Id, WorkoutName = custom.Name, Level = WorkoutLevel.Intermediate,
+                PlannedSeconds = 170, ActiveSeconds = 95, ExercisesPlanned = 3, ExercisesDone = 2,
+                Outcome = WorkoutOutcome.EndedEarly, Rating = WorkoutRating.Hard, Source = WorkoutSource.Watch, AverageHeartRate = 128, ActiveCalories = 41.5,
+            });
+            sessions.Insert(new WorkoutSessionRecord
+            {
+                Date = today.AddDays(-9), StartedAt = today.AddDays(-9).AddHours(20).ToUniversalTime(), EndedAt = today.AddDays(-9).AddHours(20).AddMinutes(1).ToUniversalTime(),
+                WorkoutId = "classic-circuit", Level = WorkoutLevel.Advanced, PlannedSeconds = 600, ActiveSeconds = 60, ExercisesPlanned = 12, ExercisesDone = 1,
+                Outcome = WorkoutOutcome.Aborted, Rating = WorkoutRating.None, Source = WorkoutSource.Phone,
             });
         }
     }

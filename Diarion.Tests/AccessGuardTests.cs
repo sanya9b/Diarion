@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Diarion.Models.Workouts;
 using Diarion.Services;
 using Diarion.Services.Database;
 using Diarion.Services.Store;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using Xunit;
 
@@ -187,6 +189,26 @@ public class ReadOnlyWriteGuardTests : IDisposable
             ("SaveHappyMomentAsync", () => service.SaveHappyMomentAsync(null!)),
             ("SaveGoodDeedAsync", () => service.SaveGoodDeedAsync(null!)),
             ("DeleteGoodDeedAsync", () => service.DeleteGoodDeedAsync(1)));
+    }
+
+    [Fact]
+    public async Task Workout_service_refuses_every_write()
+    {
+        var service = new WorkoutService(_db, WorkoutCatalog.LoadEmbedded(), new ProfileService(_db), ReadOnly);
+
+        await ShouldRefuse(
+            ("RecordSessionAsync", () => service.RecordSessionAsync(null!)),
+            ("SaveSessionAsync", () => service.SaveSessionAsync(null!)),
+            ("SetRatingAsync", () => service.SetRatingAsync(Guid.NewGuid(), WorkoutRating.Easy)),
+            ("DeleteSessionAsync", () => service.DeleteSessionAsync(Guid.NewGuid())),
+            ("SaveCustomWorkoutAsync", () => service.SaveCustomWorkoutAsync(null!)),
+            ("DeleteCustomWorkoutAsync", () => service.DeleteCustomWorkoutAsync(Guid.NewGuid())),
+            ("StartPlanAsync", () => service.StartPlanAsync(null!, null!, DateTime.Today)),
+            ("StopPlanAsync", () => service.StopPlanAsync(DateTime.Today)));
+
+        // The history stays readable (spec 22, D14: read-only shows it, starts nothing).
+        (await service.GetSessionsAsync()).Should().BeEmpty();
+        (await service.GetOverviewAsync(DateTime.Today)).SessionsDone.Should().Be(0);
     }
 
     [Fact]

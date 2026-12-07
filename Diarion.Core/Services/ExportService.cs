@@ -39,6 +39,9 @@ public class ExportService : IExportService
         DatabaseConstants.GuidedPromptsCollection,
         DatabaseConstants.CycleLogsCollection,
         DatabaseConstants.RecurringTasksCollection,
+        DatabaseConstants.WorkoutSessionsCollection,
+        DatabaseConstants.CustomWorkoutsCollection,
+        DatabaseConstants.WorkoutPlanProgressCollection,
     };
 
     private readonly IDatabaseContext _dbContext;
