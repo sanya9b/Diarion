@@ -2854,4 +2854,16 @@
   <data name="WorkoutCueFinished" xml:space="preserve">
     <value>Тренування завершено</value>
   </data>
+  <data name="WorkoutSessionEndTitle" xml:space="preserve">
+    <value>Закінчити тренування?</value>
+  </data>
+  <data name="WorkoutSessionEndFinish" xml:space="preserve">
+    <value>Завершити на цьому</value>
+  </data>
+  <data name="WorkoutSessionEndAbort" xml:space="preserve">
+    <value>Перервати</value>
+  </data>
+  <data name="WorkoutSessionEndCancel" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
 </root>

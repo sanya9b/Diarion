@@ -147,6 +147,11 @@ public static class ServiceCollectionExtensions
         // Session records, built workouts and runs of plans, with the streak, the marks and the
         // offer about the level worked out from them.
         services.AddSingleton<IWorkoutService, WorkoutService>();
+        // What the session screen needs from the device: a timer that ticks on the UI thread and a
+        // display that stays on. The session's view model is registered together with its page
+        // and the cue player (R6), which are not written yet.
+        services.AddSingleton<IUiTimer, MauiUiTimer>();
+        services.AddSingleton<IScreenAwakeService, MauiScreenAwakeService>();
 
         // Home-screen widgets (spec 20). The widget process never opens the database: the app writes a
         // small snapshot at the privacy level in force and the widgets only read it. Where there are no

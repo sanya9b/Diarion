@@ -3428,5 +3428,21 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutCueFinished {
             get { return ResourceManager.GetString("WorkoutCueFinished", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutSessionEndTitle {
+            get { return ResourceManager.GetString("WorkoutSessionEndTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionEndFinish {
+            get { return ResourceManager.GetString("WorkoutSessionEndFinish", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionEndAbort {
+            get { return ResourceManager.GetString("WorkoutSessionEndAbort", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSessionEndCancel {
+            get { return ResourceManager.GetString("WorkoutSessionEndCancel", resourceCulture) ?? string.Empty; }
+        }
     }
 }
