@@ -54,6 +54,10 @@ public sealed partial class ExerciseFigureView : ContentView
         nameof(Figure), typeof(ExerciseFigure?), typeof(ExerciseFigureView), null,
         propertyChanged: (b, _, _) => ((ExerciseFigureView)b).Push(v => v.FigureCall()));
 
+    public static readonly BindableProperty IsMirroredProperty = BindableProperty.Create(
+        nameof(IsMirrored), typeof(bool), typeof(ExerciseFigureView), false,
+        propertyChanged: (b, _, _) => ((ExerciseFigureView)b).Push(v => v.MirroredCall()));
+
     public static readonly BindableProperty IsPlayingProperty = BindableProperty.Create(
         nameof(IsPlaying), typeof(bool), typeof(ExerciseFigureView), true,
         propertyChanged: (b, _, _) => ((ExerciseFigureView)b).Push(v => v.PlayingCall()));
@@ -110,6 +114,17 @@ public sealed partial class ExerciseFigureView : ContentView
     {
         get => (ExerciseFigure?)GetValue(FigureProperty);
         set => SetValue(FigureProperty, value);
+    }
+
+    /// <summary>
+    /// True shows the exercise's other side: the same movement with left and right swapped. The
+    /// model holds one side of an exercise done one side at a time, and the session says when the
+    /// second one begins.
+    /// </summary>
+    public bool IsMirrored
+    {
+        get => (bool)GetValue(IsMirroredProperty);
+        set => SetValue(IsMirroredProperty, value);
     }
 
     /// <summary>False freezes the movement where it is (a paused session); the figure stays on screen.</summary>
@@ -289,6 +304,7 @@ public sealed partial class ExerciseFigureView : ContentView
         var calls = new List<JsonArray> { Call("setReduceMotion", Motion.ReduceMotion), ReadoutCall(), PlayingCall() };
         if (FigureCall() is { } figure) calls.Add(figure);
         if (ExerciseCall() is { } exercise) calls.Add(exercise);
+        calls.Add(MirroredCall());
         calls.Add(ColorsCall());
         Send(calls);
     }
@@ -306,6 +322,8 @@ public sealed partial class ExerciseFigureView : ContentView
 
     /// <summary>The model of a figure is the file <c>figure-{id}.glb</c> beside the page.</summary>
     private static string AssetId(ExerciseFigure figure) => figure == ExerciseFigure.Male ? "a" : "b";
+
+    private JsonArray MirroredCall() => Call("setMirrored", IsMirrored);
 
     private JsonArray PlayingCall() => Call("setPlaying", IsPlaying);
 

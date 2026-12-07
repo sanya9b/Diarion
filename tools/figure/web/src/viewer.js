@@ -12,7 +12,7 @@
 //
 // Standalone query parameters, for development only:
 //   ?exercise=plank  ?theme=dark|pink (the background only)  ?figure=a|b
-//   ?freeze=0.44 (clip position, paused)
+//   ?freeze=0.44 (clip position, paused)  ?mirror=1 (the second side)
 //   ?skin=8D5A3B  ?hair=D9B36B  ?shirt=C26D53  ?shorts=FFFFFF  ?accent=22282C
 //   ?yaw=90&pitch=10  ?debug=1 (frame-rate readout)
 
@@ -98,6 +98,9 @@ const state = {
   // would be fetched and built only to be thrown away.
   figure: window.HybridWebView ? null : (query.get('figure') ?? 'a'),
   exercise: query.get('exercise') ?? 'squat',
+  // The second side of an exercise done one side at a time. Its clip shows the first side only;
+  // the other one is the same movement with left and right swapped.
+  mirrored: query.get('mirror') === '1',
   playing: true,
   reduceMotion: false,
   freeze: query.has('freeze') ? Number(query.get('freeze')) : null,
@@ -214,6 +217,7 @@ async function loadFigure(id) {
     }
     mixer.stopAllAction();
     model = { root, mixer, actions, bounds, bones };
+    root.scale.x = state.mirrored ? -1 : 1;
     applyColors();
     current = null;
     view.snap = true;
@@ -295,9 +299,7 @@ function showExercise(name, instant = false) {
   next.paused = !known;
   if (state.freeze !== null) next.time = next.getClip().duration * state.freeze;
 
-  const angles = VIEWS[name] ?? VIEWS.default;
-  view.goal.yaw = query.has('yaw') ? Number(query.get('yaw')) : angles.yaw;
-  view.goal.pitch = query.has('pitch') ? Number(query.get('pitch')) : angles.pitch;
+  aim();
   view.offsetYaw = 0;
   view.offsetPitch = 0;
   if (instant) view.snap = true;
@@ -305,11 +307,40 @@ function showExercise(name, instant = false) {
   dirty = true;
 }
 
+// Where the camera stands for the exercise on screen. A mirrored figure is watched from the
+// mirrored place, so the second side is the picture of the first one, mirrored.
+function aim() {
+  const angles = VIEWS[state.exercise] ?? VIEWS.default;
+  const yaw = query.has('yaw') ? Number(query.get('yaw')) : angles.yaw;
+  view.goal.yaw = state.mirrored ? -yaw : yaw;
+  view.goal.pitch = query.has('pitch') ? Number(query.get('pitch')) : angles.pitch;
+}
+
+// Turns the figure to its other side, or back. A cut, not a fade and not a swing of the camera:
+// either would show a body blending with its own mirror image.
+function mirror(on) {
+  if (on === state.mirrored) return;
+  state.mirrored = on;
+  if (!model) return;
+  model.root.scale.x = on ? -1 : 1;
+  for (const action of Object.values(model.actions)) if (action !== current) action.stop();
+  current?.stopFading().setEffectiveWeight(1);
+  aim();
+  view.offsetYaw = -view.offsetYaw;
+  view.snap = true;
+  frameExercise();
+  dirty = true;
+}
+
 // Finds the closest distance from which the whole box is inside the picture at the goal angle.
 function frameExercise() {
   if (!model) return;
-  const box = model.bounds[clipName()];
-  if (!box) return;
+  const swept = model.bounds[clipName()];
+  if (!swept) return;
+  // the clip was measured on its first side
+  const box = state.mirrored
+    ? new Box3(new Vector3(-swept.max.x, swept.min.y, swept.min.z), new Vector3(-swept.min.x, swept.max.y, swept.max.z))
+    : swept;
   const target = box.getCenter(new Vector3());
   const yaw = MathUtils.degToRad(view.goal.yaw + view.offsetYaw);
   const pitch = MathUtils.degToRad(view.goal.pitch + view.offsetPitch);
@@ -483,6 +514,7 @@ function stats() {
 // What the host may ask for. Arguments are strings, numbers and booleans.
 const api = {
   setExercise(name) { showExercise(String(name)); },
+  setMirrored(on) { mirror(Boolean(on)); },
   setFigure(id) {
     if (String(id) === state.figure) return;
     state.figure = String(id);

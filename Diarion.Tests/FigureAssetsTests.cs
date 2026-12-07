@@ -213,6 +213,21 @@ public class FigureAssetsTests
         page.Should().Contain("HybridWebViewMessageReceived");
     }
 
+    /// <summary>
+    /// An exercise done one side at a time has one side in the model, and the page mirrors it for
+    /// the other. The session screen is where the two meet: without this binding the figure stays
+    /// on the first side while the voice says "switch sides".
+    /// </summary>
+    [Fact]
+    public void SessionScreen_ShowsTheSecondSideMirrored()
+    {
+        var screen = File.ReadAllText(Path.Combine(Assets, "..", "..", "..", "Views", "WorkoutSessionPage.xaml"));
+        var page = File.ReadAllText(Path.Combine(Assets, "figure.js"));
+
+        screen.Should().MatchRegex(@"<controls:ExerciseFigureView[^>]*IsMirrored=""\{Binding IsSecondSide\}""");
+        page.Should().Contain("setMirrored(");
+    }
+
     /// <summary>The test project copies nothing from the app: walk up to the solution and look there.</summary>
     private static string FindAssets()
     {

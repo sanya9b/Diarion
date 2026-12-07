@@ -123,6 +123,7 @@
         <!-- The figure: during a rest it already shows the exercise that follows. -->
         <controls:ExerciseFigureView Grid.Row="2" Margin="0,6,0,0"
                                      Exercise="{Binding ExerciseId}"
+                                     IsMirrored="{Binding IsSecondSide}"
                                      Figure="{Binding Figure}"
                                      IsPlaying="{Binding IsFigurePlaying}"
                                      SkinColor="{Binding SkinColor, Converter={StaticResource HexColor}}"
