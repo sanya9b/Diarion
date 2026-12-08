@@ -24,6 +24,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     private readonly Dictionary<string, WorkoutPlanDefinition> _plans;
     private readonly Dictionary<WorkoutLevel, WorkoutLevelTiming> _levels;
     private readonly List<WorkoutDefinition> _featured;
+    private readonly List<ExerciseDefinition> _library;
 
     private WorkoutCatalog(WorkoutCatalogData data)
     {
@@ -37,6 +38,10 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         _featured = data.Featured is { Count: > 0 } featured
             ? featured.Select(id => _workouts[id]).ToList()
             : data.Workouts.Where(w => w.Trial).ToList();
+
+        _library = data.Exercises.Where(e => e.Animated && !e.VariantOnly).ToList();
+        HasWarmup = data.Blocks.Warmup.All(id => _exercises[id].Animated);
+        HasStretch = data.Blocks.Stretch.All(id => _exercises[id].Animated);
     }
 
     /// <summary>The catalogue that ships inside the app.</summary>
@@ -82,6 +87,8 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
     public IReadOnlyList<ExerciseDefinition> Exercises => _data.Exercises;
 
+    public IReadOnlyList<ExerciseDefinition> LibraryExercises => _library;
+
     public IReadOnlyList<WorkoutDefinition> Workouts => _data.Workouts;
 
     public IReadOnlyList<WorkoutDefinition> FeaturedWorkouts => _featured;
@@ -93,6 +100,10 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     public IReadOnlyList<string> WarmupExercises => _data.Blocks.Warmup;
 
     public IReadOnlyList<string> StretchExercises => _data.Blocks.Stretch;
+
+    public bool HasWarmup { get; }
+
+    public bool HasStretch { get; }
 
     public WorkoutLevelTiming TimingFor(WorkoutLevel level) => _levels[level];
 
@@ -123,7 +134,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         CheckBlock("warmup", data.Blocks.Warmup, ExerciseGroup.Warmup, exercises, faults);
         CheckBlock("stretch", data.Blocks.Stretch, ExerciseGroup.Stretch, exercises, faults);
         var workouts = CheckWorkouts(data, exercises, faults);
-        CheckFeatured(data, workouts, faults);
+        CheckFeatured(data, workouts, exercises, faults);
         CheckPlans(data, workouts, faults);
         return faults;
     }
@@ -167,6 +178,25 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
         foreach (var exercise in exercises.Values)
         {
+            if (!Enum.IsDefined(exercise.Difficulty))
+            {
+                faults.Add($"exercise '{exercise.Id}' has the difficulty {(int)exercise.Difficulty}, which is not one of the four");
+            }
+
+            // Category 0 is the moves that load nothing, and the warm-up is nothing else.
+            var gentle = exercise.Group is ExerciseGroup.Warmup or ExerciseGroup.Stretch;
+            if (gentle != (exercise.Difficulty == ExerciseDifficulty.Warmup))
+            {
+                faults.Add($"exercise '{exercise.Id}' of the group {exercise.Group} has the difficulty {exercise.Difficulty}");
+            }
+
+            // The easier form of an exercise is not the harder of the two.
+            if (exercise.Easier is { } lighter && exercises.TryGetValue(lighter, out var light) &&
+                light.Difficulty > exercise.Difficulty)
+            {
+                faults.Add($"exercise '{exercise.Id}' names the easier '{lighter}', which is marked as more difficult");
+            }
+
             // A variant must point back, or a beginner and an advanced session disagree about the pair.
             if (exercise.Easier is { } easier &&
                 (!exercises.TryGetValue(easier, out var easy) || easy.Harder != exercise.Id))
@@ -230,6 +260,18 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
             CheckOwnDurations(workout, faults);
 
+            if (workout.Cover is { } cover)
+            {
+                if (!workout.Exercises.Contains(cover))
+                {
+                    faults.Add($"workout '{workout.Id}' has the cover '{cover}', which is not one of its exercises");
+                }
+                else if (exercises.TryGetValue(cover, out var shown) && (shown.Easier is not null || shown.Harder is not null))
+                {
+                    faults.Add($"workout '{workout.Id}' has the cover '{cover}', which a level may swap for another form");
+                }
+            }
+
             foreach (var id in workout.Exercises)
             {
                 if (!exercises.TryGetValue(id, out var exercise))
@@ -279,18 +321,37 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     private static void CheckFeatured(
         WorkoutCatalogData data,
         Dictionary<string, WorkoutDefinition> workouts,
+        Dictionary<string, ExerciseDefinition> exercises,
         List<string> faults)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var id in data.Featured ?? [])
         {
-            if (!workouts.ContainsKey(id))
+            if (!workouts.TryGetValue(id, out var workout))
             {
                 faults.Add($"the featured list names the missing workout '{id}'");
+                continue;
             }
-            else if (!seen.Add(id))
+
+            if (!seen.Add(id))
             {
                 faults.Add($"the featured list names '{id}' twice");
+                continue;
+            }
+
+            // A workout is offered only together with its movements: its own exercises and the
+            // forms a level may put in their place.
+            foreach (var exerciseId in workout.Exercises)
+            {
+                if (!exercises.TryGetValue(exerciseId, out var exercise)) continue;
+
+                foreach (var shown in new[] { exercise.Id, exercise.Easier, exercise.Harder })
+                {
+                    if (shown is not null && exercises.TryGetValue(shown, out var form) && !form.Animated)
+                    {
+                        faults.Add($"the featured workout '{id}' can show '{shown}', which the figure has no movement for");
+                    }
+                }
             }
         }
     }

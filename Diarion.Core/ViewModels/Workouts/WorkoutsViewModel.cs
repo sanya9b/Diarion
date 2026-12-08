@@ -17,21 +17,62 @@ using Diarion.Services.Workouts;
 
 namespace Diarion.ViewModels.Workouts;
 
-/// <summary>One of the workouts on offer above the card.</summary>
+/// <summary>The three leaves of the module's screen, switched like "Notes / Planner" on the home screen.</summary>
+public enum WorkoutsTab
+{
+    /// <summary>The workouts on offer and the person's own, and the way into a session.</summary>
+    Programs,
+
+    /// <summary>The exercises the figure can show, by difficulty.</summary>
+    Exercises,
+
+    /// <summary>Every session done.</summary>
+    History
+}
+
+/// <summary>
+/// One of the workouts on offer: a shipped one or one the person built. Its card carries a picture,
+/// the figure in one exercise of the workout, so that the row of workouts is not a row of words.
+/// </summary>
 public partial class WorkoutProgramChoice : ObservableObject
 {
-    public WorkoutProgramChoice(WorkoutDefinition workout)
+    public WorkoutProgramChoice(WorkoutDefinition workout, string name, CustomWorkout? custom = null)
     {
         Workout = workout;
-        Name = WorkoutText.WorkoutName(workout.Id);
+        Name = name;
+        Custom = custom;
+        ExerciseId = workout.Cover ?? workout.Exercises[0];
+        _exercisesText = WorkoutText.ExerciseCount(workout.Exercises.Count);
     }
 
     public WorkoutDefinition Workout { get; }
 
+    /// <summary>The built workout behind the card; null for a shipped one.</summary>
+    public CustomWorkout? Custom { get; }
+
+    public bool IsCustom => Custom is not null;
+
     public string Name { get; }
+
+    /// <summary>The exercise whose picture stands for the workout.</summary>
+    public string ExerciseId { get; }
+
+    /// <summary>"12 exercises": how many a session of it lists as things are chosen now, the moves of a warm-up among them.</summary>
+    [ObservableProperty]
+    private string _exercisesText;
+
+    /// <summary>How long a session of it takes as things are chosen now, "8:00".</summary>
+    [ObservableProperty]
+    private string _lengthText = string.Empty;
 
     [ObservableProperty]
     private bool _isSelected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPicture))]
+    private string? _picture;
+
+    public bool HasPicture => Picture is not null;
 }
 
 /// <summary>One of the three levels on the card before the start.</summary>
@@ -51,86 +92,39 @@ public partial class WorkoutLevelChoice : ObservableObject
     private bool _isSelected;
 }
 
-/// <summary>A past session in the short list under the card.</summary>
-public sealed record WorkoutHistoryRow
-{
-    public required Guid Id { get; init; }
-
-    public required string Name { get; init; }
-
-    /// <summary>The day, as "7 December".</summary>
-    public required string DateText { get; init; }
-
-    /// <summary>"8:00 · 12 of 12": the time spent and the exercises done.</summary>
-    public required string Detail { get; init; }
-
-    /// <summary>How it felt, or how it ended when it did not run to its end; empty when there is neither.</summary>
-    public required string Note { get; init; }
-
-    public bool HasNote => Note.Length > 0;
-}
-
 /// <summary>
-/// One exercise of the session in the list a person reads before the start. Everything but the
-/// picture is known when the row is made; the picture is drawn from the person's own figure and
-/// may arrive a moment later.
-/// </summary>
-public partial class WorkoutPreviewRow : ObservableObject
-{
-    /// <summary>The exercise as the catalogue names it: what the figure is asked to show.</summary>
-    public required string ExerciseId { get; init; }
-
-    /// <summary>Its place in the session, from one.</summary>
-    public required int Number { get; init; }
-
-    public required string Name { get; init; }
-
-    /// <summary>
-    /// What the exercise works ("Core"), with "each side" after it for one held on one side and
-    /// then the other. Read down the list, it is what makes the order a sequence: the parts of
-    /// the body take turns.
-    /// </summary>
-    public required string Note { get; init; }
-
-    public bool HasNote => Note.Length > 0;
-
-    /// <summary>The file of the small picture of the exercise; null until there is one.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPicture))]
-    private string? _picture;
-
-    public bool HasPicture => Picture is not null;
-}
-
-/// <summary>
-/// The module's own screen (spec 22, R11): the streak, the workout with the choice of level, the
-/// way into a session and the last few sessions. It offers the workouts the catalogue features,
-/// those whose every exercise the figure can show; the rest arrive with their motions in phase C.
-/// Which one is in hand is remembered with the rest of the choice.
+/// The module's own screen (spec 22, R11), in three leaves (the owner's word of 2026-12-08: the list
+/// of exercises and the history of sessions apart, "like the notebook and the planner in the main
+/// menu"): the workouts with the way into a session, the library of exercises, the history.
+/// <para>
+/// The first leaf holds the week in hand and the streak, the workouts on offer (those the catalogue
+/// features, whose every exercise the figure can show, and the ones the person built) and the card
+/// of the workout in hand. Which one is in hand is remembered with the rest of the choice.
+/// </para>
 /// <para>
 /// There is no length to choose (the owner's word of 2026-12-08): a workout is its exercises once,
 /// in its order, and the level is the pace they are done at. That pace stands on the card beside
 /// the time it adds up to, so that a higher level reads as what it is: longer work on the same
-/// exercises. A workout with a pace of its own (the 20/10 intervals) has no level to choose.
+/// exercises. A workout with a pace of its own (the 20/10 intervals, a built one) has no level to
+/// choose.
 /// </para>
 /// <para>
 /// "Start" does not start: it opens the list of the exercises the session will hold as chosen, and
 /// the session begins from there (the owner's word of 2026-12-07: a circuit that only says
-/// "12 exercises" does not say what one is about to do).
+/// "12 exercises" does not say what one is about to do). That list is also where the warm-up is
+/// offered (the owner's word of 2026-12-08): switched on, its moves stand first in the list, under
+/// their own heading, and the length says so.
 /// </para>
 /// <para>
-/// Each row of that list has a small picture of its exercise, and a press on a row shows the figure
-/// doing it (the owner's second word of the same day: a list of names alone is "too primitive").
-/// The pictures are not shipped: the screen draws them from the person's own figure in the
-/// person's own colours (D17) and hands them here to be kept; this class only knows which are
-/// missing and which file shows which exercise.
+/// Every exercise the screen lists has a small picture, and a press on one shows the figure doing
+/// it (the owner's word of 2026-12-07: a list of names alone is "too primitive"). The pictures are
+/// not shipped: the screen draws them from the person's own figure in the person's own colours
+/// (D17) and hands them here to be kept; this class only knows which are missing and which file
+/// shows which exercise.
 /// </para>
 /// </summary>
 public partial class WorkoutsViewModel : BaseViewModel
 {
-    /// <summary>How many past sessions the screen lists.</summary>
-    public const int HistoryLength = 5;
-
     private readonly IWorkoutCatalog _catalog;
     private readonly WorkoutTimelineBuilder _builder;
     private readonly IWorkoutService _workouts;
@@ -140,7 +134,10 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly IDialogService _dialogs;
     private readonly IExercisePictureStore _pictures;
     private readonly TimeProvider _time;
-    private WorkoutDefinition _workout;
+    private readonly List<WorkoutProgramChoice> _shipped = new();
+    private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
+    private WorkoutProgramChoice _program;
+    private ExerciseRow? _lastShown;
 
     public WorkoutsViewModel(
         IWorkoutCatalog catalog,
@@ -167,7 +164,9 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         foreach (var workout in catalog.FeaturedWorkouts)
         {
-            Programs.Add(new WorkoutProgramChoice(workout));
+            var choice = new WorkoutProgramChoice(workout, WorkoutText.WorkoutName(workout.Id));
+            _shipped.Add(choice);
+            Programs.Add(choice);
         }
 
         foreach (var level in Enum.GetValues<WorkoutLevel>())
@@ -175,10 +174,34 @@ public partial class WorkoutsViewModel : BaseViewModel
             Levels.Add(new WorkoutLevelChoice(level));
         }
 
+        foreach (var section in ExerciseLibrary.Sections(catalog))
+        {
+            Library.Add(section);
+        }
+
+        IsWarmupOffered = catalog.HasWarmup;
+
         // Until the profile says which: the first on offer.
-        _workout = catalog.FeaturedWorkouts[0];
+        _program = _shipped[0];
         ShowWorkout();
     }
+
+    // ---- The leaves ----------------------------------------------------------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsProgramsTab), nameof(IsExercisesTab), nameof(IsHistoryTab))]
+    private WorkoutsTab _tab;
+
+    public bool IsProgramsTab => Tab == WorkoutsTab.Programs;
+
+    public bool IsExercisesTab => Tab == WorkoutsTab.Exercises;
+
+    public bool IsHistoryTab => Tab == WorkoutsTab.History;
+
+    [RelayCommand]
+    private void SelectTab(WorkoutsTab tab) => Tab = tab;
+
+    // ---- The first leaf: the week, the workouts, the one in hand -----------------
 
     /// <summary>Days with a workout in a row, by the schedule (spec 22, D10).</summary>
     [ObservableProperty]
@@ -191,6 +214,12 @@ public partial class WorkoutsViewModel : BaseViewModel
     [ObservableProperty]
     private int _sessionsDone;
 
+    /// <summary>The seven days of the week in hand: which of them had a workout.</summary>
+    public ObservableCollection<WorkoutWeekDay> Week { get; } = new();
+
+    /// <summary>The workouts on offer: the shipped ones, then the person's own in the order they were made.</summary>
+    public ObservableCollection<WorkoutProgramChoice> Programs { get; } = new();
+
     [ObservableProperty]
     private string _workoutName = string.Empty;
 
@@ -201,10 +230,9 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     public bool HasWorkoutAbout => WorkoutAbout.Length > 0;
 
-    /// <summary>The workouts on offer. With one alone there is nothing to choose and the row is not shown.</summary>
-    public ObservableCollection<WorkoutProgramChoice> Programs { get; } = new();
-
-    public bool IsProgramChoiceShown => Programs.Count > 1;
+    /// <summary>The workout in hand is one the person built: it can be changed.</summary>
+    [ObservableProperty]
+    private bool _isCustomWorkout;
 
     /// <summary>False for a workout with a pace of its own: the level does not shape it.</summary>
     [ObservableProperty]
@@ -214,30 +242,54 @@ public partial class WorkoutsViewModel : BaseViewModel
     [ObservableProperty]
     private string _lengthText = string.Empty;
 
-    /// <summary>"12 exercises": how many the workout holds.</summary>
+    /// <summary>
+    /// "12 exercises": how many the session lists as chosen. The moves of the warm-up count, as
+    /// they do in the list's numbers and in the session's own "1 of 16".
+    /// </summary>
     [ObservableProperty]
     private string _exercisesText = string.Empty;
 
     public ObservableCollection<WorkoutLevelChoice> Levels { get; } = new();
 
-    public ObservableCollection<WorkoutHistoryRow> History { get; } = new();
-
-    /// <summary>The exercises of the session as chosen, in the order they come: the easier or harder ones of the level included.</summary>
-    public ObservableCollection<WorkoutPreviewRow> Preview { get; } = new();
-
     /// <summary>"30 s exercise · 10 s rest": the pace of the session as chosen, which is what a level is.</summary>
     [ObservableProperty]
     private string _paceText = string.Empty;
 
-    /// <summary>The list of exercises is on the screen, over the card.</summary>
+    // ---- The list before the start, and the exercise on show -----------------------
+
+    /// <summary>
+    /// The exercises of the session as chosen, in the order they come: the moves of the warm-up
+    /// when it is on, and the easier or harder ones of the level.
+    /// </summary>
+    public ObservableCollection<WorkoutPreviewRow> Preview { get; } = new();
+
+    /// <summary>True when the figure can show every move of the warm-up: only then is there one to offer.</summary>
+    public bool IsWarmupOffered { get; }
+
+    /// <summary>The person's answer to the offer, remembered with the rest of the choice.</summary>
+    [ObservableProperty]
+    private bool _isWarmupOn;
+
+    /// <summary>"4 exercises · 2:00": what the warm-up is, whether or not it is on.</summary>
+    [ObservableProperty]
+    private string _warmupText = string.Empty;
+
+    /// <summary>The sheet is on the screen, over the page.</summary>
     [ObservableProperty]
     private bool _isPreviewOpen;
 
-    /// <summary>The row whose exercise the figure is showing, in place of the list; null while the list is read.</summary>
+    /// <summary>
+    /// What the sheet is: the list of a session with the way into it, or (false) one exercise of
+    /// the library and nothing else.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isSessionPreview = true;
+
+    /// <summary>The row whose exercise the figure is showing; null while a list is read.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExerciseShown), nameof(ShownExerciseId), nameof(ShownName), nameof(ShownNote),
         nameof(HasShownNote), nameof(ShownPositionText))]
-    private WorkoutPreviewRow? _shownRow;
+    private ExerciseRow? _shownRow;
 
     public bool IsExerciseShown => ShownRow is not null;
 
@@ -253,10 +305,32 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     public bool HasShownNote => ShownNote.Length > 0;
 
-    /// <summary>"5 of 12": where the exercise on show stands in the session.</summary>
-    public string ShownPositionText => (ShownRow ?? _lastShown) is { } row
-        ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, row.Number, Preview.Count)
-        : string.Empty;
+    /// <summary>
+    /// Beside the way back: "5 of 12", where the exercise stands in the session, or for one of the
+    /// library the category it stands in.
+    /// </summary>
+    public string ShownPositionText => (ShownRow ?? _lastShown) switch
+    {
+        WorkoutPreviewRow row => string.Format(
+            CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, row.Number, Preview.Count),
+        ExerciseLibraryRow row => row.DifficultyName,
+        _ => string.Empty
+    };
+
+    // ---- The second leaf: the library -----------------------------------------------
+
+    /// <summary>The exercises the figure can show, by difficulty, the warm-up moves first.</summary>
+    public ObservableCollection<ExerciseLibrarySection> Library { get; } = new();
+
+    // ---- The third leaf: the history --------------------------------------------------
+
+    /// <summary>Every session, by month, the latest first.</summary>
+    public ObservableCollection<WorkoutHistoryMonth> History { get; } = new();
+
+    [ObservableProperty]
+    private bool _hasHistory;
+
+    // ---- The figure and its pictures ------------------------------------------------------
 
     /// <summary>Which figure shows the exercises; null until the profile is read, and the figure loads nothing before.</summary>
     [ObservableProperty]
@@ -282,16 +356,15 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// </summary>
     public string PictureStyle { get; set; } = string.Empty;
 
-    /// <summary>The exercises of the list that have no picture yet, each once: what the screen is to draw.</summary>
+    /// <summary>
+    /// The exercises that have no picture yet: what the screen is to draw. Every exercise the
+    /// figure can show is wanted, not only the ones of the list in hand: the workouts' cards, the
+    /// library and the builder all show them, and a picture drawn once is kept.
+    /// </summary>
     public IReadOnlyList<string> MissingPictures =>
-        Preview.Where(row => !row.HasPicture).Select(row => row.ExerciseId).Distinct().ToList();
+        _catalog.Exercises.Where(e => e.Animated && !_files.ContainsKey(e.Id)).Select(e => e.Id).ToList();
 
-    private WorkoutPreviewRow? _lastShown;
-
-    [ObservableProperty]
-    private bool _hasHistory;
-
-    /// <summary>Reads everything the screen shows. Called each time the screen appears: a session just ended changes all of it.</summary>
+    /// <summary>Reads everything the screen shows. Called each time the screen appears: a session just ended, or a workout just built, changes it.</summary>
     public async Task LoadAsync()
     {
         var profile = await _profiles.GetUserProfileAsync();
@@ -300,18 +373,33 @@ public partial class WorkoutsViewModel : BaseViewModel
         HairColor = profile.WorkoutHairColor;
         ShirtColor = profile.WorkoutShirtColor;
         ShortsColor = profile.WorkoutShortsColor;
+
+        _files.Clear();
+        foreach (var (id, file) in _pictures.Find(Look(), _catalog.Exercises.Where(e => e.Animated).Select(e => e.Id)))
+        {
+            _files[id] = file;
+        }
+
+        ShowPrograms(await _workouts.GetCustomWorkoutsAsync());
         ShowChoice(profile);
 
-        var overview = await _workouts.GetOverviewAsync(_time.GetLocalNow().Date);
+        var today = _time.GetLocalNow().Date;
+        var overview = await _workouts.GetOverviewAsync(today);
         Streak = overview.Streak.Length;
         BestStreak = overview.BestStreak;
         SessionsDone = overview.SessionsDone;
 
         var sessions = await _workouts.GetSessionsAsync();
-        History.Clear();
-        foreach (var session in sessions.OrderByDescending(s => s.StartedAt).Take(HistoryLength))
+        Week.Clear();
+        foreach (var day in WorkoutHistory.Week(sessions, today))
         {
-            History.Add(Row(session));
+            Week.Add(day);
+        }
+
+        History.Clear();
+        foreach (var month in WorkoutHistory.Months(sessions))
+        {
+            History.Add(month);
         }
 
         HasHistory = History.Count > 0;
@@ -339,6 +427,18 @@ public partial class WorkoutsViewModel : BaseViewModel
         ShowChoice(profile);
     }
 
+    /// <summary>The answer to the offer of a warm-up, given in the list before the start and kept.</summary>
+    [RelayCommand]
+    private async Task ToggleWarmupAsync()
+    {
+        if (!IsWarmupOffered) return;
+
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.IsWorkoutWarmupEnabled = !profile.IsWorkoutWarmupEnabled;
+        await _profiles.SaveUserProfileAsync(profile);
+        ShowChoice(profile);
+    }
+
     /// <summary>
     /// The button on the card: shows what the session holds. A read-only diary starts nothing and
     /// is shown why (AC7), before it is shown a list it could do nothing with.
@@ -346,13 +446,10 @@ public partial class WorkoutsViewModel : BaseViewModel
     [RelayCommand]
     private void Start()
     {
-        if (!_access.CanWrite)
-        {
-            WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.WriteBlocked));
-            return;
-        }
+        if (!CanWrite()) return;
 
         ShownRow = null;
+        IsSessionPreview = true;
         IsPreviewOpen = true;
     }
 
@@ -363,19 +460,35 @@ public partial class WorkoutsViewModel : BaseViewModel
         ShownRow = null;
     }
 
-    /// <summary>A press on a row of the list: the figure shows that exercise, in place of the list.</summary>
+    /// <summary>A press on a row of the list before the start: the figure shows that exercise, in place of the list.</summary>
     [RelayCommand]
     private void ShowExercise(WorkoutPreviewRow? row)
     {
-        if (row is null || !IsPreviewOpen) return;
+        if (row is null || !IsPreviewOpen || !IsSessionPreview) return;
 
         _lastShown = row;
         ShownRow = row;
     }
 
-    /// <summary>Back from the exercise on show to the list.</summary>
+    /// <summary>A press on an exercise of the library: the sheet comes up with the figure doing it.</summary>
     [RelayCommand]
-    private void HideExercise() => ShownRow = null;
+    private void ShowLibraryExercise(ExerciseLibraryRow? row)
+    {
+        if (row is null || IsPreviewOpen) return;
+
+        _lastShown = row;
+        IsSessionPreview = false;
+        ShownRow = row;
+        IsPreviewOpen = true;
+    }
+
+    /// <summary>Back from the exercise on show: to the list it was pressed in, or, from the library, off the sheet.</summary>
+    [RelayCommand]
+    private void HideExercise()
+    {
+        if (IsSessionPreview) ShownRow = null;
+        else ClosePreview();
+    }
 
     /// <summary>
     /// Takes the pictures the screen has drawn (PNG, by exercise), has them kept and shows them in
@@ -388,9 +501,16 @@ public partial class WorkoutsViewModel : BaseViewModel
         var look = Look();
         var files = await _pictures.SaveAsync(look, pictures);
 
-        // The person may have changed the level meanwhile, and the figure hardly ever: the rows
-        // are whatever is listed now, and the files are theirs only if the look is still the same.
-        if (look == Look()) ShowPictures(files);
+        // The person hardly ever changes the figure meanwhile, but the files are theirs only if
+        // the look is still the same.
+        if (look != Look()) return;
+
+        foreach (var (id, file) in files)
+        {
+            _files[id] = file;
+        }
+
+        ShowPictures();
     }
 
     /// <summary>
@@ -403,11 +523,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         IsPreviewOpen = false;
         ShownRow = null;
 
-        if (!_access.CanWrite)
-        {
-            WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.WriteBlocked));
-            return;
-        }
+        if (!CanWrite()) return;
 
         var profile = await _profiles.GetUserProfileAsync();
         if (profile.WorkoutDisclaimerAcceptedAt is null)
@@ -425,9 +541,10 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         var launch = new WorkoutLaunch
         {
-            Workout = _workout,
+            Workout = _program.Workout,
             Level = profile.WorkoutLevel,
-            Options = OptionsOf(profile)
+            Options = OptionsOf(profile),
+            Context = _program.Custom is { } custom ? new WorkoutSessionContext { CustomWorkout = custom } : null
         };
 
         await _navigation.NavigateToAsync(
@@ -435,37 +552,91 @@ public partial class WorkoutsViewModel : BaseViewModel
             new Dictionary<string, object> { [WorkoutRoutes.LaunchParameter] = launch });
     }
 
+    /// <summary>To the builder, for a new workout of the person's own.</summary>
+    [RelayCommand]
+    private Task NewWorkoutAsync() => CanWrite() ? _navigation.NavigateToAsync(WorkoutRoutes.Builder) : Task.CompletedTask;
+
+    /// <summary>To the builder, with the built workout in hand.</summary>
+    [RelayCommand]
+    private Task EditWorkoutAsync()
+    {
+        if (_program.Custom is not { } custom || !CanWrite()) return Task.CompletedTask;
+
+        return _navigation.NavigateToAsync(
+            WorkoutRoutes.Builder,
+            new Dictionary<string, object> { [WorkoutRoutes.CustomWorkoutParameter] = custom.Id.ToString() });
+    }
+
     [RelayCommand]
     private Task OpenSettingsAsync() => _navigation.NavigateToAsync(WorkoutRoutes.Settings);
 
+    /// <summary>A read-only diary changes nothing and is shown why (AC7).</summary>
+    private bool CanWrite()
+    {
+        if (_access.CanWrite) return true;
+
+        WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.WriteBlocked));
+        return false;
+    }
+
     /// <summary>
-    /// What the session is laid out by. The warm-up and the stretch are left out until their
-    /// motions exist (phase C), whatever the profile remembers.
+    /// What the session is laid out by: the person's choice, as far as the figure can show it. A
+    /// warm-up or a stretch some move of which has no motion yet is left out, whatever the profile
+    /// remembers.
     /// </summary>
-    private static WorkoutOptions OptionsOf(UserProfile profile) =>
-        profile.GetWorkoutOptions() with { Warmup = false, Stretch = false };
+    private WorkoutOptions OptionsOf(UserProfile profile) => new()
+    {
+        Warmup = profile.IsWorkoutWarmupEnabled && _catalog.HasWarmup,
+        Stretch = profile.IsWorkoutStretchEnabled && _catalog.HasStretch
+    };
+
+    /// <summary>
+    /// The row of workouts: the shipped ones as they are, then the built ones as the diary has
+    /// them now. A built workout this build cannot lay out (an exercise from a newer catalogue) is
+    /// not offered.
+    /// </summary>
+    private void ShowPrograms(IEnumerable<CustomWorkout> built)
+    {
+        var chosen = _program.Workout.Id;
+        Programs.Clear();
+        foreach (var choice in _shipped)
+        {
+            Programs.Add(choice);
+        }
+
+        foreach (var custom in built)
+        {
+            if (custom.Exercises.Count == 0 || custom.Exercises.Any(id => _catalog.FindExercise(id) is null)) continue;
+
+            Programs.Add(new WorkoutProgramChoice(custom.ToDefinition(), custom.Name, custom));
+        }
+
+        // The cards were made anew: the one in hand is the one with the same workout, if it is still there.
+        _program = Programs.FirstOrDefault(p => p.Workout.Id == chosen) ?? _shipped[0];
+    }
 
     /// <summary>The card of the workout in hand: its name, its line, and whether a level shapes it.</summary>
     private void ShowWorkout()
     {
-        WorkoutName = WorkoutText.WorkoutName(_workout.Id);
-        WorkoutAbout = WorkoutText.WorkoutAbout(_workout.Id);
-        IsLevelChoiceShown = !_workout.HasOwnDurations;
+        WorkoutName = _program.Name;
+        WorkoutAbout = _program.IsCustom ? string.Empty : WorkoutText.WorkoutAbout(_program.Workout.Id);
+        IsCustomWorkout = _program.IsCustom;
+        IsLevelChoiceShown = !_program.Workout.HasOwnDurations;
     }
 
     private void ShowChoice(UserProfile profile)
     {
-        // A remembered workout this build no longer offers is the first on offer again.
-        var workout = _catalog.FeaturedWorkouts.FirstOrDefault(w => w.Id == profile.WorkoutId) ?? _catalog.FeaturedWorkouts[0];
-        if (!ReferenceEquals(workout, _workout))
-        {
-            _workout = workout;
-            ShowWorkout();
-        }
+        // A remembered workout this build no longer offers, or a built one since removed, is the first on offer again.
+        _program = Programs.FirstOrDefault(p => p.Workout.Id == profile.WorkoutId) ?? _shipped[0];
+        ShowWorkout();
 
+        var options = OptionsOf(profile);
         foreach (var program in Programs)
         {
-            program.IsSelected = ReferenceEquals(program.Workout, _workout);
+            program.IsSelected = ReferenceEquals(program, _program);
+            var session = _builder.Build(program.Workout, profile.WorkoutLevel, options);
+            program.LengthText = WorkoutText.Clock(session.TotalSeconds);
+            program.ExercisesText = WorkoutText.ExerciseCount(Listed(session));
         }
 
         foreach (var level in Levels)
@@ -473,11 +644,20 @@ public partial class WorkoutsViewModel : BaseViewModel
             level.IsSelected = level.Level == profile.WorkoutLevel;
         }
 
-        var timeline = _builder.Build(_workout, profile.WorkoutLevel, OptionsOf(profile));
+        IsWarmupOn = options.Warmup;
+        var rules = _catalog.Timing;
+        WarmupText = WorkoutText.ExerciseCount(Math.Max(1, rules.BlockSeconds / rules.BlockSegmentSeconds)) + " · " +
+                     WorkoutText.Clock(rules.BlockSeconds);
+
+        var timeline = _builder.Build(_program.Workout, profile.WorkoutLevel, options);
         LengthText = WorkoutText.Clock(timeline.TotalSeconds);
-        ExercisesText = WorkoutText.ExerciseCount(timeline.CircuitExercises);
+        ExercisesText = WorkoutText.ExerciseCount(Listed(timeline));
         ShowPreview(timeline);
     }
+
+    /// <summary>How many exercises a session lists: every stretch of work, whichever part of the session it is in.</summary>
+    private static int Listed(WorkoutTimeline timeline) =>
+        timeline.Segments.Count(segment => segment.Kind == WorkoutSegmentKind.Work);
 
     /// <summary>
     /// The list before the start, read off the very timeline the session will walk: what is listed
@@ -486,38 +666,70 @@ public partial class WorkoutsViewModel : BaseViewModel
     private void ShowPreview(WorkoutTimeline timeline)
     {
         var work = timeline.Segments.Where(s => s.Kind == WorkoutSegmentKind.Work).ToList();
-        var rest = timeline.Segments.FirstOrDefault(s => s.Kind == WorkoutSegmentKind.Rest);
-        PaceText = WorkoutText.Pace(work[0].DurationSeconds, rest?.DurationSeconds ?? 0);
+        var circuit = work.Where(s => s.Part == WorkoutSessionPart.Circuit).ToList();
+        var rest = timeline.Segments.FirstOrDefault(s => s.Kind == WorkoutSegmentKind.Rest && s.Part == WorkoutSessionPart.Circuit);
+        PaceText = WorkoutText.Pace(circuit[0].DurationSeconds, rest?.DurationSeconds ?? 0);
+
+        // A session of one part needs no headings; one with a warm-up says where each part begins.
+        var parts = work.Select(s => s.Part).Distinct().Count();
 
         ShownRow = null;
         _lastShown = null;
         Preview.Clear();
         for (var i = 0; i < work.Count; i++)
         {
+            var first = i == 0 || work[i - 1].Part != work[i].Part;
             Preview.Add(new WorkoutPreviewRow
             {
                 ExerciseId = work[i].ExerciseId,
                 Number = i + 1,
                 Name = WorkoutText.ExerciseName(work[i].ExerciseId),
-                Note = NoteOf(work[i])
+                Note = NoteOf(work[i]),
+                Header = parts > 1 && first ? PartName(work[i].Part) : string.Empty
             });
         }
 
-        ShowPictures(_pictures.Find(Look(), Preview.Select(row => row.ExerciseId).Distinct()));
+        ShowPictures();
     }
+
+    private static string PartName(WorkoutSessionPart part) => part switch
+    {
+        WorkoutSessionPart.Warmup => WorkoutText.GroupName(ExerciseGroup.Warmup),
+        WorkoutSessionPart.Stretch => WorkoutText.GroupName(ExerciseGroup.Stretch),
+        _ => AppResources.WorkoutPreviewPartWorkout
+    };
 
     /// <summary>What a row says under the name: the part of the body, and "each side" where the side changes halfway.</summary>
     private string NoteOf(WorkoutSegment segment)
     {
-        var group = WorkoutText.GroupName(_catalog.Exercise(segment.ExerciseId).Group);
-        return segment.SwitchSideAtSeconds is null ? group : group + " · " + AppResources.WorkoutPreviewEachSide;
+        var exercise = _catalog.Exercise(segment.ExerciseId);
+
+        // Under the heading of the warm-up or the stretch the group would say the heading again.
+        var group = segment.Part == WorkoutSessionPart.Circuit && exercise.Group != ExerciseGroup.Warmup
+            ? WorkoutText.GroupName(exercise.Group)
+            : string.Empty;
+        if (segment.SwitchSideAtSeconds is null) return group;
+
+        return group.Length > 0 ? group + " · " + AppResources.WorkoutPreviewEachSide : AppResources.WorkoutPreviewEachSide;
     }
 
-    private void ShowPictures(IReadOnlyDictionary<string, string> files)
+    /// <summary>Puts the kept pictures into every row and card that shows an exercise.</summary>
+    private void ShowPictures()
     {
+        // A row whose picture is of another look loses it: the file is gone with that look.
         foreach (var row in Preview)
         {
-            if (files.TryGetValue(row.ExerciseId, out var file)) row.Picture = file;
+            row.Picture = _files.GetValueOrDefault(row.ExerciseId);
+        }
+
+        foreach (var row in Library.SelectMany(section => section.Rows))
+        {
+            row.Picture = _files.GetValueOrDefault(row.ExerciseId);
+        }
+
+        foreach (var program in Programs)
+        {
+            program.Picture = _files.GetValueOrDefault(program.ExerciseId);
         }
     }
 
@@ -526,20 +738,5 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// what the screen draws it on. Another figure or another colour is another look, and the
     /// pictures of the old one are no longer shown.
     /// </summary>
-    private string Look() => string.Join('|', Figure?.ToString(), SkinColor, HairColor, ShirtColor, ShortsColor, PictureStyle);
-
-    private static WorkoutHistoryRow Row(WorkoutSessionRecord session) => new()
-    {
-        Id = session.Id,
-        Name = WorkoutText.SessionName(session),
-        DateText = session.Date.ToString("d MMMM", AppResources.Culture ?? CultureInfo.CurrentCulture),
-        Detail = WorkoutText.Clock(session.ActiveSeconds) + " · " + string.Format(
-            CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, session.ExercisesDone, session.ExercisesPlanned),
-        Note = session.Outcome switch
-        {
-            WorkoutOutcome.Aborted => AppResources.WorkoutOutcomeAborted,
-            WorkoutOutcome.EndedEarly when session.Rating == WorkoutRating.None => AppResources.WorkoutOutcomeEndedEarly,
-            _ => WorkoutText.RatingName(session.Rating)
-        }
-    };
+    private string Look() => ExercisePictureLook.Of(Figure, SkinColor, HairColor, ShirtColor, ShortsColor, PictureStyle);
 }

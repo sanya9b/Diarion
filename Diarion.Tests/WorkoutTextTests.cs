@@ -58,6 +58,7 @@ public class WorkoutTextTests : IDisposable
             .Concat(PlanKeys)
             .Concat(Enum.GetValues<WorkoutLevel>().Select(l => WorkoutText.LevelKeyPrefix + l))
             .Concat(Enum.GetValues<ExerciseGroup>().Select(g => WorkoutText.GroupKeyPrefix + g))
+            .Concat(Enum.GetValues<ExerciseDifficulty>().Select(d => WorkoutText.DifficultyKeyPrefix + d))
             .ToList();
 
         keys.Should().HaveCountGreaterThan(50, "39 exercises, 9 workouts, 3 plans, 3 levels and 6 groups");
@@ -121,6 +122,8 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.WorkoutName("classic-circuit").Should().Be("Класичне коло");
         WorkoutText.PlanName("strong-core").Should().Be("Сильний кор");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Початківець");
+        Enum.GetValues<ExerciseDifficulty>().Select(WorkoutText.DifficultyName)
+            .Should().Equal("Розминка", "Легкі", "Середні", "Складні");
         WorkoutText.GroupName(ExerciseGroup.Warmup).Should().Be("Розминка");
 
         AppResources.Culture = new CultureInfo("en");
@@ -129,6 +132,8 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.WorkoutName("classic-circuit").Should().Be("Classic circuit");
         WorkoutText.PlanName("strong-core").Should().Be("Strong core");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Beginner");
+        Enum.GetValues<ExerciseDifficulty>().Select(WorkoutText.DifficultyName)
+            .Should().Equal("Warm-up", "Easy", "Medium", "Hard");
         WorkoutText.GroupName(ExerciseGroup.Warmup).Should().Be("Warm-up");
     }
 

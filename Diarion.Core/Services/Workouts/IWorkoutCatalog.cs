@@ -14,6 +14,13 @@ public interface IWorkoutCatalog
     /// <summary>Every exercise, variants included, in the order of the spec's table.</summary>
     IReadOnlyList<ExerciseDefinition> Exercises { get; }
 
+    /// <summary>
+    /// The exercises a person may look through and build a workout from, in the order of the
+    /// spec's table: those the figure can show, without the forms that exist only as somebody's
+    /// easier or harder variant.
+    /// </summary>
+    IReadOnlyList<ExerciseDefinition> LibraryExercises { get; }
+
     IReadOnlyList<WorkoutDefinition> Workouts { get; }
 
     /// <summary>
@@ -31,6 +38,12 @@ public interface IWorkoutCatalog
 
     /// <summary>The exercises of the optional stretch, in order.</summary>
     IReadOnlyList<string> StretchExercises { get; }
+
+    /// <summary>True when the figure can show every move of the warm-up: only then is a warm-up offered.</summary>
+    bool HasWarmup { get; }
+
+    /// <summary>True when the figure can show every move of the stretch.</summary>
+    bool HasStretch { get; }
 
     WorkoutLevelTiming TimingFor(WorkoutLevel level);
 

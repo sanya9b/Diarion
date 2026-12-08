@@ -37,31 +37,25 @@ public class FigureAssetsTests
     private const double MinContrast = 1.8;
 
     /// <summary>
-    /// Whatever a workout on offer can show has its movement in both figures: its own exercises,
-    /// the easier one a beginner gets instead and the harder one an advanced person gets. The page
-    /// shows an exercise without a movement as a person standing still, and the owner saw exactly
-    /// that on the first walk through the session. A workout joins the featured list of the
-    /// catalogue only together with its movements.
+    /// What the catalogue says the figure can show (<c>animated</c>) is exactly what both figures
+    /// have a movement for. The page shows an exercise without a movement as a person standing
+    /// still, and the owner saw exactly that on the first walk through the session; so the app
+    /// offers an exercise - in a workout, in the library, in the builder, in the warm-up - only
+    /// by that flag. The other way round, a movement the catalogue does not own up to is work
+    /// nobody is offered: the flag was forgotten.
     /// </summary>
     [Theory]
     [InlineData("a")]
     [InlineData("b")]
-    public void Model_MovesThroughEveryExerciseAWorkoutOnOfferCanShow(string figure)
+    public void Model_MovesThroughExactlyTheExercisesTheCatalogueSaysItCanShow(string figure)
     {
         var catalog = WorkoutCatalog.LoadEmbedded();
-        var clips = catalog.FeaturedWorkouts
-            .SelectMany(workout => workout.Exercises)
-            .Select(catalog.Exercise)
-            .SelectMany(exercise => new[] { exercise.Id, exercise.Easier, exercise.Harder })
-            .Where(id => id != null)
-            .Select(id => catalog.Exercise(id!).Clip)
-            .Distinct()
-            .ToList();
+        var clips = catalog.Exercises.Where(exercise => exercise.Animated).Select(exercise => exercise.Clip).ToList();
         clips.Should().HaveCountGreaterThanOrEqualTo(16, "the classic circuit with its variants, and the two movements of the core set");
 
         using var model = ReadGlb($"figure-{figure}.glb");
 
-        Names(model, "animations").Should().Contain(clips);
+        Names(model, "animations").Should().BeEquivalentTo(clips);
     }
 
     [Theory]

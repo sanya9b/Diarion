@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Diarion.Models.Workouts;
 
 namespace Diarion.Services.Workouts;
 
@@ -24,4 +25,16 @@ public interface IExercisePictureStore
     /// list then shows that exercise without one, which is all that is lost.
     /// </summary>
     Task<IReadOnlyDictionary<string, string>> SaveAsync(string look, IReadOnlyDictionary<string, byte[]> pictures);
+}
+
+/// <summary>
+/// Everything that makes a picture what it is, as one text: the figure, its four colours, and what
+/// the screen draws it on and how large. Another figure or another colour is another look, and the
+/// pictures of the old one are no longer shown. Every screen that shows the pictures names the look
+/// through here, so that they all mean the same files.
+/// </summary>
+public static class ExercisePictureLook
+{
+    public static string Of(ExerciseFigure? figure, string? skin, string? hair, string? shirt, string? shorts, string style) =>
+        string.Join('|', figure?.ToString(), skin, hair, shirt, shorts, style);
 }

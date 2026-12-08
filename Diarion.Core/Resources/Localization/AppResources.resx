@@ -3061,4 +3061,130 @@
   <data name="EmptyStateWorkoutsHint" xml:space="preserve">
     <value>Finish a workout, and its minutes and how it felt will appear here.</value>
   </data>
+  <data name="WorkoutDifficultyWarmup" xml:space="preserve">
+    <value>Warm-up</value>
+  </data>
+  <data name="WorkoutDifficultyEasy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="WorkoutDifficultyMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="WorkoutDifficultyHard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="WorkoutsTabPrograms" xml:space="preserve">
+    <value>Programs</value>
+  </data>
+  <data name="WorkoutsTabExercises" xml:space="preserve">
+    <value>Exercises</value>
+  </data>
+  <data name="WorkoutsTabHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="WorkoutsWeekCaption" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="WorkoutsNewWorkout" xml:space="preserve">
+    <value>Build your own</value>
+  </data>
+  <data name="WorkoutsOwnBadge" xml:space="preserve">
+    <value>Yours</value>
+  </data>
+  <data name="WorkoutEditButton" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="WorkoutWarmupOffer" xml:space="preserve">
+    <value>Warm-up first</value>
+  </data>
+  <data name="WorkoutPreviewPartWorkout" xml:space="preserve">
+    <value>Workout</value>
+  </data>
+  <data name="WorkoutHistoryMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="WorkoutBuilderTitleNew" xml:space="preserve">
+    <value>New workout</value>
+  </data>
+  <data name="WorkoutBuilderTitleEdit" xml:space="preserve">
+    <value>Your workout</value>
+  </data>
+  <data name="WorkoutBuilderNameLabel" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="WorkoutBuilderNamePlaceholder" xml:space="preserve">
+    <value>For example, Morning</value>
+  </data>
+  <data name="WorkoutBuilderExercisesLabel" xml:space="preserve">
+    <value>Exercises</value>
+  </data>
+  <data name="WorkoutBuilderAddExercise" xml:space="preserve">
+    <value>Add an exercise</value>
+  </data>
+  <data name="WorkoutBuilderEmpty" xml:space="preserve">
+    <value>Add exercises in the order you want to do them.</value>
+  </data>
+  <data name="WorkoutBuilderPaceLabel" xml:space="preserve">
+    <value>Pace</value>
+  </data>
+  <data name="WorkoutBuilderWorkLabel" xml:space="preserve">
+    <value>Exercise</value>
+  </data>
+  <data name="WorkoutBuilderRestLabel" xml:space="preserve">
+    <value>Rest</value>
+  </data>
+  <data name="WorkoutBuilderSecondsFormat" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="WorkoutBuilderSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="WorkoutBuilderDeleteTitle" xml:space="preserve">
+    <value>Delete this workout?</value>
+  </data>
+  <data name="WorkoutBuilderDeleteText" xml:space="preserve">
+    <value>Sessions done with it stay in the history.</value>
+  </data>
+  <data name="WorkoutBuilderDiscardTitle" xml:space="preserve">
+    <value>Leave without saving?</value>
+  </data>
+  <data name="WorkoutBuilderDiscardText" xml:space="preserve">
+    <value>Your changes will be lost.</value>
+  </data>
+  <data name="WorkoutBuilderDiscardAccept" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="WorkoutBuilderDiscardCancel" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="WorkoutBuilderNameMissing" xml:space="preserve">
+    <value>Give the workout a name.</value>
+  </data>
+  <data name="WorkoutBuilderExercisesMissing" xml:space="preserve">
+    <value>Add at least one exercise.</value>
+  </data>
+  <data name="WorkoutBuilderLimitFormat" xml:space="preserve">
+    <value>A workout holds up to {0} exercises.</value>
+  </data>
+  <data name="WorkoutBuilderMoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="WorkoutBuilderMoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="WorkoutBuilderRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="WorkoutBuilderPickerHint" xml:space="preserve">
+    <value>Tap an exercise to add it</value>
+  </data>
+  <data name="WorkoutsHistoryEmptyTitle" xml:space="preserve">
+    <value>No workouts yet</value>
+  </data>
+  <data name="WorkoutBuilderLess" xml:space="preserve">
+    <value>Less</value>
+  </data>
+  <data name="WorkoutBuilderMore" xml:space="preserve">
+    <value>More</value>
+  </data>
 </root>

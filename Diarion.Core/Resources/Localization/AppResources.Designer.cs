@@ -3704,5 +3704,173 @@ public static string ClearAllDataSuccessMsg {
         public static string EmptyStateWorkoutsHint {
             get { return ResourceManager.GetString("EmptyStateWorkoutsHint", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutDifficultyWarmup {
+            get { return ResourceManager.GetString("WorkoutDifficultyWarmup", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutDifficultyEasy {
+            get { return ResourceManager.GetString("WorkoutDifficultyEasy", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutDifficultyMedium {
+            get { return ResourceManager.GetString("WorkoutDifficultyMedium", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutDifficultyHard {
+            get { return ResourceManager.GetString("WorkoutDifficultyHard", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsTabPrograms {
+            get { return ResourceManager.GetString("WorkoutsTabPrograms", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsTabExercises {
+            get { return ResourceManager.GetString("WorkoutsTabExercises", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsTabHistory {
+            get { return ResourceManager.GetString("WorkoutsTabHistory", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsWeekCaption {
+            get { return ResourceManager.GetString("WorkoutsWeekCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsNewWorkout {
+            get { return ResourceManager.GetString("WorkoutsNewWorkout", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsOwnBadge {
+            get { return ResourceManager.GetString("WorkoutsOwnBadge", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutEditButton {
+            get { return ResourceManager.GetString("WorkoutEditButton", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutWarmupOffer {
+            get { return ResourceManager.GetString("WorkoutWarmupOffer", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPreviewPartWorkout {
+            get { return ResourceManager.GetString("WorkoutPreviewPartWorkout", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHistoryMinutesFormat {
+            get { return ResourceManager.GetString("WorkoutHistoryMinutesFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderTitleNew {
+            get { return ResourceManager.GetString("WorkoutBuilderTitleNew", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderTitleEdit {
+            get { return ResourceManager.GetString("WorkoutBuilderTitleEdit", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderNameLabel {
+            get { return ResourceManager.GetString("WorkoutBuilderNameLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderNamePlaceholder {
+            get { return ResourceManager.GetString("WorkoutBuilderNamePlaceholder", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderExercisesLabel {
+            get { return ResourceManager.GetString("WorkoutBuilderExercisesLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderAddExercise {
+            get { return ResourceManager.GetString("WorkoutBuilderAddExercise", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderEmpty {
+            get { return ResourceManager.GetString("WorkoutBuilderEmpty", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderPaceLabel {
+            get { return ResourceManager.GetString("WorkoutBuilderPaceLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderWorkLabel {
+            get { return ResourceManager.GetString("WorkoutBuilderWorkLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderRestLabel {
+            get { return ResourceManager.GetString("WorkoutBuilderRestLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderSecondsFormat {
+            get { return ResourceManager.GetString("WorkoutBuilderSecondsFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderSave {
+            get { return ResourceManager.GetString("WorkoutBuilderSave", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderDeleteTitle {
+            get { return ResourceManager.GetString("WorkoutBuilderDeleteTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderDeleteText {
+            get { return ResourceManager.GetString("WorkoutBuilderDeleteText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderDiscardTitle {
+            get { return ResourceManager.GetString("WorkoutBuilderDiscardTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderDiscardText {
+            get { return ResourceManager.GetString("WorkoutBuilderDiscardText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderDiscardAccept {
+            get { return ResourceManager.GetString("WorkoutBuilderDiscardAccept", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderDiscardCancel {
+            get { return ResourceManager.GetString("WorkoutBuilderDiscardCancel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderNameMissing {
+            get { return ResourceManager.GetString("WorkoutBuilderNameMissing", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderExercisesMissing {
+            get { return ResourceManager.GetString("WorkoutBuilderExercisesMissing", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderLimitFormat {
+            get { return ResourceManager.GetString("WorkoutBuilderLimitFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderMoveUp {
+            get { return ResourceManager.GetString("WorkoutBuilderMoveUp", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderMoveDown {
+            get { return ResourceManager.GetString("WorkoutBuilderMoveDown", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderRemove {
+            get { return ResourceManager.GetString("WorkoutBuilderRemove", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderPickerHint {
+            get { return ResourceManager.GetString("WorkoutBuilderPickerHint", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsHistoryEmptyTitle {
+            get { return ResourceManager.GetString("WorkoutsHistoryEmptyTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderLess {
+            get { return ResourceManager.GetString("WorkoutBuilderLess", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutBuilderMore {
+            get { return ResourceManager.GetString("WorkoutBuilderMore", resourceCulture) ?? string.Empty; }
+        }
     }
 }

@@ -28,10 +28,14 @@ public static class WorkoutRoutes
     public const string Session = "WorkoutSession";
     public const string Summary = "WorkoutSummary";
     public const string Settings = "WorkoutSettings";
+    public const string Builder = "WorkoutBuilder";
 
     /// <summary>A <see cref="WorkoutLaunch"/> for the session screen.</summary>
     public const string LaunchParameter = "Launch";
 
     /// <summary>The <see cref="WorkoutSessionRecord"/> just written, for the screen that asks how it went.</summary>
     public const string SessionParameter = "Session";
+
+    /// <summary>The id of the built workout the builder is to change, as text; without it the builder starts a new one.</summary>
+    public const string CustomWorkoutParameter = "CustomWorkoutId";
 }

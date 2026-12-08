@@ -28,6 +28,21 @@ public enum ExerciseSides
     Each
 }
 
+/// <summary>
+/// How much an exercise asks of the body (owner, 2026-12-08: "створити рівні складності для вправ,
+/// 0 категорією це розминочні вправи мають бути"). The numbers are the categories the owner named:
+/// 0 is a move that loads nothing and only gets the body going or lets it down (the warm-up, the
+/// stretch); 1 to 3 are the exercises proper, from the ones anybody starts with to the ones that
+/// take strength or skill.
+/// </summary>
+public enum ExerciseDifficulty
+{
+    Warmup = 0,
+    Easy = 1,
+    Medium = 2,
+    Hard = 3
+}
+
 /// <summary>The three paces of a session (spec 22, D2). A workout is the same exercises at every
 /// level: a higher one works longer on each of them, so it is the longer session too.</summary>
 public enum WorkoutLevel
@@ -58,6 +73,9 @@ public sealed record ExerciseDefinition
 
     public required ExerciseGroup Group { get; init; }
 
+    /// <summary>How demanding the exercise is; a file that does not say is refused, not read as a warm-up.</summary>
+    public required ExerciseDifficulty Difficulty { get; init; }
+
     public ExerciseSides Sides { get; init; }
 
     /// <summary>The exercise a beginner does instead of this one, if there is one.</summary>
@@ -80,6 +98,14 @@ public sealed record ExerciseDefinition
     /// nothing is an ordinary one: the generated JSON reader does not keep a default of true.)
     /// </summary>
     public bool VariantOnly { get; init; }
+
+    /// <summary>
+    /// True once the figure has the movement of this exercise. Only such an exercise is offered:
+    /// in the library, in the builder, in a featured workout, in the warm-up. The page shows an
+    /// exercise it has no movement for as a person standing still, which reads as a broken app
+    /// (the owner saw exactly that). A test holds this flag to the figure models, both ways.
+    /// </summary>
+    public bool Animated { get; init; }
 }
 
 /// <summary>One row of the level table: seconds of work and of rest in the circuit.</summary>
@@ -137,6 +163,13 @@ public sealed record WorkoutDefinition
 
     /// <summary>Own rest time of a workout that is done as written; null for one paced by the level.</summary>
     public int? RestSeconds { get; init; }
+
+    /// <summary>
+    /// The exercise whose picture stands for the workout on its card; null for "the first one".
+    /// One of the workout's own, and one no level swaps for another form: the card must not show
+    /// what the session then leaves out.
+    /// </summary>
+    public string? Cover { get; init; }
 
     /// <summary>True when the workout brings its own durations instead of taking them from the level.</summary>
     [JsonIgnore]

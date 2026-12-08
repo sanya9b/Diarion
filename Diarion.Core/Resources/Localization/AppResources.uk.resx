@@ -3061,4 +3061,130 @@
   <data name="EmptyStateWorkoutsHint" xml:space="preserve">
     <value>Пройдіть тренування, і тут з'являться хвилини й оцінки.</value>
   </data>
+  <data name="WorkoutDifficultyWarmup" xml:space="preserve">
+    <value>Розминка</value>
+  </data>
+  <data name="WorkoutDifficultyEasy" xml:space="preserve">
+    <value>Легкі</value>
+  </data>
+  <data name="WorkoutDifficultyMedium" xml:space="preserve">
+    <value>Середні</value>
+  </data>
+  <data name="WorkoutDifficultyHard" xml:space="preserve">
+    <value>Складні</value>
+  </data>
+  <data name="WorkoutsTabPrograms" xml:space="preserve">
+    <value>Програми</value>
+  </data>
+  <data name="WorkoutsTabExercises" xml:space="preserve">
+    <value>Вправи</value>
+  </data>
+  <data name="WorkoutsTabHistory" xml:space="preserve">
+    <value>Історія</value>
+  </data>
+  <data name="WorkoutsWeekCaption" xml:space="preserve">
+    <value>Цей тиждень</value>
+  </data>
+  <data name="WorkoutsNewWorkout" xml:space="preserve">
+    <value>Створити своє</value>
+  </data>
+  <data name="WorkoutsOwnBadge" xml:space="preserve">
+    <value>Своє</value>
+  </data>
+  <data name="WorkoutEditButton" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="WorkoutWarmupOffer" xml:space="preserve">
+    <value>Розминка перед тренуванням</value>
+  </data>
+  <data name="WorkoutPreviewPartWorkout" xml:space="preserve">
+    <value>Тренування</value>
+  </data>
+  <data name="WorkoutHistoryMinutesFormat" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="WorkoutBuilderTitleNew" xml:space="preserve">
+    <value>Нове тренування</value>
+  </data>
+  <data name="WorkoutBuilderTitleEdit" xml:space="preserve">
+    <value>Своє тренування</value>
+  </data>
+  <data name="WorkoutBuilderNameLabel" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="WorkoutBuilderNamePlaceholder" xml:space="preserve">
+    <value>Наприклад, «Ранкове»</value>
+  </data>
+  <data name="WorkoutBuilderExercisesLabel" xml:space="preserve">
+    <value>Вправи</value>
+  </data>
+  <data name="WorkoutBuilderAddExercise" xml:space="preserve">
+    <value>Додати вправу</value>
+  </data>
+  <data name="WorkoutBuilderEmpty" xml:space="preserve">
+    <value>Додайте вправи в тому порядку, в якому хочете їх робити.</value>
+  </data>
+  <data name="WorkoutBuilderPaceLabel" xml:space="preserve">
+    <value>Темп</value>
+  </data>
+  <data name="WorkoutBuilderWorkLabel" xml:space="preserve">
+    <value>Вправа</value>
+  </data>
+  <data name="WorkoutBuilderRestLabel" xml:space="preserve">
+    <value>Відпочинок</value>
+  </data>
+  <data name="WorkoutBuilderSecondsFormat" xml:space="preserve">
+    <value>{0} с</value>
+  </data>
+  <data name="WorkoutBuilderSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="WorkoutBuilderDeleteTitle" xml:space="preserve">
+    <value>Видалити тренування?</value>
+  </data>
+  <data name="WorkoutBuilderDeleteText" xml:space="preserve">
+    <value>Пройдені з ним тренування залишаться в історії.</value>
+  </data>
+  <data name="WorkoutBuilderDiscardTitle" xml:space="preserve">
+    <value>Вийти без збереження?</value>
+  </data>
+  <data name="WorkoutBuilderDiscardText" xml:space="preserve">
+    <value>Зміни не буде збережено.</value>
+  </data>
+  <data name="WorkoutBuilderDiscardAccept" xml:space="preserve">
+    <value>Вийти</value>
+  </data>
+  <data name="WorkoutBuilderDiscardCancel" xml:space="preserve">
+    <value>Залишитись</value>
+  </data>
+  <data name="WorkoutBuilderNameMissing" xml:space="preserve">
+    <value>Дайте тренуванню назву.</value>
+  </data>
+  <data name="WorkoutBuilderExercisesMissing" xml:space="preserve">
+    <value>Додайте хоча б одну вправу.</value>
+  </data>
+  <data name="WorkoutBuilderLimitFormat" xml:space="preserve">
+    <value>У тренуванні може бути до {0} вправ.</value>
+  </data>
+  <data name="WorkoutBuilderMoveUp" xml:space="preserve">
+    <value>Вище</value>
+  </data>
+  <data name="WorkoutBuilderMoveDown" xml:space="preserve">
+    <value>Нижче</value>
+  </data>
+  <data name="WorkoutBuilderRemove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="WorkoutBuilderPickerHint" xml:space="preserve">
+    <value>Натисніть вправу, щоб додати</value>
+  </data>
+  <data name="WorkoutsHistoryEmptyTitle" xml:space="preserve">
+    <value>Тренувань ще не було</value>
+  </data>
+  <data name="WorkoutBuilderLess" xml:space="preserve">
+    <value>Менше</value>
+  </data>
+  <data name="WorkoutBuilderMore" xml:space="preserve">
+    <value>Більше</value>
+  </data>
 </root>

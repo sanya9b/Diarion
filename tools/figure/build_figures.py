@@ -179,6 +179,24 @@ def there_and_back(t, a, b, c, d):
     return 1.0 - ease((t - c) / (d - c))
 
 
+def to_and_fro(t, ramp=0.07):
+    """From 0 at the start of a cycle to 1 half way through it and back to 0 at its end: at a
+    steady pace both ways, slowing only to turn round, within `ramp` of the cycle either side
+    of each turn. For a movement that goes round a few times one way and then as many the other."""
+    turn = 2.0 * ramp / math.pi                 # what one half of a turn-round covers
+    half = 0.5 - 2.0 * ramp + 2.0 * turn        # what the way there covers
+
+    def there(u):
+        if u < ramp:
+            return turn * (1.0 - math.cos(math.pi * u / (2.0 * ramp)))
+        if u < 0.5 - ramp:
+            return turn + u - ramp
+        return half - turn * (1.0 - math.sin(math.pi * (u - 0.5 + ramp) / (2.0 * ramp)))
+
+    t = t % 1.0
+    return (there(t) if t < 0.5 else half - there(t - 0.5)) / half
+
+
 def twist_about(m, axis):
     """Degrees of the turn about `axis` that the rotation `m` holds (its swing-twist split)."""
     q = m.to_quaternion()
@@ -281,7 +299,8 @@ def hand_flat(fig, sx, fingers, palm):
 def lying_depths(fig, body):
     """How far the surface stands from the joints where a lying body meets the floor, in metres,
     read off the dressed mesh: the seat behind the hip joints and the shoulder blades (both as
-    the rest pose's y), and the chest in front of the shoulder joints."""
+    the rest pose's y), the chest in front of the shoulder joints, and the front of the pelvis
+    (the rest pose's y again, forwards: what a body lying face down rests on)."""
     points = [v.co for v in body.data.vertices]
 
     def furthest(low, high, half_width, sign):
@@ -292,6 +311,7 @@ def lying_depths(fig, body):
         "seat": furthest(fig["hip_z"] - 0.08, fig["hip_z"] + 0.04, 0.20, 1.0),
         "back": furthest(sz - 0.14, sz - 0.02, 0.16, 1.0),
         "chest": sy + furthest(sz - 0.22, sz - 0.06, 0.16, -1.0),
+        "front": furthest(fig["hip_z"] - 0.08, fig["hip_z"] + 0.04, 0.20, -1.0),
     }
 
 
@@ -902,6 +922,272 @@ def forward_lunges(rig):
     return 120, pose
 
 
+def on_ball(rig, sx, degrees):
+    """The ankle of a foot that stays on its ball while the heel comes up by so many degrees."""
+    ball = rig.ball(sx)
+    return ball + rx(degrees) @ (rig.ankle(sx) - ball)
+
+
+def reverse_lunges(rig):
+    """Reverse lunges, one leg and then the other: a long step back onto the ball of the foot,
+    down until the front thigh is nearly level and the back knee is near the floor, and back
+    up to standing. The front foot never leaves its place: it is the forward lunge seen from
+    its other end."""
+    fig = rig.fig
+    thigh, shin = rig.thigh_len, rig.shin_len
+    leg = thigh + shin
+    heel = 55.0                    # how far the heel of the back foot comes up, degrees
+    above = 0.07                   # the hips stop this far above the front knee
+    hips_y = math.sqrt(thigh * thigh - above * above)    # the hips end up this far behind the front foot: its shin stays upright
+    step = hips_y + 0.55 * leg     # where the back foot would stand flat, behind the front one
+    drop = fig["hip_z"] - 0.006 - (fig["ankle_z"] + shin + above)
+
+    def one(u, back):
+        near = u if u < 0.5 else 1.0 - u      # the way back is the way there, backwards
+        travel = ease((near - 0.04) / 0.28)   # the back foot
+        along = ease((near - 0.04) / 0.36)    # the hips back
+        down = ease((near - 0.06) / 0.40)
+        rot = {"hips": W(rx(5.0 * down)), "neck": L(rx(-3.0 * down))}
+        legs = {}
+        for side, sx in SIDES:
+            if side == back:
+                # off the floor, back, and down onto the ball of the foot with the heel up
+                landed = on_ball(rig, sx, heel) + Vector((0.0, step, 0.0))
+                target = rig.ankle(sx).lerp(landed, travel) + Vector((0.0, 0.0, 0.05 * math.sin(math.pi * travel)))
+                rot[f"foot_{side}"] = W(rx(heel * travel))
+                rot[f"toe_{side}"] = W(Matrix.Identity(3))
+            else:
+                target = rig.ankle(sx)
+                rot[f"foot_{side}"] = W(Matrix.Identity(3))
+            legs[side] = (target, Vector((sx * 0.08, -1.0, 0.0)))
+        return hands_on_hips(rig, {"rot": rot, "legs": legs,
+                                   "root_loc": Vector((0.0, hips_y * along, -0.006 - drop * down))})
+
+    def pose(t):
+        return one(2.0 * t, "l") if t < 0.5 else one(2.0 * t - 1.0, "r")
+
+    return 120, pose
+
+
+def side_lunges(rig):
+    """Side lunges, to one side and then to the other: a wide step to the side, the hips go
+    back and down over the bent knee while the other leg stays straight, both feet flat and
+    pointing forward; a push off the bent leg brings the feet together again."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    straight = 0.985       # of its full length: the leg that stays straight
+    step = 0.86 * leg      # how far the foot goes out
+    over = 0.66 * leg      # how far the hips follow it
+    back = 0.16 * leg      # and how far back they sit
+    lean = 34.0            # the trunk forward over the bent knee, degrees
+
+    def one(u, bent):
+        way = 1.0 if bent == "l" else -1.0
+        other = "r" if bent == "l" else "l"
+        near = u if u < 0.5 else 1.0 - u
+        travel = ease((near - 0.04) / 0.30)   # the foot going out
+        along = ease((near - 0.04) / 0.34)    # the hips after it
+        rot = {"hips": W(rx(0.60 * lean * along)), "spine": L(rx(0.22 * lean * along)),
+               "chest": L(rx(0.18 * lean * along)),
+               "neck": L(rx(-0.25 * lean * along)), "head": L(rx(-0.25 * lean * along))}
+        legs = {}
+        for side, sx in SIDES:
+            if side == bent:
+                target = rig.ankle(sx) + Vector((sx * step * travel, 0.0, 0.05 * math.sin(math.pi * travel)))
+                # the knee goes out over the toes as the foot goes out; standing, both knees point the same way
+                legs[side] = (target, Vector((sx * (0.1 + 0.25 * travel), -1.0, 0.0)))
+            else:
+                legs[side] = (rig.ankle(sx), Vector((sx * 0.1, -1.0, 0.0)))
+            rot[f"foot_{side}"] = W(Matrix.Identity(3))
+        # The straight leg keeps its length and swings about its ankle like a post: that is
+        # what sets the height of the hips, at every moment of the way.
+        level = Vector((way * over * along, back * along, 0.0))
+        joint = rig.at({"rot": rot, "root_loc": level}, "hips", rig.head[f"thigh_{other}"])
+        reach = joint - rig.ankle(-way)
+        height = math.sqrt((straight * leg) ** 2 - reach.x ** 2 - reach.y ** 2)
+        return hands_on_hips(rig, {"rot": rot, "legs": legs,
+                                   "root_loc": level + Vector((0.0, 0.0, height - reach.z))})
+
+    def pose(t):
+        return one(2.0 * t, "l") if t < 0.5 else one(2.0 * t - 1.0, "r")
+
+    return 120, pose
+
+
+def calf_raises(rig):
+    """Calf raises: standing with the hands on the hips; up onto the balls of the feet as high
+    as the heels go, a short hold, and slowly down again."""
+    soft = 0.012
+    heel = 40.0          # how far the heels come up, degrees
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.34, 0.50, 0.92)
+        rot, legs = {}, {}
+        for side, sx in SIDES:
+            legs[side] = (on_ball(rig, sx, heel * up), Vector((sx * 0.1, -1.0, 0.0)))
+            rot[f"foot_{side}"] = W(rx(heel * up))
+            rot[f"toe_{side}"] = W(Matrix.Identity(3))
+        # the body goes where the ankles go: up, and a little forward over the balls of the feet
+        rise = on_ball(rig, 1.0, heel * up) - rig.ankle(1.0)
+        return hands_on_hips(rig, {"rot": rot, "legs": legs, "root_loc": Vector((0.0, rise.y, rise.z - soft))})
+
+    return 66, pose
+
+
+def butt_kicks(rig):
+    """Butt kicks: running on the spot with the knees pointing down; each heel in turn is
+    thrown up behind towards the seat, arms as in a run."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    hop, soft = 0.03, 0.012
+    fold = math.radians(138.0)      # the lower leg at the top, from straight down round to the back
+
+    def pose(t):
+        air = 0.5 + 0.5 * math.cos(4.0 * math.pi * t)     # off the floor while the legs change over
+        beat = math.sin(2.0 * math.pi * t)
+        up = {"l": beat * beat if t < 0.5 else 0.0, "r": beat * beat if t >= 0.5 else 0.0}
+        rise = hop * air
+        rot = {"hips": W(rx(5.0)), "chest": L(rx(4.0)), "neck": L(rx(-4.0)), "head": L(rx(-4.0))}
+        legs = {}
+        for side, sx in SIDES:
+            q = up[side]
+            floor = rig.ankle(sx) + Vector((0.0, 0.0, rise))
+            # the thigh hangs straight down and the lower leg folds up behind it
+            high = Vector((sx * fig["hip_x"], rig.shin_len * math.sin(fold),
+                           fig["hip_z"] - rig.thigh_len - rig.shin_len * math.cos(fold)))
+            legs[side] = (floor.lerp(high, q), Vector((sx * 0.1, -1.0, 0.0)))
+            rot[f"foot_{side}"] = W(rx(152.0 * q + 14.0 * air * (1.0 - q)))
+            # the arm comes forward as the heel of its own side goes up, as in a run
+            rot[f"upper_arm_{side}"] = W(rx(-sx * 30.0 * beat) @ ry(sx * (arm_out - 7.0)))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -85.0))
+        return {"rot": rot, "legs": legs, "root_loc": Vector((0.0, 0.0, rise - soft))}
+
+    return 24, pose
+
+
+# -- warming up --------------------------------------------------------------------------------
+
+def march_arm_swings(rig):
+    """March in place with arm swings: a walk on the spot. Each knee comes up in turn, half as
+    high as in a run, and its foot is back on the floor before the other one leaves it; the
+    arms swing from the shoulders, long and loose, the arm forward with the opposite knee."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    soft, sway = 0.012, 0.014     # the knees a little bent; the hips go over the standing foot by this much
+    thigh_up, shin_back = math.radians(60.0), math.radians(6.0)
+
+    def pose(t):
+        beat = math.sin(2.0 * math.pi * t)       # above zero while the left knee is up
+        rot = {"hips": W(rz(-2.5 * beat)), "spine": L(rz(2.5 * beat)), "chest": L(rz(4.0 * beat)),
+               "neck": L(rz(-2.0 * beat)), "head": L(rz(-2.0 * beat))}
+        legs = {}
+        for side, sx in SIDES:
+            u = 2.0 * t if side == "l" else 2.0 * t - 1.0
+            # both feet stand for a moment between two steps
+            q = math.sin(math.pi * min(1.0, max(0.0, (u - 0.05) / 0.90))) ** 2 if 0.0 <= u <= 1.0 else 0.0
+            high = Vector((sx * fig["hip_x"],
+                           -rig.thigh_len * math.sin(thigh_up) + rig.shin_len * math.sin(shin_back),
+                           fig["hip_z"] - soft - rig.thigh_len * math.cos(thigh_up) - rig.shin_len * math.cos(shin_back)))
+            legs[side] = (rig.ankle(sx).lerp(high, q), Vector((sx * 0.1, -1.0, 0.0)))
+            rot[f"foot_{side}"] = W(rx(24.0 * q))
+            # the arm is forward while the knee of the other side is up
+            rot[f"upper_arm_{side}"] = W(rx(sx * 38.0 * beat - 10.0) @ ry(sx * (arm_out - 6.0)))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -(16.0 - sx * 9.0 * beat)))
+        return {"rot": rot, "legs": legs, "root_loc": Vector((-sway * beat, 0.0, -soft))}
+
+    return 36, pose
+
+
+def arm_circles(rig):
+    """Arm circles: standing, the straight arms held out to the sides at the height of the
+    shoulders, palms down. The hands draw circles the size of a ball: a few rounds forward,
+    then as many backward. Nothing else moves, so the clip holds the arms alone."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    rounds, cone = 3, 22.0       # each way; how far the arm leans out of the level, degrees
+
+    def pose(t):
+        angle = 2.0 * math.pi * rounds * to_and_fro(t)
+        up, forward = math.cos(angle), math.sin(angle)       # from the top of the circle forward
+        rot = {}
+        for side, sx in SIDES:
+            lean = about((0.0, -sx * up, -sx * forward), cone)
+            rot[f"shoulder_{side}"] = L(ry(-sx * 24.0 * sstep(70.0, 170.0, 90.0 + cone * up)))
+            rot[f"upper_arm_{side}"] = W(lean @ ry(sx * (arm_out - 90.0)))
+        return {"rot": rot}
+
+    return 210, pose
+
+
+def torso_twists(rig):
+    """Torso twists: standing with the feet a little wider than the hips, the hands in front of
+    the chest and the elbows out. The shoulders turn to one side and to the other as far as
+    they go with the feet where they are; the hips follow only a little."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    arm_out = fig["arm_angle"]
+    wide = 0.07 * leg            # each foot this far outside its hip
+    soft = 0.014
+    drop = leg - math.sqrt(leg * leg - wide * wide)
+
+    def arms(bend):
+        rot = {}
+        for side, sx in SIDES:
+            # the elbow out and a little down from the shoulder, the upper arm half way round to the front
+            rot[f"upper_arm_{side}"] = L(rz(-sx * 40.0) @ ry(sx * (arm_out - 78.0)))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -bend))
+        return rot
+
+    # the elbows bend until the fingertips of the two hands meet in front of the breastbone
+    tip = rig.head["hand_l"] + arm_dir(fig, 1.0) * fig["hand"]
+    bend = bisect(lambda a: rig.at({"rot": arms(a)}, "hand_l", tip).x - 0.01, 60.0, 150.0)
+
+    def pose(t):
+        turn = math.sin(2.0 * math.pi * t)
+        rot = arms(bend)
+        rot.update({"hips": W(rz(9.0 * turn)), "spine": L(rz(16.0 * turn)), "chest": L(rz(20.0 * turn)),
+                    "neck": L(rz(4.0 * turn)), "head": L(rz(4.0 * turn))})
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * 8.0))
+            legs[side] = (rig.ankle(sx, x=fig["hip_x"] + wide), Vector((sx * 0.15, -1.0, 0.0)))
+        return {"rot": rot, "legs": legs, "root_loc": Vector((0.0, 0.0, -drop - soft))}
+
+    return 66, pose
+
+
+def hip_circles(rig):
+    """Hip circles: standing with the feet wider than the hips, the knees soft and the hands on
+    the hips. The pelvis goes round a level circle - forward, to the side, back, to the other
+    side - and the trunk leans the other way, so the head stays over the feet. A couple of
+    rounds one way, then as many the other."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    wide = 0.09 * leg            # each foot this far outside its hip
+    radius = 0.15 * leg          # of the circle the pelvis goes round
+    rounds = 2                   # each way
+    # the lean that keeps the base of the neck where it was while the pelvis is a radius away
+    lean = math.degrees(math.atan2(radius, fig["spine"]["neck"][1] - fig["hip_z"]))
+    # low enough for the leg the pelvis is furthest from
+    drop = leg - math.sqrt((0.975 * leg) ** 2 - (wide + radius) ** 2)
+
+    def pose(t):
+        angle = 2.0 * math.pi * rounds * to_and_fro(t)
+        out = Vector((math.sin(angle), -math.cos(angle), 0.0))      # where the pelvis is: forward first
+        away = (out.y, -out.x, 0.0)                                  # turning about it leans the top the other way
+        rot = {"hips": W(about(away, 0.45 * lean)), "spine": L(about(away, 0.32 * lean)),
+               "chest": L(about(away, 0.23 * lean)),
+               "neck": L(about(away, -0.40 * lean)), "head": L(about(away, -0.40 * lean))}
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * 10.0))
+            legs[side] = (rig.ankle(sx, x=fig["hip_x"] + wide), Vector((sx * 0.2, -1.0, 0.0)))
+        return hands_on_hips(rig, {"rot": rot, "legs": legs,
+                                   "root_loc": radius * out + Vector((0.0, 0.0, -drop))})
+
+    return 216, pose
+
+
 # -- on the back -------------------------------------------------------------------------------
 
 def lying(rig):
@@ -1053,6 +1339,101 @@ def floor_dips(rig):
         return made
 
     return 60, pose
+
+
+def dead_bug(rig):
+    """Dead bug: on the back, the arms straight up and the knees over the hips, bent square.
+    One arm goes down past the head while the opposite leg stretches out to just above the
+    floor; both come back, and then the other pair goes. The back stays on the floor."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    _, seat, tilt = lying(rig)
+    seat_at = Vector((0.0, 0.05, 0.0))
+    heel_over, hand_over = 0.12, 0.20      # the ankle joint and the wrist above the floor at the far end
+
+    def body(thighs, knees, arms):
+        """Each a pair of degrees by side: the thigh above the floor, the bend of the knee, the
+        arm from along the body round to past the head."""
+        rot = {"hips": W(rx(tilt) @ SUPINE), "neck": W(rx(0.5 * tilt) @ SUPINE), "head": W(SUPINE)}
+        for side, sx in SIDES:
+            rot[f"thigh_{side}"] = W(rx(thighs[side]) @ SUPINE @ ry(sx * 2.0))
+            rot[f"shin_{side}"] = L(rx(knees[side]))
+            rot[f"foot_{side}"] = L(rx(8.0))
+            rot[f"upper_arm_{side}"] = W(SUPINE @ rx(-arms[side]) @ ry(sx * arm_out))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -6.0))
+        return {"rot": rot, "plant": ("hips", seat, seat_at)}
+
+    square = {"l": 90.0, "r": 90.0}
+    low = bisect(lambda a: rig.at(body({"l": a, "r": 90.0}, {"l": 4.0, "r": 90.0}, square),
+                                  "shin_l", rig.head["foot_l"]).z - heel_over, -10.0, 60.0)
+    far = bisect(lambda a: rig.at(body(square, square, {"l": a, "r": 90.0}),
+                                  "forearm_l", rig.head["hand_l"]).z - hand_over, 100.0, 185.0)
+
+    def pose(t):
+        # the right arm goes with the left leg in the first half, the left arm with the right leg in the second
+        first = there_and_back(2.0 * t, 0.04, 0.40, 0.55, 0.96) if t < 0.5 else 0.0
+        second = there_and_back(2.0 * t - 1.0, 0.04, 0.40, 0.55, 0.96) if t >= 0.5 else 0.0
+        leg = {"l": first, "r": second}
+        arm = {"l": second, "r": first}
+        return body({s: lerp(90.0, low, leg[s]) for s in leg},
+                    {s: lerp(90.0, 4.0, leg[s]) for s in leg},
+                    {s: lerp(90.0, far, arm[s]) for s in arm})
+
+    return 150, pose
+
+
+def bicycle_crunches(rig):
+    """Bicycle crunches: on the back, the hands behind the head with the elbows wide and the
+    shoulder blades off the floor. The legs pedal: one knee comes in over the body while the
+    other leg stretches out above the floor, and the trunk turns so that the opposite elbow
+    goes towards the knee that comes in."""
+    fig = rig.fig
+    tall = fig["height"]
+    _, seat, tilt = lying(rig)
+    seat_at = Vector((0.0, 0.05, 0.0))
+    turn = 26.0                    # degrees the shoulders turn each way
+    knee_in, bend_in = 102.0, 96.0 # the thigh above the floor and the bend of the knee, come in
+    bend_out, heel_over = 8.0, 0.16
+    lead = 0.07                    # of a round: the knee bends and opens ahead of the thigh, so the foot goes
+                                   # round as on a pedal: out high, back in low
+
+    def trunk(twist):
+        return {"hips": W(rx(tilt - 3.0) @ SUPINE),
+                "spine": L(rz(0.4 * twist) @ rx(8.0)), "chest": L(rz(0.6 * twist) @ rx(22.0)),
+                "neck": L(rx(12.0)), "head": L(rx(6.0))}
+
+    def leg(rot, side, sx, thigh, knee):
+        rot[f"thigh_{side}"] = W(rx(thigh) @ SUPINE @ ry(sx * 2.0))
+        rot[f"shin_{side}"] = L(rx(knee))
+        rot[f"foot_{side}"] = L(rx(14.0))
+
+    def lowest(thigh):
+        rot = trunk(0.0)
+        leg(rot, "l", 1.0, thigh, bend_out)
+        return rig.at({"rot": rot, "plant": ("hips", seat, seat_at)}, "shin_l", rig.head["foot_l"]).z - heel_over
+
+    knee_out = bisect(lowest, -10.0, 60.0)
+
+    def pose(t):
+        def come_in(u):
+            return 0.5 - 0.5 * math.cos(2.0 * math.pi * u)
+
+        rot = trunk(-turn * math.cos(2.0 * math.pi * t))     # towards the left when the left knee is in
+        for side, sx in SIDES:
+            u = t if side == "l" else t + 0.5
+            leg(rot, side, sx, lerp(knee_out, knee_in, come_in(u)), lerp(bend_out, bend_in, come_in(u + lead)))
+        made = {"rot": rot, "plant": ("hips", seat, seat_at)}
+        # the hands lie on the back of the head and go where it goes
+        _, delta = rig.solve(made)
+        head = delta["head"].to_3x3()
+        made["arms"] = {}
+        for side, sx in SIDES:
+            wrist = Vector((sx * (0.045 * tall + 0.045), 0.045, 0.920 * tall - 0.01))
+            made["arms"][side] = (delta["head"] @ wrist, head @ Vector((sx, -0.35, 0.15)))
+            rot[f"hand_{side}"] = W(head @ hand_flat(fig, sx, (-sx, 0.15, 0.25), FORWARD))
+        return made
+
+    return 72, pose
 
 
 # -- face down ---------------------------------------------------------------------------------
@@ -1367,6 +1748,88 @@ def side_plank(rig):
     return 90, pose
 
 
+def superman(rig):
+    """Superman: lying face down with the arms stretched out past the head, palms down. The
+    arms, the chest and the straight legs come off the floor together, a hold, and slowly
+    down again; the pelvis stays on the floor."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    sy, sz = fig["shoulder"][1], fig["shoulder"][2]
+    belly = Vector((0.0, -fig["lie"]["front"], fig["hip_z"]))       # the front of the pelvis: what the body lies on
+    breast = Vector((0.0, sy - fig["lie"]["chest"], sz - 0.14))      # and the front of the chest
+    place = Vector((0.0, 0.20, 0.0))
+    arch, legs_up, reach = 26.0, 14.0, 176.0     # degrees: the back, the thighs, the arms from straight down
+    instep = 0.05                                # the ankle joint above the floor with the foot lying on its instep
+
+    def body(pitch, up, arm, thigh):
+        chest = pitch - 0.70 * arch * up         # how the chest lies once the back has arched
+        rot = {"hips": W(rx(pitch)),
+               "spine": L(rx(-0.30 * arch * up)), "chest": L(rx(-0.40 * arch * up)),
+               "neck": L(rx(-8.0 - 0.25 * arch * up)), "head": L(rx(-6.0))}
+        for side, sx in SIDES:
+            # up past the head half way between forward and sideways, which turns the palms down
+            rot[f"shoulder_{side}"] = L(ry(-sx * 24.0))
+            rot[f"upper_arm_{side}"] = W(rx(chest) @ about((-1.0, -sx, 0.0), arm) @ ry(sx * arm_out))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -8.0))
+            rot[f"thigh_{side}"] = L(rx(thigh))
+            rot[f"shin_{side}"] = L(rx(3.0))
+            rot[f"foot_{side}"] = L(rx(58.0))
+        return {"rot": rot, "plant": ("hips", belly, place)}
+
+    # lying: the chest on the floor, the hands and the insteps just on it
+    pitch = bisect(lambda p: rig.at(body(p, 0.0, 170.0, 0.0), "chest", breast).z, 60.0, 95.0)
+    arm_low = bisect(lambda a: rig.at(body(pitch, 0.0, a, 0.0), "forearm_l", rig.head["hand_l"]).z - (PALM + 0.01),
+                     130.0, 185.0)
+    thigh_low = bisect(lambda a: rig.at(body(pitch, 0.0, arm_low, a), "shin_l", rig.head["foot_l"]).z - instep,
+                       -25.0, 25.0)
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.30, 0.60, 0.92)
+        return body(pitch, up, lerp(arm_low, reach, up), lerp(thigh_low, thigh_low + legs_up, up))
+
+    return 120, pose
+
+
+def plank_shoulder_taps(rig):
+    """Plank shoulder taps: in the top of a push-up with the feet apart. One hand leaves the
+    floor, touches the opposite shoulder and goes back, then the other. The hips and the
+    shoulders stay level and still: keeping them so is the exercise."""
+    fig = rig.fig
+    spread = 7.0     # each leg out by this many degrees: the feet stand wider than the hips
+
+    def body(pitch):
+        rot = dict(straight_body(rig, pitch)["rot"])
+        for side, sx in SIDES:
+            rot[f"thigh_{side}"] = L(ry(-sx * spread))
+        ball = rig.ball(1.0)
+        out = rig.at({"rot": rot}, "foot_l", ball).x     # where the left foot is with the hips in the middle
+        return {"rot": rot, "plant": ("foot_l", ball, (out, TOE_Y, ball.z))}
+
+    top, _, wrists, with_arms = press(rig, body, wide=0.30 * fig["upper_arm"], behind=0.02, clearance=0.07)
+    base = rig.settled(body(top))
+    _, at = rig.solve(base)
+    shoulders = {side: at[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"] for side, _ in SIDES}
+
+    def pose(t):
+        made = with_arms(base)
+        for side, sx in SIDES:
+            u = 2.0 * t if side == "l" else 2.0 * t - 1.0
+            if not 0.0 <= u < 1.0:
+                continue
+            # off the floor and back onto it as flat as a fourth power: a straight arm that starts
+            # to bend any sharper has its elbow at full speed within one key
+            way = there_and_back(u, 0.05, 0.40, 0.55, 0.92) ** 2
+            other = "r" if side == "l" else "l"
+            # the wrist stops short of the shoulder, under its front: the hand lies on it
+            touch = shoulders[other] + Vector((sx * 0.6 * fig["hand"], -0.03, -0.10))
+            wrist = wrists[side].lerp(touch, way) + Vector((0.0, 0.0, 0.04 * math.sin(math.pi * way)))
+            made["arms"][side] = (wrist, Vector((sx, 0.9, 0.3)).lerp(Vector((0.0, 0.4, -1.0)), way))
+            made["rot"][f"hand_{side}"] = B(hand_flat(fig, sx, FORWARD, DOWN), 1.0 - way)
+        return made
+
+    return 72, pose
+
+
 # Named after the exercises of the catalogue (workout-catalog.json): the clip is the exercise's id.
 EXERCISES = {
     "squat": squat,
@@ -1385,6 +1848,18 @@ EXERCISES = {
     "side-plank": side_plank,
     "bird-dog": bird_dog,
     "leg-raises": leg_raises,
+    "march-arm-swings": march_arm_swings,
+    "arm-circles": arm_circles,
+    "torso-twists": torso_twists,
+    "hip-circles": hip_circles,
+    "butt-kicks": butt_kicks,
+    "calf-raises": calf_raises,
+    "reverse-lunges": reverse_lunges,
+    "side-lunges": side_lunges,
+    "superman": superman,
+    "plank-shoulder-taps": plank_shoulder_taps,
+    "dead-bug": dead_bug,
+    "bicycle-crunches": bicycle_crunches,
 }
 
 # what the preview renders show: (exercise, t, camera yaw in degrees; 0 is the front, 90 the figure's left side)
@@ -1405,7 +1880,24 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
             ("side-plank", 0.0, 20), ("side-plank", 0.0, 70),
             ("bird-dog", 0.0, 60), ("bird-dog", 0.26, 60), ("bird-dog", 0.26, 90), ("bird-dog", 0.76, 60),
             ("bird-dog", 0.09, 90),
-            ("leg-raises", 0.0, 60), ("leg-raises", 0.2, 60), ("leg-raises", 0.4, 60), ("leg-raises", 0.4, 90)]
+            ("leg-raises", 0.0, 60), ("leg-raises", 0.2, 60), ("leg-raises", 0.4, 60), ("leg-raises", 0.4, 90),
+            ("march-arm-swings", 0.0, 30), ("march-arm-swings", 0.25, 30), ("march-arm-swings", 0.25, 90),
+            ("march-arm-swings", 0.75, 30),
+            ("arm-circles", 0.0, 20), ("arm-circles", 0.06, 20), ("arm-circles", 0.06, 90), ("arm-circles", 0.12, 20),
+            ("torso-twists", 0.0, 20), ("torso-twists", 0.25, 20), ("torso-twists", 0.25, 110), ("torso-twists", 0.75, 20),
+            ("hip-circles", 0.0, 20), ("hip-circles", 0.0, 90), ("hip-circles", 0.08, 20), ("hip-circles", 0.15, 20),
+            ("butt-kicks", 0.0, 90), ("butt-kicks", 0.25, 30), ("butt-kicks", 0.25, 90), ("butt-kicks", 0.75, 90),
+            ("calf-raises", 0.0, 58), ("calf-raises", 0.42, 58), ("calf-raises", 0.42, 90),
+            ("reverse-lunges", 0.12, 70), ("reverse-lunges", 0.25, 70), ("reverse-lunges", 0.25, 90),
+            ("reverse-lunges", 0.75, 30),
+            ("side-lunges", 0.12, 20), ("side-lunges", 0.25, 20), ("side-lunges", 0.25, 70), ("side-lunges", 0.75, 20),
+            ("superman", 0.0, 60), ("superman", 0.45, 60), ("superman", 0.45, 90), ("superman", 0.45, 20),
+            ("plank-shoulder-taps", 0.0, 30), ("plank-shoulder-taps", 0.12, 30), ("plank-shoulder-taps", 0.24, 30),
+            ("plank-shoulder-taps", 0.24, 90), ("plank-shoulder-taps", 0.74, 30),
+            ("dead-bug", 0.0, 60), ("dead-bug", 0.12, 60), ("dead-bug", 0.24, 60), ("dead-bug", 0.24, 90),
+            ("dead-bug", 0.74, 60),
+            ("bicycle-crunches", 0.0, 60), ("bicycle-crunches", 0.25, 60), ("bicycle-crunches", 0.5, 60),
+            ("bicycle-crunches", 0.5, 90), ("bicycle-crunches", 0.5, 150), ("bicycle-crunches", 0.5, 0)]
 
 
 # --------------------------------------------------------------------------------------------

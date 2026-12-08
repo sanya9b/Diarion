@@ -61,13 +61,16 @@ public class WorkoutsViewModelTests : IDisposable
         if (Directory.Exists(_pictureFolder)) Directory.Delete(_pictureFolder, recursive: true);
     }
 
-    private WorkoutsViewModel Screen() =>
-        new(Catalog, new WorkoutTimelineBuilder(Catalog), _workouts, _profiles, _access.Object, _navigation.Object,
-            _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
+    /// <summary>How many exercises the figure can show: what the screen wants a picture of.</summary>
+    private static readonly int Shown = Catalog.Exercises.Count(e => e.Animated);
 
-    private async Task<WorkoutsViewModel> Loaded()
+    private WorkoutsViewModel Screen(WorkoutCatalog? catalog = null) =>
+        new(catalog ?? Catalog, new WorkoutTimelineBuilder(catalog ?? Catalog), _workouts, _profiles, _access.Object,
+            _navigation.Object, _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
+
+    private async Task<WorkoutsViewModel> Loaded(WorkoutCatalog? catalog = null)
     {
-        var screen = Screen();
+        var screen = Screen(catalog);
         await screen.LoadAsync();
         return screen;
     }
@@ -181,7 +184,7 @@ public class WorkoutsViewModelTests : IDisposable
     // ---- The streak and the past sessions ------------------------------------------
 
     [Fact]
-    public async Task Load_ShowsTheStreak_TheTotals_AndTheLastFiveSessionsNewestFirst()
+    public async Task Load_ShowsTheStreak_TheTotals_AndEverySessionNewestFirst()
     {
         for (var day = 6; day >= 1; day--)
         {
@@ -198,16 +201,19 @@ public class WorkoutsViewModelTests : IDisposable
         screen.BestStreak.Should().Be(7);
         screen.SessionsDone.Should().Be(7);
         screen.HasHistory.Should().BeTrue();
-        screen.History.Should().HaveCount(WorkoutsViewModel.HistoryLength);
+        var month = screen.History.Should().ContainSingle().Subject;
+        month.Title.Should().Be("Грудень 2026");
+        month.Rows.Should().HaveCount(7, "the history is all of it, not the last few");
 
-        var newest = screen.History[0];
+        var newest = month.Rows[0];
         newest.Id.Should().Be(today.Id);
         newest.Name.Should().Be("Класичне коло");
         newest.DateText.Should().Be("7 грудня");
         newest.Detail.Should().Be("7:50 · 12 з 12");
         newest.Note.Should().Be("Легко");
-        screen.History[1].DateText.Should().Be("6 грудня");
-        screen.History[1].Note.Should().Be("Якраз");
+        newest.Rating.Should().Be(WorkoutRating.Easy);
+        month.Rows[1].DateText.Should().Be("6 грудня");
+        month.Rows[1].Note.Should().Be("Якраз");
     }
 
     [Fact]
@@ -220,9 +226,11 @@ public class WorkoutsViewModelTests : IDisposable
 
         var screen = await Loaded();
 
-        screen.History.Select(h => h.Note).Should().Equal("Важко", "Завершено достроково", "Перервано");
-        screen.History[1].Id.Should().Be(early.Id);
-        screen.History[2].Detail.Should().Be("1:18 · 2 з 12");
+        var rows = screen.History.SelectMany(month => month.Rows).ToList();
+        rows.Select(h => h.Note).Should().Equal("Важко", "Завершено достроково", "Перервано");
+        rows[1].Id.Should().Be(early.Id);
+        rows[2].Detail.Should().Be("1:18 · 2 з 12");
+        rows.Select(h => h.Counts).Should().Equal(true, true, false);
         screen.SessionsDone.Should().Be(2, "a session broken off does not count");
     }
 
@@ -311,7 +319,7 @@ public class WorkoutsViewModelTests : IDisposable
     // ---- Into the session -----------------------------------------------------------
 
     [Fact]
-    public async Task TheList_HasNoPicturesUntilTheScreenDrawsThem_AndAsksForEachOfItsExercises()
+    public async Task TheList_HasNoPicturesUntilTheScreenDrawsThem_AndAsksForEveryExerciseTheFigureCanShow()
     {
         await Remember(p => p.WorkoutLevel = WorkoutLevel.Intermediate);
         var screen = await Loaded();
@@ -319,8 +327,10 @@ public class WorkoutsViewModelTests : IDisposable
         screen.Preview.Should().HaveCount(12);
         screen.Preview.Should().OnlyContain(r => !r.HasPicture && r.Picture == null);
         screen.Preview.Take(3).Select(r => r.ExerciseId).Should().Equal("jumping-jacks", "glute-bridge", "push-up");
-        screen.MissingPictures.Should().HaveCount(12).And.OnlyHaveUniqueItems()
-            .And.Contain("push-up", "the figure is asked by the name the catalogue gives the exercise");
+        screen.MissingPictures.Should().HaveCount(Shown, "the cards, the library and the builder show them too")
+            .And.OnlyHaveUniqueItems()
+            .And.Contain("push-up", "the figure is asked by the name the catalogue gives the exercise")
+            .And.Contain("knee-push-up", "another level lists it, and it is drawn once for all of them");
     }
 
     [Fact]
@@ -338,7 +348,7 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task KeptPictures_AreThereTheNextTimeTheScreenOpens_AndAnotherLevelAsksOnlyForItsOwn()
+    public async Task KeptPictures_AreThereTheNextTimeTheScreenOpens_AndAnotherLevelLacksNone()
     {
         var first = await Loaded();
         await first.KeepPicturesAsync(Drawn(first.MissingPictures));
@@ -350,9 +360,9 @@ public class WorkoutsViewModelTests : IDisposable
 
         await again.SelectLevelCommand.ExecuteAsync(again.Levels.Single(l => l.Level == WorkoutLevel.Advanced));
 
-        again.MissingPictures.Should().BeEquivalentTo(new[] { "push-up", "jump-squat" },
-            "a beginner's list had the push-up from the knees and the plain squat");
-        again.Preview.Count(r => r.HasPicture).Should().Be(10);
+        again.MissingPictures.Should().BeEmpty();
+        again.Preview.Select(r => r.ExerciseId).Should().Contain(new[] { "push-up", "jump-squat" });
+        again.Preview.Should().OnlyContain(r => r.HasPicture, "the harder forms were drawn with the rest");
     }
 
     [Fact]
@@ -366,7 +376,9 @@ public class WorkoutsViewModelTests : IDisposable
         var again = await Loaded();
 
         again.ShirtColor.Should().Be("#C26D53");
-        again.MissingPictures.Should().HaveCount(12, "a picture in the old shirt is not a picture of this figure");
+        again.MissingPictures.Should().HaveCount(Shown, "a picture in the old shirt is not a picture of this figure");
+        again.Preview.Should().OnlyContain(r => !r.HasPicture);
+        again.Programs.Should().OnlyContain(p => !p.HasPicture);
 
         await again.KeepPicturesAsync(Drawn(again.MissingPictures));
 
@@ -384,7 +396,7 @@ public class WorkoutsViewModelTests : IDisposable
         dark.PictureStyle = "#22282C/168";
         await dark.LoadAsync();
 
-        dark.MissingPictures.Should().HaveCount(12, "a picture drawn on cream would be a pale square on the dark theme");
+        dark.MissingPictures.Should().HaveCount(Shown, "a picture drawn on cream would be a pale square on the dark theme");
     }
 
     [Fact]
@@ -554,10 +566,12 @@ public class WorkoutsViewModelTests : IDisposable
             p.WorkoutLevel = WorkoutLevel.Intermediate;
         });
         TheNoticeIsAnsweredWith(true);
-        var screen = await Loaded();
+        var screen = await Loaded(WorkoutCatalogs.WithoutBlocks);
 
         await Begin(screen);
 
+        screen.IsWarmupOffered.Should().BeFalse();
+        screen.IsWarmupOn.Should().BeFalse();
         screen.LengthText.Should().Be("8:00");
         screen.Preview.Should().HaveCount(12, "the list holds the circuit alone as well");
         _launched!.Options.Warmup.Should().BeFalse();
@@ -581,7 +595,6 @@ public class WorkoutsViewModelTests : IDisposable
     {
         var screen = await Loaded();
 
-        screen.IsProgramChoiceShown.Should().BeTrue();
         screen.Programs.Select(p => p.Name).Should().Equal("Класичне коло", "Інтервали 20/10", "Стабільність кора");
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
         screen.WorkoutAbout.Should().NotBeEmpty();
@@ -705,7 +718,7 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task AnotherProgram_AsksOnlyForThePicturesItStillLacks()
+    public async Task AnotherProgram_LacksNoPicture_OnceTheScreenHasDrawn()
     {
         var screen = await Loaded();
         await screen.KeepPicturesAsync(Drawn(screen.MissingPictures));
@@ -713,7 +726,8 @@ public class WorkoutsViewModelTests : IDisposable
         await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[1]);
 
         // A beginner's classic circuit has the squat and the knee push-up; the intervals bring
-        // the jump squat and the push-up, and everything else is already drawn.
-        screen.MissingPictures.Should().Equal("jump-squat", "push-up");
+        // the jump squat and the push-up. They were all drawn at once.
+        screen.MissingPictures.Should().BeEmpty();
+        screen.Preview.Should().OnlyContain(r => r.HasPicture);
     }
 }

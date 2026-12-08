@@ -17,6 +17,7 @@ public static class WorkoutText
     public const string PlanKeyPrefix = "WorkoutCatalogPlan";
     public const string LevelKeyPrefix = "WorkoutLevel";
     public const string GroupKeyPrefix = "WorkoutGroup";
+    public const string DifficultyKeyPrefix = "WorkoutDifficulty";
 
     /// <summary>One line on what a shipped workout is, keyed like its name.</summary>
     public const string AboutKeyPrefix = "WorkoutAbout";
@@ -40,6 +41,9 @@ public static class WorkoutText
     public static string LevelName(WorkoutLevel level) => Lookup(LevelKeyPrefix, level.ToString());
 
     public static string GroupName(ExerciseGroup group) => Lookup(GroupKeyPrefix, group.ToString());
+
+    /// <summary>The name of a category of exercises by how demanding they are: "Warm-up", "Easy", "Medium", "Hard".</summary>
+    public static string DifficultyName(ExerciseDifficulty difficulty) => Lookup(DifficultyKeyPrefix, difficulty.ToString());
 
     /// <summary>
     /// The name a recorded session is shown under: the name a built workout had that day, which the

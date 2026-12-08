@@ -191,7 +191,165 @@ public class WorkoutCatalogTests
         Catalog.FindPlan("no-such-plan").Should().BeNull();
     }
 
+    // ---- Difficulty, and what the figure can show (owner, 2026-12-08) ------
+
+    [Fact]
+    public void EveryExercise_HasADifficulty_AndCategoryZeroIsTheMovesThatLoadNothing()
+    {
+        ((int)ExerciseDifficulty.Warmup).Should().Be(0, "the owner's category 0 is the warm-up moves");
+        Catalog.Exercises.Should().OnlyContain(e => Enum.IsDefined(e.Difficulty));
+        Catalog.Exercises.Where(e => e.Group is ExerciseGroup.Warmup or ExerciseGroup.Stretch)
+            .Should().OnlyContain(e => e.Difficulty == ExerciseDifficulty.Warmup);
+        Catalog.Exercises.Where(e => e.Group is not (ExerciseGroup.Warmup or ExerciseGroup.Stretch))
+            .Should().OnlyContain(e => e.Difficulty != ExerciseDifficulty.Warmup);
+        Catalog.Exercises.Select(e => e.Difficulty).Distinct().Should().HaveCount(4, "each category has something in it");
+    }
+
+    /// <summary>
+    /// The levels as the published libraries have them (ACE, NASM, Darebee and an open exercise
+    /// set; the spec says which decided what, and where they disagree). Written out, so that a
+    /// level changed in the file is a level changed on purpose.
+    /// </summary>
+    [Fact]
+    public void TheDifficultyOfEveryExercise_IsTheOneTheSpecGivesASourceFor()
+    {
+        (ExerciseDifficulty Difficulty, string[] Exercises)[] expected =
+        [
+            (ExerciseDifficulty.Warmup,
+            [
+                "march-arm-swings", "arm-circles", "torso-twists", "hip-circles", "childs-pose", "cat-cow", "cobra",
+                "seated-forward-fold", "hip-flexor-stretch", "downward-dog"
+            ]),
+            (ExerciseDifficulty.Easy,
+            [
+                "jumping-jacks", "butt-kicks", "skater-jumps", "squat", "reverse-lunges", "glute-bridge", "calf-raises",
+                "knee-push-up", "superman", "plank", "side-plank", "crunches", "bicycle-crunches", "dead-bug", "bird-dog"
+            ]),
+            (ExerciseDifficulty.Medium,
+            [
+                "high-knees", "mountain-climbers", "burpee-no-jump", "jump-squat", "forward-lunges", "side-lunges",
+                "push-up", "pike-push-up", "floor-dips", "leg-raises", "russian-twists", "plank-shoulder-taps"
+            ]),
+            (ExerciseDifficulty.Hard, ["burpee", "push-up-rotation"])
+        ];
+
+        foreach (var (difficulty, exercises) in expected)
+        {
+            Catalog.Exercises.Where(e => e.Difficulty == difficulty).Select(e => e.Id)
+                .Should().BeEquivalentTo(exercises, difficulty.ToString());
+        }
+    }
+
+    [Fact]
+    public void TheEasierFormOfAnExercise_IsNeverTheMoreDifficultOfTheTwo()
+    {
+        foreach (var exercise in Catalog.Exercises.Where(e => e.Easier is not null))
+        {
+            ((int)Catalog.Exercise(exercise.Easier!).Difficulty).Should().BeLessThanOrEqualTo((int)exercise.Difficulty, exercise.Id);
+        }
+    }
+
+    [Fact]
+    public void TheLibrary_IsWhatTheFigureCanShow_WithoutTheFormsThatAreOnlyVariants()
+    {
+        Catalog.LibraryExercises.Should().OnlyContain(e => e.Animated && !e.VariantOnly);
+        Catalog.LibraryExercises.Select(e => e.Id)
+            .Should().Equal(Catalog.Exercises.Where(e => e.Animated && !e.VariantOnly).Select(e => e.Id));
+        Catalog.LibraryExercises.Select(e => e.Id).Should().Contain(new[] { "squat", "push-up", "plank", "knee-push-up" });
+    }
+
+    [Fact]
+    public void AWarmupIsThere_OnlyWhenTheFigureCanShowEveryMoveOfIt()
+    {
+        WorkoutCatalogs.WithWarmup.HasWarmup.Should().BeTrue();
+        WorkoutCatalogs.WithWarmup.HasStretch.Should().BeFalse();
+        WorkoutCatalogs.WithoutBlocks.HasWarmup.Should().BeFalse();
+
+        var oneShort = WorkoutCatalog.Parse(WorkoutCatalogs.Mutate(root =>
+        {
+            foreach (var id in new[] { "march-arm-swings", "arm-circles", "torso-twists" })
+            {
+                WorkoutCatalogs.Exercise(root, id)["animated"] = true;
+            }
+
+            WorkoutCatalogs.Exercise(root, "hip-circles").Remove("animated");
+        }));
+        oneShort.HasWarmup.Should().BeFalse("three moves out of four are not a warm-up the figure can lead");
+        oneShort.LibraryExercises.Select(e => e.Id).Should().Contain("arm-circles").And.NotContain("hip-circles");
+    }
+
+    [Fact]
+    public void EveryWorkoutOnOffer_HasACover_OfItsOwn_ThatNoLevelSwaps()
+    {
+        foreach (var workout in Catalog.FeaturedWorkouts)
+        {
+            workout.Cover.Should().NotBeNull(workout.Id);
+            workout.Exercises.Should().Contain(workout.Cover!, workout.Id);
+            var cover = Catalog.Exercise(workout.Cover!);
+            cover.Animated.Should().BeTrue(workout.Id);
+            (cover.Easier, cover.Harder).Should().Be((null, null), workout.Id);
+        }
+
+        Catalog.FeaturedWorkouts.Select(w => w.Cover).Should().OnlyHaveUniqueItems("three cards with one picture are one card");
+    }
+
+    [Fact]
+    public void EveryWorkoutOnOffer_CanBeShownByTheFigure_WhateverTheLevel()
+    {
+        var shown = Catalog.FeaturedWorkouts
+            .SelectMany(w => w.Exercises)
+            .Select(Catalog.Exercise)
+            .SelectMany(e => new[] { e.Id, e.Easier, e.Harder })
+            .Where(id => id is not null)
+            .Select(id => Catalog.Exercise(id!));
+
+        shown.Should().OnlyContain(e => e.Animated);
+    }
+
     // ---- A broken file is refused whole ------------------------------------
+
+    [Fact]
+    public void Parse_RefusesAnExerciseThatDoesNotSayItsDifficulty()
+    {
+        Refused(Mutate(root => Exercise(root, "squat").Remove("difficulty"))).Should().Contain("not readable");
+    }
+
+    [Fact]
+    public void Parse_RefusesAWarmupMoveMarkedAsAnExercise_AndAnExerciseMarkedAsAWarmup()
+    {
+        Refused(Mutate(root => Exercise(root, "arm-circles")["difficulty"] = "Easy"))
+            .Should().Contain("arm-circles").And.Contain("difficulty");
+        Refused(Mutate(root => Exercise(root, "plank")["difficulty"] = "Warmup"))
+            .Should().Contain("plank").And.Contain("difficulty");
+    }
+
+    [Fact]
+    public void Parse_RefusesAnEasierFormMarkedAsTheMoreDifficult()
+    {
+        var json = Mutate(root => Exercise(root, "knee-push-up")["difficulty"] = "Hard");
+
+        Refused(json).Should().Contain("push-up").And.Contain("more difficult");
+    }
+
+    [Fact]
+    public void Parse_RefusesAWorkoutOnOffer_WithAnExerciseTheFigureCannotShow()
+    {
+        Refused(Mutate(root => Exercise(root, "plank").Remove("animated")))
+            .Should().Contain("classic-circuit").And.Contain("plank").And.Contain("no movement");
+
+        // The form a level may put in its place counts too.
+        Refused(Mutate(root => Exercise(root, "knee-push-up").Remove("animated")))
+            .Should().Contain("classic-circuit").And.Contain("knee-push-up");
+    }
+
+    [Fact]
+    public void Parse_RefusesACoverThatIsNotOfTheWorkout_OrThatALevelMaySwap()
+    {
+        Refused(Mutate(root => Workout(root, "core-stability")["cover"] = "jumping-jacks"))
+            .Should().Contain("core-stability").And.Contain("cover");
+        Refused(Mutate(root => Workout(root, "classic-circuit")["cover"] = "push-up"))
+            .Should().Contain("classic-circuit").And.Contain("swap");
+    }
 
     [Fact]
     public void Parse_RefusesAWorkoutThatNamesAMissingExercise()

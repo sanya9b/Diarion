@@ -227,6 +227,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<CloudRecoveryViewModel>();
         services.AddTransient<RecoveryViewModel>();
         services.AddTransient<WorkoutsViewModel>();
+        services.AddTransient<WorkoutBuilderViewModel>();
         services.AddTransient<WorkoutSessionViewModel>();
         services.AddTransient<WorkoutSummaryViewModel>();
 
@@ -262,6 +263,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SnapshotPreviewPage>();
         services.AddTransient<PaywallPage>();
         services.AddTransient<WorkoutsPage>();
+        services.AddTransient<WorkoutBuilderPage>();
         services.AddTransient<WorkoutSessionPage>();
         services.AddTransient<WorkoutSummaryPage>();
 

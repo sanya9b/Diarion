@@ -80,6 +80,16 @@ const VIEWS = {
   'floor-dips': FLOOR,
   'bird-dog': FLOOR,
   'leg-raises': FLOOR,
+  'reverse-lunges': { yaw: 58, pitch: 10 },
+  'side-lunges': { yaw: 20, pitch: 10 },
+  'calf-raises': { yaw: 58, pitch: 10 },
+  'arm-circles': { yaw: 45, pitch: 10 },   // from 20 the circles are seen edge on and read as flapping
+  'torso-twists': { yaw: 20, pitch: 10 },
+  'hip-circles': { yaw: 20, pitch: 10 },
+  superman: FLOOR,
+  'plank-shoulder-taps': FLOOR,
+  'dead-bug': FLOOR,
+  'bicycle-crunches': FLOOR,
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -102,6 +112,18 @@ const POSTERS = {
   'side-plank': 0,
   'bird-dog': 0.26,     // the arm and the opposite leg out, held
   'leg-raises': 0.2,    // the legs half way up: upright, they are a pair of posts
+  'march-arm-swings': 0.25,   // a knee up and the opposite arm forward
+  'arm-circles': 0.063,       // a quarter of the first round: the arms level, a little forward
+  'torso-twists': 0.25,
+  'hip-circles': 0.082,       // the pelvis out to one side
+  'butt-kicks': 0.25,
+  'calf-raises': 0.42,
+  'reverse-lunges': 0.25,
+  'side-lunges': 0.25,
+  superman: 0.45,             // up: arms, chest and legs off the floor
+  'plank-shoulder-taps': 0.74, // a hand on the opposite shoulder
+  'dead-bug': 0.24,           // an arm and the opposite leg stretched out
+  'bicycle-crunches': 0.5,    // a knee in and the opposite elbow towards it
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of
