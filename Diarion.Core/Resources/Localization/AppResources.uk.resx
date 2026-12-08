@@ -2986,9 +2986,6 @@
   <data name="WorkoutSummaryQuestion" xml:space="preserve">
     <value>Як воно було?</value>
   </data>
-  <data name="WorkoutSummaryMoodQuestion" xml:space="preserve">
-    <value>Як ви почуваєтесь зараз?</value>
-  </data>
   <data name="WorkoutSummaryDone" xml:space="preserve">
     <value>Готово</value>
   </data>
@@ -3173,7 +3170,7 @@
     <value>Прибрати</value>
   </data>
   <data name="WorkoutBuilderPickerHint" xml:space="preserve">
-    <value>Натисніть вправу, щоб додати</value>
+    <value>Натисніть вправу, щоб додати. Плюс і мінус змінюють кількість.</value>
   </data>
   <data name="WorkoutsHistoryEmptyTitle" xml:space="preserve">
     <value>Тренувань ще не було</value>
@@ -3219,5 +3216,11 @@
   </data>
   <data name="WorkoutAboutDaily16" xml:space="preserve">
     <value>Вправи для рук і грудей, сідниць, преса, спини та ніг</value>
+  </data>
+  <data name="ReviewWorkouts" xml:space="preserve">
+    <value>Тренування</value>
+  </data>
+  <data name="ReviewWorkoutTime" xml:space="preserve">
+    <value>Час тренувань</value>
   </data>
 </root>

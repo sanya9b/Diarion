@@ -180,8 +180,8 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{DynamicResource Theme_Ocean_Dust}" />
 
             <!-- ================= REVIEW TAB ================= -->
-            <!-- The period against the period of the same length before it. Six tiles, always the
-                 same six, so the eye learns where each number lives; a tile with nothing logged says
+            <!-- The period against the period of the same length before it. Eight tiles, always the
+                 same eight, so the eye learns where each number lives; a tile with nothing logged says
                  so rather than disappearing and shifting the rest. Every change carries an arrow
                  and a magnitude — the palette is not distinguishable by hue alone, so colour is only
                  ever added on top of text, never instead of it. -->
@@ -200,7 +200,7 @@
                                TextColor="{DynamicResource Theme_Ocean_Dust}" />
                     </VerticalStackLayout>
 
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
                         <controls:StatTile Grid.Row="0" Grid.Column="0"
                                            Label="{x:Static localization:AppResources.ReviewDaysWritten}"
                                            Value="{Binding Review.DaysWrittenValue}"
@@ -231,6 +231,17 @@
                                            Value="{Binding Review.ExpenseValue}"
                                            Caption="{Binding Review.ExpenseDelta}"
                                            AccentColor="{DynamicResource Theme_Amber}" />
+                        <!-- Workouts: the two numbers the workouts tab opens with, in its accent. -->
+                        <controls:StatTile Grid.Row="3" Grid.Column="0"
+                                           Label="{x:Static localization:AppResources.ReviewWorkouts}"
+                                           Value="{Binding Review.WorkoutsValue}"
+                                           Caption="{Binding Review.WorkoutsDelta}"
+                                           AccentColor="{DynamicResource Theme_Coral}" />
+                        <controls:StatTile Grid.Row="3" Grid.Column="1"
+                                           Label="{x:Static localization:AppResources.ReviewWorkoutTime}"
+                                           Value="{Binding Review.WorkoutTimeValue}"
+                                           Caption="{Binding Review.WorkoutTimeDelta}"
+                                           AccentColor="{DynamicResource Theme_Coral}" />
                     </Grid>
 
                     <Label Text="{Binding Review.TopEmotionText}" IsVisible="{Binding Review.HasTopEmotion}"

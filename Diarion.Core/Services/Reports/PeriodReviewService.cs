@@ -4,20 +4,24 @@ using Diarion.Models;
 using Diarion.Models.Ai.Reports;
 using Diarion.Models.Reports;
 using Diarion.Services.Ai.Reports;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services.Reports;
 
 /// <summary>
 /// Builds the two snapshots and hands them to the calculator. The snapshot builder already reads
-/// every service the review needs, so this class owns no data access of its own.
+/// every service the review needs but one: workouts are not in the snapshot, which is what the
+/// cloud report sends, so their sessions are read here.
 /// </summary>
 public sealed class PeriodReviewService : IPeriodReviewService
 {
     private readonly ISnapshotBuilder _snapshots;
+    private readonly IWorkoutService _workouts;
 
-    public PeriodReviewService(ISnapshotBuilder snapshots)
+    public PeriodReviewService(ISnapshotBuilder snapshots, IWorkoutService workouts)
     {
         _snapshots = snapshots;
+        _workouts = workouts;
     }
 
     public async Task<PeriodReview> BuildAsync(StatsRange range, CancellationToken cancellationToken = default)
@@ -31,7 +35,11 @@ public sealed class PeriodReviewService : IPeriodReviewService
         var current = await _snapshots.BuildAsync(kind, range, SnapshotOptions.Default, cancellationToken);
         var previous = await _snapshots.BuildAsync(kind, previousRange, SnapshotOptions.Default, cancellationToken);
 
-        return PeriodReviewCalculator.Compare(current, previous, range, previousRange);
+        // Every session, not those of the two windows: the day of the first one decides whether a
+        // window without a workout is a zero or not yet a number.
+        var workouts = await _workouts.GetSessionsAsync();
+
+        return PeriodReviewCalculator.Compare(current, previous, range, previousRange, workouts);
     }
 
     /// <summary>The window of the same length ending the day before <paramref name="range"/> starts.</summary>

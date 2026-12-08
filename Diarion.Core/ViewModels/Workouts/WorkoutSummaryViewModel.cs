@@ -1,5 +1,7 @@
 using System;
+using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,10 +16,12 @@ namespace Diarion.ViewModels.Workouts;
 
 /// <summary>
 /// The screen after a session (spec 22, D5): one tap for how it went, an offer to change the
-/// level when two sessions in a row said the same, and then the usual five faces, which may be
-/// passed over. A face is written into the hour of the workout, so the mood the day already has
-/// stays as it was (the owner's word, 2026-12-08). Nothing here is required: "done" leaves at
-/// any moment.
+/// level when two sessions in a row said the same, and then the mood, which may be passed over.
+/// The mood is the home screen's own block, whole: the five faces, the precise states under the
+/// chosen one, the hours (the owner's word, 2026-12-08: "потрібно повний модуль з настроєм щоб
+/// там був як на головній сторінці"). It opens at the hour of the workout, so a face is written
+/// into that hour and the mood the day already has stays as it was. Nothing here is required:
+/// "done" leaves at any moment.
 /// </summary>
 [QueryProperty(nameof(Session), WorkoutRoutes.SessionParameter)]
 public partial class WorkoutSummaryViewModel : BaseViewModel
@@ -93,15 +97,18 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     private string _levelOfferText = string.Empty;
 
     /// <summary>
-    /// The day of the workout in the diary, opened at the hour the workout began, for the five
-    /// faces; null until loaded.
+    /// The day of the workout in the diary, as the mood block of the home screen shows a day,
+    /// opened at the hour the workout began; null until loaded.
     /// </summary>
     [ObservableProperty]
     private DiaryEntryViewModel? _day;
 
+    /// <summary>Every change of mood made on this screen so far: written, refused, or on its way.</summary>
+    private Task _moodWrites = Task.CompletedTask;
+
     /// <summary>
-    /// Reads the diary's page of the day the workout began and opens it at that hour, so the faces
-    /// show the mood the hour already has and a tap writes there.
+    /// Reads the diary's page of the day the workout began and opens it at that hour, so the block
+    /// shows the mood the hour already has and a tap writes there.
     /// </summary>
     public async Task LoadAsync()
     {
@@ -110,11 +117,82 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
         Day = await OpenDayAsync();
     }
 
+    /// <summary>Done once every change of mood made so far is in the diary, or was refused.</summary>
+    public Task MoodKeptAsync() => _moodWrites;
+
     private async Task<DiaryEntryViewModel> OpenDayAsync()
     {
         var began = WorkoutBegan();
         var entry = await _diary.GetEntryForDateAsync(began.Date);
-        return new DiaryEntryViewModel(entry) { IconSet = _moodIconSets.Current, SelectedHour = began.Hour };
+        var day = new DiaryEntryViewModel(entry) { IconSet = _moodIconSets.Current };
+
+        // The hour is chosen the way a press in the hours' bubble chooses it, so the bubble shows
+        // it as chosen. The diary's hours run from seven to twenty-three: a workout begun outside
+        // them has no hour to write into, and the block then speaks for the day, as it does on
+        // the home screen before an hour is chosen.
+        if (day.HourlyMood.FirstOrDefault(slot => slot.Hour == began.Hour) is { } hour)
+        {
+            day.SelectHourCommand.Execute(hour);
+        }
+
+        return day;
+    }
+
+    partial void OnDayChanged(DiaryEntryViewModel? oldValue, DiaryEntryViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnDayPropertyChanged;
+            foreach (var hour in oldValue.HourlyMood) hour.PropertyChanged -= OnHourPropertyChanged;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.PropertyChanged += OnDayPropertyChanged;
+            foreach (var hour in newValue.HourlyMood) hour.PropertyChanged += OnHourPropertyChanged;
+        }
+    }
+
+    // The block writes through the day's page, whatever was pressed: a face, a precise state in
+    // the bubble, "clear"; into the hour that is chosen or, with none chosen, into the day. Either
+    // lands in one of two places, and those are watched. Which hour is chosen and which bubble is
+    // out are the block's own state and write nothing.
+    private void OnDayPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DiaryEntryViewModel.Emotion)) KeepMood();
+    }
+
+    private void OnHourPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(HourMoodViewModel.Mood)) KeepMood();
+    }
+
+    /// <summary>
+    /// The home screen keeps a change a second after it was made. This screen may be left sooner,
+    /// so each change is kept as it is made, one after another.
+    /// </summary>
+    private void KeepMood()
+    {
+        if (Day is { } day) _moodWrites = WriteMoodAsync(_moodWrites, day);
+    }
+
+    private async Task WriteMoodAsync(Task before, DiaryEntryViewModel day)
+    {
+        // A change is announced in the middle of the command that makes it: the write waits for
+        // the command to finish with the page, and for the write before it. A write that failed
+        // has said so where it was awaited and does not stop this one.
+        await Task.Yield();
+        await Task.WhenAny(before);
+
+        // The page was read again since (a refused write): this change went with the old one.
+        if (!ReferenceEquals(day, Day)) return;
+
+        day.SyncToModel();
+        if (!await WriteGate.TryAsync(() => _diary.SaveEntryAsync(day.Model)))
+        {
+            // Refused: the page is read again, so the block shows what the diary really holds.
+            Day = await OpenDayAsync();
+        }
     }
 
     /// <summary>
@@ -156,32 +234,13 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     [RelayCommand]
     private void DeclineLevelOffer() => HasLevelOffer = false;
 
-    /// <summary>
-    /// A face: the mood of the hour of the workout, written the way the home screen writes an hour.
-    /// The mood of the day is the person's own answer there and is left alone.
-    /// </summary>
+    /// <summary>Away from the screen. A face pressed a moment before is still on its way to the diary: it is waited for.</summary>
     [RelayCommand]
-    private async Task SelectMoodAsync(EmotionQuadrant quadrant)
+    private async Task DoneAsync()
     {
-        if (Day is not { } day || quadrant == EmotionQuadrant.None) return;
-
-        var before = day.CurrentMood;
-        day.SelectQuadrantCommand.Execute(quadrant);
-
-        // The precise states live in the bubble of the home screen; here one tap is the whole answer.
-        day.IsRefinementOpen = false;
-        if (day.CurrentMood == before) return;
-
-        day.SyncToModel();
-        if (!await WriteGate.TryAsync(() => _diary.SaveEntryAsync(day.Model)))
-        {
-            // Refused: the page is read again, so the faces show what the diary really holds.
-            Day = await OpenDayAsync();
-        }
+        await _moodWrites;
+        await _navigation.NavigateBackAsync();
     }
-
-    [RelayCommand]
-    private Task DoneAsync() => _navigation.NavigateBackAsync();
 
     private async Task RefreshLevelOfferAsync()
     {

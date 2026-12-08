@@ -78,10 +78,20 @@ public class WorkoutBuilderViewModelTests : IDisposable
     private static ExerciseLibraryRow Pick(WorkoutBuilderViewModel builder, string exerciseId) =>
         builder.Sections.SelectMany(s => s.Rows).Single(r => r.ExerciseId == exerciseId);
 
+    /// <summary>A press on the tile of each, as a finger does it.</summary>
     private static void Add(WorkoutBuilderViewModel builder, params string[] exerciseIds)
     {
         foreach (var id in exerciseIds) builder.AddCommand.Execute(Pick(builder, id));
     }
+
+    /// <summary>A press on the plus of the counter of each.</summary>
+    private static void Plus(WorkoutBuilderViewModel builder, params string[] exerciseIds)
+    {
+        foreach (var id in exerciseIds) builder.AddOneCommand.Execute(Pick(builder, id));
+    }
+
+    private static void Minus(WorkoutBuilderViewModel builder, string exerciseId) =>
+        builder.RemoveOneCommand.Execute(Pick(builder, exerciseId));
 
     private Task<CustomWorkout> Kept() => _workouts.SaveCustomWorkoutAsync(new CustomWorkout
     {
@@ -136,15 +146,81 @@ public class WorkoutBuilderViewModelTests : IDisposable
         Pick(builder, "push-up").IsAdded.Should().BeFalse();
     }
 
+    // The owner, 2026-12-08: "по тапу одразу додаються повторення вправи але не можна зняти в тому
+    // вікні ... щоб можна було змінювати кількість одразу бо можна випадкові тапи робити".
+
     [Fact]
-    public async Task TheSameExercise_MayBeAddedMoreThanOnce()
+    public async Task APressOnAnExerciseAlreadyIn_AddsNoRepeat()
     {
         var builder = await Builder();
 
         Add(builder, "squat", "plank", "squat");
 
+        builder.Rows.Select(r => r.ExerciseId).Should().Equal("squat", "plank");
+        Pick(builder, "squat").Count.Should().Be(1, "a stray press on a tile is not a wish to do the exercise twice");
+        builder.HasError.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ThePlusOfTheCounter_PutsTheExerciseInOnceMore_AtTheEnd()
+    {
+        var builder = await Builder();
+        Add(builder, "squat", "plank");
+
+        Plus(builder, "squat");
+
         builder.Rows.Select(r => r.ExerciseId).Should().Equal("squat", "plank", "squat");
+        builder.Rows.Select(r => r.Number).Should().Equal(1, 2, 3);
         Pick(builder, "squat").Count.Should().Be(2);
+        builder.SummaryText.Should().Be("2:00 · 3 вправи");
+    }
+
+    [Fact]
+    public async Task ThePlusOfAnExerciseNotInYet_PutsItIn()
+    {
+        var builder = await Builder();
+
+        Plus(builder, "plank");
+
+        builder.Rows.Select(r => r.ExerciseId).Should().Equal("plank");
+        Pick(builder, "plank").Count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task TheMinusOfTheCounter_TakesOutTheLastPlaceTheExerciseStandsAt_DownToNone()
+    {
+        var builder = await Builder();
+        Add(builder, "squat", "plank");
+        Plus(builder, "squat", "push-up");
+        builder.Rows.Select(r => r.ExerciseId).Should().Equal("squat", "plank", "squat", "push-up");
+
+        Minus(builder, "squat");
+
+        builder.Rows.Select(r => r.ExerciseId).Should().Equal("squat", "plank", "push-up");
+        builder.Rows.Select(r => r.Number).Should().Equal(1, 2, 3);
+        Pick(builder, "squat").Count.Should().Be(1);
+        builder.SummaryText.Should().Be("2:00 · 3 вправи");
+
+        Minus(builder, "squat");
+
+        builder.Rows.Select(r => r.ExerciseId).Should().Equal("plank", "push-up");
+        Pick(builder, "squat").IsAdded.Should().BeFalse();
+
+        Minus(builder, "squat");
+
+        builder.Rows.Should().HaveCount(2, "there is none of it left to take out");
+    }
+
+    [Fact]
+    public async Task APressAfterTheCounterWentBackToNone_PutsTheExerciseInAgain()
+    {
+        var builder = await Builder();
+        Add(builder, "squat");
+        Minus(builder, "squat");
+
+        Add(builder, "squat");
+
+        builder.Rows.Select(r => r.ExerciseId).Should().Equal("squat");
     }
 
     [Fact]
@@ -217,10 +293,27 @@ public class WorkoutBuilderViewModelTests : IDisposable
     {
         var builder = await Builder();
 
-        for (var i = 0; i < WorkoutBuilderViewModel.MaxExercises + 2; i++) Add(builder, "squat");
+        for (var i = 0; i < WorkoutBuilderViewModel.MaxExercises + 2; i++) Plus(builder, "squat");
 
         builder.Rows.Should().HaveCount(WorkoutBuilderViewModel.MaxExercises);
         builder.Error.Should().Contain(WorkoutBuilderViewModel.MaxExercises.ToString(CultureInfo.InvariantCulture));
+
+        Minus(builder, "squat");
+
+        builder.HasError.Should().BeFalse("with one taken out there is room again");
+    }
+
+    [Fact]
+    public async Task TheLibrary_ComesUpWithoutWhatStoppedTheLastSave()
+    {
+        var builder = await Builder();
+        await builder.SaveCommand.ExecuteAsync(null);
+        builder.HasError.Should().BeTrue();
+
+        builder.OpenPickerCommand.Execute(null);
+
+        builder.HasError.Should().BeFalse("the library says what stops an exercise going in, nothing else");
+        builder.IsPickerOpen.Should().BeTrue();
     }
 
     // ---- Keeping it ------------------------------------------------------------------

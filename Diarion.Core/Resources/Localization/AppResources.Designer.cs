@@ -3605,10 +3605,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutSummaryQuestion", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WorkoutSummaryMoodQuestion {
-            get { return ResourceManager.GetString("WorkoutSummaryMoodQuestion", resourceCulture) ?? string.Empty; }
-        }
-
         public static string WorkoutSummaryDone {
             get { return ResourceManager.GetString("WorkoutSummaryDone", resourceCulture) ?? string.Empty; }
         }
@@ -3915,6 +3911,14 @@ public static string ClearAllDataSuccessMsg {
 
         public static string WorkoutAboutDaily16 {
             get { return ResourceManager.GetString("WorkoutAboutDaily16", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string ReviewWorkouts {
+            get { return ResourceManager.GetString("ReviewWorkouts", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string ReviewWorkoutTime {
+            get { return ResourceManager.GetString("ReviewWorkoutTime", resourceCulture) ?? string.Empty; }
         }
     }
 }

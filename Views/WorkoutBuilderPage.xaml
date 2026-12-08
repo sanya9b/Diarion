@@ -3,7 +3,8 @@
   The builder (spec 22; the owner's word of 2026-12-08): a workout of the person's own. A name, the
   seconds of work and of rest, and exercises of the library in whatever order the person puts them.
   The exercises are added from a sheet that lists the library by difficulty, the warm-up moves
-  first; a press adds one to the end, and the same one may be added again.
+  first. A press on a tile puts the exercise in at the end; the counter on the tile, a minus and a
+  plus, sets how many times it is done, and takes a wrong press back where it was made.
 
   The look is the module screen's: the page, cards on it, a picture's tile in a card. Nothing is
   kept until "Save", which stays at the bottom edge with what is wrong written over it.
@@ -61,7 +62,7 @@
             <Setter Property="InputTransparent" Value="True" />
         </Style>
 
-        <!-- The round surface under a plus or a minus of the pace. One layer under what takes the press. -->
+        <!-- The round surface under a plus or a minus, of the pace and of a tile's counter. One layer under what takes the press. -->
         <Style x:Key="StepSurface" TargetType="Border">
             <Setter Property="WidthRequest" Value="36" />
             <Setter Property="HeightRequest" Value="36" />
@@ -381,45 +382,71 @@
                                         <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding Rows}">
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="workouts:ExerciseLibraryRow">
-                                                    <ContentView WidthRequest="{DynamicResource TileWidth}" Margin="0,0,0,12" behaviors:PressFeedback.IsEnabled="True"
-                                                                 SemanticProperties.Description="{Binding Name}"
-                                                                 SemanticProperties.Hint="{localization:Translate Key=WorkoutBuilderPickerHint}">
-                                                        <ContentView.GestureRecognizers>
-                                                            <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.AddCommand}" CommandParameter="{Binding .}" />
-                                                        </ContentView.GestureRecognizers>
-                                                        <!-- An exercise already in the workout is outlined in ink and says how many times. -->
-                                                        <Border Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 18"
-                                                                Stroke="{DynamicResource Theme_Dust_Ocean}"
-                                                                BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
-                                                            <Border.Triggers>
-                                                                <DataTrigger TargetType="Border" Binding="{Binding IsAdded}" Value="True">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
-                                                                    <Setter Property="StrokeThickness" Value="2" />
-                                                                    <Setter Property="Padding" Value="7" />
-                                                                </DataTrigger>
-                                                            </Border.Triggers>
-                                                            <VerticalStackLayout Spacing="6" InputTransparent="True">
-                                                                <Grid>
+                                                    <!-- An exercise already in the workout is outlined in ink. The picture and the
+                                                         name take the press that puts it in. The counter under them stands beside
+                                                         that surface, not inside it: press feedback makes what it holds deaf, and
+                                                         a press on a plus or a minus must never also be a press on the tile. A
+                                                         press on a tile that is already in changes nothing, so a stray one adds
+                                                         no repeat (the owner's word, 2026-12-08). -->
+                                                    <Border WidthRequest="{DynamicResource TileWidth}" Margin="0,0,0,12"
+                                                            Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 18"
+                                                            Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                                            BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+                                                        <Border.Triggers>
+                                                            <DataTrigger TargetType="Border" Binding="{Binding IsAdded}" Value="True">
+                                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                                <Setter Property="StrokeThickness" Value="2" />
+                                                                <Setter Property="Padding" Value="7" />
+                                                            </DataTrigger>
+                                                        </Border.Triggers>
+                                                        <Grid RowDefinitions="*,44" RowSpacing="2">
+                                                            <ContentView Grid.Row="0" behaviors:PressFeedback.IsEnabled="True"
+                                                                         SemanticProperties.Description="{Binding Name}"
+                                                                         SemanticProperties.Hint="{localization:Translate Key=WorkoutBuilderPickerHint}">
+                                                                <ContentView.GestureRecognizers>
+                                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.AddCommand}" CommandParameter="{Binding .}" />
+                                                                </ContentView.GestureRecognizers>
+                                                                <VerticalStackLayout Spacing="6" InputTransparent="True">
                                                                     <Border Style="{StaticResource PictureTile}" HeightRequest="104">
                                                                         <Image Source="{Binding Picture}" Aspect="AspectFit" behaviors:PictureFade.IsEnabled="True" />
                                                                     </Border>
-                                                                    <Border IsVisible="{Binding IsAdded}" HorizontalOptions="End" VerticalOptions="Start"
-                                                                            Margin="6" MinimumWidthRequest="24" HeightRequest="24" Padding="7,0"
-                                                                            StrokeThickness="0" StrokeShape="RoundRectangle 12"
-                                                                            BackgroundColor="{DynamicResource Theme_Midnight_Snow}">
-                                                                        <Label Text="{Binding Count}" FontSize="12" FontAttributes="Bold"
-                                                                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
-                                                                               TextColor="{DynamicResource Theme_Snow_Midnight}" />
-                                                                    </Border>
+                                                                    <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold" MaxLines="2"
+                                                                           LineBreakMode="TailTruncation" Margin="4,0"
+                                                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                                    <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="11" Margin="4,0,4,2"
+                                                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                                </VerticalStackLayout>
+                                                            </ContentView>
+
+                                                            <!-- The counter: how many times the workout holds the exercise. The plus is
+                                                                 always there; the minus and the number come with the first one. -->
+                                                            <Grid Grid.Row="1" ColumnDefinitions="44,*,44">
+                                                                <Grid Grid.Column="0" WidthRequest="44" HeightRequest="44" BackgroundColor="Transparent"
+                                                                      IsVisible="{Binding IsAdded}"
+                                                                      behaviors:PressFeedback.IsEnabled="True"
+                                                                      SemanticProperties.Description="{localization:Translate Key=WorkoutBuilderLess}">
+                                                                    <Grid.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.RemoveOneCommand}" CommandParameter="{Binding .}" />
+                                                                    </Grid.GestureRecognizers>
+                                                                    <Border Style="{StaticResource StepSurface}" BackgroundColor="{DynamicResource Theme_Snow_Black}" />
+                                                                    <BoxView Style="{StaticResource Minus}" />
                                                                 </Grid>
-                                                                <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold" MaxLines="2"
-                                                                       LineBreakMode="TailTruncation" Margin="4,0"
+                                                                <Label Grid.Column="1" Text="{Binding Count}" IsVisible="{Binding IsAdded}"
+                                                                       FontSize="16" FontAttributes="Bold"
+                                                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                                                                        TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                                                <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="11" Margin="4,0,4,2"
-                                                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                                                            </VerticalStackLayout>
-                                                        </Border>
-                                                    </ContentView>
+                                                                <Grid Grid.Column="2" WidthRequest="44" HeightRequest="44" BackgroundColor="Transparent"
+                                                                      behaviors:PressFeedback.IsEnabled="True"
+                                                                      SemanticProperties.Description="{localization:Translate Key=WorkoutBuilderMore}">
+                                                                    <Grid.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.AddOneCommand}" CommandParameter="{Binding .}" />
+                                                                    </Grid.GestureRecognizers>
+                                                                    <Border Style="{StaticResource StepSurface}" BackgroundColor="{DynamicResource Theme_Snow_Black}" />
+                                                                    <Path Data="M 12 5 V 19 M 5 12 H 19" Style="{StaticResource Sign}" />
+                                                                </Grid>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </Border>
                                                 </DataTemplate>
                                             </BindableLayout.ItemTemplate>
                                         </FlexLayout>
@@ -429,15 +456,19 @@
                         </VerticalStackLayout>
                     </ScrollView>
 
-                    <!-- What the workout comes to so far, and the way back to it. -->
-                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <Label Grid.Column="0" Text="{Binding SummaryText}" FontSize="14" FontAttributes="Bold"
-                               VerticalTextAlignment="Center"
-                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                        <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Padding="28,0"
-                                Text="{localization:Translate Key=WorkoutSummaryDone}"
-                                Command="{Binding ClosePickerCommand}" />
-                    </Grid>
+                    <!-- What stops an exercise going in, what the workout comes to so far, and the way back to it. -->
+                    <VerticalStackLayout Grid.Row="2" Spacing="6">
+                        <Label Text="{Binding Error}" IsVisible="{Binding HasError}" FontSize="12" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Coral}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label Grid.Column="0" Text="{Binding SummaryText}" FontSize="14" FontAttributes="Bold"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Padding="28,0"
+                                    Text="{localization:Translate Key=WorkoutSummaryDone}"
+                                    Command="{Binding ClosePickerCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
                 </Grid>
             </Border>
         </Grid>

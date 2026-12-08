@@ -2986,9 +2986,6 @@
   <data name="WorkoutSummaryQuestion" xml:space="preserve">
     <value>How was it?</value>
   </data>
-  <data name="WorkoutSummaryMoodQuestion" xml:space="preserve">
-    <value>How do you feel now?</value>
-  </data>
   <data name="WorkoutSummaryDone" xml:space="preserve">
     <value>Done</value>
   </data>
@@ -3173,7 +3170,7 @@
     <value>Remove</value>
   </data>
   <data name="WorkoutBuilderPickerHint" xml:space="preserve">
-    <value>Tap an exercise to add it</value>
+    <value>Tap an exercise to add it. Plus and minus set how many times.</value>
   </data>
   <data name="WorkoutsHistoryEmptyTitle" xml:space="preserve">
     <value>No workouts yet</value>
@@ -3219,5 +3216,11 @@
   </data>
   <data name="WorkoutAboutDaily16" xml:space="preserve">
     <value>Exercises for the arms and chest, glutes, abs, back and legs</value>
+  </data>
+  <data name="ReviewWorkouts" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="ReviewWorkoutTime" xml:space="preserve">
+    <value>Workout time</value>
   </data>
 </root>

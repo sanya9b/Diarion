@@ -38,8 +38,12 @@ public partial class WorkoutBuilderRow : ExerciseRow
 /// workout is done once through, as written; the level does not touch it.
 /// <para>
 /// The exercises on offer are the library's: those the figure can show, by difficulty, the
-/// warm-up moves among them. The same exercise may be put in more than once: the workout is the
-/// person's own. Nothing is kept until "Save"; leaving with changes unsaved asks first.
+/// warm-up moves among them. A press on an exercise puts it in. How many times it is done is the
+/// business of the counter on its tile, a minus and a plus: the same exercise may be put in more
+/// than once, the workout is the person's own, but a stray press adds no repeat, and a wrong one
+/// is taken back in the library itself (the owner's word of 2026-12-08: "по тапу одразу додаються
+/// повторення вправи але не можна зняти в тому вікні"). Nothing is kept until "Save"; leaving
+/// with changes unsaved asks first.
 /// </para>
 /// </summary>
 [QueryProperty(nameof(WorkoutId), WorkoutRoutes.CustomWorkoutParameter)]
@@ -178,20 +182,44 @@ public partial class WorkoutBuilderViewModel : BaseViewModel
         _dirty = false;
     }
 
-    /// <summary>A press on an exercise of the library: it goes to the end of the workout.</summary>
+    /// <summary>
+    /// A press on an exercise of the library that the workout does not hold yet: it goes to the
+    /// end. A press on one that is already in changes nothing; its counter does.
+    /// </summary>
     [RelayCommand]
     private void Add(ExerciseLibraryRow? row)
     {
-        if (row is null || _catalog.FindExercise(row.ExerciseId) is not { } exercise) return;
+        if (row is null || row.IsAdded) return;
 
-        if (Rows.Count >= MaxExercises)
+        Append(row);
+    }
+
+    /// <summary>The plus of an exercise's counter: once more, at the end of the workout.</summary>
+    [RelayCommand]
+    private void AddOne(ExerciseLibraryRow? row)
+    {
+        if (row is null) return;
+
+        Append(row);
+    }
+
+    /// <summary>
+    /// The minus of an exercise's counter: the last place it stands at in the workout is taken
+    /// out, which is the one a press has just added.
+    /// </summary>
+    [RelayCommand]
+    private void RemoveOne(ExerciseLibraryRow? row)
+    {
+        if (row is null) return;
+
+        for (var i = Rows.Count - 1; i >= 0; i--)
         {
-            Error = string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutBuilderLimitFormat, MaxExercises);
+            if (Rows[i].ExerciseId != row.ExerciseId) continue;
+
+            Rows.RemoveAt(i);
+            Changed();
             return;
         }
-
-        Rows.Add(Row(exercise));
-        Changed();
     }
 
     [RelayCommand]
@@ -222,12 +250,14 @@ public partial class WorkoutBuilderViewModel : BaseViewModel
 
     /// <summary>
     /// Brings the library up. The module's screen draws the pictures, and may still have been at
-    /// it when this page came up: what it has kept since is shown now.
+    /// it when this page came up: what it has kept since is shown now. The library says what
+    /// stops an exercise going in, so it comes up without what stopped the last save.
     /// </summary>
     [RelayCommand]
     private void OpenPicker()
     {
         ShowPictures();
+        Error = string.Empty;
         IsPickerOpen = true;
     }
 
@@ -318,6 +348,20 @@ public partial class WorkoutBuilderViewModel : BaseViewModel
     {
         _dirty = true;
         Error = string.Empty;
+    }
+
+    private void Append(ExerciseLibraryRow row)
+    {
+        if (_catalog.FindExercise(row.ExerciseId) is not { } exercise) return;
+
+        if (Rows.Count >= MaxExercises)
+        {
+            Error = string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutBuilderLimitFormat, MaxExercises);
+            return;
+        }
+
+        Rows.Add(Row(exercise));
+        Changed();
     }
 
     private void Move(WorkoutBuilderRow? row, int by)

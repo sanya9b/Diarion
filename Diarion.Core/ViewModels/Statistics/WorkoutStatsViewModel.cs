@@ -144,7 +144,7 @@ public partial class WorkoutStatsViewModel : ObservableObject
                 (stats.Sessions * 7.0 / stats.Range.Days).ToString("0.#", culture))
             : string.Empty;
 
-        MinutesText = WholeMinutes(stats.ActiveSeconds).ToString(culture);
+        MinutesText = WorkoutStatisticsCalculator.WholeMinutes(stats.ActiveSeconds).ToString(culture);
         AverageLengthText = string.Format(culture, AppResources.StatsWorkoutAverageFormat,
             WorkoutText.Clock((double)stats.ActiveSeconds / stats.Sessions));
 
@@ -163,7 +163,7 @@ public partial class WorkoutStatsViewModel : ObservableObject
             var label = LabelOf(bucket, stats.Unit, i, stats.Buckets.Count, culture);
             sessionBars.Add(new SleepBarChartItem { Label = label, Value = bucket.Sessions });
             // Whole minutes, as on the tile above: two numbers for one thing on one screen must agree.
-            minuteBars.Add(new SleepBarChartItem { Label = label, Value = WholeMinutes(bucket.ActiveSeconds) });
+            minuteBars.Add(new SleepBarChartItem { Label = label, Value = WorkoutStatisticsCalculator.WholeMinutes(bucket.ActiveSeconds) });
         }
 
         // The peaks first: a chart redraws when its bars are replaced, and it must find its scale there.
@@ -201,10 +201,6 @@ public partial class WorkoutStatsViewModel : ObservableObject
         Percentage = rated > 0 ? (double)count / rated : 0,
         Color = Microsoft.Maui.Graphics.Color.FromArgb(colorHex)
     };
-
-    /// <summary>Seconds as the whole minutes a tile prints; anything done at all is at least one.</summary>
-    private static int WholeMinutes(int seconds) =>
-        seconds <= 0 ? 0 : Math.Max(1, (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero));
 
     /// <summary>
     /// What stands under a bar: the weekday of a day, the first day of a week, the month. A long row

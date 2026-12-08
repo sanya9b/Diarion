@@ -17,6 +17,11 @@ namespace Diarion.Models.Reports;
 /// is that screen, done locally, with no model and no network.
 /// </para>
 /// <para>
+/// Workouts are the one thing here that does not come from the snapshot. The snapshot is what the
+/// cloud report sends, and workouts are not part of that; the review reads the sessions itself and
+/// counts them as the workouts tab does.
+/// </para>
+/// <para>
 /// Every metric is a pair, current and previous, and either half may be missing. Missing is
 /// <c>null</c>, never zero: a week in which no sleep was logged is not a week of no sleep, and the
 /// delta against it is not a drop. The view decides what to say about a missing half; this type only
@@ -59,6 +64,15 @@ public sealed class PeriodReview
     /// <summary>Total earned, under the same rule as <see cref="Expense"/>.</summary>
     public ReviewMetric Income { get; init; }
 
+    /// <summary>
+    /// Workouts done: the sessions that count as one, as on the module's screen and the workouts
+    /// tab. Missing until the person has done a first workout; from then on zero is a number.
+    /// </summary>
+    public ReviewMetric Workouts { get; init; }
+
+    /// <summary>The whole minutes spent in those workouts, pauses left out, under the same rule.</summary>
+    public ReviewMetric WorkoutMinutes { get; init; }
+
     /// <summary>Name of the most frequent emotion in the period, empty when there was none.</summary>
     public string TopEmotion { get; init; } = string.Empty;
 
@@ -74,7 +88,8 @@ public sealed class PeriodReview
         (DaysWritten.Current ?? 0) == 0
         && (HabitCompletion.Current ?? 0) == 0
         && !TasksTotal.HasCurrent
-        && !Expense.HasCurrent;
+        && !Expense.HasCurrent
+        && (Workouts.Current ?? 0) == 0;
 }
 
 /// <summary>A number for this period and the same number for the one before, either of which may be unknown.</summary>

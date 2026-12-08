@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Diarion.Models;
 using Diarion.Models.Ai.Reports;
+using Diarion.Models.Reports;
+using Diarion.Models.Workouts;
 using Diarion.Services.Ai.Reports;
 using Diarion.Services.Reports;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -74,11 +78,23 @@ public class PeriodReviewServiceTests
         builder.Setup(b => b.BuildAsync(PeriodKind.Week, before, SnapshotOptions.Default, It.IsAny<CancellationToken>()))
                .ReturnsAsync(new PeriodSnapshot { Tasks = new SnapshotTasks { Completed = 1, Total = 4 } });
 
-        var review = await new PeriodReviewService(builder.Object).BuildAsync(week);
+        // Workouts are not in the snapshot: the review reads every session there is.
+        var workouts = new Mock<IWorkoutService>(MockBehavior.Strict);
+        workouts.Setup(w => w.GetSessionsAsync()).ReturnsAsync(new List<WorkoutSessionRecord>
+        {
+            new() { Date = before.Start, ActiveSeconds = 300, ExercisesPlanned = 12, ExercisesDone = 12 },
+            new() { Date = week.Start, ActiveSeconds = 480, ExercisesPlanned = 12, ExercisesDone = 12 },
+            new() { Date = week.End, ActiveSeconds = 420, ExercisesPlanned = 12, ExercisesDone = 12 }
+        });
+
+        var review = await new PeriodReviewService(builder.Object, workouts.Object).BuildAsync(week);
 
         review.Range.Should().Be(week);
         review.PreviousRange.Should().Be(before);
         review.TasksCompleted.Delta.Should().Be(1);
+        review.Workouts.Should().Be(new ReviewMetric(2, 1));
+        review.WorkoutMinutes.Should().Be(new ReviewMetric(15, 5));
         builder.VerifyAll();
+        workouts.VerifyAll();
     }
 }

@@ -4,6 +4,8 @@ using System.Linq;
 using Diarion.Models;
 using Diarion.Models.Ai.Reports;
 using Diarion.Models.Reports;
+using Diarion.Models.Workouts;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services.Reports;
 
@@ -13,11 +15,17 @@ namespace Diarion.Services.Reports;
 /// </summary>
 public static class PeriodReviewCalculator
 {
+    /// <param name="workouts">
+    /// Every workout session the diary holds, of any day, or null where workouts are not looked
+    /// at. All of them, not those of the two windows: when the first one was done decides whether
+    /// a window without a workout is a zero or not yet a number.
+    /// </param>
     public static PeriodReview Compare(
         PeriodSnapshot current,
         PeriodSnapshot previous,
         StatsRange range,
-        StatsRange previousRange)
+        StatsRange previousRange,
+        IEnumerable<WorkoutSessionRecord>? workouts = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(previous);
@@ -45,6 +53,8 @@ public static class PeriodReviewCalculator
             })
             .ToList();
 
+        var (workoutCount, workoutMinutes) = Workouts(workouts, range, previousRange);
+
         return new PeriodReview
         {
             Range = range,
@@ -59,6 +69,8 @@ public static class PeriodReviewCalculator
             TasksTotal = new ReviewMetric(TasksTotal(current), TasksTotal(previous)),
             Expense = new ReviewMetric(Expense(current), Expense(previous)),
             Income = new ReviewMetric(Income(current), Income(previous)),
+            Workouts = workoutCount,
+            WorkoutMinutes = workoutMinutes,
             TopEmotion = current.Mood.TopEmotion ?? string.Empty,
             Habits = habits
         };
@@ -147,4 +159,33 @@ public static class PeriodReviewCalculator
 
     private static bool HasMoney(PeriodSnapshot snapshot) =>
         snapshot.Finance.Expense != 0 || snapshot.Finance.Income != 0;
+
+    /// <summary>
+    /// The workouts of the two windows, counted by the calculator of the workouts tab, so the two
+    /// tabs of one screen cannot disagree: only sessions that count as a workout done, minutes
+    /// whole. Unlike sleep or money, a window without a workout is not a gap in the record: a
+    /// workout is recorded by being done. So zero is a number, but only from the day the person
+    /// did a first workout. A window that ended before that day is unknown: "began this week" is
+    /// not "three more than last week".
+    /// </summary>
+    private static (ReviewMetric Count, ReviewMetric Minutes) Workouts(
+        IEnumerable<WorkoutSessionRecord>? sessions, StatsRange range, StatsRange previousRange)
+    {
+        var counted = sessions?.Where(s => s.Counts).ToList();
+        if (counted is null || counted.Count == 0) return (ReviewMetric.None, ReviewMetric.None);
+
+        var first = counted.Min(s => s.Date);
+        var now = Of(counted, range, first);
+        var before = Of(counted, previousRange, first);
+
+        return (new ReviewMetric(now?.Count, before?.Count), new ReviewMetric(now?.Minutes, before?.Minutes));
+    }
+
+    private static (double Count, double Minutes)? Of(List<WorkoutSessionRecord> counted, StatsRange window, DateTime first)
+    {
+        if (first > window.End) return null;
+
+        var stats = WorkoutStatisticsCalculator.Of(counted, window);
+        return (stats.Sessions, WorkoutStatisticsCalculator.WholeMinutes(stats.ActiveSeconds));
+    }
 }

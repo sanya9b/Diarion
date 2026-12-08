@@ -63,6 +63,13 @@ public static class WorkoutStatisticsCalculator
     /// <summary>Up to a quarter the bars are weeks, the unit a person plans training in; beyond it, months.</summary>
     public const int MaxDaysForWeeklyBars = 92;
 
+    /// <summary>
+    /// Seconds as the whole minutes a tile prints; anything done at all is at least one. One rule
+    /// for every screen that prints the minutes of workouts, so that two of them never disagree.
+    /// </summary>
+    public static int WholeMinutes(int seconds) =>
+        seconds <= 0 ? 0 : Math.Max(1, (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero));
+
     public static WorkoutStatsUnit UnitFor(int days) => days switch
     {
         <= MaxDaysForDailyBars => WorkoutStatsUnit.Day,

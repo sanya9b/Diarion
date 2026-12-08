@@ -12,6 +12,13 @@ public partial class WorkoutSummaryPage : ContentPage
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = _viewModel;
+
+        // The two bubbles of the mood block are layers of this page. Each asks the block where its
+        // button is at the moment it opens, and the row of faces stays live under the precise
+        // states, exactly as on the home screen (MainPage.xaml.cs).
+        RefinePopover.AnchorResolver = MoodBlock.GetRefineAnchor;
+        RefinePopover.PassThroughResolver = MoodBlock.GetFacesRowBounds;
+        HourPopover.AnchorResolver = MoodBlock.GetHourChipAnchor;
     }
 
     protected override async void OnAppearing()
