@@ -24,6 +24,7 @@
              xmlns:controls="clr-namespace:Diarion.Controls"
              xmlns:behaviors="clr-namespace:Diarion.Behaviors"
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:icons="clr-namespace:Diarion.Resources.Icons;assembly=Diarion.Core"
              xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
              xmlns:models="clr-namespace:Diarion.Models.Workouts;assembly=Diarion.Core"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
@@ -113,6 +114,21 @@
                    FontSize="24" FontAttributes="Bold"
                    HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                    TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+            <!-- The gear: the settings of the module (the figure, its colours, the voice, the
+                 signals). The size of the cross on the other side, and as easy to hit. -->
+            <Grid Grid.Column="2" WidthRequest="44" HeightRequest="44" VerticalOptions="Center"
+                  BackgroundColor="Transparent" behaviors:PressFeedback.IsEnabled="True"
+                  SemanticProperties.Description="{localization:Translate Key=WorkoutSettingsOpen}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
+                </Grid.GestureRecognizers>
+                <Path Data="{x:Static icons:AppIcons.Gear}"
+                      Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.6"
+                      StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                      WidthRequest="21" HeightRequest="21" InputTransparent="True"
+                      HorizontalOptions="Center" VerticalOptions="Center" />
+            </Grid>
         </Grid>
 
         <!-- The three leaves. Each name sits in a cell that takes the press: a word alone is a small target. -->

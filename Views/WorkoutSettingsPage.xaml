@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The settings of the module (spec 22, D17): which figure shows the exercises, the tone of its
+  skin, the colours of its hair, T-shirt and shorts, and whether the voice and the signals are
+  heard. The figure stands at the top and does a calm move; whatever is pressed below, it wears at
+  once, and the choice is kept as it is made: there is nothing to save.
+
+  The figure does not follow the theme, and neither do the colours on offer: the same lists on
+  every theme. The page around them is the module's: ink on the page, cards, outlined choices.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:converters="clr-namespace:Diarion.Converters"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             xmlns:models="clr-namespace:Diarion.Models.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutSettingsPage"
+             x:Name="RootPage"
+             x:DataType="workouts:WorkoutSettingsViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <converters:HexColorConverter x:Key="HexColor" />
+
+        <!-- The name of a row of colours, inside the card. The cells of a row are wider than the
+             discs in them, so the name is moved in by the difference: the first disc stands under
+             the first letter. The card makes up for it with a narrower padding; pulling the row out
+             instead cut the ring of the first colour off on Android, where a layout clips what
+             stands outside it. -->
+        <Style x:Key="RowName" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+        </Style>
+
+        <!-- A row of colours. It wraps on a narrow phone, where seven cells do not fit. -->
+        <Style x:Key="ColorRow" TargetType="FlexLayout">
+            <Setter Property="Wrap" Value="Wrap" />
+            <Setter Property="JustifyContent" Value="Start" />
+        </Style>
+
+        <!-- One of the two figures to choose from. The surface is one layer under the element that
+             takes the press: press feedback writes the background of the element it sits on. -->
+        <Style x:Key="ChoiceSurface" TargetType="Border">
+            <Setter Property="HeightRequest" Value="40" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="InputTransparent" Value="True" />
+        </Style>
+
+        <Style x:Key="ChoiceText" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="LineBreakMode" Value="NoWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+        </Style>
+
+        <!-- The track of a switch and the knob in it. The row takes the press; the switch only
+             shows the answer, as the offer of a warm-up does on the module's screen. -->
+        <Style x:Key="SwitchTrack" TargetType="Border">
+            <Setter Property="WidthRequest" Value="46" />
+            <Setter Property="HeightRequest" Value="28" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="InputTransparent" Value="True" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+        </Style>
+
+        <Style x:Key="SwitchKnob" TargetType="Border">
+            <Setter Property="WidthRequest" Value="20" />
+            <Setter Property="HeightRequest" Value="20" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="Ellipse" />
+            <Setter Property="HorizontalOptions" Value="Start" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+        </Style>
+
+        <!-- A colour of a row. The cell takes the press; the disc shows the colour and wears a thin
+             outline, without which white is lost on a light card and the darkest tone on a dark
+             one. The colour the figure wears now has a ring of ink around it. The first choice of
+             the hair row has no colour of its own, the figure's own hair: an empty disc with a
+             stroke across. -->
+        <DataTemplate x:Key="Swatch" x:DataType="workouts:FigureColorOption">
+            <Grid WidthRequest="40" HeightRequest="44" BackgroundColor="Transparent">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectColorCommand}" CommandParameter="{Binding .}" />
+                </Grid.GestureRecognizers>
+                <Border WidthRequest="38" HeightRequest="38" StrokeThickness="2" StrokeShape="Ellipse"
+                        HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                        BackgroundColor="Transparent" Stroke="{DynamicResource Theme_Midnight_Snow}"
+                        IsVisible="{Binding IsSelected}" />
+                <Border WidthRequest="28" HeightRequest="28" StrokeThickness="1" StrokeShape="Ellipse"
+                        HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                        Stroke="{DynamicResource Theme_Dust_Ocean}"
+                        BackgroundColor="{Binding Hex, Converter={StaticResource HexColor}}" />
+                <Path Data="M 5 19 L 19 5" IsVisible="{Binding IsOwn}"
+                      Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.5" StrokeLineCap="Round"
+                      Aspect="Uniform" WidthRequest="16" HeightRequest="16" InputTransparent="True"
+                      HorizontalOptions="Center" VerticalOptions="Center"
+                      SemanticProperties.Description="{localization:Translate Key=WorkoutSettingsOriginalColor}" />
+            </Grid>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <Grid Grid.Row="0" Padding="24,18,24,2" ColumnDefinitions="44,*,44">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+            <Label Grid.Column="1" Text="{Binding Title}"
+                   FontSize="22" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+        </Grid>
+
+        <!-- The figure, about a quarter of the screen as in a session, on the page itself. It stays
+             put while the choices scroll under it: a colour pressed at the bottom of the list is
+             seen on the figure without scrolling back. The code-behind sets its height. -->
+        <controls:ExerciseFigureView x:Name="Figure" Grid.Row="1" HeightRequest="220"
+                                     Exercise="{Binding PreviewExerciseId}"
+                                     Figure="{Binding Figure}"
+                                     SkinColor="{Binding SkinColor, Converter={StaticResource HexColor}}"
+                                     HairColor="{Binding HairColor, Converter={StaticResource HexColor}}"
+                                     ShirtColor="{Binding ShirtColor, Converter={StaticResource HexColor}}"
+                                     ShortsColor="{Binding ShortsColor, Converter={StaticResource HexColor}}"
+                                     SurfaceColor="{DynamicResource Theme_Earth_Midnight}">
+            <controls:ExerciseFigureView.Fallback>
+                <Label Text="{x:Static localization:AppResources.WorkoutPreviewFigureUnavailable}"
+                       FontSize="12" Margin="32,0"
+                       HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </controls:ExerciseFigureView.Fallback>
+        </controls:ExerciseFigureView>
+
+        <ScrollView Grid.Row="2">
+            <VerticalStackLayout Padding="24,8,24,32" Spacing="20">
+
+                <!-- The figure: which of the two, and the four colours, each row chosen apart. The
+                     choice of the figure stands in the card with them: on the page itself the
+                     outline of the one not chosen is hardly seen. -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{localization:Translate Key=WorkoutSettingsFigure}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
+                    <Border Style="{StaticResource Card}" Padding="10,12,10,16">
+                        <VerticalStackLayout Spacing="14">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="6,0">
+                                <Grid Grid.Column="0" behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent" MinimumHeightRequest="44">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding SelectFigureCommand}" CommandParameter="{x:Static models:ExerciseFigure.Female}" />
+                                    </Grid.GestureRecognizers>
+                                    <Border Style="{StaticResource ChoiceSurface}" VerticalOptions="Center">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsFemale}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Label Text="{localization:Translate Key=GenderFemale}" Style="{StaticResource ChoiceText}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsFemale}" Value="True">
+                                                    <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Border>
+                                </Grid>
+                                <Grid Grid.Column="1" behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent" MinimumHeightRequest="44">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding SelectFigureCommand}" CommandParameter="{x:Static models:ExerciseFigure.Male}" />
+                                    </Grid.GestureRecognizers>
+                                    <Border Style="{StaticResource ChoiceSurface}" VerticalOptions="Center">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsMale}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Label Text="{localization:Translate Key=GenderMale}" Style="{StaticResource ChoiceText}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsMale}" Value="True">
+                                                    <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{localization:Translate Key=WorkoutSettingsSkin}" Style="{StaticResource RowName}" />
+                                <FlexLayout Style="{StaticResource ColorRow}"
+                                            BindableLayout.ItemsSource="{Binding SkinTones}"
+                                            BindableLayout.ItemTemplate="{StaticResource Swatch}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{localization:Translate Key=WorkoutSettingsHair}" Style="{StaticResource RowName}" />
+                                <FlexLayout Style="{StaticResource ColorRow}"
+                                            BindableLayout.ItemsSource="{Binding HairColors}"
+                                            BindableLayout.ItemTemplate="{StaticResource Swatch}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{localization:Translate Key=WorkoutSettingsShirt}" Style="{StaticResource RowName}" />
+                                <FlexLayout Style="{StaticResource ColorRow}"
+                                            BindableLayout.ItemsSource="{Binding ShirtColors}"
+                                            BindableLayout.ItemTemplate="{StaticResource Swatch}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{localization:Translate Key=WorkoutSettingsShorts}" Style="{StaticResource RowName}" />
+                                <FlexLayout Style="{StaticResource ColorRow}"
+                                            BindableLayout.ItemsSource="{Binding ShortsColors}"
+                                            BindableLayout.ItemTemplate="{StaticResource Swatch}" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- The voice and the signals, switched apart (D4). -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{localization:Translate Key=WorkoutSettingsSound}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
+                    <Border Style="{StaticResource Card}" Padding="16,6">
+                        <VerticalStackLayout Spacing="0">
+                            <Grid behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                                  ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="64"
+                                  SemanticProperties.Description="{localization:Translate Key=WorkoutSessionVoice}">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding ToggleVoiceCommand}" />
+                                </Grid.GestureRecognizers>
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                    <Label Text="{localization:Translate Key=WorkoutSessionVoice}" FontSize="15" FontAttributes="Bold"
+                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    <Label Text="{localization:Translate Key=WorkoutSettingsVoiceNote}" FontSize="12"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" Style="{StaticResource SwitchTrack}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsVoiceEnabled}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Border x:Name="VoiceKnob" Style="{StaticResource SwitchKnob}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsVoiceEnabled}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                    </Border>
+                                </Border>
+                            </Grid>
+                            <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.6" />
+                            <Grid behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                                  ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="64"
+                                  SemanticProperties.Description="{localization:Translate Key=WorkoutSessionSounds}">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding ToggleSoundsCommand}" />
+                                </Grid.GestureRecognizers>
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                    <Label Text="{localization:Translate Key=WorkoutSessionSounds}" FontSize="15" FontAttributes="Bold"
+                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    <Label Text="{localization:Translate Key=WorkoutSettingsSoundsNote}" FontSize="12"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" Style="{StaticResource SwitchTrack}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSoundsEnabled}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Border x:Name="SoundsKnob" Style="{StaticResource SwitchKnob}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsSoundsEnabled}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                    </Border>
+                                </Border>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

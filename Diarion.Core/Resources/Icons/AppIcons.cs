@@ -66,6 +66,15 @@ public static class AppIcons
 
     public static Geometry Dumbbell => Parse(DumbbellPath);
 
+    /// <summary>A gear, eight teeth around a hub: the way into the settings of the workouts module. Drawn here, taken from no icon set.</summary>
+    public const string GearPath =
+        "M 9.9 5.1 L 10.4 2.6 L 13.6 2.6 L 14.1 5.1 L 15.4 5.6 L 17.4 4.2 L 19.8 6.6 L 18.4 8.6 L 18.9 9.9 L 21.4 10.4 " +
+        "L 21.4 13.6 L 18.9 14.1 L 18.4 15.4 L 19.8 17.4 L 17.4 19.8 L 15.4 18.4 L 14.1 18.9 L 13.6 21.4 L 10.4 21.4 " +
+        "L 9.9 18.9 L 8.6 18.4 L 6.6 19.8 L 4.2 17.4 L 5.6 15.4 L 5.1 14.1 L 2.6 13.6 L 2.6 10.4 L 5.1 9.9 L 5.6 8.6 " +
+        "L 4.2 6.6 L 6.6 4.2 L 8.6 5.6 Z M 9 12 A 3 3 0 1 1 15 12 A 3 3 0 1 1 9 12 Z";
+
+    public static Geometry Gear => Parse(GearPath);
+
     /// <summary>An autumn leaf with its midrib — the streak tile from September to November.</summary>
     public const string LeafPath = "M 5 19 C 5 10.5 10.5 5 19 5 C 19 13.5 13.5 19 5 19 Z M 5 19 L 14 10";
 

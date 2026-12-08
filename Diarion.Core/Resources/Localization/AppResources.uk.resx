@@ -3223,4 +3223,37 @@
   <data name="ReviewWorkoutTime" xml:space="preserve">
     <value>Час тренувань</value>
   </data>
+  <data name="WorkoutSettingsTitle" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="WorkoutSettingsFigure" xml:space="preserve">
+    <value>Фігура</value>
+  </data>
+  <data name="WorkoutSettingsSkin" xml:space="preserve">
+    <value>Тон шкіри</value>
+  </data>
+  <data name="WorkoutSettingsHair" xml:space="preserve">
+    <value>Волосся</value>
+  </data>
+  <data name="WorkoutSettingsShirt" xml:space="preserve">
+    <value>Футболка</value>
+  </data>
+  <data name="WorkoutSettingsShorts" xml:space="preserve">
+    <value>Шорти</value>
+  </data>
+  <data name="WorkoutSettingsOriginalColor" xml:space="preserve">
+    <value>Колір, з яким фігура приходить</value>
+  </data>
+  <data name="WorkoutSettingsSound" xml:space="preserve">
+    <value>Звук</value>
+  </data>
+  <data name="WorkoutSettingsVoiceNote" xml:space="preserve">
+    <value>Називає наступну вправу, каже «половина» і веде відлік.</value>
+  </data>
+  <data name="WorkoutSettingsSoundsNote" xml:space="preserve">
+    <value>На початку вправи, за три секунди до кінця й на відпочинку.</value>
+  </data>
+  <data name="WorkoutSettingsOpen" xml:space="preserve">
+    <value>Налаштування тренувань</value>
+  </data>
 </root>

@@ -3920,5 +3920,49 @@ public static string ClearAllDataSuccessMsg {
         public static string ReviewWorkoutTime {
             get { return ResourceManager.GetString("ReviewWorkoutTime", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutSettingsTitle {
+            get { return ResourceManager.GetString("WorkoutSettingsTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsFigure {
+            get { return ResourceManager.GetString("WorkoutSettingsFigure", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsSkin {
+            get { return ResourceManager.GetString("WorkoutSettingsSkin", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsHair {
+            get { return ResourceManager.GetString("WorkoutSettingsHair", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsShirt {
+            get { return ResourceManager.GetString("WorkoutSettingsShirt", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsShorts {
+            get { return ResourceManager.GetString("WorkoutSettingsShorts", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsOriginalColor {
+            get { return ResourceManager.GetString("WorkoutSettingsOriginalColor", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsSound {
+            get { return ResourceManager.GetString("WorkoutSettingsSound", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsVoiceNote {
+            get { return ResourceManager.GetString("WorkoutSettingsVoiceNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsSoundsNote {
+            get { return ResourceManager.GetString("WorkoutSettingsSoundsNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutSettingsOpen {
+            get { return ResourceManager.GetString("WorkoutSettingsOpen", resourceCulture) ?? string.Empty; }
+        }
     }
 }
