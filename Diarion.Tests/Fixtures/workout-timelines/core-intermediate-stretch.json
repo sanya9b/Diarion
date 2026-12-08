@@ -1,10 +1,10 @@
 {
-  "name": "core-5-intermediate-stretch",
+  "name": "core-intermediate-stretch",
   "workout": "core",
   "level": "Intermediate",
-  "options": {"durationMinutes": 5, "warmup": false, "stretch": true},
-  "totalSeconds": 410,
-  "circuitExercises": 7,
+  "options": {"warmup": false, "stretch": true},
+  "totalSeconds": 530,
+  "circuitExercises": 10,
   "segments": [
     {"kind": "Prepare", "part": "Circuit", "exercise": "plank", "start": 0, "duration": 10},
     {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 10, "duration": 30},
@@ -20,10 +20,16 @@
     {"kind": "Work", "part": "Circuit", "exercise": "russian-twists", "start": 210, "duration": 30},
     {"kind": "Rest", "part": "Circuit", "exercise": "dead-bug", "start": 240, "duration": 10},
     {"kind": "Work", "part": "Circuit", "exercise": "dead-bug", "start": 250, "duration": 30},
-    {"kind": "Rest", "part": "Stretch", "exercise": "cat-cow", "start": 280, "duration": 10},
-    {"kind": "Work", "part": "Stretch", "exercise": "cat-cow", "start": 290, "duration": 30},
-    {"kind": "Work", "part": "Stretch", "exercise": "cobra", "start": 320, "duration": 30},
-    {"kind": "Work", "part": "Stretch", "exercise": "downward-dog", "start": 350, "duration": 30},
-    {"kind": "Work", "part": "Stretch", "exercise": "childs-pose", "start": 380, "duration": 30}
+    {"kind": "Rest", "part": "Circuit", "exercise": "bird-dog", "start": 280, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "bird-dog", "start": 290, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "plank-shoulder-taps", "start": 320, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank-shoulder-taps", "start": 330, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "mountain-climbers", "start": 360, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "mountain-climbers", "start": 370, "duration": 30},
+    {"kind": "Rest", "part": "Stretch", "exercise": "cat-cow", "start": 400, "duration": 10},
+    {"kind": "Work", "part": "Stretch", "exercise": "cat-cow", "start": 410, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "cobra", "start": 440, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "downward-dog", "start": 470, "duration": 30},
+    {"kind": "Work", "part": "Stretch", "exercise": "childs-pose", "start": 500, "duration": 30}
   ]
 }

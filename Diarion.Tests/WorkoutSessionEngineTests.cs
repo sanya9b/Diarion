@@ -11,8 +11,9 @@ namespace Diarion.Tests;
 /// <summary>
 /// A session walked through with a clock the test moves by hand (spec 22, R3): pause, skip, the
 /// jump of time a backgrounded app comes back to, and cues that are handed out once or not at all.
-/// The session is "Classic circuit, 7 minutes, intermediate" unless a test says otherwise: prepare
-/// 0–10 s, jumping jacks 10–40, rest 40–50, glute bridge 50–80, and so on to 400 s.
+/// The session is the classic circuit at the intermediate level unless a test says otherwise:
+/// prepare 0–10 s, jumping jacks 10–40, rest 40–50, glute bridge 50–80, and so on through its
+/// twelve exercises to 480 s.
 /// </summary>
 public class WorkoutSessionEngineTests
 {
@@ -32,7 +33,7 @@ public class WorkoutSessionEngineTests
 
         state.Phase.Should().Be(WorkoutSessionPhase.NotStarted);
         state.SegmentIndex.Should().Be(-1);
-        state.RemainingSeconds.Should().Be(400);
+        state.RemainingSeconds.Should().Be(480);
         state.NextExerciseId.Should().Be("jumping-jacks");
         engine.Advance().Should().BeEmpty();
         engine.Result.Should().BeNull();
@@ -59,7 +60,7 @@ public class WorkoutSessionEngineTests
         var heard = new List<WorkoutCue>();
 
         // A screen timer: four ticks a second, for a little longer than the session.
-        for (var tick = 0; tick <= 401 * 4; tick++)
+        for (var tick = 0; tick <= 481 * 4; tick++)
         {
             heard.AddRange(engine.Advance());
             _clock.Advance(TimeSpan.FromMilliseconds(250));
@@ -74,12 +75,12 @@ public class WorkoutSessionEngineTests
             Level = WorkoutLevel.Intermediate,
             Completed = true,
             EndedEarly = false,
-            PlannedSeconds = 400,
-            ActiveSeconds = 400,
-            ExercisesDone = 10,
-            ExercisesPlanned = 10
+            PlannedSeconds = 480,
+            ActiveSeconds = 480,
+            ExercisesDone = 12,
+            ExercisesPlanned = 12
         });
-        engine.Result!.EndedAt.Should().Be(engine.Result.StartedAt + TimeSpan.FromSeconds(400));
+        engine.Result!.EndedAt.Should().Be(engine.Result.StartedAt + TimeSpan.FromSeconds(480));
         engine.Advance().Should().BeEmpty("a cue is never handed out twice");
     }
 
@@ -98,9 +99,9 @@ public class WorkoutSessionEngineTests
         state.SegmentElapsedSeconds.Should().Be(15);
         state.SegmentRemainingSeconds.Should().Be(15);
         state.PositionSeconds.Should().Be(25);
-        state.RemainingSeconds.Should().Be(375);
+        state.RemainingSeconds.Should().Be(455);
         state.NextExerciseId.Should().Be("glute-bridge");
-        state.ProjectedEnd.Should().Be(_clock.GetUtcNow() + TimeSpan.FromSeconds(375));
+        state.ProjectedEnd.Should().Be(_clock.GetUtcNow() + TimeSpan.FromSeconds(455));
     }
 
     // ---- Cues ----------------------------------------------------------------
@@ -138,7 +139,7 @@ public class WorkoutSessionEngineTests
     [Fact]
     public void AnExerciseHeldOnEachSide_SaysSwitchSidesInsteadOfHalfway()
     {
-        var engine = Engine("core", WorkoutLevel.Intermediate, 5);
+        var engine = Engine("core", WorkoutLevel.Intermediate);
         var sidePlank = engine.Timeline.Segments.First(s => s.Kind == WorkoutSegmentKind.Work && s.ExerciseId == "side-plank");
 
         var cues = engine.Cues.Where(c => c.SegmentIndex == sidePlank.Index).Select(c => c.Kind).ToList();
@@ -156,7 +157,7 @@ public class WorkoutSessionEngineTests
     public void WarmupAndStretch_AreNotCountedOutLoud()
     {
         var timeline = Builder.Build(Catalog.FindWorkout("classic-circuit")!, WorkoutLevel.Intermediate,
-            new WorkoutOptions { DurationMinutes = 5, Warmup = true, Stretch = true });
+            new WorkoutOptions { Warmup = true, Stretch = true });
         var engine = new WorkoutSessionEngine(timeline, _clock);
         var blocks = timeline.Segments.Where(s => s.Part != WorkoutSessionPart.Circuit).Select(s => s.Index).ToHashSet();
 
@@ -188,7 +189,7 @@ public class WorkoutSessionEngineTests
         var resumed = engine.GetState();
         resumed.Phase.Should().Be(WorkoutSessionPhase.Running);
         resumed.PositionSeconds.Should().Be(30);
-        resumed.ProjectedEnd.Should().Be(_clock.GetUtcNow() + TimeSpan.FromSeconds(370));
+        resumed.ProjectedEnd.Should().Be(_clock.GetUtcNow() + TimeSpan.FromSeconds(450));
     }
 
     [Fact]
@@ -238,16 +239,16 @@ public class WorkoutSessionEngineTests
         engine.Start();
         _clock.Advance(TimeSpan.FromSeconds(20));
         engine.SkipSegment(); // 20 s of jumping jacks left out
-        _clock.Advance(TimeSpan.FromSeconds(360));
+        _clock.Advance(TimeSpan.FromSeconds(440));
 
         engine.GetState().Phase.Should().Be(WorkoutSessionPhase.Finished);
         engine.Result.Should().BeEquivalentTo(new
         {
             Completed = true,
             EndedEarly = false,
-            ActiveSeconds = 380,
-            ExercisesDone = 9,
-            ExercisesPlanned = 10
+            ActiveSeconds = 460,
+            ExercisesDone = 11,
+            ExercisesPlanned = 12
         });
     }
 
@@ -279,15 +280,15 @@ public class WorkoutSessionEngineTests
     {
         var engine = Classic();
         engine.Start();
-        _clock.Advance(TimeSpan.FromSeconds(375));
+        _clock.Advance(TimeSpan.FromSeconds(455));
         engine.Advance();
 
         engine.SkipSegment();
 
         engine.Phase.Should().Be(WorkoutSessionPhase.Finished);
         engine.Advance().Select(c => c.Kind).Should().Equal(WorkoutCueKind.Finished);
-        engine.Result!.ExercisesDone.Should().Be(9);
-        engine.Result.ActiveSeconds.Should().Be(375);
+        engine.Result!.ExercisesDone.Should().Be(11);
+        engine.Result.ActiveSeconds.Should().Be(455);
     }
 
     // ---- Time that jumps (AC2) -----------------------------------------------
@@ -339,11 +340,11 @@ public class WorkoutSessionEngineTests
         var state = engine.GetState();
 
         state.Phase.Should().Be(WorkoutSessionPhase.Finished);
-        state.PositionSeconds.Should().Be(400);
+        state.PositionSeconds.Should().Be(480);
         state.RemainingSeconds.Should().Be(0);
         state.SegmentRemainingSeconds.Should().Be(0);
-        engine.Result!.EndedAt.Should().Be(startedAt + TimeSpan.FromSeconds(400));
-        engine.Result.ActiveSeconds.Should().Be(400);
+        engine.Result!.EndedAt.Should().Be(startedAt + TimeSpan.FromSeconds(480));
+        engine.Result.ActiveSeconds.Should().Be(480);
         engine.Result.Completed.Should().BeTrue();
         engine.Advance().Should().BeEmpty("the sound of the finish half an hour late is noise");
     }
@@ -459,12 +460,12 @@ public class WorkoutSessionEngineTests
             .And.Contain("\"exerciseId\":\"jumping-jacks\"")
             .And.Contain("\"kind\":\"Work\"")
             .And.Contain("\"nextExerciseId\":\"glute-bridge\"")
-            .And.Contain("\"projectedEnd\":\"2026-12-07T08:06:40")
+            .And.Contain("\"projectedEnd\":\"2026-12-07T08:08:00")
             .And.NotContain("endSeconds", "a computed value is not part of the contract");
     }
 
-    private WorkoutSessionEngine Classic() => Engine("classic-circuit", WorkoutLevel.Intermediate, 7);
+    private WorkoutSessionEngine Classic() => Engine("classic-circuit", WorkoutLevel.Intermediate);
 
-    private WorkoutSessionEngine Engine(string workoutId, WorkoutLevel level, int minutes) =>
-        new(Builder.Build(Catalog.FindWorkout(workoutId)!, level, new WorkoutOptions { DurationMinutes = minutes }), _clock);
+    private WorkoutSessionEngine Engine(string workoutId, WorkoutLevel level) =>
+        new(Builder.Build(Catalog.FindWorkout(workoutId)!, level, new WorkoutOptions()), _clock);
 }

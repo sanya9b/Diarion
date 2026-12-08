@@ -29,7 +29,7 @@ public class WorkoutCueScriptTests : IDisposable
     private static WorkoutTimeline Classic(
         WorkoutLevel level = WorkoutLevel.Intermediate, bool warmup = false, bool stretch = false) =>
         Builder.Build(Catalog.FindWorkout("classic-circuit")!, level,
-            new WorkoutOptions { FullCircle = true, Warmup = warmup, Stretch = stretch });
+            new WorkoutOptions { Warmup = warmup, Stretch = stretch });
 
     private static IReadOnlyList<WorkoutCue> Cues(WorkoutTimeline timeline) => new WorkoutSessionEngine(timeline).Cues;
 
@@ -151,7 +151,7 @@ public class WorkoutCueScriptTests : IDisposable
     public void EveryExerciseOfASession_IsNamedExactlyOnce_BeforeOrAsItStarts(string workoutId, WorkoutLevel level)
     {
         var timeline = Builder.Build(Catalog.FindWorkout(workoutId)!, level,
-            new WorkoutOptions { DurationMinutes = 15, FullCircle = true, Warmup = true, Stretch = true });
+            new WorkoutOptions { Warmup = true, Stretch = true });
 
         // Which exercise a spoken cue names: a "get ready" or a rest names the segment after it,
         // a start names its own.

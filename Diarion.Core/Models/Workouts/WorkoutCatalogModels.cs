@@ -28,8 +28,8 @@ public enum ExerciseSides
     Each
 }
 
-/// <summary>The three densities of a session (spec 22, D2). The level changes how much of the
-/// promised time is work, never the promised time.</summary>
+/// <summary>The three paces of a session (spec 22, D2). A workout is the same exercises at every
+/// level: a higher one works longer on each of them, so it is the longer session too.</summary>
 public enum WorkoutLevel
 {
     Beginner,
@@ -103,9 +103,6 @@ public sealed record WorkoutTimingRules
 
     /// <summary>How long one exercise of a warm-up or a stretch lasts; they follow each other without rest.</summary>
     public required int BlockSegmentSeconds { get; init; }
-
-    /// <summary>The durations on offer, in minutes (spec 22, D2).</summary>
-    public required IReadOnlyList<int> DurationsMinutes { get; init; }
 }
 
 /// <summary>The exercises of the two optional blocks, in the order they are done.</summary>
@@ -117,9 +114,11 @@ public sealed record WorkoutBlockLists
 }
 
 /// <summary>
-/// A workout: an ordered circle of exercises. A catalogue workout has no durations of its own, the
-/// level gives them and the chosen duration says how far round the circle the session goes. A workout
-/// from the builder carries its own durations and is done once through, as written.
+/// A workout: exercises in the order they are done, each of them once (owner, 2026-12-08: a
+/// session that went round its list again to fill the minutes "does not look like a logical
+/// sequence"). Most catalogue workouts have no durations of their own: the level gives them. A
+/// workout with its own durations keeps its pace whatever the level: one from the builder, or a
+/// catalogue program whose pace is the point of it (the 20/10 intervals).
 /// </summary>
 public sealed record WorkoutDefinition
 {
@@ -133,16 +132,10 @@ public sealed record WorkoutDefinition
     /// <summary>Promised to have no jumps: a level never swaps a jumping variant into it.</summary>
     public bool Quiet { get; init; }
 
-    /// <summary>
-    /// The workout offers "the full circle" beside the durations: every exercise once, however long
-    /// that takes (owner, 2026-12-07: seven minutes of the classic circuit held ten of its twelve).
-    /// </summary>
-    public bool FullCircle { get; init; }
-
-    /// <summary>Own work time of a builder workout; null for a catalogue workout.</summary>
+    /// <summary>Own work time of a workout that is done as written; null for one paced by the level.</summary>
     public int? WorkSeconds { get; init; }
 
-    /// <summary>Own rest time of a builder workout; null for a catalogue workout.</summary>
+    /// <summary>Own rest time of a workout that is done as written; null for one paced by the level.</summary>
     public int? RestSeconds { get; init; }
 
     /// <summary>True when the workout brings its own durations instead of taking them from the level.</summary>
@@ -150,27 +143,10 @@ public sealed record WorkoutDefinition
     public bool HasOwnDurations => WorkSeconds is not null && RestSeconds is not null;
 }
 
-/// <summary>
-/// One training day of a plan: which workout, and either for how long or "the full circle" of a
-/// workout that offers one. A day says exactly one of the two.
-/// </summary>
+/// <summary>One training day of a plan: the workout done that day, once through like any other.</summary>
 public sealed record WorkoutPlanDay
 {
     public required string Workout { get; init; }
-
-    /// <summary>The time budget in minutes; 0 on a day that asks for the full circle.</summary>
-    public int Minutes { get; init; }
-
-    public bool FullCircle { get; init; }
-
-    /// <summary>What the session of this day is built with; warm-up and stretch stay the person's choice.</summary>
-    public WorkoutOptions ToOptions(bool warmup, bool stretch) => new()
-    {
-        DurationMinutes = FullCircle ? WorkoutOptions.DefaultDurationMinutes : Minutes,
-        FullCircle = FullCircle,
-        Warmup = warmup,
-        Stretch = stretch
-    };
 }
 
 public sealed record WorkoutPlanWeek
@@ -206,6 +182,12 @@ public sealed record WorkoutCatalogData
     public required WorkoutBlockLists Blocks { get; init; }
 
     public required IReadOnlyList<WorkoutDefinition> Workouts { get; init; }
+
+    /// <summary>
+    /// The workouts the module's screen offers as ready programs, in its order: those whose every
+    /// exercise the figure can already show. A file that names none offers its trial workout.
+    /// </summary>
+    public IReadOnlyList<string>? Featured { get; init; }
 
     public required IReadOnlyList<WorkoutPlanDefinition> Plans { get; init; }
 }

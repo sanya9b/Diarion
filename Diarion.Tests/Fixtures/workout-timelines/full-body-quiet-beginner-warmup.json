@@ -1,10 +1,10 @@
 {
-  "name": "full-body-quiet-10-beginner-warmup",
+  "name": "full-body-quiet-beginner-warmup",
   "workout": "full-body-quiet",
   "level": "Beginner",
-  "options": {"durationMinutes": 10, "warmup": true, "stretch": false},
-  "totalSeconds": 730,
-  "circuitExercises": 15,
+  "options": {"warmup": true, "stretch": false},
+  "totalSeconds": 610,
+  "circuitExercises": 12,
   "segments": [
     {"kind": "Prepare", "part": "Warmup", "exercise": "march-arm-swings", "start": 0, "duration": 10},
     {"kind": "Work", "part": "Warmup", "exercise": "march-arm-swings", "start": 10, "duration": 30},
@@ -34,12 +34,6 @@
     {"kind": "Rest", "part": "Circuit", "exercise": "dead-bug", "start": 530, "duration": 20},
     {"kind": "Work", "part": "Circuit", "exercise": "dead-bug", "start": 550, "duration": 20},
     {"kind": "Rest", "part": "Circuit", "exercise": "plank-shoulder-taps", "start": 570, "duration": 20},
-    {"kind": "Work", "part": "Circuit", "exercise": "plank-shoulder-taps", "start": 590, "duration": 20},
-    {"kind": "Rest", "part": "Circuit", "exercise": "squat", "start": 610, "duration": 20},
-    {"kind": "Work", "part": "Circuit", "exercise": "squat", "start": 630, "duration": 20},
-    {"kind": "Rest", "part": "Circuit", "exercise": "knee-push-up", "start": 650, "duration": 20},
-    {"kind": "Work", "part": "Circuit", "exercise": "knee-push-up", "start": 670, "duration": 20},
-    {"kind": "Rest", "part": "Circuit", "exercise": "reverse-lunges", "start": 690, "duration": 20},
-    {"kind": "Work", "part": "Circuit", "exercise": "reverse-lunges", "start": 710, "duration": 20}
+    {"kind": "Work", "part": "Circuit", "exercise": "plank-shoulder-taps", "start": 590, "duration": 20}
   ]
 }

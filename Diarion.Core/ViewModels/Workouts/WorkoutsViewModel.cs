@@ -17,6 +17,23 @@ using Diarion.Services.Workouts;
 
 namespace Diarion.ViewModels.Workouts;
 
+/// <summary>One of the workouts on offer above the card.</summary>
+public partial class WorkoutProgramChoice : ObservableObject
+{
+    public WorkoutProgramChoice(WorkoutDefinition workout)
+    {
+        Workout = workout;
+        Name = WorkoutText.WorkoutName(workout.Id);
+    }
+
+    public WorkoutDefinition Workout { get; }
+
+    public string Name { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
 /// <summary>One of the three levels on the card before the start.</summary>
 public partial class WorkoutLevelChoice : ObservableObject
 {
@@ -29,28 +46,6 @@ public partial class WorkoutLevelChoice : ObservableObject
     public WorkoutLevel Level { get; }
 
     public string Name { get; }
-
-    [ObservableProperty]
-    private bool _isSelected;
-}
-
-/// <summary>A length of the session on the card before the start: the full circle or a number of minutes.</summary>
-public partial class WorkoutDurationChoice : ObservableObject
-{
-    public WorkoutDurationChoice(int minutes)
-    {
-        Minutes = minutes;
-        Label = minutes == 0
-            ? AppResources.WorkoutDurationFullCircle
-            : string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutDurationMinutesFormat, minutes);
-    }
-
-    /// <summary>Zero stands for the full circle.</summary>
-    public int Minutes { get; }
-
-    public bool IsFullCircle => Minutes == 0;
-
-    public string Label { get; }
 
     [ObservableProperty]
     private bool _isSelected;
@@ -90,15 +85,14 @@ public partial class WorkoutPreviewRow : ObservableObject
 
     public required string Name { get; init; }
 
-    /// <summary>"each side" for an exercise held on one side and then the other; empty otherwise.</summary>
+    /// <summary>
+    /// What the exercise works ("Core"), with "each side" after it for one held on one side and
+    /// then the other. Read down the list, it is what makes the order a sequence: the parts of
+    /// the body take turns.
+    /// </summary>
     public required string Note { get; init; }
 
     public bool HasNote => Note.Length > 0;
-
-    /// <summary>"Lap 2" over the first exercise of a lap, when the session goes round more than once; empty otherwise.</summary>
-    public required string LapText { get; init; }
-
-    public bool StartsLap => LapText.Length > 0;
 
     /// <summary>The file of the small picture of the exercise; null until there is one.</summary>
     [ObservableProperty]
@@ -109,9 +103,16 @@ public partial class WorkoutPreviewRow : ObservableObject
 }
 
 /// <summary>
-/// The module's own screen (spec 22, R11): the streak, the workout with the choice of level and
-/// length, the way into a session and the last few sessions. In phase B it offers one workout, the
-/// classic circuit; the other six arrive with their motions in phase C.
+/// The module's own screen (spec 22, R11): the streak, the workout with the choice of level, the
+/// way into a session and the last few sessions. It offers the workouts the catalogue features,
+/// those whose every exercise the figure can show; the rest arrive with their motions in phase C.
+/// Which one is in hand is remembered with the rest of the choice.
+/// <para>
+/// There is no length to choose (the owner's word of 2026-12-08): a workout is its exercises once,
+/// in its order, and the level is the pace they are done at. That pace stands on the card beside
+/// the time it adds up to, so that a higher level reads as what it is: longer work on the same
+/// exercises. A workout with a pace of its own (the 20/10 intervals) has no level to choose.
+/// </para>
 /// <para>
 /// "Start" does not start: it opens the list of the exercises the session will hold as chosen, and
 /// the session begins from there (the owner's word of 2026-12-07: a circuit that only says
@@ -127,8 +128,6 @@ public partial class WorkoutPreviewRow : ObservableObject
 /// </summary>
 public partial class WorkoutsViewModel : BaseViewModel
 {
-    public const string FeaturedWorkoutId = "classic-circuit";
-
     /// <summary>How many past sessions the screen lists.</summary>
     public const int HistoryLength = 5;
 
@@ -141,7 +140,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly IDialogService _dialogs;
     private readonly IExercisePictureStore _pictures;
     private readonly TimeProvider _time;
-    private readonly WorkoutDefinition _workout;
+    private WorkoutDefinition _workout;
 
     public WorkoutsViewModel(
         IWorkoutCatalog catalog,
@@ -164,22 +163,21 @@ public partial class WorkoutsViewModel : BaseViewModel
         _pictures = pictures;
         _time = time;
 
-        _workout = catalog.FindWorkout(FeaturedWorkoutId)
-            ?? throw new InvalidOperationException($"The catalogue has no workout '{FeaturedWorkoutId}'.");
-
         Title = AppResources.WorkoutsTitle;
-        WorkoutName = WorkoutText.WorkoutName(_workout.Id);
+
+        foreach (var workout in catalog.FeaturedWorkouts)
+        {
+            Programs.Add(new WorkoutProgramChoice(workout));
+        }
 
         foreach (var level in Enum.GetValues<WorkoutLevel>())
         {
             Levels.Add(new WorkoutLevelChoice(level));
         }
 
-        if (_workout.FullCircle) Durations.Add(new WorkoutDurationChoice(0));
-        foreach (var minutes in catalog.Timing.DurationsMinutes)
-        {
-            Durations.Add(new WorkoutDurationChoice(minutes));
-        }
+        // Until the profile says which: the first on offer.
+        _workout = catalog.FeaturedWorkouts[0];
+        ShowWorkout();
     }
 
     /// <summary>Days with a workout in a row, by the schedule (spec 22, D10).</summary>
@@ -196,24 +194,38 @@ public partial class WorkoutsViewModel : BaseViewModel
     [ObservableProperty]
     private string _workoutName = string.Empty;
 
+    /// <summary>One line on what the workout in hand is; empty when it has none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWorkoutAbout))]
+    private string _workoutAbout = string.Empty;
+
+    public bool HasWorkoutAbout => WorkoutAbout.Length > 0;
+
+    /// <summary>The workouts on offer. With one alone there is nothing to choose and the row is not shown.</summary>
+    public ObservableCollection<WorkoutProgramChoice> Programs { get; } = new();
+
+    public bool IsProgramChoiceShown => Programs.Count > 1;
+
+    /// <summary>False for a workout with a pace of its own: the level does not shape it.</summary>
+    [ObservableProperty]
+    private bool _isLevelChoiceShown = true;
+
     /// <summary>The real length of the session as chosen, "8:00": what the person is told before the start (D2).</summary>
     [ObservableProperty]
     private string _lengthText = string.Empty;
 
-    /// <summary>"12 exercises": how many the circuit holds at this level and length.</summary>
+    /// <summary>"12 exercises": how many the workout holds.</summary>
     [ObservableProperty]
     private string _exercisesText = string.Empty;
 
     public ObservableCollection<WorkoutLevelChoice> Levels { get; } = new();
-
-    public ObservableCollection<WorkoutDurationChoice> Durations { get; } = new();
 
     public ObservableCollection<WorkoutHistoryRow> History { get; } = new();
 
     /// <summary>The exercises of the session as chosen, in the order they come: the easier or harder ones of the level included.</summary>
     public ObservableCollection<WorkoutPreviewRow> Preview { get; } = new();
 
-    /// <summary>"30 s exercise · 10 s rest": the pace of the session as chosen.</summary>
+    /// <summary>"30 s exercise · 10 s rest": the pace of the session as chosen, which is what a level is.</summary>
     [ObservableProperty]
     private string _paceText = string.Empty;
 
@@ -306,24 +318,23 @@ public partial class WorkoutsViewModel : BaseViewModel
     }
 
     [RelayCommand]
+    private async Task SelectProgramAsync(WorkoutProgramChoice? choice)
+    {
+        if (choice is null || choice.IsSelected) return;
+
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.WorkoutId = choice.Workout.Id;
+        await _profiles.SaveUserProfileAsync(profile);
+        ShowChoice(profile);
+    }
+
+    [RelayCommand]
     private async Task SelectLevelAsync(WorkoutLevelChoice? choice)
     {
         if (choice is null || choice.IsSelected) return;
 
         var profile = await _profiles.GetUserProfileAsync();
         profile.WorkoutLevel = choice.Level;
-        await _profiles.SaveUserProfileAsync(profile);
-        ShowChoice(profile);
-    }
-
-    [RelayCommand]
-    private async Task SelectDurationAsync(WorkoutDurationChoice? choice)
-    {
-        if (choice is null || choice.IsSelected) return;
-
-        var profile = await _profiles.GetUserProfileAsync();
-        profile.IsWorkoutFullCircle = choice.IsFullCircle;
-        if (!choice.IsFullCircle) profile.WorkoutDurationMinutes = choice.Minutes;
         await _profiles.SaveUserProfileAsync(profile);
         ShowChoice(profile);
     }
@@ -428,40 +439,41 @@ public partial class WorkoutsViewModel : BaseViewModel
     private Task OpenSettingsAsync() => _navigation.NavigateToAsync(WorkoutRoutes.Settings);
 
     /// <summary>
-    /// What the session is laid out by: the remembered choice, brought to what this screen offers.
-    /// A number of minutes that is not on offer becomes the usual seven, and the warm-up and the
-    /// stretch are left out until their motions exist (phase C), whatever the profile remembers.
+    /// What the session is laid out by. The warm-up and the stretch are left out until their
+    /// motions exist (phase C), whatever the profile remembers.
     /// </summary>
-    private WorkoutOptions OptionsOf(UserProfile profile)
+    private static WorkoutOptions OptionsOf(UserProfile profile) =>
+        profile.GetWorkoutOptions() with { Warmup = false, Stretch = false };
+
+    /// <summary>The card of the workout in hand: its name, its line, and whether a level shapes it.</summary>
+    private void ShowWorkout()
     {
-        var options = profile.GetWorkoutOptions();
-        return options with
-        {
-            DurationMinutes = _catalog.Timing.DurationsMinutes.Contains(options.DurationMinutes)
-                ? options.DurationMinutes
-                : WorkoutOptions.DefaultDurationMinutes,
-            FullCircle = options.FullCircle && _workout.FullCircle,
-            Warmup = false,
-            Stretch = false
-        };
+        WorkoutName = WorkoutText.WorkoutName(_workout.Id);
+        WorkoutAbout = WorkoutText.WorkoutAbout(_workout.Id);
+        IsLevelChoiceShown = !_workout.HasOwnDurations;
     }
 
     private void ShowChoice(UserProfile profile)
     {
-        var options = OptionsOf(profile);
+        // A remembered workout this build no longer offers is the first on offer again.
+        var workout = _catalog.FeaturedWorkouts.FirstOrDefault(w => w.Id == profile.WorkoutId) ?? _catalog.FeaturedWorkouts[0];
+        if (!ReferenceEquals(workout, _workout))
+        {
+            _workout = workout;
+            ShowWorkout();
+        }
+
+        foreach (var program in Programs)
+        {
+            program.IsSelected = ReferenceEquals(program.Workout, _workout);
+        }
 
         foreach (var level in Levels)
         {
             level.IsSelected = level.Level == profile.WorkoutLevel;
         }
 
-        var selected = options.FullCircle ? 0 : options.DurationMinutes;
-        foreach (var duration in Durations)
-        {
-            duration.IsSelected = duration.Minutes == selected;
-        }
-
-        var timeline = _builder.Build(_workout, profile.WorkoutLevel, options);
+        var timeline = _builder.Build(_workout, profile.WorkoutLevel, OptionsOf(profile));
         LengthText = WorkoutText.Clock(timeline.TotalSeconds);
         ExercisesText = WorkoutText.ExerciseCount(timeline.CircuitExercises);
         ShowPreview(timeline);
@@ -469,16 +481,13 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>
     /// The list before the start, read off the very timeline the session will walk: what is listed
-    /// is what is done. A session that goes round the circle more than once says where each lap begins.
+    /// is what is done.
     /// </summary>
     private void ShowPreview(WorkoutTimeline timeline)
     {
         var work = timeline.Segments.Where(s => s.Kind == WorkoutSegmentKind.Work).ToList();
         var rest = timeline.Segments.FirstOrDefault(s => s.Kind == WorkoutSegmentKind.Rest);
         PaceText = WorkoutText.Pace(work[0].DurationSeconds, rest?.DurationSeconds ?? 0);
-
-        var lap = _workout.Exercises.Count;
-        var laps = work.Count > lap;
 
         ShownRow = null;
         _lastShown = null;
@@ -490,14 +499,18 @@ public partial class WorkoutsViewModel : BaseViewModel
                 ExerciseId = work[i].ExerciseId,
                 Number = i + 1,
                 Name = WorkoutText.ExerciseName(work[i].ExerciseId),
-                Note = work[i].SwitchSideAtSeconds is null ? string.Empty : AppResources.WorkoutPreviewEachSide,
-                LapText = laps && i % lap == 0
-                    ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutPreviewLapFormat, i / lap + 1)
-                    : string.Empty
+                Note = NoteOf(work[i])
             });
         }
 
         ShowPictures(_pictures.Find(Look(), Preview.Select(row => row.ExerciseId).Distinct()));
+    }
+
+    /// <summary>What a row says under the name: the part of the body, and "each side" where the side changes halfway.</summary>
+    private string NoteOf(WorkoutSegment segment)
+    {
+        var group = WorkoutText.GroupName(_catalog.Exercise(segment.ExerciseId).Group);
+        return segment.SwitchSideAtSeconds is null ? group : group + " · " + AppResources.WorkoutPreviewEachSide;
     }
 
     private void ShowPictures(IReadOnlyDictionary<string, string> files)

@@ -1,10 +1,10 @@
 {
-  "name": "easy-start-5-advanced",
+  "name": "easy-start-advanced",
   "workout": "easy-start",
   "level": "Advanced",
-  "options": {"durationMinutes": 5, "warmup": false, "stretch": false},
-  "totalSeconds": 300,
-  "circuitExercises": 6,
+  "options": {"warmup": false, "stretch": false},
+  "totalSeconds": 450,
+  "circuitExercises": 9,
   "segments": [
     {"kind": "Prepare", "part": "Circuit", "exercise": "squat", "start": 0, "duration": 10},
     {"kind": "Work", "part": "Circuit", "exercise": "squat", "start": 10, "duration": 40},
@@ -17,6 +17,12 @@
     {"kind": "Rest", "part": "Circuit", "exercise": "calf-raises", "start": 200, "duration": 10},
     {"kind": "Work", "part": "Circuit", "exercise": "calf-raises", "start": 210, "duration": 40},
     {"kind": "Rest", "part": "Circuit", "exercise": "dead-bug", "start": 250, "duration": 10},
-    {"kind": "Work", "part": "Circuit", "exercise": "dead-bug", "start": 260, "duration": 40}
+    {"kind": "Work", "part": "Circuit", "exercise": "dead-bug", "start": 260, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "reverse-lunges", "start": 300, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "reverse-lunges", "start": 310, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "superman", "start": 350, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "superman", "start": 360, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "plank", "start": 400, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 410, "duration": 40}
   ]
 }

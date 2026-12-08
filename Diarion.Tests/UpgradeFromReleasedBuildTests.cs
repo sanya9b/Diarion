@@ -148,7 +148,6 @@ public class UpgradeFromReleasedBuildTests : IDisposable
             var profiles = new ProfileService(context);
             var profile = await profiles.GetUserProfileAsync();
             profile.WorkoutLevel.Should().Be(WorkoutLevel.Beginner);
-            profile.IsWorkoutFullCircle.Should().BeTrue();
             profile.IsWorkoutVoiceEnabled.Should().BeTrue();
             profile.WorkoutFigure.Should().BeNull();
             profile.WorkoutDisclaimerAcceptedAt.Should().BeNull();
@@ -277,8 +276,6 @@ public class UpgradeFromReleasedBuildTests : IDisposable
                 CurrencyCode = "UAH",
                 QuickMenuOrder = new List<string> { "Finance", "Notes", "Habits" },
                 WorkoutLevel = WorkoutLevel.Intermediate,
-                WorkoutDurationMinutes = 10,
-                IsWorkoutFullCircle = false,
                 IsWorkoutWarmupEnabled = true,
                 IsWorkoutReminderEnabled = true,
                 WorkoutReminderTime = new TimeSpan(7, 30, 0),

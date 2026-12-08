@@ -3481,14 +3481,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutOutcomeAborted", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WorkoutDurationFullCircle {
-            get { return ResourceManager.GetString("WorkoutDurationFullCircle", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string WorkoutDurationMinutesFormat {
-            get { return ResourceManager.GetString("WorkoutDurationMinutesFormat", resourceCulture) ?? string.Empty; }
-        }
-
         public static string WorkoutLevelOfferRaise {
             get { return ResourceManager.GetString("WorkoutLevelOfferRaise", resourceCulture) ?? string.Empty; }
         }
@@ -3533,10 +3525,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutLevelLabel", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WorkoutDurationLabel {
-            get { return ResourceManager.GetString("WorkoutDurationLabel", resourceCulture) ?? string.Empty; }
-        }
-
         public static string WorkoutStartButton {
             get { return ResourceManager.GetString("WorkoutStartButton", resourceCulture) ?? string.Empty; }
         }
@@ -3551,10 +3539,6 @@ public static string ClearAllDataSuccessMsg {
 
         public static string WorkoutPreviewEachSide {
             get { return ResourceManager.GetString("WorkoutPreviewEachSide", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string WorkoutPreviewLapFormat {
-            get { return ResourceManager.GetString("WorkoutPreviewLapFormat", resourceCulture) ?? string.Empty; }
         }
 
         public static string WorkoutPreviewAllExercises {
@@ -3643,6 +3627,30 @@ public static string ClearAllDataSuccessMsg {
 
         public static string OnboardingModuleWorkoutsDescription {
             get { return ResourceManager.GetString("OnboardingModuleWorkoutsDescription", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutIntervals2010 {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutIntervals2010", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutCoreStability {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutCoreStability", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutClassicCircuit {
+            get { return ResourceManager.GetString("WorkoutAboutClassicCircuit", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutIntervals2010 {
+            get { return ResourceManager.GetString("WorkoutAboutIntervals2010", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutCoreStability {
+            get { return ResourceManager.GetString("WorkoutAboutCoreStability", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgramLabel {
+            get { return ResourceManager.GetString("WorkoutProgramLabel", resourceCulture) ?? string.Empty; }
         }
     }
 }

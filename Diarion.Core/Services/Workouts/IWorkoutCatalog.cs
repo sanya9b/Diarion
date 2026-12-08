@@ -16,6 +16,12 @@ public interface IWorkoutCatalog
 
     IReadOnlyList<WorkoutDefinition> Workouts { get; }
 
+    /// <summary>
+    /// The workouts the module's screen offers as ready programs, in its order: those whose every
+    /// exercise the figure can already show. Never empty.
+    /// </summary>
+    IReadOnlyList<WorkoutDefinition> FeaturedWorkouts { get; }
+
     IReadOnlyList<WorkoutPlanDefinition> Plans { get; }
 
     WorkoutTimingRules Timing { get; }

@@ -2,7 +2,7 @@
   "name": "custom-without-rest",
   "custom": {"id": "custom-b", "exercises": ["plank", "crunches", "leg-raises", "plank"], "workSeconds": 20, "restSeconds": 0},
   "level": "Advanced",
-  "options": {"durationMinutes": 5, "warmup": false, "stretch": true},
+  "options": {"warmup": false, "stretch": true},
   "totalSeconds": 210,
   "circuitExercises": 4,
   "segments": [

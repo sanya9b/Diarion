@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Diarion.Models.Workouts;
@@ -23,16 +24,31 @@ public static class WorkoutLevelAdvisor
     /// <summary>How many equal ratings in a row make one offer.</summary>
     public const int RatingsInARow = 2;
 
-    public static WorkoutLevelAdvice Advise(IEnumerable<WorkoutSessionRecord>? sessions, WorkoutLevel current)
+    /// <param name="sessions">The sessions on record, in any order.</param>
+    /// <param name="current">The level the person is on now.</param>
+    /// <param name="ownPace">
+    /// Says of a session that it ran on seconds of its own, not the level's: a catalogue program
+    /// such as the 20/10 intervals. A built workout always did, whatever this says.
+    /// </param>
+    public static WorkoutLevelAdvice Advise(
+        IEnumerable<WorkoutSessionRecord>? sessions,
+        WorkoutLevel current,
+        Func<WorkoutSessionRecord, bool>? ownPace = null)
     {
-        // A built workout runs on its own seconds: its rating says nothing about the level. A session
-        // nobody rated is passed over, it neither joins a run nor breaks one.
+        bool OwnPace(WorkoutSessionRecord session) => session.IsCustom || (ownPace?.Invoke(session) ?? false);
+
+        // A session nobody rated is passed over, it neither joins a run nor breaks one.
         var rated = (sessions ?? [])
-            .Where(s => s.Rating != WorkoutRating.None && !s.IsCustom && s.Outcome != WorkoutOutcome.Aborted)
+            .Where(s => s.Rating != WorkoutRating.None && s.Outcome != WorkoutOutcome.Aborted)
             .OrderByDescending(s => s.StartedAt)
             .ToList();
 
-        if (rated.Count == 0 || rated[0].Level != current) return WorkoutLevelAdvice.None;
+        // A workout on its own seconds says nothing about the level: its rating joins no run. And
+        // right after one there is nothing to offer: the offer belongs to the session that earned it.
+        if (rated.Count == 0 || OwnPace(rated[0])) return WorkoutLevelAdvice.None;
+
+        rated = rated.Where(s => !OwnPace(s)).ToList();
+        if (rated[0].Level != current) return WorkoutLevelAdvice.None;
 
         var rating = rated[0].Rating;
         if (rating == WorkoutRating.JustRight) return WorkoutLevelAdvice.None;

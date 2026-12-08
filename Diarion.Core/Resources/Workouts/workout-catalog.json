@@ -8,8 +8,7 @@
   "timing": {
     "prepareSeconds": 10,
     "blockSeconds": 120,
-    "blockSegmentSeconds": 30,
-    "durationsMinutes": [5, 7, 10, 15]
+    "blockSegmentSeconds": 30
   },
   "exercises": [
     { "id": "jumping-jacks", "number": 1, "group": "Cardio", "sides": "None", "clip": "jumping-jacks", "camera": { "yaw": 20, "pitch": 10 }, "quiet": false },
@@ -58,7 +57,7 @@
   },
   "workouts": [
     {
-      "id": "classic-circuit", "trial": true, "quiet": false, "fullCircle": true,
+      "id": "classic-circuit", "trial": true, "quiet": false,
       "exercises": ["jumping-jacks", "glute-bridge", "push-up", "crunches", "mountain-climbers", "squat", "floor-dips", "plank", "high-knees", "forward-lunges", "push-up-rotation", "side-plank"]
     },
     {
@@ -84,36 +83,46 @@
     {
       "id": "cardio", "trial": false, "quiet": false,
       "exercises": ["jumping-jacks", "high-knees", "mountain-climbers", "butt-kicks", "burpee", "skater-jumps", "jump-squat"]
+    },
+    {
+      "id": "intervals-20-10", "trial": false, "quiet": false,
+      "workSeconds": 20, "restSeconds": 10,
+      "exercises": ["jumping-jacks", "jump-squat", "high-knees", "forward-lunges", "mountain-climbers", "push-up", "plank", "crunches"]
+    },
+    {
+      "id": "core-stability", "trial": false, "quiet": true,
+      "exercises": ["crunches", "side-plank", "bird-dog", "glute-bridge", "leg-raises"]
     }
   ],
+  "featured": ["classic-circuit", "intervals-20-10", "core-stability"],
   "plans": [
     {
       "id": "start",
       "weeks": [
-        { "days": [ { "workout": "easy-start", "minutes": 5 }, { "workout": "full-body-quiet", "minutes": 5 }, { "workout": "easy-start", "minutes": 5 } ] },
-        { "days": [ { "workout": "easy-start", "minutes": 7 }, { "workout": "full-body-quiet", "minutes": 7 }, { "workout": "classic-circuit", "fullCircle": true } ] },
-        { "days": [ { "workout": "full-body-quiet", "minutes": 7 }, { "workout": "classic-circuit", "fullCircle": true }, { "workout": "core", "minutes": 7 } ] },
-        { "days": [ { "workout": "classic-circuit", "fullCircle": true }, { "workout": "full-body-quiet", "minutes": 10 }, { "workout": "classic-circuit", "minutes": 10 } ] }
+        { "days": [ { "workout": "easy-start" }, { "workout": "full-body-quiet" }, { "workout": "easy-start" } ] },
+        { "days": [ { "workout": "easy-start" }, { "workout": "full-body-quiet" }, { "workout": "classic-circuit" } ] },
+        { "days": [ { "workout": "full-body-quiet" }, { "workout": "classic-circuit" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "full-body-quiet" }, { "workout": "classic-circuit" } ] }
       ]
     },
     {
       "id": "full-body",
       "weeks": [
-        { "days": [ { "workout": "classic-circuit", "fullCircle": true }, { "workout": "legs-glutes", "minutes": 7 }, { "workout": "upper-body", "minutes": 7 }, { "workout": "core", "minutes": 7 } ] },
-        { "days": [ { "workout": "classic-circuit", "fullCircle": true }, { "workout": "legs-glutes", "minutes": 7 }, { "workout": "upper-body", "minutes": 7 }, { "workout": "cardio", "minutes": 7 } ] },
-        { "days": [ { "workout": "classic-circuit", "minutes": 10 }, { "workout": "legs-glutes", "minutes": 10 }, { "workout": "upper-body", "minutes": 10 }, { "workout": "core", "minutes": 10 } ] },
-        { "days": [ { "workout": "classic-circuit", "minutes": 10 }, { "workout": "legs-glutes", "minutes": 10 }, { "workout": "upper-body", "minutes": 10 }, { "workout": "cardio", "minutes": 10 } ] },
-        { "days": [ { "workout": "classic-circuit", "minutes": 15 }, { "workout": "legs-glutes", "minutes": 10 }, { "workout": "upper-body", "minutes": 10 }, { "workout": "core", "minutes": 15 } ] },
-        { "days": [ { "workout": "classic-circuit", "minutes": 15 }, { "workout": "legs-glutes", "minutes": 15 }, { "workout": "upper-body", "minutes": 15 }, { "workout": "cardio", "minutes": 15 } ] }
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "upper-body" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "upper-body" }, { "workout": "cardio" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "upper-body" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "upper-body" }, { "workout": "cardio" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "upper-body" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "upper-body" }, { "workout": "cardio" } ] }
       ]
     },
     {
       "id": "strong-core",
       "weeks": [
-        { "days": [ { "workout": "core", "minutes": 5 }, { "workout": "core", "minutes": 5 }, { "workout": "core", "minutes": 7 } ] },
-        { "days": [ { "workout": "core", "minutes": 7 }, { "workout": "full-body-quiet", "minutes": 7 }, { "workout": "core", "minutes": 7 } ] },
-        { "days": [ { "workout": "core", "minutes": 10 }, { "workout": "classic-circuit", "fullCircle": true }, { "workout": "core", "minutes": 10 } ] },
-        { "days": [ { "workout": "core", "minutes": 10 }, { "workout": "core", "minutes": 10 }, { "workout": "core", "minutes": 15 } ] }
+        { "days": [ { "workout": "core" }, { "workout": "core" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "core" }, { "workout": "full-body-quiet" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "core" }, { "workout": "classic-circuit" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "core" }, { "workout": "core" }, { "workout": "core" } ] }
       ]
     }
   ]

@@ -37,27 +37,27 @@ public class FigureAssetsTests
     private const double MinContrast = 1.8;
 
     /// <summary>
-    /// Phase B ships the Classic circuit. Whatever it can show has its movement in both figures: its
-    /// own twelve exercises, the easier one a beginner gets instead and the harder one an advanced
-    /// person gets. The page shows an exercise without a movement as a person standing still, and
-    /// the owner saw exactly that on the first walk through the session.
+    /// Whatever a workout on offer can show has its movement in both figures: its own exercises,
+    /// the easier one a beginner gets instead and the harder one an advanced person gets. The page
+    /// shows an exercise without a movement as a person standing still, and the owner saw exactly
+    /// that on the first walk through the session. A workout joins the featured list of the
+    /// catalogue only together with its movements.
     /// </summary>
     [Theory]
     [InlineData("a")]
     [InlineData("b")]
-    public void Model_MovesThroughEveryExerciseTheClassicCircuitCanShow(string figure)
+    public void Model_MovesThroughEveryExerciseAWorkoutOnOfferCanShow(string figure)
     {
         var catalog = WorkoutCatalog.LoadEmbedded();
-        var circuit = catalog.FindWorkout("classic-circuit");
-        circuit.Should().NotBeNull();
-        var clips = circuit!.Exercises
+        var clips = catalog.FeaturedWorkouts
+            .SelectMany(workout => workout.Exercises)
             .Select(catalog.Exercise)
             .SelectMany(exercise => new[] { exercise.Id, exercise.Easier, exercise.Harder })
             .Where(id => id != null)
             .Select(id => catalog.Exercise(id!).Clip)
             .Distinct()
             .ToList();
-        clips.Should().HaveCountGreaterThan(circuit.Exercises.Count, "the circuit has easier and harder variants");
+        clips.Should().HaveCountGreaterThanOrEqualTo(16, "the classic circuit with its variants, and the two movements of the core set");
 
         using var model = ReadGlb($"figure-{figure}.glb");
 

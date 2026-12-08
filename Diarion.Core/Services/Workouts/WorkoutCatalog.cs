@@ -23,6 +23,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     private readonly Dictionary<string, WorkoutDefinition> _workouts;
     private readonly Dictionary<string, WorkoutPlanDefinition> _plans;
     private readonly Dictionary<WorkoutLevel, WorkoutLevelTiming> _levels;
+    private readonly List<WorkoutDefinition> _featured;
 
     private WorkoutCatalog(WorkoutCatalogData data)
     {
@@ -31,6 +32,11 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         _workouts = data.Workouts.ToDictionary(w => w.Id, StringComparer.Ordinal);
         _plans = data.Plans.ToDictionary(p => p.Id, StringComparer.Ordinal);
         _levels = data.Levels.ToDictionary(l => l.Level);
+
+        // A file that features nothing still has the one workout everybody may start.
+        _featured = data.Featured is { Count: > 0 } featured
+            ? featured.Select(id => _workouts[id]).ToList()
+            : data.Workouts.Where(w => w.Trial).ToList();
     }
 
     /// <summary>The catalogue that ships inside the app.</summary>
@@ -78,6 +84,8 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
     public IReadOnlyList<WorkoutDefinition> Workouts => _data.Workouts;
 
+    public IReadOnlyList<WorkoutDefinition> FeaturedWorkouts => _featured;
+
     public IReadOnlyList<WorkoutPlanDefinition> Plans => _data.Plans;
 
     public WorkoutTimingRules Timing => _data.Timing;
@@ -115,6 +123,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         CheckBlock("warmup", data.Blocks.Warmup, ExerciseGroup.Warmup, exercises, faults);
         CheckBlock("stretch", data.Blocks.Stretch, ExerciseGroup.Stretch, exercises, faults);
         var workouts = CheckWorkouts(data, exercises, faults);
+        CheckFeatured(data, workouts, faults);
         CheckPlans(data, workouts, faults);
         return faults;
     }
@@ -138,11 +147,6 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         if (timing.PrepareSeconds <= 0 || timing.BlockSeconds <= 0 || timing.BlockSegmentSeconds <= 0)
         {
             faults.Add("timing has a duration that is not positive");
-        }
-
-        if (timing.DurationsMinutes.Count == 0 || timing.DurationsMinutes.Any(m => m <= 0))
-        {
-            faults.Add("timing offers no durations, or one that is not positive");
         }
     }
 
@@ -224,6 +228,8 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
                 faults.Add($"workout '{workout.Id}' has no exercises");
             }
 
+            CheckOwnDurations(workout, faults);
+
             foreach (var id in workout.Exercises)
             {
                 if (!exercises.TryGetValue(id, out var exercise))
@@ -237,7 +243,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
                     faults.Add($"workout '{workout.Id}' is quiet and lists '{id}', which is not");
                 }
 
-                // With both forms in one circle a level could not swap one for the other without
+                // With both forms in one workout a level could not swap one for the other without
                 // repeating it, and the rule for that would be a guess.
                 if ((exercise.Easier is { } easier && workout.Exercises.Contains(easier)) ||
                     (exercise.Harder is { } harder && workout.Exercises.Contains(harder)))
@@ -254,6 +260,39 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         }
 
         return workouts;
+    }
+
+    /// <summary>A workout either takes its seconds from the level or brings both of its own.</summary>
+    private static void CheckOwnDurations(WorkoutDefinition workout, List<string> faults)
+    {
+        if ((workout.WorkSeconds is null) != (workout.RestSeconds is null))
+        {
+            faults.Add($"workout '{workout.Id}' names only one of its own work and rest times");
+        }
+
+        if (workout.HasOwnDurations && (workout.WorkSeconds <= 0 || workout.RestSeconds < 0))
+        {
+            faults.Add($"workout '{workout.Id}' has no positive work time or a negative rest");
+        }
+    }
+
+    private static void CheckFeatured(
+        WorkoutCatalogData data,
+        Dictionary<string, WorkoutDefinition> workouts,
+        List<string> faults)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in data.Featured ?? [])
+        {
+            if (!workouts.ContainsKey(id))
+            {
+                faults.Add($"the featured list names the missing workout '{id}'");
+            }
+            else if (!seen.Add(id))
+            {
+                faults.Add($"the featured list names '{id}' twice");
+            }
+        }
     }
 
     private static void CheckPlans(
@@ -283,31 +322,9 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
             foreach (var day in plan.Weeks.SelectMany(w => w.Days))
             {
-                if (!workouts.TryGetValue(day.Workout, out var workout))
+                if (!workouts.ContainsKey(day.Workout))
                 {
                     faults.Add($"plan '{plan.Id}' names the missing workout '{day.Workout}'");
-                }
-
-                if (!day.FullCircle)
-                {
-                    if (!data.Timing.DurationsMinutes.Contains(day.Minutes))
-                    {
-                        faults.Add($"plan '{plan.Id}' asks for {day.Minutes} minutes, which is not a duration on offer");
-                    }
-
-                    continue;
-                }
-
-                // A day is either a duration or the full circle; both at once would leave two readers
-                // (this one and the watch) free to pick different ones.
-                if (day.Minutes != 0)
-                {
-                    faults.Add($"plan '{plan.Id}' asks '{day.Workout}' for the full circle and for {day.Minutes} minutes at once");
-                }
-
-                if (workout is { FullCircle: false })
-                {
-                    faults.Add($"plan '{plan.Id}' asks for the full circle of '{day.Workout}', which does not offer one");
                 }
             }
         }

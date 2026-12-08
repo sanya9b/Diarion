@@ -19,7 +19,7 @@ using Xunit;
 namespace Diarion.Tests;
 
 /// <summary>
-/// The module's own screen (spec 22, R11) in phase B: one workout, the choice of level and length
+/// The module's own screen (spec 22, R11) in phase B: the workouts on offer, the choice of level
 /// with the real length of the session, the list of its exercises that "Start" opens, the pictures
 /// of that list and the exercise a press on a row shows, the way into the session from that list
 /// past the health notice, and the last few sessions. The diary behind it is real and in memory;
@@ -121,23 +121,22 @@ public class WorkoutsViewModelTests : IDisposable
     // ---- The card ---------------------------------------------------------------
 
     [Fact]
-    public void TheCard_OffersThreeLevels_AndTheFullCircleBesideFourLengths()
+    public void TheCard_OffersThreeLevels()
     {
         var screen = Screen();
 
         screen.Title.Should().Be("Тренування");
         screen.WorkoutName.Should().Be("Класичне коло");
         screen.Levels.Select(l => l.Name).Should().Equal("Початківець", "Середній", "Просунутий");
-        screen.Durations.Select(d => d.Label).Should().Equal("Повне коло", "5 хв", "7 хв", "10 хв", "15 хв");
     }
 
     [Fact]
-    public async Task Load_ShowsTheChoiceThePersonStartsWith_AndTheRealLengthOfTheSession()
+    public async Task Load_ShowsTheLevelThePersonStartsWith_ItsPace_AndTheRealLengthOfTheSession()
     {
         var screen = await Loaded();
 
         screen.Levels.Single(l => l.IsSelected).Level.Should().Be(WorkoutLevel.Beginner);
-        screen.Durations.Single(d => d.IsSelected).IsFullCircle.Should().BeTrue();
+        screen.PaceText.Should().Be("Вправа 20 с · відпочинок 20 с");
         screen.LengthText.Should().Be("7:50");
         screen.ExercisesText.Should().Be("12 вправ");
     }
@@ -159,48 +158,24 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ChoosingALength_IsRemembered_AndShowsHowManyExercisesFit()
+    public async Task EveryLevel_IsTheSameTwelveExercises_AndAHigherOneIsTheLongerSession()
     {
+        // The owner's word of 2026-12-08: while the length was a budget of minutes, a beginner,
+        // whose exercises are the shortest, got the most of them and the longest session. The
+        // level is the pace alone now, and there is no length to choose.
         var screen = await Loaded();
-        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[1]);
+        var seen = new List<(string Length, string Exercises, string Pace)>();
 
-        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.Minutes == 7));
-
-        screen.Durations.Single(d => d.IsSelected).Minutes.Should().Be(7);
-        screen.LengthText.Should().Be("6:40");
-        screen.ExercisesText.Should().Be("10 вправ");
-        var profile = await _profiles.GetUserProfileAsync();
-        profile.IsWorkoutFullCircle.Should().BeFalse();
-        profile.WorkoutDurationMinutes.Should().Be(7);
-
-        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.Minutes == 15));
-
-        screen.LengthText.Should().Be("14:40");
-        screen.ExercisesText.Should().Be("22 вправи");
-
-        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.IsFullCircle));
-
-        screen.LengthText.Should().Be("8:00");
-        profile = await _profiles.GetUserProfileAsync();
-        profile.IsWorkoutFullCircle.Should().BeTrue();
-        profile.WorkoutDurationMinutes.Should().Be(15, "the full circle does not forget the minutes chosen before it");
-    }
-
-    [Fact]
-    public async Task ALengthThisScreenDoesNotOffer_BecomesTheUsualSeven()
-    {
-        await Remember(p =>
+        foreach (var level in screen.Levels.ToList())
         {
-            p.IsWorkoutFullCircle = false;
-            p.WorkoutDurationMinutes = 12;
-        });
-        TheNoticeIsAnsweredWith(true);
+            await screen.SelectLevelCommand.ExecuteAsync(level);
+            seen.Add((screen.LengthText, screen.ExercisesText, screen.PaceText));
+        }
 
-        var screen = await Loaded();
-        await Begin(screen);
-
-        screen.Durations.Single(d => d.IsSelected).Minutes.Should().Be(7);
-        _launched!.Options.DurationMinutes.Should().Be(7, "the session is laid out by what the card shows");
+        seen.Select(s => s.Length).Should().Equal("7:50", "8:00", "10:00");
+        seen.Select(s => s.Exercises).Should().OnlyContain(count => count == "12 вправ");
+        seen.Select(s => s.Pace).Should().Equal(
+            "Вправа 20 с · відпочинок 20 с", "Вправа 30 с · відпочинок 10 с", "Вправа 40 с · відпочинок 10 с");
     }
 
     // ---- The streak and the past sessions ------------------------------------------
@@ -279,8 +254,10 @@ public class WorkoutsViewModelTests : IDisposable
             "floor-dips", "plank", "high-knees", "forward-lunges", "push-up-rotation", "side-plank"),
             "a beginner is shown the easier push-up they will really do");
         screen.Preview.Select(r => r.Name).Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
-        screen.Preview.Where(r => r.HasNote).Select(r => (r.Number, r.Note)).Should().Equal((12, "на кожен бік"));
-        screen.Preview.Should().OnlyContain(r => !r.StartsLap, "one lap needs no lap marks");
+        screen.Preview.Select(r => r.Note).Should().Equal(
+            ["Кардіо", "Ноги", "Верх тіла", "Кор", "Кардіо", "Ноги", "Верх тіла", "Кор",
+             "Кардіо", "Ноги", "Верх тіла", "Кор · на кожен бік"],
+            "the parts of the body take turns, and the list says so: that is what makes the order a sequence");
         screen.PaceText.Should().Be("Вправа 20 с · відпочинок 20 с");
 
         _launched.Should().BeNull();
@@ -305,26 +282,6 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task TheList_FollowsTheLength_AndMarksTheLapsOfALongSession()
-    {
-        var screen = await Loaded();
-        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[1]);
-
-        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.Minutes == 5));
-
-        screen.Preview.Select(r => r.Name).Should().Equal(Names(
-            "jumping-jacks", "glute-bridge", "push-up", "crunches", "mountain-climbers", "squat", "floor-dips"));
-        screen.Preview.Should().OnlyContain(r => !r.StartsLap);
-
-        await screen.SelectDurationCommand.ExecuteAsync(screen.Durations.Single(d => d.Minutes == 15));
-
-        screen.Preview.Should().HaveCount(22);
-        screen.Preview.Where(r => r.StartsLap).Select(r => (r.Number, r.LapText)).Should().Equal((1, "Коло 1"), (13, "Коло 2"));
-        screen.Preview[12].Name.Should().Be(screen.Preview[0].Name, "the second lap begins where the first did");
-        screen.Preview[21].Name.Should().Be(WorkoutText.ExerciseName("forward-lunges"));
-    }
-
-    [Fact]
     public async Task TheList_IsInTheLanguageOfTheApp()
     {
         AppResources.Culture = new CultureInfo("en");
@@ -333,7 +290,8 @@ public class WorkoutsViewModelTests : IDisposable
         screen.StartCommand.Execute(null);
 
         screen.PaceText.Should().Be("Exercise 20 s · rest 20 s");
-        screen.Preview[11].Note.Should().Be("each side");
+        screen.Preview[0].Note.Should().Be("Cardio");
+        screen.Preview[11].Note.Should().Be("Core · each side");
         screen.Preview[0].Name.Should().Be(WorkoutText.ExerciseName("jumping-jacks"));
     }
 
@@ -353,17 +311,12 @@ public class WorkoutsViewModelTests : IDisposable
     // ---- Into the session -----------------------------------------------------------
 
     [Fact]
-    public async Task TheList_HasNoPicturesUntilTheScreenDrawsThem_AndAsksForEachExerciseOnce()
+    public async Task TheList_HasNoPicturesUntilTheScreenDrawsThem_AndAsksForEachOfItsExercises()
     {
-        await Remember(p =>
-        {
-            p.IsWorkoutFullCircle = false;
-            p.WorkoutDurationMinutes = 15;
-            p.WorkoutLevel = WorkoutLevel.Intermediate;
-        });
+        await Remember(p => p.WorkoutLevel = WorkoutLevel.Intermediate);
         var screen = await Loaded();
 
-        screen.Preview.Should().HaveCount(22, "fifteen minutes go round the circle almost twice");
+        screen.Preview.Should().HaveCount(12);
         screen.Preview.Should().OnlyContain(r => !r.HasPicture && r.Picture == null);
         screen.Preview.Take(3).Select(r => r.ExerciseId).Should().Equal("jumping-jacks", "glute-bridge", "push-up");
         screen.MissingPictures.Should().HaveCount(12).And.OnlyHaveUniqueItems()
@@ -371,22 +324,16 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task PicturesTheScreenDraws_AreKeptAndShownInEveryRowOfTheirExercise()
+    public async Task PicturesTheScreenDraws_AreKeptAndShownInTheRowsOfTheirExercises()
     {
-        await Remember(p =>
-        {
-            p.IsWorkoutFullCircle = false;
-            p.WorkoutDurationMinutes = 15;
-            p.WorkoutLevel = WorkoutLevel.Intermediate;
-        });
+        await Remember(p => p.WorkoutLevel = WorkoutLevel.Intermediate);
         var screen = await Loaded();
 
         await screen.KeepPicturesAsync(Drawn(screen.MissingPictures));
 
         screen.MissingPictures.Should().BeEmpty();
         screen.Preview.Should().OnlyContain(r => r.HasPicture && File.Exists(r.Picture));
-        screen.Preview[0].Picture.Should().Be(screen.Preview[12].Picture, "the second lap begins with the same exercise");
-        screen.Preview[0].Picture.Should().NotBe(screen.Preview[1].Picture);
+        screen.Preview.Select(r => r.Picture).Should().OnlyHaveUniqueItems();
         Path.GetFileName(screen.Preview[0].Picture).Should().Be("jumping-jacks.png");
     }
 
@@ -473,13 +420,13 @@ public class WorkoutsViewModelTests : IDisposable
         screen.ShownExerciseId.Should().Be("mountain-climbers");
         screen.ShownName.Should().Be(WorkoutText.ExerciseName("mountain-climbers"));
         screen.ShownPositionText.Should().Be("5 з 12");
-        screen.HasShownNote.Should().BeFalse();
+        screen.ShownNote.Should().Be("Кардіо");
         screen.IsPreviewOpen.Should().BeTrue("the exercise is shown in the list's place, not instead of the sheet");
 
         screen.ShowExerciseCommand.Execute(screen.Preview[11]);
 
         screen.ShownExerciseId.Should().Be("side-plank");
-        screen.ShownNote.Should().Be("на кожен бік");
+        screen.ShownNote.Should().Be("Кор · на кожен бік");
         screen.ShownPositionText.Should().Be("12 з 12");
 
         screen.HideExerciseCommand.Execute(null);
@@ -552,7 +499,6 @@ public class WorkoutsViewModelTests : IDisposable
         _launched.Should().NotBeNull();
         _launched!.Workout.Id.Should().Be("classic-circuit");
         _launched.Level.Should().Be(WorkoutLevel.Intermediate);
-        _launched.Options.FullCircle.Should().BeTrue();
         _launched.Context.Should().BeNull();
         _launched.Name.Should().Be("Класичне коло");
 
@@ -626,5 +572,148 @@ public class WorkoutsViewModelTests : IDisposable
         await screen.OpenSettingsCommand.ExecuteAsync(null);
 
         _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Settings, null), Times.Once);
+    }
+
+    // ---- The programs (owner, 2026-12-08) ---------------------------------------
+
+    [Fact]
+    public async Task TheScreen_OffersTheWorkoutsTheCatalogueFeatures_AndStartsOnTheFirst()
+    {
+        var screen = await Loaded();
+
+        screen.IsProgramChoiceShown.Should().BeTrue();
+        screen.Programs.Select(p => p.Name).Should().Equal("Класичне коло", "Інтервали 20/10", "Стабільність кора");
+        screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
+        screen.WorkoutAbout.Should().NotBeEmpty();
+        screen.IsLevelChoiceShown.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ChoosingTheIntervals_ShowsTheirOwnPace_AndNoLevels()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[1]);
+
+        screen.WorkoutName.Should().Be("Інтервали 20/10");
+        screen.WorkoutAbout.Should().Contain("20");
+        screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("intervals-20-10");
+        screen.IsLevelChoiceShown.Should().BeFalse("twenty seconds on and ten off are the point of it");
+        screen.PaceText.Should().Be(WorkoutText.Pace(20, 10));
+        screen.LengthText.Should().Be("4:00", "ten seconds to get ready and eight bouts with seven rests");
+        screen.ExercisesText.Should().Be("8 вправ");
+        screen.Preview.Select(r => r.Name).Should().Equal(Names(
+            "jumping-jacks", "jump-squat", "high-knees", "forward-lunges",
+            "mountain-climbers", "push-up", "plank", "crunches"));
+        screen.Preview.Select(r => r.Name).Should().OnlyHaveUniqueItems("no exercise comes twice (the owner's word of 2026-12-08)");
+        screen.Preview.Select(r => r.Note).Should().Equal(
+            "Кардіо", "Ноги", "Кардіо", "Ноги", "Кардіо", "Верх тіла", "Кор", "Кор");
+    }
+
+    [Fact]
+    public async Task TheLevel_DoesNotChangeTheIntervals()
+    {
+        await Remember(p =>
+        {
+            p.WorkoutId = "intervals-20-10";
+            p.WorkoutLevel = WorkoutLevel.Advanced;
+        });
+
+        var screen = await Loaded();
+
+        screen.LengthText.Should().Be("4:00");
+        screen.PaceText.Should().Be(WorkoutText.Pace(20, 10));
+        screen.Preview.Should().HaveCount(8);
+    }
+
+    [Fact]
+    public async Task TheChosenProgram_IsRemembered()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[1]);
+
+        (await _profiles.GetUserProfileAsync()).WorkoutId.Should().Be("intervals-20-10");
+
+        var again = await Loaded();
+        again.WorkoutName.Should().Be("Інтервали 20/10");
+        again.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("intervals-20-10");
+    }
+
+    [Fact]
+    public async Task BeginningTheIntervals_GoesIntoThatWorkout()
+    {
+        TheNoticeIsAnsweredWith(true);
+        await Remember(p => p.WorkoutId = "intervals-20-10");
+        var screen = await Loaded();
+
+        await Begin(screen);
+
+        _launched.Should().NotBeNull();
+        _launched!.Workout.Id.Should().Be("intervals-20-10");
+        var timeline = new WorkoutTimelineBuilder(Catalog).Build(_launched.Workout, _launched.Level, _launched.Options);
+        timeline.CircuitExercises.Should().Be(8);
+        timeline.TotalSeconds.Should().Be(240, "what the card promised");
+    }
+
+    [Fact]
+    public async Task CoreStability_IsPacedByTheLevel_LikeTheClassicCircuit()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[2]);
+
+        screen.WorkoutName.Should().Be("Стабільність кора");
+        screen.IsLevelChoiceShown.Should().BeTrue();
+        screen.LengthText.Should().Be("3:10");
+        screen.Preview.Select(r => r.Name).Should().Equal(
+            Names("crunches", "side-plank", "bird-dog", "glute-bridge", "leg-raises"));
+        screen.Preview.Single(r => r.Note.EndsWith("на кожен бік", StringComparison.Ordinal))
+            .Name.Should().Be(WorkoutText.ExerciseName("side-plank"));
+
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[2]);
+
+        screen.LengthText.Should().Be("4:10");
+        screen.Preview.Should().HaveCount(5, "the level is the pace, never the number of exercises");
+    }
+
+    [Fact]
+    public async Task GoingBackToTheClassicCircuit_BringsItsLevelsBack()
+    {
+        await Remember(p => p.WorkoutLevel = WorkoutLevel.Advanced);
+        var screen = await Loaded();
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[1]);
+        screen.IsLevelChoiceShown.Should().BeFalse();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[0]);
+
+        screen.WorkoutName.Should().Be("Класичне коло");
+        screen.IsLevelChoiceShown.Should().BeTrue();
+        screen.Levels.Single(l => l.IsSelected).Level.Should().Be(WorkoutLevel.Advanced);
+        screen.LengthText.Should().Be("10:00");
+    }
+
+    [Fact]
+    public async Task ARememberedWorkoutThatIsNotOnOffer_IsTheFirstOnOfferAgain()
+    {
+        await Remember(p => p.WorkoutId = "cardio");
+
+        var screen = await Loaded();
+
+        screen.WorkoutName.Should().Be("Класичне коло");
+        screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
+    }
+
+    [Fact]
+    public async Task AnotherProgram_AsksOnlyForThePicturesItStillLacks()
+    {
+        var screen = await Loaded();
+        await screen.KeepPicturesAsync(Drawn(screen.MissingPictures));
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[1]);
+
+        // A beginner's classic circuit has the squat and the knee push-up; the intervals bring
+        // the jump squat and the push-up, and everything else is already drawn.
+        screen.MissingPictures.Should().Equal("jump-squat", "push-up");
     }
 }

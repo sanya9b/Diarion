@@ -78,6 +78,8 @@ const VIEWS = {
   'glute-bridge': FLOOR,
   crunches: FLOOR,
   'floor-dips': FLOOR,
+  'bird-dog': FLOOR,
+  'leg-raises': FLOOR,
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -98,6 +100,8 @@ const POSTERS = {
   'mountain-climbers': 0,
   plank: 0,
   'side-plank': 0,
+  'bird-dog': 0.26,     // the arm and the opposite leg out, held
+  'leg-raises': 0.2,    // the legs half way up: upright, they are a pair of posts
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

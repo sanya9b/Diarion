@@ -59,10 +59,64 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Workouts_AreTheSevenOfTheSpec()
+    public void Workouts_AreTheSevenOfTheSpec_AndTheTwoPublicPrograms()
     {
         Catalog.Workouts.Select(w => w.Id).Should().Equal(
-            "classic-circuit", "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio");
+            "classic-circuit", "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio",
+            "intervals-20-10", "core-stability");
+    }
+
+    [Fact]
+    public void Featured_AreTheWorkoutsTheScreenOffers_InItsOrder()
+    {
+        Catalog.FeaturedWorkouts.Select(w => w.Id).Should().Equal("classic-circuit", "intervals-20-10", "core-stability");
+    }
+
+    [Fact]
+    public void TheIntervals_AreEightDifferentBoutsOfTwentyAndTen()
+    {
+        var intervals = Catalog.FindWorkout("intervals-20-10")!;
+
+        intervals.Exercises.Should().Equal(
+            "jumping-jacks", "jump-squat", "high-knees", "forward-lunges",
+            "mountain-climbers", "push-up", "plank", "crunches");
+        intervals.HasOwnDurations.Should().BeTrue();
+        intervals.WorkSeconds.Should().Be(20);
+        intervals.RestSeconds.Should().Be(10);
+        intervals.Quiet.Should().BeFalse();
+    }
+
+    [Fact]
+    public void CoreStability_IsFiveQuietExercises_PacedByTheLevel()
+    {
+        var core = Catalog.FindWorkout("core-stability")!;
+
+        core.Exercises.Should().Equal("crunches", "side-plank", "bird-dog", "glute-bridge", "leg-raises");
+        core.Quiet.Should().BeTrue();
+        core.HasOwnDurations.Should().BeFalse();
+        core.Exercises.Select(Catalog.Exercise).Should().OnlyContain(
+            e => e.Easier == null && e.Harder == null, "no level may swap in an exercise the figure cannot show");
+    }
+
+    [Fact]
+    public void NoWorkout_ListsAnExerciseTwice()
+    {
+        // The owner's word of 2026-12-08: a repeated exercise does not read as a sequence. A
+        // workout the person builds may still repeat one; the ones the app ships do not.
+        foreach (var workout in Catalog.Workouts)
+        {
+            workout.Exercises.Should().OnlyHaveUniqueItems($"'{workout.Id}' is done once through");
+        }
+    }
+
+    [Fact]
+    public void TheClassicCircuit_TakesTheFourPartsOfTheBodyInTurn_ThreeTimes()
+    {
+        // What makes its order a sequence, and what the list on the screen says row by row.
+        var groups = Catalog.FindWorkout("classic-circuit")!.Exercises.Select(id => Catalog.Exercise(id).Group).ToList();
+
+        groups.Should().Equal(Enumerable.Repeat(
+            new[] { ExerciseGroup.Cardio, ExerciseGroup.Legs, ExerciseGroup.Upper, ExerciseGroup.Core }, 3).SelectMany(g => g));
     }
 
     [Theory]
@@ -79,32 +133,13 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void ClassicCircuit_OffersTheFullCircle_AndNoOtherWorkoutDoes()
+    public void PlanDays_NameAWorkoutAndNothingElse()
     {
-        Catalog.Workouts.Where(w => w.FullCircle).Select(w => w.Id).Should().Equal("classic-circuit");
-    }
+        // No minutes and no "full circle": a day is its workout once through, like any other session.
+        var days = JsonNode.Parse(WorkoutCatalog.ReadEmbeddedJson())!["plans"]!.AsArray()
+            .SelectMany(p => p!["weeks"]!.AsArray()).SelectMany(w => w!["days"]!.AsArray()).ToList();
 
-    [Fact]
-    public void PlanDays_AskForADurationOnOffer_OrForTheFullCircle_NeverBoth()
-    {
-        var days = Catalog.Plans.SelectMany(p => p.Weeks).SelectMany(w => w.Days).ToList();
-
-        days.Where(d => d.FullCircle).Should().NotBeEmpty()
-            .And.OnlyContain(d => d.Minutes == 0 && Catalog.FindWorkout(d.Workout)!.FullCircle);
-        days.Where(d => !d.FullCircle).Should().OnlyContain(d => Catalog.Timing.DurationsMinutes.Contains(d.Minutes));
-        // Seven minutes of the classic circuit are ten exercises of twelve: no plan asks for that
-        // (owner, 2026-12-07), such a day is the full circle.
-        days.Should().NotContain(d => d.Workout == "classic-circuit" && d.Minutes == 7);
-    }
-
-    [Fact]
-    public void PlanDay_BecomesTheOptionsOfItsSession()
-    {
-        var minutes = new WorkoutPlanDay { Workout = "core", Minutes = 10 }.ToOptions(warmup: true, stretch: false);
-        var circle = new WorkoutPlanDay { Workout = "classic-circuit", FullCircle = true }.ToOptions(warmup: false, stretch: true);
-
-        minutes.Should().Be(new WorkoutOptions { DurationMinutes = 10, Warmup = true });
-        circle.Should().Be(new WorkoutOptions { FullCircle = true, Stretch = true });
+        days.Should().NotBeEmpty().And.OnlyContain(d => d!.AsObject().Count == 1 && d["workout"] != null);
     }
 
     [Theory]
@@ -120,9 +155,9 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Timing_OffersTheFourDurations_AndTwoMinuteBlocks()
+    public void Timing_HasTenSecondsToGetReady_AndTwoMinuteBlocks()
     {
-        Catalog.Timing.DurationsMinutes.Should().Equal(5, 7, 10, 15);
+        Catalog.Timing.PrepareSeconds.Should().Be(10);
         Catalog.Timing.BlockSeconds.Should().Be(120);
         Catalog.WarmupExercises.Should().OnlyContain(id => Catalog.Exercise(id).Group == ExerciseGroup.Warmup);
         Catalog.StretchExercises.Should().OnlyContain(id => Catalog.Exercise(id).Group == ExerciseGroup.Stretch);
@@ -191,6 +226,32 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
+    public void Parse_RefusesAFeaturedListThatNamesAMissingWorkout_OrOneTwice()
+    {
+        Refused(Mutate(root => root["featured"]!.AsArray().Add("no-such-workout")))
+            .Should().Contain("featured").And.Contain("no-such-workout");
+        Refused(Mutate(root => root["featured"]!.AsArray().Add("classic-circuit")))
+            .Should().Contain("featured").And.Contain("twice");
+    }
+
+    [Fact]
+    public void ACatalogueThatFeaturesNothing_OffersItsTrialWorkout()
+    {
+        var json = Mutate(root => root.AsObject().Remove("featured"));
+
+        WorkoutCatalog.Parse(json).FeaturedWorkouts.Select(w => w.Id).Should().Equal("classic-circuit");
+    }
+
+    [Fact]
+    public void Parse_RefusesOwnDurationsThatAreHalfThere_OrNotPositive()
+    {
+        Refused(Mutate(root => Workout(root, "intervals-20-10").Remove("restSeconds")))
+            .Should().Contain("intervals-20-10").And.Contain("only one");
+        Refused(Mutate(root => Workout(root, "intervals-20-10")["workSeconds"] = 0))
+            .Should().Contain("intervals-20-10").And.Contain("positive");
+    }
+
+    [Fact]
     public void Parse_RefusesTwoTrialWorkouts()
     {
         var json = Mutate(root => Workout(root, "core")["trial"] = true);
@@ -199,42 +260,11 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Parse_RefusesAPlanThatNamesAMissingWorkoutOrADurationNotOnOffer()
+    public void Parse_RefusesAPlanThatNamesAMissingWorkout()
     {
-        var json = Mutate(root =>
-        {
-            var day = root["plans"]![0]!["weeks"]![0]!["days"]![0]!;
-            day["workout"] = "no-such-workout";
-            day["minutes"] = 6;
-        });
+        var json = Mutate(root => root["plans"]![0]!["weeks"]![0]!["days"]![0]!["workout"] = "no-such-workout");
 
-        Refused(json).Should().Contain("no-such-workout").And.Contain("6 minutes");
-    }
-
-    [Fact]
-    public void Parse_RefusesAPlanDayThatAsksForTheFullCircleOfAWorkoutWithoutOne()
-    {
-        var json = Mutate(root =>
-        {
-            var day = root["plans"]![0]!["weeks"]![0]!["days"]![0]!.AsObject();
-            day.Remove("minutes");
-            day["fullCircle"] = true;
-        });
-
-        Refused(json).Should().Contain("easy-start").And.Contain("does not offer one");
-    }
-
-    [Fact]
-    public void Parse_RefusesAPlanDayThatAsksForTheFullCircleAndForMinutes()
-    {
-        var json = Mutate(root =>
-        {
-            var day = root["plans"]!.AsArray().SelectMany(p => p!["weeks"]!.AsArray())
-                .SelectMany(w => w!["days"]!.AsArray()).First(d => (bool?)d!["fullCircle"] == true)!;
-            day["minutes"] = 7;
-        });
-
-        Refused(json).Should().Contain("at once");
+        Refused(json).Should().Contain("no-such-workout");
     }
 
     [Fact]

@@ -10,10 +10,14 @@ namespace Diarion.Services.Workouts;
 /// catalogue: no clock, no state. The watch app carries the same rules in Swift, and both are held
 /// to the examples in <c>Diarion.Tests/Fixtures/workout-timelines</c>.
 /// <para>
-/// The chosen duration is a time budget for the circuit: the session goes round the workout's
-/// circle for as many whole exercises as fit, and the last one is not followed by a rest. The
-/// "get ready" countdown, the warm-up and the stretch are on top of that budget, which is why the
-/// person is shown <see cref="WorkoutTimeline.TotalSeconds"/> before the start.
+/// A session is the workout's exercises once, in the order the workout lists them, with a rest
+/// between two and none after the last. There is no time budget and no second lap (owner,
+/// 2026-12-08: the budget gave a beginner, whose exercises are the shortest, the most of them, and
+/// went round the list again in the middle of it). The level gives the seconds of work and of rest
+/// and may put the easier or the harder form of an exercise in its place; a workout with its own
+/// durations takes its seconds from itself and nothing from the level. The "get ready" countdown,
+/// the warm-up and the stretch come on top, and <see cref="WorkoutTimeline.TotalSeconds"/> is the
+/// whole of it: what the person is shown before the start.
 /// </para>
 /// </summary>
 public sealed class WorkoutTimelineBuilder
@@ -50,7 +54,7 @@ public sealed class WorkoutTimelineBuilder
 
         if (workout.HasOwnDurations)
         {
-            // A workout from the builder: its own seconds, once through, exactly as written.
+            // Its own seconds, whatever the level, and its exercises exactly as listed.
             work = workout.WorkSeconds!.Value;
             rest = workout.RestSeconds!.Value;
             if (work <= 0 || rest < 0)
@@ -65,24 +69,7 @@ public sealed class WorkoutTimelineBuilder
             var timing = _catalog.TimingFor(level);
             work = timing.WorkSeconds;
             rest = timing.RestSeconds;
-
-            var lap = workout.Exercises.Select(id => ForLevel(workout, id, level)).ToList();
-            if (options.FullCircle && workout.FullCircle)
-            {
-                // The full circle: every exercise once at the level's pace, whatever that adds up to.
-                circuit = lap;
-            }
-            else
-            {
-                if (options.DurationMinutes <= 0)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(options), "The duration must be positive.");
-                }
-
-                // n exercises take n * work + (n - 1) * rest seconds; the largest n within the budget.
-                var count = Math.Max(1, (options.DurationMinutes * 60 + rest) / (work + rest));
-                circuit = Enumerable.Range(0, count).Select(i => lap[i % lap.Count]).ToList();
-            }
+            circuit = workout.Exercises.Select(id => ForLevel(workout, id, level)).ToList();
         }
 
         var warmup = options.Warmup ? Block(_catalog.WarmupExercises, rules) : [];
@@ -178,7 +165,7 @@ public sealed class WorkoutTimelineBuilder
             return id;
         }
 
-        // A circle that already holds the variant would do it twice.
+        // A workout that already lists the variant would do it twice.
         return workout.Exercises.Contains(variantId) ? id : variantId;
     }
 

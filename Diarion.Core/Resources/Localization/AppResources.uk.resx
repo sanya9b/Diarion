@@ -2893,12 +2893,6 @@
   <data name="WorkoutOutcomeAborted" xml:space="preserve">
     <value>Перервано</value>
   </data>
-  <data name="WorkoutDurationFullCircle" xml:space="preserve">
-    <value>Повне коло</value>
-  </data>
-  <data name="WorkoutDurationMinutesFormat" xml:space="preserve">
-    <value>{0} хв</value>
-  </data>
   <data name="WorkoutLevelOfferRaise" xml:space="preserve">
     <value>Два останні тренування були легкими. Перейти на рівень «{0}»?</value>
   </data>
@@ -2932,9 +2926,6 @@
   <data name="WorkoutLevelLabel" xml:space="preserve">
     <value>Рівень</value>
   </data>
-  <data name="WorkoutDurationLabel" xml:space="preserve">
-    <value>Тривалість</value>
-  </data>
   <data name="WorkoutStartButton" xml:space="preserve">
     <value>Почати</value>
   </data>
@@ -2946,9 +2937,6 @@
   </data>
   <data name="WorkoutPreviewEachSide" xml:space="preserve">
     <value>на кожен бік</value>
-  </data>
-  <data name="WorkoutPreviewLapFormat" xml:space="preserve">
-    <value>Коло {0}</value>
   </data>
   <data name="WorkoutPreviewAllExercises" xml:space="preserve">
     <value>Усі вправи</value>
@@ -3015,5 +3003,23 @@
   </data>
   <data name="OnboardingModuleWorkoutsDescription" xml:space="preserve">
     <value>Короткі домашні тренування: фігура показує вправу, голос веде час</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals2010" xml:space="preserve">
+    <value>Інтервали 20/10</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCoreStability" xml:space="preserve">
+    <value>Стабільність кора</value>
+  </data>
+  <data name="WorkoutAboutClassicCircuit" xml:space="preserve">
+    <value>Дванадцять різних вправ на все тіло. Кардіо, ноги, верх тіла й кор чергуються, щоб м'язи встигали відпочити</value>
+  </data>
+  <data name="WorkoutAboutIntervals2010" xml:space="preserve">
+    <value>Вісім різних вправ: 20 секунд на повну силу, 10 секунд відпочинку</value>
+  </data>
+  <data name="WorkoutAboutCoreStability" xml:space="preserve">
+    <value>П'ять спокійних вправ для м'язів кора, без стрибків</value>
+  </data>
+  <data name="WorkoutProgramLabel" xml:space="preserve">
+    <value>Програма</value>
   </data>
 </root>

@@ -274,7 +274,7 @@ public class WorkoutServiceTests : IDisposable
         });
 
         var timeline = new WorkoutTimelineBuilder(Catalog).Build(
-            workout.ToDefinition(), WorkoutLevel.Advanced, new WorkoutOptions { DurationMinutes = 15, FullCircle = true });
+            workout.ToDefinition(), WorkoutLevel.Advanced, new WorkoutOptions());
 
         timeline.WorkoutId.Should().Be(workout.DefinitionId);
         timeline.CircuitExercises.Should().Be(3);
@@ -483,6 +483,24 @@ public class WorkoutServiceTests : IDisposable
         overview.Streak.Should().Be(StreakResult.None);
         overview.Achievements.Should().OnlyContain(a => !a.IsEarned);
         (await _service.GetSessionsAsync()).Should().HaveCount(3, "they are still part of the diary (spec 22, AC5)");
+    }
+
+    [Fact]
+    public async Task GetOverviewAsync_DoesNotReadTheLevelOffAProgramOnItsOwnSeconds()
+    {
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.WorkoutLevel = WorkoutLevel.Intermediate;
+        await _profiles.SaveUserProfileAsync(profile);
+
+        foreach (var day in new[] { Day(1, Mon), Day(1, Wed) })
+        {
+            var record = await _service.RecordSessionAsync(
+                Result(day.AddHours(19), level: WorkoutLevel.Intermediate, workoutId: "intervals-20-10"));
+            await _service.SetRatingAsync(record.Id, WorkoutRating.Hard);
+        }
+
+        // Two "hard" in a row, but of the intervals: they are as hard at any level.
+        (await _service.GetOverviewAsync(Day(1, Wed))).LevelAdvice.Should().Be(WorkoutLevelAdvice.None);
     }
 
     [Fact]

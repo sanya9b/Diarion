@@ -107,19 +107,16 @@ public partial class UserProfile : ObservableObject
     // до появи модуля: оновлення не потребує міграції.
 
     /// <summary>
-    /// The density of a session (spec 22, D2). Beginner until the person says otherwise: a first
+    /// The pace of a session (spec 22, D2). Beginner until the person says otherwise: a first
     /// session that is too easy costs two taps on "easy", one that is too hard can cost a knee.
     /// </summary>
     [ObservableProperty] private Workouts.WorkoutLevel _workoutLevel = Workouts.WorkoutLevel.Beginner;
 
-    /// <summary>The time budget last chosen, in minutes (spec 22, D2).</summary>
-    [ObservableProperty] private int _workoutDurationMinutes = Workouts.WorkoutOptions.DefaultDurationMinutes;
-
     /// <summary>
-    /// "The full circle" wherever a workout offers it, instead of the minutes (owner, 2026-12-07).
-    /// On until the person picks a duration: the classic circuit is its twelve exercises.
+    /// The workout last chosen on the module's screen (owner, 2026-12-08: more programs than the
+    /// classic circuit). Null until the person picks one: the screen then shows its first.
     /// </summary>
-    [ObservableProperty] private bool _isWorkoutFullCircle = true;
+    [ObservableProperty] private string? _workoutId;
 
     // Розминка й розтяжка (D3): вибір запам'ятовується.
     [ObservableProperty] private bool _isWorkoutWarmupEnabled;
@@ -222,8 +219,6 @@ public partial class UserProfile : ObservableObject
     /// <summary>What a session starts with unless the person changes it on the screen before the start.</summary>
     public Workouts.WorkoutOptions GetWorkoutOptions() => new()
     {
-        DurationMinutes = WorkoutDurationMinutes > 0 ? WorkoutDurationMinutes : Workouts.WorkoutOptions.DefaultDurationMinutes,
-        FullCircle = IsWorkoutFullCircle,
         Warmup = IsWorkoutWarmupEnabled,
         Stretch = IsWorkoutStretchEnabled
     };

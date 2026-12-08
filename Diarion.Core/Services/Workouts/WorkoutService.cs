@@ -230,7 +230,8 @@ public class WorkoutService : IWorkoutService
                 SessionsDone = counted.Count,
                 Achievements = WorkoutAchievements.Evaluate(
                     counted.Count, streak.Best, plans.Count(p => p.IsCompleted), counted.Count(s => s.IsCustom)),
-                LevelAdvice = WorkoutLevelAdvisor.Advise(sessions, level),
+                LevelAdvice = WorkoutLevelAdvisor.Advise(
+                    sessions, level, session => _catalog.FindWorkout(session.WorkoutId) is { HasOwnDurations: true }),
                 ActivePlan = ActivePlan(plans)
             };
         });

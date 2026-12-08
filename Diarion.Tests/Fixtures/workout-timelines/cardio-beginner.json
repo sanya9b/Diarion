@@ -1,0 +1,24 @@
+{
+  "name": "cardio-beginner",
+  "workout": "cardio",
+  "level": "Beginner",
+  "options": {"warmup": false, "stretch": false},
+  "totalSeconds": 270,
+  "circuitExercises": 7,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "jumping-jacks", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jumping-jacks", "start": 10, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "high-knees", "start": 30, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "high-knees", "start": 50, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "mountain-climbers", "start": 70, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "mountain-climbers", "start": 90, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "butt-kicks", "start": 110, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "butt-kicks", "start": 130, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "burpee-no-jump", "start": 150, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "burpee-no-jump", "start": 170, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "skater-jumps", "start": 190, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "skater-jumps", "start": 210, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "squat", "start": 230, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "squat", "start": 250, "duration": 20}
+  ]
+}

@@ -15,7 +15,12 @@ namespace Diarion.Tests;
 /// The layout of a session (spec 22, R2). Two kinds of check: the reference timelines of
 /// <c>Fixtures/workout-timelines</c>, written by a second implementation of the spec's rules
 /// (<c>tools/workouts/gen_timelines.py</c>) and read later by the Swift port too, and the rules
-/// themselves stated over every workout, level and duration the catalogue offers.
+/// themselves stated over every workout and level of the catalogue.
+/// <para>
+/// The rule the owner set on 2026-12-08: a session is the workout's exercises once, in its order.
+/// The budget of minutes it replaces gave a beginner, whose exercises are the shortest, the most
+/// of them, and went round the list again in the middle of it.
+/// </para>
 /// </summary>
 public class WorkoutTimelineBuilderTests
 {
@@ -42,7 +47,7 @@ public class WorkoutTimelineBuilderTests
     public void ReferenceTimelines_AreInTheTestOutput()
     {
         // An empty folder would make the theory below pass by having nothing to check.
-        Fixtures().Count().Should().BeGreaterThanOrEqualTo(14);
+        Fixtures().Count().Should().BeGreaterThanOrEqualTo(17);
     }
 
     [Theory]
@@ -70,15 +75,17 @@ public class WorkoutTimelineBuilderTests
 
     // ---- The numbers worked out by hand --------------------------------------
 
-    [Fact]
-    public void ClassicCircuit_SevenMinutes_Intermediate_IsTenExercises()
+    [Theory]
+    [InlineData(WorkoutLevel.Beginner, 10 + 12 * 20 + 11 * 20)]     // 7:50
+    [InlineData(WorkoutLevel.Intermediate, 10 + 12 * 30 + 11 * 10)] // 8:00
+    [InlineData(WorkoutLevel.Advanced, 10 + 12 * 40 + 11 * 10)]     // 10:00
+    public void TheClassicCircuit_IsItsTwelveExercisesOnce_AtEveryLevel(WorkoutLevel level, int seconds)
     {
-        // 30 s of work and 10 s of rest: ten exercises take 10 * 30 + 9 * 10 = 390 s, an eleventh
-        // would make 430 s and the budget is 420.
-        var timeline = Build("classic-circuit", WorkoutLevel.Intermediate, 7);
+        var timeline = Build("classic-circuit", level);
 
-        timeline.CircuitExercises.Should().Be(10);
-        timeline.TotalSeconds.Should().Be(10 + 390);
+        timeline.CircuitExercises.Should().Be(12);
+        timeline.TotalSeconds.Should().Be(seconds);
+        CircuitWork(timeline).Select(s => s.ExerciseId).Should().OnlyHaveUniqueItems();
         timeline.Segments[0].Should().BeEquivalentTo(new
         {
             Kind = WorkoutSegmentKind.Prepare,
@@ -89,94 +96,76 @@ public class WorkoutTimelineBuilderTests
         timeline.Segments[^1].Kind.Should().Be(WorkoutSegmentKind.Work, "the last exercise is not followed by a rest");
     }
 
-    [Theory]
-    [InlineData(WorkoutLevel.Beginner, 11)] // 11 * 20 + 10 * 20 = 420
-    [InlineData(WorkoutLevel.Advanced, 8)]  // 8 * 40 + 7 * 10 = 390; a ninth makes 440
-    public void ClassicCircuit_SevenMinutes_OtherLevels(WorkoutLevel level, int exercises)
-    {
-        Build("classic-circuit", level, 7).CircuitExercises.Should().Be(exercises);
-    }
-
-    [Fact]
-    public void ALongerBudget_GoesRoundTheCircleAgain()
-    {
-        var timeline = Build("classic-circuit", WorkoutLevel.Intermediate, 15);
-        var work = CircuitWork(timeline);
-
-        work.Should().HaveCount(22); // 22 * 30 + 21 * 10 = 870 of 900
-        work.Skip(12).Select(s => s.ExerciseId).Should().Equal(work.Take(10).Select(s => s.ExerciseId));
-    }
-
-    // ---- The full circle -----------------------------------------------------
-
-    [Theory]
-    [InlineData(WorkoutLevel.Beginner, 10 + 12 * 20 + 11 * 20)]
-    [InlineData(WorkoutLevel.Intermediate, 10 + 12 * 30 + 11 * 10)]
-    [InlineData(WorkoutLevel.Advanced, 10 + 12 * 40 + 11 * 10)]
-    public void TheFullCircle_IsEveryExerciseOfTheClassicCircuitOnce(WorkoutLevel level, int seconds)
-    {
-        var classic = Catalog.FindWorkout("classic-circuit")!;
-
-        var timeline = Builder.Build(classic, level, new WorkoutOptions { FullCircle = true });
-
-        timeline.CircuitExercises.Should().Be(12);
-        timeline.TotalSeconds.Should().Be(seconds);
-        CircuitWork(timeline).Select(s => s.ExerciseId).Should().OnlyHaveUniqueItems();
-        timeline.Segments[^1].Kind.Should().Be(WorkoutSegmentKind.Work);
-    }
-
-    [Fact]
-    public void TheFullCircle_DoesNotLookAtTheDuration()
-    {
-        var classic = Catalog.FindWorkout("classic-circuit")!;
-
-        var five = Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 5, FullCircle = true });
-        var fifteen = Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 15, FullCircle = true });
-        var none = Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 0, FullCircle = true });
-
-        fifteen.Segments.Should().BeEquivalentTo(five.Segments);
-        none.Segments.Should().BeEquivalentTo(five.Segments);
-    }
-
-    [Fact]
-    public void TheFullCircle_AskedOfAWorkoutThatDoesNotOfferIt_IsLaidOutByTheMinutes()
-    {
-        // One remembered choice goes to every workout; only the one that offers the circle honours it.
-        var core = Catalog.FindWorkout("core")!;
-
-        var asked = Builder.Build(core, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 5, FullCircle = true });
-
-        asked.Segments.Should().BeEquivalentTo(Build("core", WorkoutLevel.Intermediate, 5).Segments);
-    }
-
     // ---- The rules, over everything the catalogue offers ---------------------
 
-    public static IEnumerable<object[]> EveryCombination() =>
+    public static IEnumerable<object[]> EveryWorkoutAndLevel() =>
         from workout in Catalog.Workouts
         from level in Enum.GetValues<WorkoutLevel>()
-        from minutes in Catalog.Timing.DurationsMinutes
-        select new object[] { workout.Id, level, minutes };
+        select new object[] { workout.Id, level };
+
+    public static IEnumerable<object[]> EveryWorkout() => Catalog.Workouts.Select(w => new object[] { w.Id });
 
     [Theory]
-    [MemberData(nameof(EveryCombination))]
-    public void Circuit_FillsTheBudgetWithWholeExercises_AndNoMore(string workoutId, WorkoutLevel level, int minutes)
+    [MemberData(nameof(EveryWorkoutAndLevel))]
+    public void ASession_IsTheWorkoutsExercisesOnce_InTheWorkoutsOrder(string workoutId, WorkoutLevel level)
     {
-        var timing = Catalog.TimingFor(level);
-        var work = CircuitWork(Build(workoutId, level, minutes));
+        var workout = Catalog.FindWorkout(workoutId)!;
 
-        var circuitSeconds = work[^1].EndSeconds - work[0].StartSeconds;
-        circuitSeconds.Should().BeLessThanOrEqualTo(minutes * 60);
-        (circuitSeconds + timing.RestSeconds + timing.WorkSeconds).Should().BeGreaterThan(minutes * 60,
-            "one more exercise would not fit");
-        work.Should().OnlyContain(s => s.DurationSeconds == timing.WorkSeconds);
+        var done = CircuitWork(Build(workoutId, level)).Select(s => s.ExerciseId).ToList();
+
+        done.Should().HaveCount(workout.Exercises.Count);
+        done.Should().OnlyHaveUniqueItems("nothing is done twice");
+        for (var i = 0; i < done.Count; i++)
+        {
+            // The listed exercise, or the form of it the level does instead.
+            var listed = Catalog.Exercise(workout.Exercises[i]);
+            new[] { listed.Id, listed.Easier, listed.Harder }.Should().Contain(done[i]);
+        }
     }
 
     [Theory]
-    [MemberData(nameof(EveryCombination))]
-    public void Segments_FollowEachOtherWithoutGaps(string workoutId, WorkoutLevel level, int minutes)
+    [MemberData(nameof(EveryWorkout))]
+    public void AHigherLevel_IsTheSameNumberOfExercises_AndNeverTheShorterSession(string workoutId)
     {
-        var timeline = Builder.Build(Catalog.FindWorkout(workoutId)!, level,
-            new WorkoutOptions { DurationMinutes = minutes, Warmup = true, Stretch = true });
+        // What the owner could not make sense of: by the minutes, the beginner had the most
+        // exercises and the longest session.
+        var beginner = Build(workoutId, WorkoutLevel.Beginner);
+        var intermediate = Build(workoutId, WorkoutLevel.Intermediate);
+        var advanced = Build(workoutId, WorkoutLevel.Advanced);
+
+        intermediate.CircuitExercises.Should().Be(beginner.CircuitExercises);
+        advanced.CircuitExercises.Should().Be(beginner.CircuitExercises);
+        intermediate.TotalSeconds.Should().BeGreaterThanOrEqualTo(beginner.TotalSeconds);
+        advanced.TotalSeconds.Should().BeGreaterThanOrEqualTo(intermediate.TotalSeconds);
+
+        if (Catalog.FindWorkout(workoutId)!.HasOwnDurations) return;
+
+        WorkSeconds(intermediate).Should().BeGreaterThan(WorkSeconds(beginner), "a level is more work on the same exercises");
+        WorkSeconds(advanced).Should().BeGreaterThan(WorkSeconds(intermediate));
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryWorkoutAndLevel))]
+    public void WorkAndRest_LastWhatTheLevelSays_OrWhatTheWorkoutSaysOfItself(string workoutId, WorkoutLevel level)
+    {
+        var workout = Catalog.FindWorkout(workoutId)!;
+        var timing = Catalog.TimingFor(level);
+        var work = workout.WorkSeconds ?? timing.WorkSeconds;
+        var rest = workout.RestSeconds ?? timing.RestSeconds;
+
+        var timeline = Build(workoutId, level);
+
+        CircuitWork(timeline).Should().OnlyContain(s => s.DurationSeconds == work);
+        timeline.Segments.Where(s => s.Kind == WorkoutSegmentKind.Rest).Should()
+            .HaveCount(workout.Exercises.Count - 1, "a rest stands between two exercises and after none")
+            .And.OnlyContain(s => s.DurationSeconds == rest);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryWorkoutAndLevel))]
+    public void Segments_FollowEachOtherWithoutGaps(string workoutId, WorkoutLevel level)
+    {
+        var timeline = Builder.Build(Catalog.FindWorkout(workoutId)!, level, new WorkoutOptions { Warmup = true, Stretch = true });
 
         timeline.Segments.Select(s => s.Index).Should().Equal(Enumerable.Range(0, timeline.Segments.Count));
         timeline.Segments[0].StartSeconds.Should().Be(0);
@@ -189,11 +178,10 @@ public class WorkoutTimelineBuilderTests
     }
 
     [Theory]
-    [MemberData(nameof(EveryCombination))]
-    public void PrepareAndRest_NameTheExerciseThatFollows(string workoutId, WorkoutLevel level, int minutes)
+    [MemberData(nameof(EveryWorkoutAndLevel))]
+    public void PrepareAndRest_NameTheExerciseThatFollows(string workoutId, WorkoutLevel level)
     {
-        var timeline = Builder.Build(Catalog.FindWorkout(workoutId)!, level,
-            new WorkoutOptions { DurationMinutes = minutes, Warmup = true, Stretch = true });
+        var timeline = Builder.Build(Catalog.FindWorkout(workoutId)!, level, new WorkoutOptions { Warmup = true, Stretch = true });
 
         for (var i = 0; i < timeline.Segments.Count - 1; i++)
         {
@@ -208,14 +196,13 @@ public class WorkoutTimelineBuilderTests
     }
 
     [Theory]
-    [MemberData(nameof(EveryCombination))]
-    public void AQuietWorkout_StaysQuietAtEveryLevel(string workoutId, WorkoutLevel level, int minutes)
+    [MemberData(nameof(EveryWorkoutAndLevel))]
+    public void AQuietWorkout_StaysQuietAtEveryLevel(string workoutId, WorkoutLevel level)
     {
         var workout = Catalog.FindWorkout(workoutId)!;
         if (!workout.Quiet) return;
 
-        CircuitWork(Build(workoutId, level, minutes))
-            .Should().OnlyContain(s => Catalog.Exercise(s.ExerciseId).Quiet);
+        CircuitWork(Build(workoutId, level)).Should().OnlyContain(s => Catalog.Exercise(s.ExerciseId).Quiet);
     }
 
     // ---- Levels swap variants ------------------------------------------------
@@ -242,7 +229,7 @@ public class WorkoutTimelineBuilderTests
     [Fact]
     public void AnExerciseHeldOnEachSide_ChangesSideHalfway_AndNoOtherDoes()
     {
-        var timeline = Build("core", WorkoutLevel.Intermediate, 10);
+        var timeline = Build("core", WorkoutLevel.Intermediate);
 
         var sidePlank = timeline.Segments.First(s => s.Kind == WorkoutSegmentKind.Work && s.ExerciseId == "side-plank");
         sidePlank.SwitchSideAtSeconds.Should().Be(15);
@@ -251,11 +238,11 @@ public class WorkoutTimelineBuilderTests
     }
 
     [Fact]
-    public void WarmupAndStretch_AreTwoMinutesEach_OnTopOfTheBudget()
+    public void WarmupAndStretch_AreTwoMinutesEach_OnTopOfTheWorkout()
     {
-        var plain = Build("classic-circuit", WorkoutLevel.Intermediate, 7);
+        var plain = Build("classic-circuit", WorkoutLevel.Intermediate);
         var full = Builder.Build(Catalog.FindWorkout("classic-circuit")!, WorkoutLevel.Intermediate,
-            new WorkoutOptions { DurationMinutes = 7, Warmup = true, Stretch = true });
+            new WorkoutOptions { Warmup = true, Stretch = true });
 
         var warmup = full.Segments.Where(s => s.Part == WorkoutSessionPart.Warmup && s.Kind == WorkoutSegmentKind.Work).ToList();
         var stretch = full.Segments.Where(s => s.Part == WorkoutSessionPart.Stretch && s.Kind == WorkoutSegmentKind.Work).ToList();
@@ -270,10 +257,10 @@ public class WorkoutTimelineBuilderTests
         full.Segments[0].ExerciseId.Should().Be(Catalog.WarmupExercises[0]);
     }
 
-    // ---- Workouts from the builder -------------------------------------------
+    // ---- Workouts with seconds of their own -----------------------------------
 
     [Fact]
-    public void AWorkoutWithItsOwnDurations_IsDoneOnceThrough_WhateverTheLevelAndTheDuration()
+    public void AWorkoutWithItsOwnDurations_KeepsItsPace_WhateverTheLevel()
     {
         var custom = new WorkoutDefinition
         {
@@ -283,13 +270,23 @@ public class WorkoutTimelineBuilderTests
             RestSeconds = 15
         };
 
-        var beginner = Builder.Build(custom, WorkoutLevel.Beginner, new WorkoutOptions { DurationMinutes = 15 });
-        var advanced = Builder.Build(custom, WorkoutLevel.Advanced, new WorkoutOptions { DurationMinutes = 5 });
+        var beginner = Builder.Build(custom, WorkoutLevel.Beginner, new WorkoutOptions());
+        var advanced = Builder.Build(custom, WorkoutLevel.Advanced, new WorkoutOptions());
 
         CircuitWork(beginner).Select(s => s.ExerciseId).Should().Equal("push-up", "squat", "plank");
         CircuitWork(beginner).Should().OnlyContain(s => s.DurationSeconds == 45);
         beginner.TotalSeconds.Should().Be(10 + 3 * 45 + 2 * 15);
-        advanced.Segments.Should().BeEquivalentTo(beginner.Segments);
+        advanced.Segments.Should().BeEquivalentTo(beginner.Segments, "no level swaps a harder form into it either");
+    }
+
+    [Fact]
+    public void AWorkoutThePersonBuilds_MayListAnExerciseTwice_AndIsDoneAsListed()
+    {
+        var custom = new WorkoutDefinition { Id = "mine", Exercises = ["plank", "crunches", "plank"], WorkSeconds = 20, RestSeconds = 5 };
+
+        var timeline = Builder.Build(custom, WorkoutLevel.Intermediate, new WorkoutOptions());
+
+        CircuitWork(timeline).Select(s => s.ExerciseId).Should().Equal("plank", "crunches", "plank");
     }
 
     [Fact]
@@ -304,28 +301,44 @@ public class WorkoutTimelineBuilderTests
     }
 
     [Fact]
+    public void TheIntervals_AreEightDifferentBouts_FourMinutes_AtAnyLevel()
+    {
+        var timeline = Build("intervals-20-10", WorkoutLevel.Beginner);
+
+        var work = CircuitWork(timeline);
+        work.Should().HaveCount(8).And.OnlyContain(s => s.DurationSeconds == 20);
+        work.Select(s => s.ExerciseId).Should().OnlyHaveUniqueItems();
+        (work[^1].EndSeconds - work[0].StartSeconds).Should().Be(3 * 60 + 50, "eight bouts of twenty seconds and seven rests of ten");
+        timeline.TotalSeconds.Should().Be(4 * 60, "with the ten seconds to get ready");
+        timeline.Segments.Where(s => s.Kind == WorkoutSegmentKind.Rest).Should().OnlyContain(s => s.DurationSeconds == 10);
+        timeline.Segments.Should().BeEquivalentTo(Build("intervals-20-10", WorkoutLevel.Advanced).Segments);
+    }
+
+    [Fact]
     public void Build_RefusesWhatItCannotLayOut()
     {
         var unknown = new WorkoutDefinition { Id = "mine", Exercises = ["no-such-exercise"] };
         var empty = new WorkoutDefinition { Id = "mine", Exercises = [] };
-        var classic = Catalog.FindWorkout("classic-circuit")!;
+        var noWork = new WorkoutDefinition { Id = "mine", Exercises = ["plank"], WorkSeconds = 0, RestSeconds = 10 };
 
         ((Action)(() => Builder.Build(unknown, WorkoutLevel.Intermediate, new WorkoutOptions())))
             .Should().Throw<ArgumentException>().WithMessage("*no-such-exercise*");
         ((Action)(() => Builder.Build(empty, WorkoutLevel.Intermediate, new WorkoutOptions())))
             .Should().Throw<ArgumentException>();
-        ((Action)(() => Builder.Build(classic, WorkoutLevel.Intermediate, new WorkoutOptions { DurationMinutes = 0 })))
-            .Should().Throw<ArgumentOutOfRangeException>();
+        ((Action)(() => Builder.Build(noWork, WorkoutLevel.Intermediate, new WorkoutOptions())))
+            .Should().Throw<ArgumentException>().WithMessage("*positive*");
     }
 
-    private static WorkoutTimeline Build(string workoutId, WorkoutLevel level, int minutes) =>
-        Builder.Build(Catalog.FindWorkout(workoutId)!, level, new WorkoutOptions { DurationMinutes = minutes });
+    private static WorkoutTimeline Build(string workoutId, WorkoutLevel level) =>
+        Builder.Build(Catalog.FindWorkout(workoutId)!, level, new WorkoutOptions());
 
     private static List<WorkoutSegment> CircuitWork(WorkoutTimeline timeline) =>
         timeline.Segments.Where(s => s.Part == WorkoutSessionPart.Circuit && s.Kind == WorkoutSegmentKind.Work).ToList();
 
+    private static int WorkSeconds(WorkoutTimeline timeline) => CircuitWork(timeline).Sum(s => s.DurationSeconds);
+
     private static List<string> Exercises(string workoutId, WorkoutLevel level) =>
-        CircuitWork(Build(workoutId, level, 15)).Select(s => s.ExerciseId).ToList();
+        CircuitWork(Build(workoutId, level)).Select(s => s.ExerciseId).ToList();
 
     /// <summary>A reference file as the generator writes it; the Swift tests read the same shape.</summary>
     private sealed record TimelineFixture

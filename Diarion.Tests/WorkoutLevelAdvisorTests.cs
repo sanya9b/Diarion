@@ -127,6 +127,33 @@ public class WorkoutLevelAdvisorTests
     }
 
     [Fact]
+    public void AProgramOnItsOwnSeconds_SaysNothingAboutTheLevel()
+    {
+        var sessions = Rated(WorkoutLevel.Intermediate, WorkoutRating.Easy, WorkoutRating.Hard, WorkoutRating.Easy);
+        sessions[1].WorkoutId = "intervals-20-10";
+
+        // The "hard" in the middle was twenty seconds on and ten off at any level.
+        WorkoutLevelAdvisor.Advise(sessions, WorkoutLevel.Intermediate, s => s.WorkoutId == "intervals-20-10")
+            .Should().Be(WorkoutLevelAdvice.Raise);
+    }
+
+    [Fact]
+    public void RightAfterASessionOnItsOwnSeconds_ThereIsNoOffer()
+    {
+        var sessions = Rated(WorkoutLevel.Intermediate, WorkoutRating.Easy, WorkoutRating.Easy, WorkoutRating.Easy);
+        sessions[2].WorkoutId = "intervals-20-10";
+
+        // The two "easy" before it earned their offer when the second was rated; this one earns none.
+        WorkoutLevelAdvisor.Advise(sessions, WorkoutLevel.Intermediate, s => s.WorkoutId == "intervals-20-10")
+            .Should().Be(WorkoutLevelAdvice.None);
+
+        sessions[2].WorkoutId = "classic-circuit";
+        sessions[2].CustomWorkoutId = Guid.NewGuid();
+        WorkoutLevelAdvisor.Advise(sessions, WorkoutLevel.Intermediate)
+            .Should().Be(WorkoutLevelAdvice.None, "a built workout is no different");
+    }
+
+    [Fact]
     public void ASessionBrokenOff_SaysNothingEither()
     {
         var sessions = Rated(WorkoutLevel.Intermediate, WorkoutRating.Hard, WorkoutRating.Hard);

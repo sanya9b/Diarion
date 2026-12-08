@@ -1,10 +1,10 @@
 {
-  "name": "classic-7-intermediate",
+  "name": "classic-intermediate",
   "workout": "classic-circuit",
   "level": "Intermediate",
-  "options": {"durationMinutes": 7, "warmup": false, "stretch": false},
-  "totalSeconds": 400,
-  "circuitExercises": 10,
+  "options": {"warmup": false, "stretch": false},
+  "totalSeconds": 480,
+  "circuitExercises": 12,
   "segments": [
     {"kind": "Prepare", "part": "Circuit", "exercise": "jumping-jacks", "start": 0, "duration": 10},
     {"kind": "Work", "part": "Circuit", "exercise": "jumping-jacks", "start": 10, "duration": 30},
@@ -25,6 +25,10 @@
     {"kind": "Rest", "part": "Circuit", "exercise": "high-knees", "start": 320, "duration": 10},
     {"kind": "Work", "part": "Circuit", "exercise": "high-knees", "start": 330, "duration": 30},
     {"kind": "Rest", "part": "Circuit", "exercise": "forward-lunges", "start": 360, "duration": 10},
-    {"kind": "Work", "part": "Circuit", "exercise": "forward-lunges", "start": 370, "duration": 30}
+    {"kind": "Work", "part": "Circuit", "exercise": "forward-lunges", "start": 370, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "push-up-rotation", "start": 400, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "push-up-rotation", "start": 410, "duration": 30},
+    {"kind": "Rest", "part": "Circuit", "exercise": "side-plank", "start": 440, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "side-plank", "start": 450, "duration": 30, "switchSideAt": 15}
   ]
 }

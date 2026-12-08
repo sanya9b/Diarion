@@ -6,8 +6,15 @@ or a rule of the layout changes, and commit the result:
 
     python -I tools/workouts/gen_timelines.py Diarion.Core/Resources/Workouts/workout-catalog.json Diarion.Tests/Fixtures/workout-timelines
 
+The folder is emptied first: a file left from an older set of rules would be a reference nobody wrote.
+
 If the C# tests then disagree with the new files, one of the two implementations is wrong: find out
 which before touching either.
+
+The rules (owner, 2026-12-08): a session is the workout's exercises once, in the workout's order,
+with a rest between two and none after the last. There is no time budget and no second lap. The
+level gives the seconds and may put the easier or the harder form of an exercise in its place; a
+workout with seconds of its own keeps them whatever the level.
 """
 import json
 import sys
@@ -16,6 +23,8 @@ from pathlib import Path
 catalog = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 out = Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
+for stale in out.glob("*.json"):
+    stale.unlink()
 
 EX = {e["id"]: e for e in catalog["exercises"]}
 WORKOUTS = {w["id"]: w for w in catalog["workouts"]}
@@ -40,24 +49,15 @@ def block(ids):
     return [ids[i % len(ids)] for i in range(n)]
 
 
-def build(workout, level, minutes, warmup, stretch, full=False):
+def build(workout, level, warmup, stretch):
     own = workout.get("workSeconds") is not None and workout.get("restSeconds") is not None
     if own:
+        # Its own seconds whatever the level, its exercises exactly as listed.
         work, rest = workout["workSeconds"], workout["restSeconds"]
         circuit = list(workout["exercises"])
     else:
         work, rest = LEVELS[level]["workSeconds"], LEVELS[level]["restSeconds"]
-        lap = [for_level(workout, e, level) for e in workout["exercises"]]
-        if full and workout.get("fullCircle"):
-            # The full circle: every exercise once. Asked of a workout that does not offer it,
-            # it is not honoured and the minutes decide, as below.
-            circuit = lap
-        else:
-            n = 0
-            while (n + 1) * work + n * rest <= minutes * 60:
-                n += 1
-            n = max(1, n)
-            circuit = [lap[i % len(lap)] for i in range(n)]
+        circuit = [for_level(workout, e, level) for e in workout["exercises"]]
 
     warm = block(catalog["blocks"]["warmup"]) if warmup else []
     cool = block(catalog["blocks"]["stretch"]) if stretch else []
@@ -86,42 +86,42 @@ def build(workout, level, minutes, warmup, stretch, full=False):
     return segments, clock, len(circuit)
 
 
+# name, workout (an id of the catalogue, or a definition of the person's own), level, warm-up, stretch
 CASES = [
-    ("classic-7-intermediate", "classic-circuit", "Intermediate", 7, False, False),
-    ("classic-7-beginner", "classic-circuit", "Beginner", 7, False, False),
-    ("classic-7-advanced", "classic-circuit", "Advanced", 7, False, False),
-    ("classic-15-intermediate-warmup-stretch", "classic-circuit", "Intermediate", 15, True, True),
-    ("easy-start-5-advanced", "easy-start", "Advanced", 5, False, False),
-    ("full-body-quiet-10-beginner-warmup", "full-body-quiet", "Beginner", 10, True, False),
-    ("core-5-intermediate-stretch", "core", "Intermediate", 5, False, True),
-    ("cardio-10-beginner", "cardio", "Beginner", 10, False, False),
+    ("classic-beginner", "classic-circuit", "Beginner", False, False),
+    ("classic-intermediate", "classic-circuit", "Intermediate", False, False),
+    ("classic-advanced", "classic-circuit", "Advanced", False, False),
+    ("classic-intermediate-warmup-stretch", "classic-circuit", "Intermediate", True, True),
+    ("classic-advanced-stretch", "classic-circuit", "Advanced", False, True),
+    ("easy-start-advanced", "easy-start", "Advanced", False, False),
+    ("full-body-quiet-beginner-warmup", "full-body-quiet", "Beginner", True, False),
+    ("core-intermediate-stretch", "core", "Intermediate", False, True),
+    ("cardio-beginner", "cardio", "Beginner", False, False),
+    ("legs-glutes-advanced", "legs-glutes", "Advanced", False, False),
+    ("core-stability-beginner", "core-stability", "Beginner", False, False),
+    ("core-stability-advanced", "core-stability", "Advanced", False, False),
+    # Seconds of its own: the level changes nothing, which is why the same workout is here twice.
+    ("intervals-intermediate", "intervals-20-10", "Intermediate", False, False),
+    ("intervals-beginner-is-the-same", "intervals-20-10", "Beginner", False, False),
+    ("intervals-advanced-warmup-stretch", "intervals-20-10", "Advanced", True, True),
     ("custom-own-durations-warmup", {"id": "custom-a", "exercises": ["squat", "side-plank", "hip-flexor-stretch"],
-                                     "workSeconds": 45, "restSeconds": 15}, "Intermediate", 7, True, False),
+                                     "workSeconds": 45, "restSeconds": 15}, "Intermediate", True, False),
+    # A workout the person builds may list an exercise twice; it is still done exactly as listed.
     ("custom-without-rest", {"id": "custom-b", "exercises": ["plank", "crunches", "leg-raises", "plank"],
-                             "workSeconds": 20, "restSeconds": 0}, "Advanced", 5, False, True),
-    # The full circle (owner, 2026-12-07); the last element asks for it.
-    ("classic-full-intermediate", "classic-circuit", "Intermediate", 7, False, False, True),
-    ("classic-full-beginner", "classic-circuit", "Beginner", 7, False, False, True),
-    ("classic-full-advanced-warmup-stretch", "classic-circuit", "Advanced", 5, True, True, True),
-    ("core-full-circle-not-offered", "core", "Intermediate", 5, False, False, True),
+                             "workSeconds": 20, "restSeconds": 0}, "Advanced", False, True),
 ]
 
-for name, workout, level, minutes, warmup, stretch, *asked in CASES:
-    full = bool(asked and asked[0])
+for name, workout, level, warmup, stretch in CASES:
     definition = WORKOUTS[workout] if isinstance(workout, str) else workout
-    segments, total, count = build(definition, level, minutes, warmup, stretch, full)
+    segments, total, count = build(definition, level, warmup, stretch)
     fixture = {"name": name}
     if isinstance(workout, str):
         fixture["workout"] = workout
     else:
         fixture["custom"] = workout
-    options = {"durationMinutes": minutes}
-    if full:
-        options["fullCircle"] = True
-    options.update({"warmup": warmup, "stretch": stretch})
     fixture.update({
         "level": level,
-        "options": options,
+        "options": {"warmup": warmup, "stretch": stretch},
         "totalSeconds": total,
         "circuitExercises": count,
         "segments": segments,

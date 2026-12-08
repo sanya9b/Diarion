@@ -59,7 +59,7 @@ public class WorkoutSessionViewModelTests : IDisposable
     {
         Workout = Catalog.FindWorkout("classic-circuit")!,
         Level = WorkoutLevel.Intermediate,
-        Options = new WorkoutOptions { FullCircle = true },
+        Options = new WorkoutOptions(),
         Context = context
     };
 

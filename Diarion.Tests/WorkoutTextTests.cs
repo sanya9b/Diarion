@@ -60,9 +60,29 @@ public class WorkoutTextTests : IDisposable
             .Concat(Enum.GetValues<ExerciseGroup>().Select(g => WorkoutText.GroupKeyPrefix + g))
             .ToList();
 
-        keys.Should().HaveCountGreaterThan(50, "39 exercises, 7 workouts, 3 plans, 3 levels and 6 groups");
+        keys.Should().HaveCountGreaterThan(50, "39 exercises, 9 workouts, 3 plans, 3 levels and 6 groups");
         keys.Where(key => !strings.TryGetValue(key, out var name) || string.IsNullOrWhiteSpace(name))
             .Should().BeEmpty("every id of the catalogue needs a name in this language");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("uk")]
+    public void EveryWorkoutTheScreenOffers_SaysInALineWhatItIs(string culture)
+    {
+        var strings = Strings(culture);
+
+        Catalog.FeaturedWorkouts
+            .Select(w => WorkoutText.ResourceKey(WorkoutText.AboutKeyPrefix, w.Id))
+            .Where(key => !strings.TryGetValue(key, out var line) || string.IsNullOrWhiteSpace(line))
+            .Should().BeEmpty("a name alone does not say what one is about to do");
+    }
+
+    [Fact]
+    public void AWorkoutWithoutALine_HasAnEmptyOne_NotItsId()
+    {
+        WorkoutText.WorkoutAbout("cardio").Should().BeEmpty();
+        WorkoutText.WorkoutAbout(null).Should().BeEmpty();
     }
 
     [Theory]

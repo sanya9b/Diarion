@@ -2,7 +2,7 @@
   "name": "custom-own-durations-warmup",
   "custom": {"id": "custom-a", "exercises": ["squat", "side-plank", "hip-flexor-stretch"], "workSeconds": 45, "restSeconds": 15},
   "level": "Intermediate",
-  "options": {"durationMinutes": 7, "warmup": true, "stretch": false},
+  "options": {"warmup": true, "stretch": false},
   "totalSeconds": 310,
   "circuitExercises": 3,
   "segments": [

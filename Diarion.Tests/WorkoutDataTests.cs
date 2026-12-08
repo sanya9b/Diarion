@@ -147,8 +147,7 @@ public class WorkoutDataTests : IDisposable
         var profile = new UserProfile();
 
         profile.WorkoutLevel.Should().Be(WorkoutLevel.Beginner);
-        profile.WorkoutDurationMinutes.Should().Be(7);
-        profile.IsWorkoutFullCircle.Should().BeTrue();
+        profile.WorkoutId.Should().BeNull("the screen shows its first workout until one is chosen");
         profile.IsWorkoutWarmupEnabled.Should().BeFalse();
         profile.IsWorkoutStretchEnabled.Should().BeFalse();
         profile.IsWorkoutVoiceEnabled.Should().BeTrue();
@@ -181,8 +180,6 @@ public class WorkoutDataTests : IDisposable
         profile.Name.Should().Be("Оля");
         profile.Should().BeEquivalentTo(new UserProfile(), options => options
             .Including(p => p.WorkoutLevel)
-            .Including(p => p.WorkoutDurationMinutes)
-            .Including(p => p.IsWorkoutFullCircle)
             .Including(p => p.IsWorkoutWarmupEnabled)
             .Including(p => p.IsWorkoutStretchEnabled)
             .Including(p => p.IsWorkoutVoiceEnabled)
@@ -220,17 +217,43 @@ public class WorkoutDataTests : IDisposable
     {
         var profile = new UserProfile();
 
-        profile.GetWorkoutOptions().Should().Be(new WorkoutOptions { DurationMinutes = 7, FullCircle = true });
+        profile.GetWorkoutOptions().Should().Be(new WorkoutOptions());
 
-        profile.WorkoutDurationMinutes = 15;
-        profile.IsWorkoutFullCircle = false;
         profile.IsWorkoutWarmupEnabled = true;
         profile.IsWorkoutStretchEnabled = true;
-        profile.GetWorkoutOptions().Should().Be(new WorkoutOptions { DurationMinutes = 15, Warmup = true, Stretch = true });
+        profile.GetWorkoutOptions().Should().Be(new WorkoutOptions { Warmup = true, Stretch = true });
+    }
 
-        // A number no duration can be: the session is still laid out.
-        profile.WorkoutDurationMinutes = 0;
-        profile.GetWorkoutOptions().DurationMinutes.Should().Be(7);
+    [Fact]
+    public async Task AProfileThatStillHoldsTheLengthChoice_ReadsAndIsSavedWithoutIt()
+    {
+        // The test builds 33 to 36 kept a length of the session in the profile: minutes, "the full
+        // circle" and, never shipped, rounds. The owner took the choice away on 2026-12-08 and the
+        // fields went with it; a diary those builds wrote must read as if they had never been.
+        using var db = new DatabaseContext(useInMemory: true);
+        var raw = db.GetCollection<BsonDocument>(DatabaseConstants.ProfileCollection);
+        raw.Insert(new BsonDocument
+        {
+            ["_id"] = Guid.NewGuid(),
+            ["Name"] = "Оля",
+            ["WorkoutLevel"] = "Advanced",
+            ["WorkoutDurationMinutes"] = 15,
+            ["IsWorkoutFullCircle"] = false,
+            ["WorkoutRounds"] = 2,
+            ["IsWorkoutVoiceEnabled"] = false
+        });
+        var profiles = new ProfileService(db);
+
+        var profile = await profiles.GetUserProfileAsync();
+
+        profile.WorkoutLevel.Should().Be(WorkoutLevel.Advanced);
+        profile.IsWorkoutVoiceEnabled.Should().BeFalse();
+
+        await profiles.SaveUserProfileAsync(profile);
+
+        var kept = raw.FindAll().Single();
+        kept["WorkoutLevel"].AsString.Should().Be("Advanced");
+        kept.Keys.Should().NotContain(["WorkoutDurationMinutes", "IsWorkoutFullCircle", "WorkoutRounds"]);
     }
 
     [Fact]
@@ -242,8 +265,7 @@ public class WorkoutDataTests : IDisposable
         var agreed = new DateTime(2026, 12, 7, 10, 15, 0, DateTimeKind.Utc);
 
         profile.WorkoutLevel = WorkoutLevel.Advanced;
-        profile.WorkoutDurationMinutes = 10;
-        profile.IsWorkoutFullCircle = false;
+        profile.WorkoutId = "intervals-20-10";
         profile.IsWorkoutWarmupEnabled = true;
         profile.IsWorkoutVoiceEnabled = false;
         profile.IsWorkoutReminderEnabled = true;
@@ -257,8 +279,7 @@ public class WorkoutDataTests : IDisposable
         var read = await new ProfileService(db).GetUserProfileAsync();
 
         read.WorkoutLevel.Should().Be(WorkoutLevel.Advanced);
-        read.WorkoutDurationMinutes.Should().Be(10);
-        read.IsWorkoutFullCircle.Should().BeFalse();
+        read.WorkoutId.Should().Be("intervals-20-10");
         read.IsWorkoutWarmupEnabled.Should().BeTrue();
         read.IsWorkoutVoiceEnabled.Should().BeFalse();
         read.IsWorkoutSoundsEnabled.Should().BeTrue();

@@ -1,8 +1,8 @@
 {
-  "name": "classic-full-beginner",
+  "name": "classic-beginner",
   "workout": "classic-circuit",
   "level": "Beginner",
-  "options": {"durationMinutes": 7, "fullCircle": true, "warmup": false, "stretch": false},
+  "options": {"warmup": false, "stretch": false},
   "totalSeconds": 470,
   "circuitExercises": 12,
   "segments": [

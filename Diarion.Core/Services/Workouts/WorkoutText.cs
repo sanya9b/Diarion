@@ -18,10 +18,22 @@ public static class WorkoutText
     public const string LevelKeyPrefix = "WorkoutLevel";
     public const string GroupKeyPrefix = "WorkoutGroup";
 
+    /// <summary>One line on what a shipped workout is, keyed like its name.</summary>
+    public const string AboutKeyPrefix = "WorkoutAbout";
+
     public static string ExerciseName(string? exerciseId) => Lookup(ExerciseKeyPrefix, exerciseId);
 
     /// <summary>The name of a workout the app ships with. A built workout carries its own name.</summary>
     public static string WorkoutName(string? workoutId) => Lookup(WorkoutKeyPrefix, workoutId);
+
+    /// <summary>One line on what a shipped workout is; empty for a workout that has none.</summary>
+    public static string WorkoutAbout(string? workoutId)
+    {
+        if (string.IsNullOrEmpty(workoutId)) return string.Empty;
+
+        var culture = AppResources.Culture ?? CultureInfo.CurrentUICulture;
+        return AppResources.ResourceManager.GetString(ResourceKey(AboutKeyPrefix, workoutId), culture) ?? string.Empty;
+    }
 
     public static string PlanName(string? planId) => Lookup(PlanKeyPrefix, planId);
 
