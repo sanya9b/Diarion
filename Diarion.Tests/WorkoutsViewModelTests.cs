@@ -596,7 +596,7 @@ public class WorkoutsViewModelTests : IDisposable
         var screen = await Loaded();
 
         screen.Programs.Select(p => p.Name).Should().Equal(
-            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Картка морської піхоти");
+            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло");
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
         screen.WorkoutAbout.Should().NotBeEmpty();
         screen.IsLevelChoiceShown.Should().BeTrue();
@@ -644,14 +644,16 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task TheMarineCorpsCard_IsPacedByTheLevel_AndHoldsThreeExercisesOnEachSide()
+    public async Task NineForTheWholeBody_IsPacedByTheLevel_AndHoldsThreeExercisesOnEachSide()
     {
         var screen = await Loaded();
 
         await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[4]);
 
-        screen.WorkoutName.Should().Be("Картка морської піхоти");
-        screen.WorkoutAbout.Should().Contain("Daily 16");
+        screen.WorkoutName.Should().Be("Дев'ять на все тіло");
+        screen.WorkoutAbout.Should().Be(
+            "Вправи для рук і грудей, сідниць, преса, спини та ніг",
+            "the line says what is in the program and never where it came from");
         screen.IsLevelChoiceShown.Should().BeTrue();
         screen.LengthText.Should().Be("5:50");
         screen.ExercisesText.Should().Be("9 вправ");

@@ -1830,7 +1830,7 @@ def plank_shoulder_taps(rig):
     return 72, pose
 
 
-# -- the 11-minute plan and the Marine Corps card -------------------------------------------
+# -- the 11-minute plan and the nine whole-body exercises -----------------------------------
 
 def burpee_no_push_up(rig):
     """Burpee without the push-up: from standing down into a crouch with the hands on the floor,
@@ -2196,7 +2196,7 @@ def all_fours(rig):
 
 
 def donkey_kicks(rig):
-    """Donkey kicks as the Marine Corps card has them, the left leg (the page mirrors the other
+    """Donkey kicks as the source card has them, the left leg (the page mirrors the other
     side): on hands and knees, the leg kicks back and up, the knee straightening, until it is
     straight behind at the height of the hip; then the knee and the hip bend and the knee comes
     in under the chest; and again with the same leg. The back does not arch: the trunk stays
@@ -2245,7 +2245,7 @@ def fire_hydrant(rig):
 
 
 def side_crunch(rig):
-    """Side crunch as the Marine Corps card has it, lying on the left side (the page mirrors the
+    """Side crunch as the source card has it, lying on the left side (the page mirrors the
     other): the legs straight and together, the lower arm across the chest, the upper arm along
     the body. The upper body and both feet come off the floor together while the upper hand
     slides down the thigh, and they go back down. The pelvis lies still: the trunk bends
@@ -2305,7 +2305,7 @@ def side_crunch(rig):
 
 
 def back_extension(rig):
-    """Back extension as the Marine Corps card has it: lying face down with the hands behind the
+    """Back extension as the source card has it: lying face down with the hands behind the
     head and the elbows out to the sides. The upper body and the straight legs come off the
     floor together, a short hold, and down again; the pelvis stays on the floor. (The superman
     is the same lift with the arms stretched out past the head.)"""

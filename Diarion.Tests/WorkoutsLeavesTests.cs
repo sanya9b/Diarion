@@ -341,7 +341,7 @@ public class WorkoutsLeavesTests : IDisposable
         var screen = await Loaded();
 
         screen.Programs.Select(p => p.Name).Should().Equal(
-            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Картка морської піхоти", "Ранкове");
+            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло", "Ранкове");
         var card = screen.Programs[^1];
         card.IsCustom.Should().BeTrue();
         card.Custom!.Id.Should().Be(built.Id);

@@ -91,14 +91,14 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void TheDaily16Card_IsItsNineExercises_InTheOrderOfTheCard()
+    public void NineForTheWholeBody_IsItsNineExercises_InTheirOrder()
     {
         var workout = Catalog.FindWorkout("daily-16")!;
 
         workout.Exercises.Should().Equal(
             "wide-push-up", "donkey-kicks", "crunches", "dive-bomber-push-up", "fire-hydrant", "side-crunch",
             "back-extension", "forward-lunges", "jumping-jacks");
-        workout.HasOwnDurations.Should().BeFalse("the card gives a cadence, not seconds: the level sets the pace");
+        workout.HasOwnDurations.Should().BeFalse("its source gives a cadence, not seconds: the level sets the pace");
     }
 
     [Fact]
