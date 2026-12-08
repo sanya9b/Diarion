@@ -180,6 +180,17 @@ jobs:
 
         xcrun simctl install "$UDID" "$APP_PATH"
 
+        # What the device says, for the run that fails: the scene message is one line in here. It
+        # is written down as it is said. Reading the last twenty minutes back at the end
+        # ("log show") took six and a half of this step's twenty minutes in the green run of
+        # 2026-12-07; the day after no run finished: the step no longer fit in its time and did
+        # not end even then (most likely the reader went on holding the step's output), so the job
+        # was cancelled at its own limit and the screenshots went with it.
+        xcrun simctl spawn "$UDID" log stream --style compact \
+          --predicate 'process == "Diarion" OR eventMessage CONTAINS[c] "org.diarion.app"' \
+          > "$OUT/device.log" 2>/dev/null &
+        LOG_PID=$!
+
         # 1. A first launch, the way a new user meets the app. The interpreter on a shared runner is
         #    slow, hence the long waits: a short one reports a healthy app as a dead one.
         xcrun simctl launch "$UDID" "$BUNDLE"
@@ -234,10 +245,11 @@ jobs:
           *"figure: failed"*) echo "::error::The figure did not appear: $LAST"; FAILED=1 ;;
         esac
 
-        # What the device said, for the run that fails: the scene message is one line in here.
-        xcrun simctl spawn "$UDID" log show --last 20m --style compact \
-          --predicate 'process == "Diarion" OR eventMessage CONTAINS[c] "org.diarion.app"' \
-          > "$OUT/device.log" 2>/dev/null || true
+        # The device log is whole by now: stop the one who writes it, and the reader it started
+        # inside the simulator, so that nothing of this step is left holding its output.
+        kill "$LOG_PID" 2>/dev/null || true
+        pkill -f "log stream --style compact" 2>/dev/null || true
+        wait "$LOG_PID" 2>/dev/null || true
         grep -i -E "scene life ?cycle|failed to launch|terminating app|uncaught exception" "$OUT/device.log" | head -n 20 || true
 
         DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
