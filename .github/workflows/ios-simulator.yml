@@ -213,13 +213,24 @@ jobs:
         trap finish EXIT
 
         shot() { guard 60 xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > "$OUT/shot.log" 2>&1 || echo "::warning::no screenshot for $1: $(tail -n 1 "$OUT/shot.log")"; }
+        # 0: the app runs; 1: the simulator answered and the app is not in its list; 142: the
+        # simulator gave no answer, which says nothing about the app.
         alive() {
-          guard 60 xcrun simctl spawn "$UDID" launchctl list > "$OUT/alive.log" 2>&1 || true
+          local code=0
+          guard 60 xcrun simctl spawn "$UDID" launchctl list > "$OUT/alive.log" 2>&1 || code=$?
+          if [ "$code" -eq 142 ]; then
+            return 142
+          fi
           grep -q "UIKitApplication:$BUNDLE" "$OUT/alive.log"
         }
         check() {
-          if alive; then
+          local code=0
+          alive || code=$?
+          if [ "$code" -eq 0 ]; then
             echo "alive: $1"
+          elif [ "$code" -eq 142 ]; then
+            echo "::error::The simulator gave no answer in 60 s, so whether the app runs is not known after: $1"
+            FAILED=1
           else
             echo "::error::The app is not running after: $1"
             FAILED=1
@@ -435,13 +446,24 @@ jobs:
         trap finish EXIT
 
         shot() { guard 60 xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > "$OUT/shot.log" 2>&1 || echo "::warning::no screenshot for $1: $(tail -n 1 "$OUT/shot.log")"; }
+        # 0: the app runs; 1: the simulator answered and the app is not in its list; 142: the
+        # simulator gave no answer, which says nothing about the app.
         alive() {
-          guard 60 xcrun simctl spawn "$UDID" launchctl list > "$OUT/alive.log" 2>&1 || true
+          local code=0
+          guard 60 xcrun simctl spawn "$UDID" launchctl list > "$OUT/alive.log" 2>&1 || code=$?
+          if [ "$code" -eq 142 ]; then
+            return 142
+          fi
           grep -q "UIKitApplication:$BUNDLE" "$OUT/alive.log"
         }
         check() {
-          if alive; then
+          local code=0
+          alive || code=$?
+          if [ "$code" -eq 0 ]; then
             echo "alive: $1"
+          elif [ "$code" -eq 142 ]; then
+            echo "::error::The simulator gave no answer in 60 s, so whether the app runs is not known after: $1"
+            FAILED=1
           else
             echo "::error::The app is not running after: $1"
             FAILED=1
