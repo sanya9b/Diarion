@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using Diarion.Services;
 using Diarion.Services.Database;
 using FluentAssertions;
@@ -207,6 +208,53 @@ public class ExportServiceTests : IDisposable
         md.Should().Contain("28 days since the previous start");
         md.Should().Contain("2026-02-20");
         md.Should().Contain(CycleSymptoms.Headache);
+    }
+
+    [Fact]
+    public async Task Markdown_ListsTheWorkoutsAsTheirOwnSection_TheOneBrokenOffToo()
+    {
+        var sessions = _dbContext.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection);
+        // A day with a workout and no diary entry: the reason the section is its own.
+        sessions.Insert(new WorkoutSessionRecord
+        {
+            Date = new DateTime(2026, 3, 5),
+            StartedAt = new DateTime(2026, 3, 5, 18, 0, 0),
+            EndedAt = new DateTime(2026, 3, 5, 18, 8, 0),
+            WorkoutId = "custom",
+            CustomWorkoutId = Guid.NewGuid(),
+            WorkoutName = "Ранкове",
+            ActiveSeconds = 455,
+            ExercisesPlanned = 12,
+            ExercisesDone = 12,
+            Outcome = WorkoutOutcome.Completed,
+            Rating = WorkoutRating.JustRight
+        });
+        sessions.Insert(new WorkoutSessionRecord
+        {
+            Date = new DateTime(2026, 3, 6),
+            StartedAt = new DateTime(2026, 3, 6, 7, 30, 0),
+            EndedAt = new DateTime(2026, 3, 6, 7, 31, 0),
+            WorkoutId = "classic-circuit",
+            ActiveSeconds = 62,
+            ExercisesPlanned = 12,
+            ExercisesDone = 1,
+            Outcome = WorkoutOutcome.Aborted
+        });
+
+        var md = await _service.BuildAsync(ExportFormat.Markdown);
+
+        md.Should().Contain("# Workouts");
+        md.Should().Contain("- 2026-03-05: Ранкове, 7:35, 12 of 12 exercises, Completed, JustRight\n");
+        md.Should().Contain("- 2026-03-06: ").And.Contain(", 1:02, 1 of 12 exercises, Aborted\n");
+        md.IndexOf("2026-03-05: ", StringComparison.Ordinal).Should().BeLessThan(md.IndexOf("2026-03-06: ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Markdown_OmitsTheWorkoutsSectionWhenThereAreNone()
+    {
+        var md = await _service.BuildAsync(ExportFormat.Markdown);
+
+        md.Should().NotContain("# Workouts");
     }
 
     [Fact]
