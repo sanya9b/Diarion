@@ -180,6 +180,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         }
 
         IsWarmupOffered = catalog.HasWarmup;
+        IsStretchOffered = catalog.HasStretch;
 
         // Until the profile says which: the first on offer.
         _program = _shipped[0];
@@ -273,6 +274,17 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>"4 exercises · 2:00": what the warm-up is, whether or not it is on.</summary>
     [ObservableProperty]
     private string _warmupText = string.Empty;
+
+    /// <summary>True when the figure can show every move of the stretch: only then is there one to offer.</summary>
+    public bool IsStretchOffered { get; }
+
+    /// <summary>The person's answer to the offer of a stretch after the workout, remembered like the other.</summary>
+    [ObservableProperty]
+    private bool _isStretchOn;
+
+    /// <summary>"4 exercises · 2:00": what the stretch is, whether or not it is on.</summary>
+    [ObservableProperty]
+    private string _stretchText = string.Empty;
 
     /// <summary>The sheet is on the screen, over the page.</summary>
     [ObservableProperty]
@@ -435,6 +447,18 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         var profile = await _profiles.GetUserProfileAsync();
         profile.IsWorkoutWarmupEnabled = !profile.IsWorkoutWarmupEnabled;
+        await _profiles.SaveUserProfileAsync(profile);
+        ShowChoice(profile);
+    }
+
+    /// <summary>The answer to the offer of a stretch after the workout, given in the same list and kept (D3).</summary>
+    [RelayCommand]
+    private async Task ToggleStretchAsync()
+    {
+        if (!IsStretchOffered) return;
+
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.IsWorkoutStretchEnabled = !profile.IsWorkoutStretchEnabled;
         await _profiles.SaveUserProfileAsync(profile);
         ShowChoice(profile);
     }
@@ -648,6 +672,10 @@ public partial class WorkoutsViewModel : BaseViewModel
         var rules = _catalog.Timing;
         WarmupText = WorkoutText.ExerciseCount(Math.Max(1, rules.BlockSeconds / rules.BlockSegmentSeconds)) + " · " +
                      WorkoutText.Clock(rules.BlockSeconds);
+
+        // The two blocks are of one measure: as many moves, as long.
+        IsStretchOn = options.Stretch;
+        StretchText = WarmupText;
 
         var timeline = _builder.Build(_program.Workout, profile.WorkoutLevel, options);
         LengthText = WorkoutText.Clock(timeline.TotalSeconds);

@@ -3056,7 +3056,7 @@
     <value>Finish a workout, and its minutes and how it felt will appear here.</value>
   </data>
   <data name="WorkoutDifficultyWarmup" xml:space="preserve">
-    <value>Warm-up</value>
+    <value>Warm-up and stretch</value>
   </data>
   <data name="WorkoutDifficultyEasy" xml:space="preserve">
     <value>Easy</value>
@@ -3255,5 +3255,26 @@
   </data>
   <data name="WorkoutSettingsOpen" xml:space="preserve">
     <value>Workout settings</value>
+  </data>
+  <data name="WorkoutStretchOffer" xml:space="preserve">
+    <value>Stretch after</value>
+  </data>
+  <data name="WorkoutAboutEasyStart" xml:space="preserve">
+    <value>Nine simple exercises, no jumps. Legs, upper body and core take turns</value>
+  </data>
+  <data name="WorkoutAboutFullBodyQuiet" xml:space="preserve">
+    <value>Twelve exercises for the whole body, quiet enough for a flat</value>
+  </data>
+  <data name="WorkoutAboutCore" xml:space="preserve">
+    <value>Ten exercises for the abs, sides and back, with mountain climbers to finish</value>
+  </data>
+  <data name="WorkoutAboutLegsGlutes" xml:space="preserve">
+    <value>Seven exercises for the thighs, glutes and calves, with skater jumps to finish</value>
+  </data>
+  <data name="WorkoutAboutUpperBody" xml:space="preserve">
+    <value>Seven exercises for the chest, shoulders, arms and back</value>
+  </data>
+  <data name="WorkoutAboutCardio" xml:space="preserve">
+    <value>Seven exercises that raise the pulse: running in place, jumps and burpees</value>
   </data>
 </root>

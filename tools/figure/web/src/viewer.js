@@ -98,6 +98,17 @@ const VIEWS = {
   'fire-hydrant': { yaw: 45, pitch: 14 },   // the leg comes out to the side: half from the front shows both that and the bent knee
   'side-crunch': { yaw: 20, pitch: 13 },    // lying across the view, as the side plank
   'back-extension': FLOOR,
+  burpee: FLOOR,
+  'burpee-no-jump': FLOOR,
+  'skater-jumps': { yaw: 20, pitch: 10 },   // the bound goes from side to side: it shows from the front
+  'pike-push-up': FLOOR,
+  'russian-twists': { yaw: 30, pitch: 13 },
+  'childs-pose': FLOOR,
+  'cat-cow': FLOOR,
+  cobra: FLOOR,
+  'seated-forward-fold': FLOOR,
+  'hip-flexor-stretch': { yaw: 58, pitch: 10 },
+  'downward-dog': FLOOR,
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -140,6 +151,17 @@ const POSTERS = {
   'fire-hydrant': 0.47,       // the bent leg out to the side
   'side-crunch': 0.44,        // up: the upper body and both feet off the floor
   'back-extension': 0.44,     // up: the upper body and the legs off the floor, the hands behind the head
+  burpee: 0.37,               // the bottom of its push-up: what the burpee without the push-up, the tile beside it, does not have
+  'burpee-no-jump': 0.25,     // one foot behind, the other still under the hips: the step that makes it the quiet one
+  'skater-jumps': 0.25,       // down on one leg, the other crossed behind
+  'pike-push-up': 0.44,       // the head down by the hands, the hips high: its top is the downward dog
+  'russian-twists': 0.25,     // turned to one side, the hands by the hip
+  'childs-pose': 0,
+  'cat-cow': 0.25,            // the cat: the back rounded up; the cow is nearer to plain hands and knees
+  cobra: 0.5,                 // up: the chest off the floor, the pelvis on it
+  'seated-forward-fold': 0.5, // folded over the legs
+  'hip-flexor-stretch': 0.5,  // the hips forward, the kneeling thigh sloping back
+  'downward-dog': 0.5,        // the heels down
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

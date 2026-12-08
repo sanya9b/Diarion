@@ -596,7 +596,8 @@ public class WorkoutsViewModelTests : IDisposable
         var screen = await Loaded();
 
         screen.Programs.Select(p => p.Name).Should().Equal(
-            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло");
+            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло",
+            "Легкий старт", "Усе тіло без стрибків", "Кор", "Ноги й сідниці", "Верх тіла", "Кардіо");
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
         screen.WorkoutAbout.Should().NotBeEmpty();
         screen.IsLevelChoiceShown.Should().BeTrue();
@@ -755,7 +756,9 @@ public class WorkoutsViewModelTests : IDisposable
     [Fact]
     public async Task ARememberedWorkoutThatIsNotOnOffer_IsTheFirstOnOfferAgain()
     {
-        await Remember(p => p.WorkoutId = "cardio");
+        // Every workout of the catalogue is on offer now; what can still be remembered and not
+        // offered is a workout a later catalogue no longer has.
+        await Remember(p => p.WorkoutId = "no-such-workout");
 
         var screen = await Loaded();
 

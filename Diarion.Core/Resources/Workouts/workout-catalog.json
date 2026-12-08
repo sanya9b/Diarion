@@ -15,9 +15,9 @@
     { "id": "high-knees", "number": 2, "group": "Cardio", "difficulty": "Medium", "sides": "None", "clip": "high-knees", "camera": { "yaw": 30, "pitch": 10 }, "quiet": false, "animated": true },
     { "id": "butt-kicks", "number": 3, "group": "Cardio", "difficulty": "Easy", "sides": "None", "clip": "butt-kicks", "camera": { "yaw": 30, "pitch": 10 }, "quiet": false, "animated": true },
     { "id": "mountain-climbers", "number": 4, "group": "Cardio", "difficulty": "Medium", "sides": "Alternating", "clip": "mountain-climbers", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
-    { "id": "burpee", "number": 5, "group": "Cardio", "difficulty": "Hard", "sides": "None", "easier": "burpee-no-jump", "clip": "burpee", "camera": { "yaw": 58, "pitch": 13 }, "quiet": false },
-    { "id": "burpee-no-jump", "number": 0, "group": "Cardio", "difficulty": "Medium", "sides": "None", "harder": "burpee", "clip": "burpee-no-jump", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "variantOnly": true },
-    { "id": "skater-jumps", "number": 6, "group": "Cardio", "difficulty": "Easy", "sides": "Alternating", "clip": "skater-jumps", "camera": { "yaw": 20, "pitch": 10 }, "quiet": false },
+    { "id": "burpee", "number": 5, "group": "Cardio", "difficulty": "Hard", "sides": "None", "easier": "burpee-no-jump", "clip": "burpee", "camera": { "yaw": 58, "pitch": 13 }, "quiet": false, "animated": true },
+    { "id": "burpee-no-jump", "number": 0, "group": "Cardio", "difficulty": "Medium", "sides": "None", "harder": "burpee", "clip": "burpee-no-jump", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true, "variantOnly": true },
+    { "id": "skater-jumps", "number": 6, "group": "Cardio", "difficulty": "Easy", "sides": "Alternating", "clip": "skater-jumps", "camera": { "yaw": 20, "pitch": 10 }, "quiet": false, "animated": true },
     { "id": "squat", "number": 7, "group": "Legs", "difficulty": "Easy", "sides": "None", "harder": "jump-squat", "clip": "squat", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "jump-squat", "number": 8, "group": "Legs", "difficulty": "Medium", "sides": "None", "easier": "squat", "clip": "jump-squat", "camera": { "yaw": 30, "pitch": 10 }, "quiet": false, "animated": true },
     { "id": "forward-lunges", "number": 9, "group": "Legs", "difficulty": "Medium", "sides": "Alternating", "clip": "forward-lunges", "camera": { "yaw": 58, "pitch": 10 }, "quiet": true, "animated": true },
@@ -27,7 +27,7 @@
     { "id": "calf-raises", "number": 13, "group": "Legs", "difficulty": "Easy", "sides": "None", "clip": "calf-raises", "camera": { "yaw": 58, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "push-up", "number": 14, "group": "Upper", "difficulty": "Medium", "sides": "None", "easier": "knee-push-up", "clip": "push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "knee-push-up", "number": 15, "group": "Upper", "difficulty": "Easy", "sides": "None", "harder": "push-up", "clip": "knee-push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
-    { "id": "pike-push-up", "number": 16, "group": "Upper", "difficulty": "Medium", "sides": "None", "clip": "pike-push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
+    { "id": "pike-push-up", "number": 16, "group": "Upper", "difficulty": "Medium", "sides": "None", "clip": "pike-push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "push-up-rotation", "number": 17, "group": "Upper", "difficulty": "Hard", "sides": "Alternating", "clip": "push-up-rotation", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "floor-dips", "number": 18, "group": "Upper", "difficulty": "Medium", "sides": "None", "clip": "floor-dips", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "superman", "number": 19, "group": "Upper", "difficulty": "Easy", "sides": "None", "clip": "superman", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
@@ -36,7 +36,7 @@
     { "id": "crunches", "number": 22, "group": "Core", "difficulty": "Easy", "sides": "None", "clip": "crunches", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "bicycle-crunches", "number": 23, "group": "Core", "difficulty": "Easy", "sides": "Alternating", "clip": "bicycle-crunches", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "leg-raises", "number": 24, "group": "Core", "difficulty": "Medium", "sides": "None", "clip": "leg-raises", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
-    { "id": "russian-twists", "number": 25, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "clip": "russian-twists", "camera": { "yaw": 30, "pitch": 13 }, "quiet": true },
+    { "id": "russian-twists", "number": 25, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "clip": "russian-twists", "camera": { "yaw": 30, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "dead-bug", "number": 26, "group": "Core", "difficulty": "Easy", "sides": "Alternating", "clip": "dead-bug", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "bird-dog", "number": 27, "group": "Core", "difficulty": "Easy", "sides": "Alternating", "clip": "bird-dog", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "plank-shoulder-taps", "number": 28, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "clip": "plank-shoulder-taps", "camera": { "yaw": 30, "pitch": 13 }, "quiet": true, "animated": true },
@@ -44,12 +44,12 @@
     { "id": "arm-circles", "number": 30, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "arm-circles", "camera": { "yaw": 45, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "torso-twists", "number": 31, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "torso-twists", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "hip-circles", "number": 32, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "hip-circles", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
-    { "id": "childs-pose", "number": 33, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "childs-pose", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
-    { "id": "cat-cow", "number": 34, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "cat-cow", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
-    { "id": "cobra", "number": 35, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "cobra", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
-    { "id": "seated-forward-fold", "number": 36, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "seated-forward-fold", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
-    { "id": "hip-flexor-stretch", "number": 37, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "hip-flexor-stretch", "camera": { "yaw": 58, "pitch": 10 }, "quiet": true },
-    { "id": "downward-dog", "number": 38, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "downward-dog", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
+    { "id": "childs-pose", "number": 33, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "childs-pose", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "cat-cow", "number": 34, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "cat-cow", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "cobra", "number": 35, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "cobra", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "seated-forward-fold", "number": 36, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "seated-forward-fold", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "hip-flexor-stretch", "number": 37, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "hip-flexor-stretch", "camera": { "yaw": 58, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "downward-dog", "number": 38, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "downward-dog", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "burpee-no-push-up", "number": 39, "group": "Cardio", "difficulty": "Hard", "sides": "None", "clip": "burpee-no-push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": false, "animated": true },
     { "id": "split-squat-jumps", "number": 40, "group": "Legs", "difficulty": "Hard", "sides": "Alternating", "clip": "split-squat-jumps", "camera": { "yaw": 58, "pitch": 10 }, "quiet": false, "animated": true },
     { "id": "wide-push-up", "number": 41, "group": "Upper", "difficulty": "Medium", "sides": "None", "clip": "wide-push-up", "camera": { "yaw": 32, "pitch": 13 }, "quiet": true, "animated": true },
@@ -69,27 +69,27 @@
       "exercises": ["jumping-jacks", "glute-bridge", "push-up", "crunches", "mountain-climbers", "squat", "floor-dips", "plank", "high-knees", "forward-lunges", "push-up-rotation", "side-plank"]
     },
     {
-      "id": "easy-start", "trial": false, "quiet": true,
+      "id": "easy-start", "cover": "bird-dog", "trial": false, "quiet": true,
       "exercises": ["squat", "knee-push-up", "glute-bridge", "bird-dog", "calf-raises", "dead-bug", "reverse-lunges", "superman", "plank"]
     },
     {
-      "id": "full-body-quiet", "trial": false, "quiet": true,
+      "id": "full-body-quiet", "cover": "side-lunges", "trial": false, "quiet": true,
       "exercises": ["squat", "push-up", "reverse-lunges", "plank", "glute-bridge", "floor-dips", "side-lunges", "bird-dog", "calf-raises", "superman", "dead-bug", "plank-shoulder-taps"]
     },
     {
-      "id": "core", "trial": false, "quiet": true,
+      "id": "core", "cover": "bicycle-crunches", "trial": false, "quiet": true,
       "exercises": ["plank", "crunches", "bicycle-crunches", "side-plank", "leg-raises", "russian-twists", "dead-bug", "bird-dog", "plank-shoulder-taps", "mountain-climbers"]
     },
     {
-      "id": "legs-glutes", "trial": false, "quiet": false,
+      "id": "legs-glutes", "cover": "forward-lunges", "trial": false, "quiet": false,
       "exercises": ["squat", "forward-lunges", "glute-bridge", "side-lunges", "calf-raises", "reverse-lunges", "skater-jumps"]
     },
     {
-      "id": "upper-body", "trial": false, "quiet": true,
+      "id": "upper-body", "cover": "push-up-rotation", "trial": false, "quiet": true,
       "exercises": ["push-up", "floor-dips", "pike-push-up", "superman", "push-up-rotation", "plank-shoulder-taps", "plank"]
     },
     {
-      "id": "cardio", "trial": false, "quiet": false,
+      "id": "cardio", "cover": "skater-jumps", "trial": false, "quiet": false,
       "exercises": ["jumping-jacks", "high-knees", "mountain-climbers", "butt-kicks", "burpee", "skater-jumps", "jump-squat"]
     },
     {
@@ -111,7 +111,8 @@
       "exercises": ["wide-push-up", "donkey-kicks", "crunches", "dive-bomber-push-up", "fire-hydrant", "side-crunch", "back-extension", "forward-lunges", "jumping-jacks"]
     }
   ],
-  "featured": ["classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16"],
+  "featured": ["classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
+               "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio"],
   "plans": [
     {
       "id": "start",

@@ -3964,5 +3964,33 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutSettingsOpen {
             get { return ResourceManager.GetString("WorkoutSettingsOpen", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutStretchOffer {
+            get { return ResourceManager.GetString("WorkoutStretchOffer", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutEasyStart {
+            get { return ResourceManager.GetString("WorkoutAboutEasyStart", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutFullBodyQuiet {
+            get { return ResourceManager.GetString("WorkoutAboutFullBodyQuiet", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutCore {
+            get { return ResourceManager.GetString("WorkoutAboutCore", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutLegsGlutes {
+            get { return ResourceManager.GetString("WorkoutAboutLegsGlutes", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutUpperBody {
+            get { return ResourceManager.GetString("WorkoutAboutUpperBody", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutCardio {
+            get { return ResourceManager.GetString("WorkoutAboutCardio", resourceCulture) ?? string.Empty; }
+        }
     }
 }

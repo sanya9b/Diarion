@@ -23,8 +23,11 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>What the sheet needs besides the list (its heading, the pace line, the button) and a strip of the page above it.</summary>
     private const double SheetChrome = 300;
 
-    /// <summary>What the offer of a warm-up adds to that: its row and the gap under it.</summary>
+    /// <summary>What an offer (of a warm-up, of a stretch) adds to that: its row and the gap under the rows.</summary>
     private const double WarmupRoom = 58;
+
+    /// <summary>What the second offer adds when both are there: one more row.</summary>
+    private const double OfferRow = 48;
 
     /// <summary>The least room the exercise on show asks for: its figure, its name and the way back.</summary>
     private const double ExerciseRoom = 320;
@@ -35,7 +38,7 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>What the sheet of one exercise needs besides it, and a strip of the page above.</summary>
     private const double ViewerChrome = 220;
 
-    /// <summary>How far the knob of the warm-up switch goes: the track without the knob and the padding.</summary>
+    /// <summary>How far the knob of a switch goes: the track without the knob and the padding.</summary>
     private const double KnobTravel = 18;
 
     /// <summary>How far a leaf rises as it comes, and the card of a workout as it changes: a hint of movement, done many times.</summary>
@@ -122,7 +125,8 @@ public partial class WorkoutsPage : ContentPage
         // A list in a sheet that sizes to its content asks for its whole length; without a limit
         // a long session pushes the button under it past the bottom edge. On a short screen the
         // share alone would still be too much: the button comes first.
-        var chrome = SheetChrome + (_viewModel.IsWarmupOffered ? WarmupRoom : 0);
+        var offers = (_viewModel.IsWarmupOffered ? 1 : 0) + (_viewModel.IsStretchOffered ? 1 : 0);
+        var chrome = SheetChrome + (offers > 0 ? WarmupRoom + (offers - 1) * OfferRow : 0);
         _room = Math.Max(0, Math.Min(height * ListShare, height - chrome));
         _viewerRoom = Math.Max(0, Math.Min(ViewerRoom, height - ViewerChrome));
         PreviewList.MaximumHeightRequest = _room;
@@ -152,6 +156,7 @@ public partial class WorkoutsPage : ContentPage
                 break;
 
             case nameof(WorkoutsViewModel.IsWarmupOn):
+            case nameof(WorkoutsViewModel.IsStretchOn):
                 var open = _viewModel.IsPreviewOpen && _viewModel.IsSessionPreview;
                 PlaceKnob(animated: open);
                 if (open) _ = ShowListAnewAsync();
@@ -271,6 +276,7 @@ public partial class WorkoutsPage : ContentPage
     {
         var session = _viewModel.IsSessionPreview;
         WarmupOffer.IsVisible = session && _viewModel.IsWarmupOffered;
+        StretchOffer.IsVisible = session && _viewModel.IsStretchOffered;
         BeginButton.IsVisible = session;
         PlaceKnob(animated: false);
 
@@ -384,20 +390,27 @@ public partial class WorkoutsPage : ContentPage
     }
 
     /// <summary>
-    /// The knob of the warm-up switch, where the answer puts it. It slides when the person has
-    /// just pressed the row; it is simply there otherwise, and with motion reduced.
+    /// The knobs of the two switches, where the answers put them. A knob slides when the person
+    /// has just pressed a row; it is simply there otherwise, and with motion reduced. The knob of
+    /// the row that was not pressed is already where it is sent, so it does not move.
     /// </summary>
     private void PlaceKnob(bool animated)
     {
-        var x = _viewModel.IsWarmupOn ? KnobTravel : 0;
-        WarmupKnob.CancelAnimations();
-        if (!animated || Motion.ReduceMotion)
+        PlaceKnob(WarmupKnob, _viewModel.IsWarmupOn, animated);
+        PlaceKnob(StretchKnob, _viewModel.IsStretchOn, animated);
+    }
+
+    private static void PlaceKnob(View knob, bool on, bool animated)
+    {
+        var x = on ? KnobTravel : 0;
+        knob.CancelAnimations();
+        if (!animated || Motion.ReduceMotion || knob.TranslationX == x)
         {
-            WarmupKnob.TranslationX = x;
+            knob.TranslationX = x;
             return;
         }
 
-        _ = WarmupKnob.TranslateToAsync(x, 0, Motion.FastMs, Motion.EaseOut);
+        _ = knob.TranslateToAsync(x, 0, Motion.FastMs, Motion.EaseOut);
     }
 
     // ---- The figures ------------------------------------------------------------------

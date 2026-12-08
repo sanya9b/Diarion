@@ -76,7 +76,7 @@ public sealed record ExerciseLibrarySection
 
     public required string Title { get; init; }
 
-    /// <summary>The owner's number of the category: 0 for the warm-up moves, 3 for the hardest.</summary>
+    /// <summary>The owner's number of the category: 0 for the warm-up moves and the stretches, 3 for the hardest.</summary>
     public int Level => (int)Difficulty;
 
     public required IReadOnlyList<ExerciseLibraryRow> Rows { get; init; }
@@ -129,8 +129,8 @@ public static class ExerciseLibrary
     {
         ArgumentNullException.ThrowIfNull(exercise);
 
-        // A warm-up move stands under "Warm-up" wherever it is listed: saying it again under the name adds nothing.
-        var group = exercise.Group == ExerciseGroup.Warmup ? string.Empty : WorkoutText.GroupName(exercise.Group);
+        // Category 0 holds the warm-up moves and the stretches together, so there too the row says which it is.
+        var group = WorkoutText.GroupName(exercise.Group);
         if (exercise.Sides != ExerciseSides.Each) return group;
 
         return group.Length > 0 ? group + " · " + AppResources.WorkoutPreviewEachSide : AppResources.WorkoutPreviewEachSide;

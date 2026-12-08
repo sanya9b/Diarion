@@ -82,7 +82,7 @@ public class WorkoutTextTests : IDisposable
     [Fact]
     public void AWorkoutWithoutALine_HasAnEmptyOne_NotItsId()
     {
-        WorkoutText.WorkoutAbout("cardio").Should().BeEmpty();
+        WorkoutText.WorkoutAbout("no-such-workout").Should().BeEmpty();
         WorkoutText.WorkoutAbout(null).Should().BeEmpty();
     }
 
@@ -123,7 +123,7 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.PlanName("strong-core").Should().Be("Сильний кор");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Початківець");
         Enum.GetValues<ExerciseDifficulty>().Select(WorkoutText.DifficultyName)
-            .Should().Equal("Розминка", "Легкі", "Середні", "Складні");
+            .Should().Equal("Розминка й розтяжка", "Легкі", "Середні", "Складні");
         WorkoutText.GroupName(ExerciseGroup.Warmup).Should().Be("Розминка");
 
         AppResources.Culture = new CultureInfo("en");
@@ -133,7 +133,7 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.PlanName("strong-core").Should().Be("Strong core");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Beginner");
         Enum.GetValues<ExerciseDifficulty>().Select(WorkoutText.DifficultyName)
-            .Should().Equal("Warm-up", "Easy", "Medium", "Hard");
+            .Should().Equal("Warm-up and stretch", "Easy", "Medium", "Hard");
         WorkoutText.GroupName(ExerciseGroup.Warmup).Should().Be("Warm-up");
     }
 

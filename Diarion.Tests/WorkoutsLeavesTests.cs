@@ -166,10 +166,10 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.Library.Select(s => s.Difficulty).Should().BeInAscendingOrder().And.OnlyHaveUniqueItems();
         screen.Library[0].Difficulty.Should().Be(ExerciseDifficulty.Warmup);
-        screen.Library[0].Title.Should().Be("Розминка");
+        screen.Library[0].Title.Should().Be("Розминка й розтяжка");
         screen.Library[0].Level.Should().Be(0, "the owner's category 0 is the warm-up moves");
         screen.Library[0].Rows.Select(r => r.ExerciseId).Should().Equal(catalog.WarmupExercises);
-        screen.Library[0].Rows.Should().OnlyContain(r => r.Note.Length == 0, "the heading already says it is a warm-up");
+        screen.Library[0].Rows.Should().OnlyContain(r => r.Note == "Розминка", "the category holds the stretch too, so a row says which it is");
         screen.Library[0].CountText.Should().Be("4 вправи");
 
         var listed = screen.Library.SelectMany(s => s.Rows).Select(r => r.ExerciseId).ToList();
@@ -177,6 +177,20 @@ public class WorkoutsLeavesTests : IDisposable
         listed.Should().NotContain("burpee-no-jump", "a form that is only somebody's variant is not listed on its own");
         listed.Should().OnlyContain(id => catalog.Exercise(id).Animated);
         screen.Library.Should().OnlyContain(s => s.Rows.All(r => r.Difficulty == s.Difficulty));
+    }
+
+    [Fact]
+    public async Task WithTheMotionsOfTheStretch_CategoryZeroHoldsBoth_AndEachRowSaysWhichItIs()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+
+        var rows = screen.Library[0].Rows;
+
+        rows.Should().HaveCount(10, "four moves of the warm-up and six stretches");
+        rows.Take(4).Should().OnlyContain(r => r.Note == "Розминка");
+        rows.Skip(4).Select(r => r.Note).Should().Equal(
+            "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка · на кожен бік", "Розтяжка");
+        screen.Library[0].CountText.Should().Be("10 вправ");
     }
 
     [Fact]
@@ -331,6 +345,93 @@ public class WorkoutsLeavesTests : IDisposable
         (await _profiles.GetUserProfileAsync()).IsWorkoutWarmupEnabled.Should().BeFalse();
     }
 
+    // ---- The stretch after the workout (D3) ----------------------------------------------------
+
+    [Fact]
+    public async Task WithItsMotions_TheStretchIsOffered_AndOffUntilTaken()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+
+        screen.IsStretchOffered.Should().BeTrue();
+        screen.IsStretchOn.Should().BeFalse();
+        screen.StretchText.Should().Be("4 вправи · 2:00");
+        screen.LengthText.Should().Be("7:50");
+        screen.Preview.Should().HaveCount(12);
+    }
+
+    [Fact]
+    public async Task TakingTheStretch_PutsItsMovesLastInTheList_UnderTheirHeading_AndIsRemembered()
+    {
+        var catalog = WorkoutCatalogs.WithBlocks;
+        var screen = await Loaded(catalog);
+
+        await screen.ToggleStretchCommand.ExecuteAsync(null);
+
+        screen.IsStretchOn.Should().BeTrue();
+        screen.IsWarmupOn.Should().BeFalse("the two answers are given apart");
+        screen.LengthText.Should().Be("10:10", "the circuit, a rest and two minutes of stretch");
+        screen.ExercisesText.Should().Be("16 вправ");
+        screen.Preview.Should().HaveCount(16);
+        screen.Preview.Skip(12).Select(r => r.ExerciseId).Should().Equal(catalog.StretchExercises);
+        screen.Preview[0].Header.Should().Be("Тренування");
+        screen.Preview[12].Header.Should().Be("Розтяжка");
+        screen.Preview.Where((_, i) => i != 0 && i != 12).Should().OnlyContain(r => !r.HasHeader);
+
+        (await _profiles.GetUserProfileAsync()).IsWorkoutStretchEnabled.Should().BeTrue();
+        (await Loaded(catalog)).IsStretchOn.Should().BeTrue("the answer is kept");
+
+        await screen.ToggleStretchCommand.ExecuteAsync(null);
+
+        screen.IsStretchOn.Should().BeFalse();
+        screen.LengthText.Should().Be("7:50");
+        screen.Preview.Should().HaveCount(12);
+    }
+
+    [Fact]
+    public async Task WithTheWarmupAndTheStretch_TheListHasThreeParts()
+    {
+        var catalog = WorkoutCatalogs.WithBlocks;
+        var screen = await Loaded(catalog);
+
+        await screen.ToggleWarmupCommand.ExecuteAsync(null);
+        await screen.ToggleStretchCommand.ExecuteAsync(null);
+
+        screen.IsWarmupOn.Should().BeTrue();
+        screen.IsStretchOn.Should().BeTrue();
+        screen.LengthText.Should().Be("12:30");
+        screen.ExercisesText.Should().Be("20 вправ");
+        screen.Preview.Take(4).Select(r => r.ExerciseId).Should().Equal(catalog.WarmupExercises);
+        screen.Preview.Skip(16).Select(r => r.ExerciseId).Should().Equal(catalog.StretchExercises);
+        screen.Preview.Where(r => r.HasHeader).Select(r => r.Header).Should().Equal("Розминка", "Тренування", "Розтяжка");
+    }
+
+    [Fact]
+    public async Task ASessionBegunWithTheStretch_IsLaidOutWithIt()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+        await screen.ToggleStretchCommand.ExecuteAsync(null);
+
+        screen.StartCommand.Execute(null);
+        await screen.BeginCommand.ExecuteAsync(null);
+
+        _launched.Should().NotBeNull();
+        _launched!.Options.Stretch.Should().BeTrue();
+        _launched.Options.Warmup.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WithoutItsMotions_TheStretchIsNotOffered_AndCannotBeTaken()
+    {
+        // The warm-up moves here, the stretch does not.
+        var screen = await Loaded();
+
+        await screen.ToggleStretchCommand.ExecuteAsync(null);
+
+        screen.IsStretchOffered.Should().BeFalse();
+        screen.IsStretchOn.Should().BeFalse();
+        (await _profiles.GetUserProfileAsync()).IsWorkoutStretchEnabled.Should().BeFalse();
+    }
+
     // ---- The person's own workouts -----------------------------------------------------------
 
     [Fact]
@@ -341,7 +442,8 @@ public class WorkoutsLeavesTests : IDisposable
         var screen = await Loaded();
 
         screen.Programs.Select(p => p.Name).Should().Equal(
-            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло", "Ранкове");
+            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло",
+            "Легкий старт", "Усе тіло без стрибків", "Кор", "Ноги й сідниці", "Верх тіла", "Кардіо", "Ранкове");
         var card = screen.Programs[^1];
         card.IsCustom.Should().BeTrue();
         card.Custom!.Id.Should().Be(built.Id);
@@ -401,7 +503,7 @@ public class WorkoutsLeavesTests : IDisposable
         await _workouts.DeleteCustomWorkoutAsync(built.Id);
         await screen.LoadAsync();
 
-        screen.Programs.Should().HaveCount(5);
+        screen.Programs.Should().HaveCount(11);
         screen.WorkoutName.Should().Be("Класичне коло");
         screen.IsCustomWorkout.Should().BeFalse();
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");

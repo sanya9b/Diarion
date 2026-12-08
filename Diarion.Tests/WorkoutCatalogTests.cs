@@ -70,7 +70,15 @@ public class WorkoutCatalogTests
     public void Featured_AreTheWorkoutsTheScreenOffers_InItsOrder()
     {
         Catalog.FeaturedWorkouts.Select(w => w.Id).Should().Equal(
-            "classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16");
+            "classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
+            "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio");
+    }
+
+    [Fact]
+    public void EveryWorkoutOfTheCatalogue_IsOnOffer_NowThatTheFigureShowsEveryExercise()
+    {
+        Catalog.Exercises.Should().OnlyContain(e => e.Animated);
+        Catalog.FeaturedWorkouts.Select(w => w.Id).Should().BeEquivalentTo(Catalog.Workouts.Select(w => w.Id));
     }
 
     [Fact]

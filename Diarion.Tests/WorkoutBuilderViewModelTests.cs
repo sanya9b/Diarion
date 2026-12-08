@@ -122,7 +122,7 @@ public class WorkoutBuilderViewModelTests : IDisposable
         builder.IsPickerOpen.Should().BeFalse();
 
         builder.Sections.Select(s => s.Difficulty).Should().BeInAscendingOrder();
-        builder.Sections[0].Title.Should().Be("Розминка", "category 0 is there to build from like any other");
+        builder.Sections[0].Title.Should().Be("Розминка й розтяжка", "category 0 is there to build from like any other");
         builder.Sections.SelectMany(s => s.Rows).Select(r => r.ExerciseId)
             .Should().BeEquivalentTo(Catalog.LibraryExercises.Select(e => e.Id));
         builder.Sections.SelectMany(s => s.Rows).Should().OnlyContain(r => r.Count == 0 && !r.IsAdded);

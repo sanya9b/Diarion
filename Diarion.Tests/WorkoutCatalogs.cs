@@ -7,7 +7,9 @@ namespace Diarion.Tests;
 
 /// <summary>
 /// The shipped catalogue with one thing changed, for tests that must not depend on which motions
-/// the figure happens to have this week: a warm-up it can show, or blocks it cannot.
+/// the figure happens to have this week: a warm-up it can show, or blocks it cannot. A block goes with
+/// its whole group: the stretch after a workout is four of the six stretches, and the other two are
+/// taken from the figure with them, or they would stand in the library whatever a test asked for.
 /// </summary>
 internal static class WorkoutCatalogs
 {
@@ -18,6 +20,12 @@ internal static class WorkoutCatalogs
     {
         SetAnimated(root, "warmup", true);
         SetAnimated(root, "stretch", false);
+    });
+
+    /// <summary>The figure can show every move of the warm-up and of the stretch.</summary>
+    public static WorkoutCatalog WithBlocks { get; } = Parse(root =>
+    {
+        foreach (var block in Blocks) SetAnimated(root, block, true);
     });
 
     /// <summary>The figure can show neither the warm-up nor the stretch.</summary>
@@ -44,9 +52,12 @@ internal static class WorkoutCatalogs
 
     private static void SetAnimated(JsonNode root, string block, bool animated)
     {
-        foreach (var id in root["blocks"]![block]!.AsArray().Select(node => (string)node!))
+        var chosen = root["blocks"]![block]!.AsArray().Select(node => (string)node!).ToHashSet();
+        foreach (var exercise in root["exercises"]!.AsArray().Select(e => e!.AsObject()))
         {
-            var exercise = Exercise(root, id);
+            var ofTheGroup = string.Equals((string?)exercise["group"], block, StringComparison.OrdinalIgnoreCase);
+            if (!ofTheGroup && !chosen.Contains((string)exercise["id"]!)) continue;
+
             if (animated) exercise["animated"] = true;
             else exercise.Remove("animated");
         }

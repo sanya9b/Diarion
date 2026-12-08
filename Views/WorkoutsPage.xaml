@@ -668,41 +668,78 @@
                     <Label Grid.Row="1" Text="{Binding PaceText}" FontSize="13" IsVisible="{Binding IsSessionPreview}"
                            TextColor="{DynamicResource Theme_Ocean_Dust}" />
 
-                    <!-- The offer of a warm-up (the owner's word of 2026-12-08). The row takes the
-                         press; the switch in it only shows the answer. -->
-                    <Grid x:Name="WarmupOffer" Grid.Row="2" IsVisible="False"
-                          behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
-                          ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"
-                          SemanticProperties.Description="{localization:Translate Key=WorkoutWarmupOffer}">
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding ToggleWarmupCommand}" />
-                        </Grid.GestureRecognizers>
-                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
-                            <Label Text="{localization:Translate Key=WorkoutWarmupOffer}" FontSize="15" FontAttributes="Bold"
-                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Label Text="{Binding WarmupText}" FontSize="12"
-                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                        </VerticalStackLayout>
-                        <Border Grid.Column="1" WidthRequest="46" HeightRequest="28" Padding="3" StrokeThickness="1"
-                                StrokeShape="RoundRectangle 14" VerticalOptions="Center" InputTransparent="True"
-                                Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
-                            <Border.Triggers>
-                                <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
-                                    <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
-                                </DataTrigger>
-                            </Border.Triggers>
-                            <Border x:Name="WarmupKnob" WidthRequest="20" HeightRequest="20" StrokeThickness="0" StrokeShape="Ellipse"
-                                    HorizontalOptions="Start" VerticalOptions="Center"
-                                    BackgroundColor="{DynamicResource Theme_Ocean_Dust}">
+                    <!-- The offers of a warm-up before the workout (the owner's word of 2026-12-08)
+                         and of a stretch after it (D3). A row takes the press; the switch in it only
+                         shows the answer. Each row is there only when the figure can show every move
+                         of its block. -->
+                    <VerticalStackLayout Grid.Row="2" Spacing="0">
+                        <Grid x:Name="WarmupOffer" IsVisible="False"
+                              behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"
+                              SemanticProperties.Description="{localization:Translate Key=WorkoutWarmupOffer}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleWarmupCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{localization:Translate Key=WorkoutWarmupOffer}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{Binding WarmupText}" FontSize="12"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" WidthRequest="46" HeightRequest="28" Padding="3" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14" VerticalOptions="Center" InputTransparent="True"
+                                    Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
                                 <Border.Triggers>
                                     <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
                                     </DataTrigger>
                                 </Border.Triggers>
+                                <Border x:Name="WarmupKnob" WidthRequest="20" HeightRequest="20" StrokeThickness="0" StrokeShape="Ellipse"
+                                        HorizontalOptions="Start" VerticalOptions="Center"
+                                        BackgroundColor="{DynamicResource Theme_Ocean_Dust}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
                             </Border>
-                        </Border>
-                    </Grid>
+                        </Grid>
+                        <Grid x:Name="StretchOffer" IsVisible="False"
+                              behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"
+                              SemanticProperties.Description="{localization:Translate Key=WorkoutStretchOffer}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleStretchCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{localization:Translate Key=WorkoutStretchOffer}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{Binding StretchText}" FontSize="12"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" WidthRequest="46" HeightRequest="28" Padding="3" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14" VerticalOptions="Center" InputTransparent="True"
+                                    Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsStretchOn}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border x:Name="StretchKnob" WidthRequest="20" HeightRequest="20" StrokeThickness="0" StrokeShape="Ellipse"
+                                        HorizontalOptions="Start" VerticalOptions="Center"
+                                        BackgroundColor="{DynamicResource Theme_Ocean_Dust}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsStretchOn}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
 
                     <!-- The exercise a row was pressed for: the figure doing it, its name, and the way
                          back to the list. It lies under the list and is never closed to presses: the

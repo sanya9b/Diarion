@@ -3056,7 +3056,7 @@
     <value>Пройдіть тренування, і тут з'являться хвилини й оцінки.</value>
   </data>
   <data name="WorkoutDifficultyWarmup" xml:space="preserve">
-    <value>Розминка</value>
+    <value>Розминка й розтяжка</value>
   </data>
   <data name="WorkoutDifficultyEasy" xml:space="preserve">
     <value>Легкі</value>
@@ -3255,5 +3255,26 @@
   </data>
   <data name="WorkoutSettingsOpen" xml:space="preserve">
     <value>Налаштування тренувань</value>
+  </data>
+  <data name="WorkoutStretchOffer" xml:space="preserve">
+    <value>Розтяжка після тренування</value>
+  </data>
+  <data name="WorkoutAboutEasyStart" xml:space="preserve">
+    <value>Дев'ять простих вправ без стрибків. Ноги, верх тіла й кор чергуються</value>
+  </data>
+  <data name="WorkoutAboutFullBodyQuiet" xml:space="preserve">
+    <value>Дванадцять вправ на все тіло, тихих для квартири</value>
+  </data>
+  <data name="WorkoutAboutCore" xml:space="preserve">
+    <value>Десять вправ для преса, боків і спини, наприкінці альпініст</value>
+  </data>
+  <data name="WorkoutAboutLegsGlutes" xml:space="preserve">
+    <value>Сім вправ для стегон, сідниць і литок, наприкінці стрибки ковзаняра</value>
+  </data>
+  <data name="WorkoutAboutUpperBody" xml:space="preserve">
+    <value>Сім вправ для грудей, плечей, рук і спини</value>
+  </data>
+  <data name="WorkoutAboutCardio" xml:space="preserve">
+    <value>Сім вправ, що піднімають пульс: біг на місці, стрибки й берпі</value>
   </data>
 </root>
