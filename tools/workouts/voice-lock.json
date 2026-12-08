@@ -768,13 +768,13 @@
       "words": "Альпініст"
     },
     "exercise-pike-push-up": {
-      "fingerprint": "48e6e22f92eff079",
+      "fingerprint": "cd10d407cd98ea6b",
       "model": "gemini-3.8-flash-tts",
-      "say": "Відтиска́ння куто́чком",
-      "seconds": 1.83,
+      "say": "Відтиска́ння кутко́м",
+      "seconds": 1.68,
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
-      "words": "Відтискання куточком"
+      "words": "Відтискання кутком"
     },
     "exercise-plank": {
       "fingerprint": "9282989bcb860405",

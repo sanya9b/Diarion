@@ -26,9 +26,17 @@ public class FigureAssetsTests
     private static readonly string ControlSource =
         Path.Combine(Assets, "..", "..", "..", "Controls", "ExerciseFigureView.cs");
 
-    /// <summary>Budget of R8: one figure with all its movements.</summary>
+    /// <summary>
+    /// Budget of R8. A figure's file is its body (mesh, skeleton, surfaces: under half a megabyte)
+    /// and the keys of every movement it knows (about 25 KB each). So the file is allowed a part
+    /// for the body and a part for each movement it carries: a figure that learns more exercises
+    /// may grow with them, a body or a movement that bloats is caught. Until 2026-12-08 this was a
+    /// flat 1.5 MB, an estimate from the days of a 38-exercise catalogue; no platform asks for it,
+    /// and it would have stopped the catalogue from growing.
+    /// </summary>
     private const int MaxTriangles = 15_000;
-    private const long MaxBytes = 1_500_000;
+    private const long BodyBytes = 600_000;
+    private const long BytesPerMovement = 30_000;
 
     /// <summary>
     /// The least contrast (as WCAG counts it) between a garment and the background of a theme. Low
@@ -83,7 +91,11 @@ public class FigureAssetsTests
             .Sum(primitive => accessors[primitive.GetProperty("indices").GetInt32()].GetProperty("count").GetInt32() / 3);
 
         triangles.Should().BeInRange(1, MaxTriangles);
-        new FileInfo(Path.Combine(Assets, $"figure-{figure}.glb")).Length.Should().BeLessThanOrEqualTo(MaxBytes);
+
+        var movements = model.RootElement.GetProperty("animations").GetArrayLength();
+        new FileInfo(Path.Combine(Assets, $"figure-{figure}.glb")).Length.Should().BeLessThanOrEqualTo(
+            BodyBytes + movements * BytesPerMovement,
+            "the body takes under half a megabyte and each of the {0} movements about 25 KB", movements);
     }
 
     /// <summary>

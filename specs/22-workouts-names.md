@@ -169,8 +169,8 @@ Sources: https://uk.wikipedia.org/wiki/Відтискання ; https://shkola.o
 
 ### pike-push-up
 - **english:** Pike push-ups (unchanged; ExRx "Pike Push-up" – title seen in search results, the page itself did not open).
-- **ukrainian:** Відтискання куточком
-- **alternatives:** «Відтискання „щука“» (the current name), «Відтискання щуки», descriptive «Відтискання з піднятим тазом».
+- **ukrainian:** Відтискання кутком (the owner's word, 2026-12-08: «кутком»; the research below found «куточком», which stood until then)
+- **alternatives:** «Відтискання куточком» (the form in the sources), «Відтискання „щука“», «Відтискання щуки», descriptive «Відтискання з піднятим тазом».
 - **sources:** https://iqetics.com/uk/exercise/171 («Віджимання куточком», an exercise database); https://alexus.com.ua/vidzhimannya-vid-pidlogi-robochi-myazi-efektivni-vpravi-pravilna-texnika-vikonannya/ («Віджимання куточком», an aggregator copy of a translated article – weak); for «щуки»: https://training.club/videos/view/90/ («Відтискання щуки», a translated video list).
 - **confidence:** low – no established Ukrainian name. Both pages with «куточком» are weak and point to a Russian origin: IQetics is a multilingual exercise database (the opened page wraps the Ukrainian name in English filler text, and the search engine listed the same page under a Russian title, «техника выполнения и какие мышцы работают»); the other page is an aggregator copy of a translated article and declares `lang="ru-RU"`. So the word is most likely a calque of the Russian name (my assessment). «Щука» is a literal translation of "pike" found only in a translated video list. If neither is acceptable, the descriptive «Відтискання з піднятим тазом» is plain Ukrainian but is not attested anywhere.
 
