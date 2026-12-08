@@ -54,16 +54,11 @@ public partial class App : Application
     {
         using var _ = StartupTrace.Measure("App.CreateWindow");
 
-#if DEBUG || FIGURE_PROTO
-        // The simulator run in CI has nothing to tap with, and nobody there answers the notification
-        // alert the home screen waits behind. With this variable the window is the figure harness
-        // alone (spec 22, phase 0) and nothing else of the app starts. An earlier version navigated
-        // to the harness from the Shell's Loaded event: fine on Windows, and on iOS the home screen
-        // stayed where it was.
-        if (Environment.GetEnvironmentVariable("DIARION_OPEN_FIGURE") == "1"
-            && IPlatformApplication.Current?.Services.GetService<Diarion.Views.FigurePrototypePage>() is { } harness)
+#if DEBUG || FIGURE_CHECK
+        // The simulator run in CI asks for the figure alone (spec 22, R8): see FigureCheck.
+        if (FigureCheck.TryOpen(IPlatformApplication.Current?.Services) is { } figureCheck)
         {
-            return new Window(harness);
+            return figureCheck;
         }
 #endif
 

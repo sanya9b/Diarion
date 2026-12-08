@@ -65,12 +65,7 @@ public partial class ProfilePage : ContentPage
         TourOverlay.PrepareStepAsync = PrepareTourStepAsync;
         TourOverlay.ScrollHost = PageScroll;
         TourOverlay.Tour = _viewModel.Tour;
-
-        AddDeveloperEntries();
     }
-
-    /// <summary>Implemented only in builds that carry developer screens; a no-op everywhere else.</summary>
-    partial void AddDeveloperEntries();
 
     protected override async void OnAppearing()
     {

@@ -11,8 +11,8 @@ name: iOS simulator launch
 # starts it as a new user would, starts it again past onboarding, sends it to the background and
 # brings it back, and checks each time that the process is still alive. Every step leaves a
 # screenshot in the artifact: "alive" is checked by the script, "looks right" is checked by eye.
-# While the figure harness of spec 22 exists, the last step opens it and reads whether the figure
-# came up in WKWebView.
+# The last step opens the settings page of the workouts module alone (spec 22) and reads whether
+# the figure on it came up in WKWebView.
 # A second job then starts the very same .app on the newest simulator of the previous Xcode, because
 # a build made with the iOS 27 SDK is what phones on older iOS get from the store too.
 #
@@ -98,7 +98,7 @@ jobs:
           -p:RuntimeIdentifier=iossimulator-arm64 \
           -p:DiarionWidgets=false \
           -p:DiarionCloud=false \
-          -p:DiarionFigureProto=true \
+          -p:DiarionFigureCheck=true \
           -p:CodesignEntitlements=Platforms/iOS/Entitlements.Simulator.plist \
           -p:CodesignRequireProvisioningProfile=false
         APP=$(find bin -type d -name "Diarion.app" -path "*iossimulator*" | head -n 1)
@@ -222,8 +222,8 @@ jobs:
         shot 04-back-from-background
         check "return from the background"
 
-        # 4. The figure of spec 22 (phase 0; goes away with the harness page). The variable makes the
-        #    harness the app's whole window, and the page writes its status line to the console
+        # 4. The figure of spec 22. The variable makes the settings page of the workouts module the
+        #    app's whole window (Services/FigureCheck.cs), and the figure's status goes to the console
         #    (on iOS that goes through NSLog and lands in the stderr file, the stdout one stays empty):
         #    "figure: ready in N ms" or "figure: failed: why". WKWebView is the one web view the
         #    figure could not be seen in before a TestFlight round trip, and build 31 showed why
@@ -237,9 +237,9 @@ jobs:
         shot 05-figure
         sleep 45
         shot 06-figure-later
-        check "figure harness"
+        check "figure on the settings page"
         grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null \
-          || echo "::warning::The harness printed no status line; look at 06-figure-later.png."
+          || echo "::warning::The app printed no status line for the figure; look at 06-figure-later.png."
         LAST=$(grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null | tail -n 1 || true)
         case "$LAST" in
           *"figure: failed"*) echo "::error::The figure did not appear: $LAST"; FAILED=1 ;;

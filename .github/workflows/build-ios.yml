@@ -29,10 +29,6 @@ on:
         description: 'iCloud (spec 21): контейнер iCloud.org.diarion.app у entitlements; профіль застосунку має нести iCloud. Вмикає й віджети.'
         type: boolean
         default: true
-      figure_proto:
-        description: 'Стенд фігури (spec 22, фаза 0): кнопка «Figure prototype (dev)» у Профілі. Лише для збірок у TestFlight, не для магазину.'
-        type: boolean
-        default: false
 
 jobs:
   build:
@@ -46,8 +42,6 @@ jobs:
       # Spec 21. Off is the build before the iCloud container: Entitlements.Widgets.plist, the
       # profile without iCloud — the way back if the capability ever blocks a release.
       CLOUD: ${{ inputs.cloud }}
-      # Spec 22, phase 0. Off (the default) builds neither the button nor the route to the harness: a store build cannot open it.
-      FIGURE_PROTO: ${{ inputs.figure_proto }}
 
     steps:
     - name: Checkout repository
@@ -238,7 +232,7 @@ jobs:
     # Непідписаний шлях — рівно те, що тут було: перевірка, що воно збирається.
     - name: Publish unsigned app
       if: env.SIGNED != 'true'
-      run: dotnet publish Diarion.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:DiarionWidgets=$WIDGETS -p:DiarionCloud=$CLOUD -p:DiarionFigureProto=$FIGURE_PROTO -p:CodesignKey="-" -p:CodesignProvision="-"
+      run: dotnet publish Diarion.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:DiarionWidgets=$WIDGETS -p:DiarionCloud=$CLOUD -p:CodesignKey="-" -p:CodesignProvision="-"
 
     - name: Package the unsigned app into an IPA
       # zip з текою Payload. Для встановлення це не годиться і для магазину теж — тільки артефакт.
@@ -263,7 +257,6 @@ jobs:
           -p:ArchiveOnBuild=true \
           -p:DiarionWidgets=$WIDGETS \
           -p:DiarionCloud=$CLOUD \
-          -p:DiarionFigureProto=$FIGURE_PROTO \
           -p:CodesignKey="$IOS_CODESIGN_IDENTITY" \
           -p:CodesignProvision="$IOS_PROVISIONING_PROFILE_NAME"
 

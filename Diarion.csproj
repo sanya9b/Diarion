@@ -122,12 +122,14 @@
 		<DiarionWidgets>true</DiarionWidgets>
 	</PropertyGroup>
 	<!--
-	  Spec 22, phase 0: -p:DiarionFigureProto=true puts the "Figure prototype" button into Profile
-	  in a Release build, so the figure can be judged on a phone from TestFlight. Debug builds have
-	  the button anyway; a store build is made without the flag and compiles none of it.
+	  Spec 22, R8: -p:DiarionFigureCheck=true compiles Services/FigureCheck.cs into a Release build.
+	  Started with DIARION_OPEN_FIGURE=1, such a build shows the settings page of the workouts module
+	  as its whole window and writes the figure's status to the console: that is how the simulator
+	  run in CI sees the figure in WKWebView. Debug builds have it anyway; a store build is made
+	  without the flag and compiles none of it.
 	-->
-	<PropertyGroup Condition="'$(DiarionFigureProto)' == 'true'">
-		<DefineConstants>$(DefineConstants);FIGURE_PROTO</DefineConstants>
+	<PropertyGroup Condition="'$(DiarionFigureCheck)' == 'true'">
+		<DefineConstants>$(DefineConstants);FIGURE_CHECK</DefineConstants>
 	</PropertyGroup>
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(DiarionWidgets)' == 'true'">
 		<CodesignEntitlements>Platforms\iOS\Entitlements.Widgets.plist</CodesignEntitlements>

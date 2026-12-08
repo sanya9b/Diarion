@@ -245,7 +245,6 @@ public static class ServiceCollectionExtensions
         services.AddTransient<DiaryDetailPage>();
         services.AddTransient<TodoDetailPage>();
         services.AddTransient<ProfilePage>();
-        services.AddTransient<FigurePrototypePage>();
         services.AddTransient<HabitTrackerPage>();
         services.AddTransient<GoodDeedsPage>();
         services.AddTransient<ReadingTrackerPage>();
