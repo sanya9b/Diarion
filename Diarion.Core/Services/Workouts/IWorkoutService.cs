@@ -93,4 +93,10 @@ public interface IWorkoutService
 
     /// <summary>The streak, the marks, the offer about the level and the plan, as of <paramref name="today"/>.</summary>
     Task<WorkoutOverview> GetOverviewAsync(DateTime today);
+
+    /// <summary>
+    /// The marks a session earned: those the history holds with it and would not hold without it.
+    /// Nothing for a session that does not count or is not there, and nothing for most sessions.
+    /// </summary>
+    Task<IReadOnlyList<WorkoutAchievementKind>> GetMarksEarnedByAsync(Guid sessionId, DateTime today);
 }

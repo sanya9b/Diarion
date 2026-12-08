@@ -342,6 +342,13 @@ public partial class WorkoutsViewModel : BaseViewModel
     [ObservableProperty]
     private bool _hasHistory;
 
+    /// <summary>The marks (spec 22, "Досягнення"): the earned ones and how far the others are.</summary>
+    public ObservableCollection<WorkoutMarkRow> Marks { get; } = new();
+
+    /// <summary>"2 of 7": how many of the marks are earned.</summary>
+    [ObservableProperty]
+    private string _marksText = string.Empty;
+
     // ---- The figure and its pictures ------------------------------------------------------
 
     /// <summary>Which figure shows the exercises; null until the profile is read, and the figure loads nothing before.</summary>
@@ -400,6 +407,16 @@ public partial class WorkoutsViewModel : BaseViewModel
         Streak = overview.Streak.Length;
         BestStreak = overview.BestStreak;
         SessionsDone = overview.SessionsDone;
+
+        Marks.Clear();
+        foreach (var mark in WorkoutHistory.Marks(overview.Achievements))
+        {
+            Marks.Add(mark);
+        }
+
+        MarksText = string.Format(
+            AppResources.Culture ?? CultureInfo.CurrentCulture,
+            AppResources.WorkoutMarksProgressFormat, Marks.Count(mark => mark.IsEarned), Marks.Count);
 
         var sessions = await _workouts.GetSessionsAsync();
         Week.Clear();

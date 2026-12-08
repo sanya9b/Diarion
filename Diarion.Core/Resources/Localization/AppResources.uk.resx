@@ -3277,4 +3277,40 @@
   <data name="WorkoutAboutCardio" xml:space="preserve">
     <value>Сім вправ, що піднімають пульс: біг на місці, стрибки й берпі</value>
   </data>
+  <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
+    <value>Перше тренування</value>
+  </data>
+  <data name="WorkoutMarkTenSessions" xml:space="preserve">
+    <value>10 тренувань</value>
+  </data>
+  <data name="WorkoutMarkFiftySessions" xml:space="preserve">
+    <value>50 тренувань</value>
+  </data>
+  <data name="WorkoutMarkHundredSessions" xml:space="preserve">
+    <value>100 тренувань</value>
+  </data>
+  <data name="WorkoutMarkSevenDayStreak" xml:space="preserve">
+    <value>Серія 7 днів</value>
+  </data>
+  <data name="WorkoutMarkThirtyDayStreak" xml:space="preserve">
+    <value>Серія 30 днів</value>
+  </data>
+  <data name="WorkoutMarkPlanCompleted" xml:space="preserve">
+    <value>Пройдений план</value>
+  </data>
+  <data name="WorkoutMarkFirstCustomWorkout" xml:space="preserve">
+    <value>Власне тренування</value>
+  </data>
+  <data name="WorkoutMarksTitle" xml:space="preserve">
+    <value>Досягнення</value>
+  </data>
+  <data name="WorkoutMarksNewOne" xml:space="preserve">
+    <value>Нове досягнення</value>
+  </data>
+  <data name="WorkoutMarksNewMany" xml:space="preserve">
+    <value>Нові досягнення</value>
+  </data>
+  <data name="WorkoutMarksProgressFormat" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
 </root>

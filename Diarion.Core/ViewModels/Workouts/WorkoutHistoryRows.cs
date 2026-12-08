@@ -60,6 +60,24 @@ public sealed record WorkoutWeekDay
     public required bool IsAhead { get; init; }
 }
 
+/// <summary>A mark of the module (spec 22, "Досягнення") as a screen shows it.</summary>
+public sealed record WorkoutMarkRow
+{
+    public required WorkoutAchievementKind Kind { get; init; }
+
+    public required string Name { get; init; }
+
+    /// <summary>
+    /// "3 of 10" for a mark on its way. Empty for one that is earned, whose tick says so, and for
+    /// one that a single workout earns: "0 of 1" says nothing its name does not.
+    /// </summary>
+    public required string Progress { get; init; }
+
+    public required bool IsEarned { get; init; }
+
+    public bool HasProgress => Progress.Length > 0;
+}
+
 /// <summary>Lays past sessions out as the module's screen reads them.</summary>
 public static class WorkoutHistory
 {
@@ -127,6 +145,45 @@ public static class WorkoutHistory
             Counts = session.Counts
         };
     }
+
+    /// <summary>The marks as the history shows them, in their own order: the earned ones and how far the others are.</summary>
+    public static IReadOnlyList<WorkoutMarkRow> Marks(IEnumerable<WorkoutAchievement> achievements)
+    {
+        ArgumentNullException.ThrowIfNull(achievements);
+
+        return achievements.Where(mark => IsOnScreen(mark.Kind)).Select(Mark).ToList();
+    }
+
+    /// <summary>The marks a session has just earned, as the screen after it names them.</summary>
+    public static IReadOnlyList<WorkoutMarkRow> EarnedMarks(IEnumerable<WorkoutAchievementKind> kinds)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+
+        return kinds.Where(IsOnScreen).Select(kind => Mark(new WorkoutAchievement(kind, 1, 1))).ToList();
+    }
+
+    public static WorkoutMarkRow Mark(WorkoutAchievement achievement)
+    {
+        ArgumentNullException.ThrowIfNull(achievement);
+
+        return new WorkoutMarkRow
+        {
+            Kind = achievement.Kind,
+            Name = WorkoutText.MarkName(achievement.Kind),
+            Progress = achievement.IsEarned || achievement.Target <= 1
+                ? string.Empty
+                : string.Format(
+                    AppResources.Culture ?? CultureInfo.CurrentCulture,
+                    AppResources.WorkoutMarksProgressFormat, achievement.Progress, achievement.Target),
+            IsEarned = achievement.IsEarned
+        };
+    }
+
+    /// <summary>
+    /// The mark of a plan done to its end is not shown: no screen offers a plan yet (spec 22,
+    /// phase D), and a mark nobody can earn reads as a broken one. It comes with the plans.
+    /// </summary>
+    private static bool IsOnScreen(WorkoutAchievementKind kind) => kind != WorkoutAchievementKind.PlanCompleted;
 
     /// <summary>"December 2026", with a capital: a month named on its own is a heading.</summary>
     private static string MonthTitle(DateTime month, CultureInfo culture)

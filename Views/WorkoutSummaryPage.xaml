@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  The screen after a session (spec 22, D5): what was done, one tap for how it went, an offer to
+  The screen after a session (spec 22, D5): what was done, a mark if the session earned one,
+  one tap for how it went, an offer to
   change the level when two sessions in a row said the same, and the mood: the home screen's own
   block, whole (the owner's word, 2026-12-08), opened at the hour of the workout.
   Nothing here is required: "Done" leaves at any moment.
@@ -65,6 +66,34 @@
                                HorizontalTextAlignment="Center"
                                TextColor="{DynamicResource Theme_Midnight_Snow}" />
                     </Grid>
+                </Border>
+
+                <!-- A mark the session has just earned (spec 22, "Досягнення"): rare, so it is told
+                     before anything is asked. The code-behind brings the card in from a little smaller. -->
+                <Border x:Name="NewMarksCard" Style="{StaticResource Card}" IsVisible="{Binding HasNewMarks}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{Binding NewMarksTitle}" Style="{StaticResource SectionHeader}" />
+                        <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding NewMarks}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="workouts:WorkoutMarkRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Grid.Column="0" WidthRequest="34" HeightRequest="34" StrokeShape="Ellipse"
+                                                StrokeThickness="0" VerticalOptions="Center"
+                                                BackgroundColor="{DynamicResource Theme_Sage}">
+                                            <Path Data="M 6 12.5 L 10.5 17 L 18 8"
+                                                  Stroke="{DynamicResource Theme_OnAccent}" StrokeThickness="2.4"
+                                                  StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                                  WidthRequest="15" HeightRequest="15"
+                                                  HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Border>
+                                        <Label Grid.Column="1" Text="{Binding Name}" FontSize="16" FontAttributes="Bold"
+                                               VerticalTextAlignment="Center" LineBreakMode="WordWrap"
+                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
                 </Border>
 
                 <!-- How was it: one tap, another tap changes the answer. The three answers wear the

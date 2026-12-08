@@ -3277,4 +3277,40 @@
   <data name="WorkoutAboutCardio" xml:space="preserve">
     <value>Seven exercises that raise the pulse: running in place, jumps and burpees</value>
   </data>
+  <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
+    <value>First workout</value>
+  </data>
+  <data name="WorkoutMarkTenSessions" xml:space="preserve">
+    <value>10 workouts</value>
+  </data>
+  <data name="WorkoutMarkFiftySessions" xml:space="preserve">
+    <value>50 workouts</value>
+  </data>
+  <data name="WorkoutMarkHundredSessions" xml:space="preserve">
+    <value>100 workouts</value>
+  </data>
+  <data name="WorkoutMarkSevenDayStreak" xml:space="preserve">
+    <value>7-day streak</value>
+  </data>
+  <data name="WorkoutMarkThirtyDayStreak" xml:space="preserve">
+    <value>30-day streak</value>
+  </data>
+  <data name="WorkoutMarkPlanCompleted" xml:space="preserve">
+    <value>Plan completed</value>
+  </data>
+  <data name="WorkoutMarkFirstCustomWorkout" xml:space="preserve">
+    <value>Own workout</value>
+  </data>
+  <data name="WorkoutMarksTitle" xml:space="preserve">
+    <value>Achievements</value>
+  </data>
+  <data name="WorkoutMarksNewOne" xml:space="preserve">
+    <value>New achievement</value>
+  </data>
+  <data name="WorkoutMarksNewMany" xml:space="preserve">
+    <value>New achievements</value>
+  </data>
+  <data name="WorkoutMarksProgressFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
 </root>

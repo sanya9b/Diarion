@@ -22,6 +22,9 @@ public static class WorkoutText
     /// <summary>One line on what a shipped workout is, keyed like its name.</summary>
     public const string AboutKeyPrefix = "WorkoutAbout";
 
+    /// <summary>The marks of the module (spec 22, "Досягнення"), keyed by their kind.</summary>
+    public const string MarkKeyPrefix = "WorkoutMark";
+
     public static string ExerciseName(string? exerciseId) => Lookup(ExerciseKeyPrefix, exerciseId);
 
     /// <summary>The name of a workout the app ships with. A built workout carries its own name.</summary>
@@ -44,6 +47,9 @@ public static class WorkoutText
 
     /// <summary>The name of a category of exercises by how demanding they are: "Warm-up", "Easy", "Medium", "Hard".</summary>
     public static string DifficultyName(ExerciseDifficulty difficulty) => Lookup(DifficultyKeyPrefix, difficulty.ToString());
+
+    /// <summary>The name of a mark: "10 workouts", "7-day streak".</summary>
+    public static string MarkName(WorkoutAchievementKind kind) => Lookup(MarkKeyPrefix, kind.ToString());
 
     /// <summary>
     /// The name a recorded session is shown under: the name a built workout had that day, which the

@@ -562,6 +562,34 @@ public class WorkoutsLeavesTests : IDisposable
     // ---- The history ------------------------------------------------------------------------------
 
     [Fact]
+    public async Task TheMarks_AreListedWithTheHistory_TheEarnedOnesTicked_TheOthersWithHowFarTheyAre()
+    {
+        await Session(daysAgo: 1);
+        await Session(daysAgo: 0);
+        await Session(daysAgo: 3, WorkoutOutcome.Aborted, done: 4);
+
+        var screen = await Loaded();
+
+        screen.Marks.Select(m => m.Name).Should().Equal(
+            "Перше тренування", "10 тренувань", "50 тренувань", "100 тренувань",
+            "Серія 7 днів", "Серія 30 днів", "Власне тренування");
+        screen.Marks.Where(m => m.IsEarned).Select(m => m.Kind).Should().Equal(WorkoutAchievementKind.FirstWorkout);
+        screen.Marks.Select(m => m.Progress).Should().Equal(
+            "", "2 з 10", "2 з 50", "2 з 100", "2 з 7", "2 з 30", "");
+        screen.MarksText.Should().Be("1 з 7");
+    }
+
+    [Fact]
+    public async Task TheMarkOfAFinishedPlan_IsNotShown_WhileNoScreenOffersAPlan()
+    {
+        var screen = await Loaded();
+
+        screen.Marks.Should().NotContain(m => m.Kind == WorkoutAchievementKind.PlanCompleted);
+        screen.Marks.Should().HaveCount(7).And.OnlyContain(m => !m.IsEarned);
+        screen.MarksText.Should().Be("0 з 7");
+    }
+
+    [Fact]
     public async Task TheHistory_IsByMonth_TheLatestFirst_WithWhatEachMonthCameTo()
     {
         await Session(12);                                                  // 25 November

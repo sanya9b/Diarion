@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
@@ -17,6 +18,7 @@ namespace Diarion.ViewModels.Workouts;
 /// <summary>
 /// The screen after a session (spec 22, D5): one tap for how it went, an offer to change the
 /// level when two sessions in a row said the same, and then the mood, which may be passed over.
+/// A session that earned a mark ("Досягнення") is told so first, under what was done.
 /// The mood is the home screen's own block, whole: the five faces, the precise states under the
 /// chosen one, the hours (the owner's word, 2026-12-08: "потрібно повний модуль з настроєм щоб
 /// там був як на головній сторінці"). It opens at the hour of the workout, so a face is written
@@ -96,6 +98,16 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     [ObservableProperty]
     private string _levelOfferText = string.Empty;
 
+    /// <summary>The marks this session has just earned (spec 22, "Досягнення"): none, for most sessions.</summary>
+    public ObservableCollection<WorkoutMarkRow> NewMarks { get; } = new();
+
+    [ObservableProperty]
+    private bool _hasNewMarks;
+
+    /// <summary>"New achievement", or the plural when the session earned more than one.</summary>
+    [ObservableProperty]
+    private string _newMarksTitle = string.Empty;
+
     /// <summary>
     /// The day of the workout in the diary, as the mood block of the home screen shows a day,
     /// opened at the hour the workout began; null until loaded.
@@ -114,7 +126,25 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     {
         if (Day is not null) return;
 
+        await ShowNewMarksAsync();
         Day = await OpenDayAsync();
+    }
+
+    private async Task ShowNewMarksAsync()
+    {
+        if (_session is not { } session) return;
+
+        var earned = WorkoutHistory.EarnedMarks(
+            await _workouts.GetMarksEarnedByAsync(session.Id, _time.GetLocalNow().Date));
+
+        NewMarks.Clear();
+        foreach (var mark in earned)
+        {
+            NewMarks.Add(mark);
+        }
+
+        NewMarksTitle = earned.Count > 1 ? AppResources.WorkoutMarksNewMany : AppResources.WorkoutMarksNewOne;
+        HasNewMarks = earned.Count > 0;
     }
 
     /// <summary>Done once every change of mood made so far is in the diary, or was refused.</summary>

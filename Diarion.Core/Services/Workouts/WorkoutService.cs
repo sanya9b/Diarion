@@ -212,29 +212,60 @@ public class WorkoutService : IWorkoutService
         return await Task.Run(() =>
         {
             var sessions = AllSessions();
-            var counted = sessions.Where(s => s.Counts).ToList();
-            var plans = PlanStatuses(sessions);
-
-            // A run whose plan this build no longer has cannot say what its days ask for; its days
-            // fall back to the weekly goal.
-            var periods = plans
-                .Where(p => p.Plan is not null)
-                .Select(p => new WorkoutSchedulePeriod(p.Run.StartDate, p.LastScheduledDay, p.Run.Schedule.IsOccurrenceOn))
-                .ToList();
-            var streak = WorkoutStreakCalculator.Calculate(counted.Select(s => s.Date), periods, today, grace);
+            var standing = Standing(sessions, today, grace);
 
             return new WorkoutOverview
             {
-                Streak = streak.Current,
-                BestStreak = streak.Best,
-                SessionsDone = counted.Count,
-                Achievements = WorkoutAchievements.Evaluate(
-                    counted.Count, streak.Best, plans.Count(p => p.IsCompleted), counted.Count(s => s.IsCustom)),
+                Streak = standing.Streak.Current,
+                BestStreak = standing.Streak.Best,
+                SessionsDone = standing.SessionsDone,
+                Achievements = standing.Marks,
                 LevelAdvice = WorkoutLevelAdvisor.Advise(
                     sessions, level, session => _catalog.FindWorkout(session.WorkoutId) is { HasOwnDurations: true }),
-                ActivePlan = ActivePlan(plans)
+                ActivePlan = ActivePlan(standing.Plans)
             };
         });
+    }
+
+    public async Task<IReadOnlyList<WorkoutAchievementKind>> GetMarksEarnedByAsync(Guid sessionId, DateTime today)
+    {
+        var profile = await _profiles.GetUserProfileAsync();
+        var grace = profile.GetEffectiveStreakGrace();
+
+        return await Task.Run<IReadOnlyList<WorkoutAchievementKind>>(() =>
+        {
+            var sessions = AllSessions();
+            var without = sessions.Where(s => s.Id != sessionId).ToList();
+            if (without.Count == sessions.Count) return [];
+
+            return WorkoutAchievements.NewlyEarned(
+                Standing(without, today, grace).Marks, Standing(sessions, today, grace).Marks);
+        });
+    }
+
+    /// <summary>What a history comes to: its streak, its sessions that count, its marks, its runs of plans.</summary>
+    private sealed record HistoryStanding(
+        WorkoutStreak Streak, int SessionsDone, IReadOnlyList<WorkoutAchievement> Marks, List<WorkoutPlanStatus> Plans);
+
+    private HistoryStanding Standing(List<WorkoutSessionRecord> sessions, DateTime today, int grace)
+    {
+        var counted = sessions.Where(s => s.Counts).ToList();
+        var plans = PlanStatuses(sessions);
+
+        // A run whose plan this build no longer has cannot say what its days ask for; its days
+        // fall back to the weekly goal.
+        var periods = plans
+            .Where(p => p.Plan is not null)
+            .Select(p => new WorkoutSchedulePeriod(p.Run.StartDate, p.LastScheduledDay, p.Run.Schedule.IsOccurrenceOn))
+            .ToList();
+        var streak = WorkoutStreakCalculator.Calculate(counted.Select(s => s.Date), periods, today, grace);
+
+        return new HistoryStanding(
+            streak,
+            counted.Count,
+            WorkoutAchievements.Evaluate(
+                counted.Count, streak.Best, plans.Count(p => p.IsCompleted), counted.Count(s => s.IsCustom)),
+            plans);
     }
 
     private List<WorkoutSessionRecord> AllSessions() => Sessions.FindAll().OrderBy(s => s.StartedAt).ToList();

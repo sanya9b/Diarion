@@ -127,6 +127,53 @@ public class WorkoutSummaryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task TheFirstWorkout_IsToldItsMark_AndTheNextOneIsToldNothing()
+    {
+        var first = Screen(await Done(daysAgo: 1, WorkoutLevel.Beginner));
+        await first.LoadAsync();
+
+        first.HasNewMarks.Should().BeTrue();
+        first.NewMarksTitle.Should().Be("Нове досягнення");
+        first.NewMarks.Should().ContainSingle().Which.Name.Should().Be("Перше тренування");
+        first.NewMarks[0].IsEarned.Should().BeTrue();
+        first.NewMarks[0].HasProgress.Should().BeFalse();
+
+        var second = Screen(await Done(daysAgo: 0, WorkoutLevel.Beginner));
+        await second.LoadAsync();
+
+        second.HasNewMarks.Should().BeFalse();
+        second.NewMarks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASessionThatEarnsTwoMarks_NamesBoth_UnderThePluralHeading()
+    {
+        var custom = await _workouts.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = ["squat", "plank"] });
+        var start = new DateTimeOffset(Now.AddMinutes(-10));
+        var session = await _workouts.RecordSessionAsync(
+            new WorkoutSessionResult
+            {
+                WorkoutId = custom.DefinitionId,
+                Level = WorkoutLevel.Beginner,
+                StartedAt = start,
+                EndedAt = start.AddSeconds(120),
+                Completed = true,
+                EndedEarly = false,
+                PlannedSeconds = 120,
+                ActiveSeconds = 120,
+                ExercisesDone = 2,
+                ExercisesPlanned = 2
+            },
+            new WorkoutSessionContext { CustomWorkout = custom });
+
+        var screen = Screen(session);
+        await screen.LoadAsync();
+
+        screen.NewMarksTitle.Should().Be("Нові досягнення");
+        screen.NewMarks.Select(m => m.Name).Should().Equal("Перше тренування", "Власне тренування");
+    }
+
+    [Fact]
     public async Task OneTap_WritesHowItWent_AndAnotherTapChangesTheAnswer()
     {
         var session = await Done(0, WorkoutLevel.Beginner);

@@ -8,7 +8,7 @@
                of the workout in hand with the way into a session;
     Exercises  the library: every exercise the figure can show, by difficulty, the warm-up moves
                first; a press shows the figure doing it;
-    History    every session, by month.
+    History    the marks earned and on their way, then every session, by month.
 
   A workout is its exercises once, so there is no length to choose: the card says the pace of the
   level in hand and the time that adds up to. "Start" brings up the list of the exercises the
@@ -552,6 +552,50 @@
                                          IsVisible="{Binding HasHistory, Converter={toolkit:InvertedBoolConverter}}"
                                          Title="{localization:Translate Key=WorkoutsHistoryEmptyTitle}"
                                          Hint="{localization:Translate Key=WorkoutsHistoryEmpty}" />
+
+                <!-- The marks (spec 22, "Досягнення"), in a row that runs off the edge of the page like
+                     the programs: a filled disc with a tick for one earned, a ring and how far it is
+                     for one on its way. A tile has a width of its own, so its name can wrap. -->
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasHistory}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="4,0">
+                        <Label Grid.Column="0" Text="{localization:Translate Key=WorkoutMarksTitle}" Style="{StaticResource SectionHeader}" />
+                        <Label Grid.Column="1" Text="{Binding MarksText}" FontSize="11"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </Grid>
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="-24,0">
+                        <HorizontalStackLayout Padding="24,2,24,10" Spacing="10" BindableLayout.ItemsSource="{Binding Marks}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="workouts:WorkoutMarkRow">
+                                    <Border Style="{StaticResource Card}" WidthRequest="104" Padding="8,12">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Border WidthRequest="34" HeightRequest="34" StrokeShape="Ellipse" StrokeThickness="1.5"
+                                                    Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent"
+                                                    HorizontalOptions="Center">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsEarned}" Value="True">
+                                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Sage}" />
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Sage}" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <Path Data="M 6 12.5 L 10.5 17 L 18 8" IsVisible="{Binding IsEarned}"
+                                                      Stroke="{DynamicResource Theme_OnAccent}" StrokeThickness="2.4"
+                                                      StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                                      WidthRequest="15" HeightRequest="15"
+                                                      HorizontalOptions="Center" VerticalOptions="Center" />
+                                            </Border>
+                                            <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" MaxLines="2"
+                                                   LineBreakMode="WordWrap" HorizontalTextAlignment="Center"
+                                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Label Text="{Binding Progress}" IsVisible="{Binding HasProgress}" FontSize="11"
+                                                   HorizontalTextAlignment="Center"
+                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </ScrollView>
+                </VerticalStackLayout>
 
                 <VerticalStackLayout Spacing="18" IsVisible="{Binding HasHistory}" BindableLayout.ItemsSource="{Binding History}">
                     <BindableLayout.ItemTemplate>

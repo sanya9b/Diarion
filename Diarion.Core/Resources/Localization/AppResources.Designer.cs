@@ -3992,5 +3992,53 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutAboutCardio {
             get { return ResourceManager.GetString("WorkoutAboutCardio", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutMarkFirstWorkout {
+            get { return ResourceManager.GetString("WorkoutMarkFirstWorkout", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkTenSessions {
+            get { return ResourceManager.GetString("WorkoutMarkTenSessions", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkFiftySessions {
+            get { return ResourceManager.GetString("WorkoutMarkFiftySessions", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkHundredSessions {
+            get { return ResourceManager.GetString("WorkoutMarkHundredSessions", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkSevenDayStreak {
+            get { return ResourceManager.GetString("WorkoutMarkSevenDayStreak", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkThirtyDayStreak {
+            get { return ResourceManager.GetString("WorkoutMarkThirtyDayStreak", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkPlanCompleted {
+            get { return ResourceManager.GetString("WorkoutMarkPlanCompleted", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarkFirstCustomWorkout {
+            get { return ResourceManager.GetString("WorkoutMarkFirstCustomWorkout", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarksTitle {
+            get { return ResourceManager.GetString("WorkoutMarksTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarksNewOne {
+            get { return ResourceManager.GetString("WorkoutMarksNewOne", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarksNewMany {
+            get { return ResourceManager.GetString("WorkoutMarksNewMany", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutMarksProgressFormat {
+            get { return ResourceManager.GetString("WorkoutMarksProgressFormat", resourceCulture) ?? string.Empty; }
+        }
     }
 }

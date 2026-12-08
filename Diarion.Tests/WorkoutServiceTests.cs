@@ -553,4 +553,62 @@ public class WorkoutServiceTests : IDisposable
             WorkoutAchievementKind.FirstCustomWorkout
         });
     }
+
+    // ---- What a session earned ---------------------------------------------------
+
+    [Fact]
+    public async Task GetMarksEarnedByAsync_TheFirstWorkoutEarnsItsMark_AndTheNextEarnsNothing()
+    {
+        var first = await Train(Day(1, Mon));
+        var second = await Train(Day(1, Tue));
+
+        (await _service.GetMarksEarnedByAsync(first.Id, Day(1, Tue))).Should().BeEmpty(
+            "with the second one in the diary the first is no longer the one the mark hangs on");
+        (await _service.GetMarksEarnedByAsync(second.Id, Day(1, Tue))).Should().BeEmpty();
+
+        await _service.DeleteSessionAsync(second.Id);
+        (await _service.GetMarksEarnedByAsync(first.Id, Day(1, Mon))).Should().Equal(WorkoutAchievementKind.FirstWorkout);
+    }
+
+    [Fact]
+    public async Task GetMarksEarnedByAsync_TheTenthWorkoutAndTheSeventhDayInARow_EarnTheirMarks()
+    {
+        WorkoutSessionRecord last = null!;
+        for (var day = 0; day < 6; day++)
+        {
+            last = await Train(Day(1, Mon).AddDays(day));
+        }
+
+        (await _service.GetMarksEarnedByAsync(last.Id, Day(1, Sat))).Should().BeEmpty();
+
+        var seventh = await Train(Day(1, Mon).AddDays(6));
+        (await _service.GetMarksEarnedByAsync(seventh.Id, Day(1, Mon).AddDays(6)))
+            .Should().Equal(WorkoutAchievementKind.SevenDayStreak);
+
+        await Train(Day(2, Mon));
+        await Train(Day(2, Tue));
+        var tenth = await Train(Day(2, Wed));
+        (await _service.GetMarksEarnedByAsync(tenth.Id, Day(2, Wed))).Should().Equal(WorkoutAchievementKind.TenSessions);
+    }
+
+    [Fact]
+    public async Task GetMarksEarnedByAsync_ASessionThatDoesNotCount_OrIsNotThere_EarnsNothing()
+    {
+        var brokenOff = await _service.RecordSessionAsync(Result(Day(1, Mon).AddHours(8), completed: false, done: 11));
+
+        (await _service.GetMarksEarnedByAsync(brokenOff.Id, Day(1, Mon))).Should().BeEmpty();
+        (await _service.GetMarksEarnedByAsync(Guid.NewGuid(), Day(1, Mon))).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetMarksEarnedByAsync_ABuiltWorkoutDoneFirst_EarnsBothFirsts()
+    {
+        var custom = await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = ["squat", "plank"] });
+        var session = await _service.RecordSessionAsync(
+            Result(Day(1, Mon).AddHours(10), done: 2, planned: 2, workoutId: custom.DefinitionId),
+            new WorkoutSessionContext { CustomWorkout = custom });
+
+        (await _service.GetMarksEarnedByAsync(session.Id, Day(1, Mon))).Should().Equal(
+            WorkoutAchievementKind.FirstWorkout, WorkoutAchievementKind.FirstCustomWorkout);
+    }
 }

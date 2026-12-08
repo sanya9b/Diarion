@@ -238,6 +238,31 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.Pace(work, rest).Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public void EveryMark_HasAName_InBothLanguages(string language)
+    {
+        AppResources.Culture = new CultureInfo(language);
+
+        var names = Enum.GetValues<WorkoutAchievementKind>().Select(WorkoutText.MarkName).ToList();
+
+        names.Should().OnlyContain(name => name.Length > 0);
+        names.Should().OnlyHaveUniqueItems();
+        names.Should().NotContain(Enum.GetNames<WorkoutAchievementKind>(), "a kind with no words is shown as its own name");
+    }
+
+    [Fact]
+    public void MarkName_SaysWhatTheMarkIsFor()
+    {
+        AppResources.Culture = new CultureInfo("uk");
+
+        WorkoutText.MarkName(WorkoutAchievementKind.FirstWorkout).Should().Be("Перше тренування");
+        WorkoutText.MarkName(WorkoutAchievementKind.TenSessions).Should().Be("10 тренувань");
+        WorkoutText.MarkName(WorkoutAchievementKind.SevenDayStreak).Should().Be("Серія 7 днів");
+        WorkoutText.MarkName(WorkoutAchievementKind.FirstCustomWorkout).Should().Be("Власне тренування");
+    }
+
     [Fact]
     public void RatingName_IsTheWordOnTheButton_AndNothingForNoAnswer()
     {
