@@ -479,7 +479,7 @@ public class WorkoutSessionViewModelTests : IDisposable
         pausedWhileAsked.Should().BeTrue();
         _dialogs.Verify(d => d.ShowActionSheetAsync(
             "Закінчити тренування?", "Продовжити",
-            It.Is<string[]>(options => options.SequenceEqual(new[] { "Завершити на цьому", "Перервати" }))), Times.Once);
+            It.Is<string[]>(options => options.SequenceEqual(new[] { "Завершити на цьому" }))), Times.Once);
         screen.IsPaused.Should().BeFalse();
         screen.SecondsLeft.Should().Be(25);
         screen.Closed.IsCompleted.Should().BeFalse();
@@ -519,21 +519,21 @@ public class WorkoutSessionViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Close_BreakOff_RecordsTheSessionAsBrokenOff_AndGoesStraightBack()
+    public async Task Close_FinishHere_BeforeHalfIsDone_KeepsTheSession_ButDoesNotCountIt()
     {
         var screen = await Started();
         Walk(100);
-        TheQuestionIsAnsweredWith("Перервати");
+        TheQuestionIsAnsweredWith("Завершити на цьому");
 
         await screen.CloseCommand.ExecuteAsync(null);
         await screen.Closed;
 
         var record = (await _workouts.GetSessionsAsync()).Should().ContainSingle().Subject;
-        record.Outcome.Should().Be(WorkoutOutcome.Aborted);
+        record.Outcome.Should().Be(WorkoutOutcome.EndedEarly);
         record.ExercisesDone.Should().Be(2);
-        record.Counts.Should().BeFalse();
-        VerifyWentBack(Times.Once());
-        VerifyWentToTheSummary(Times.Never());
+        record.Counts.Should().BeFalse("half of the exercises is what counts (the owner's word, 2026-12-08)");
+        VerifyWentToTheSummary(Times.Once());
+        VerifyWentBack(Times.Never());
     }
 
     [Fact]
@@ -547,7 +547,7 @@ public class WorkoutSessionViewModelTests : IDisposable
 
         var first = screen.CloseCommand.ExecuteAsync(null);
         await screen.CloseCommand.ExecuteAsync(null);
-        answer.SetResult("Перервати");
+        answer.SetResult("Завершити на цьому");
         await first;
         await screen.Closed;
 

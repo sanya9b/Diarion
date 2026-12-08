@@ -90,6 +90,14 @@ const VIEWS = {
   'plank-shoulder-taps': FLOOR,
   'dead-bug': FLOOR,
   'bicycle-crunches': FLOOR,
+  'burpee-no-push-up': FLOOR,
+  'split-squat-jumps': { yaw: 58, pitch: 10 },
+  'wide-push-up': { yaw: 32, pitch: 13 },   // from the side it is an ordinary push-up: how wide the hands are shows from the front
+  'dive-bomber-push-up': FLOOR,
+  'donkey-kicks': FLOOR,
+  'fire-hydrant': { yaw: 45, pitch: 14 },   // the leg comes out to the side: half from the front shows both that and the bent knee
+  'side-crunch': { yaw: 20, pitch: 13 },    // lying across the view, as the side plank
+  'back-extension': FLOOR,
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -124,6 +132,14 @@ const POSTERS = {
   'plank-shoulder-taps': 0.74, // a hand on the opposite shoulder
   'dead-bug': 0.24,           // an arm and the opposite leg stretched out
   'bicycle-crunches': 0.5,    // a knee in and the opposite elbow towards it
+  'burpee-no-push-up': 0.26,  // the feet in the air on their way back: the crouch and the plank are other exercises
+  'split-squat-jumps': 0,     // the bottom of the lunge it jumps from: in the air it is a person in mid-stride
+  'wide-push-up': 0.2,        // half way down: the hands wide and the elbows going out; at the bottom it is small and flat
+  'dive-bomber-push-up': 0.19, // the dive: the hips still high, the chest down between the hands; its ends are other exercises
+  'donkey-kicks': 0.48,       // the leg straight out behind at the height of the hip
+  'fire-hydrant': 0.47,       // the bent leg out to the side
+  'side-crunch': 0.44,        // up: the upper body and both feet off the floor
+  'back-extension': 0.44,     // up: the upper body and the legs off the floor, the hands behind the head
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

@@ -14,8 +14,10 @@ namespace Diarion.ViewModels.Workouts;
 
 /// <summary>
 /// The screen after a session (spec 22, D5): one tap for how it went, an offer to change the
-/// level when two sessions in a row said the same, and then the usual mood of the day, which may
-/// be passed over. Nothing here is required: "done" leaves at any moment.
+/// level when two sessions in a row said the same, and then the usual five faces, which may be
+/// passed over. A face is written into the hour of the workout, so the mood the day already has
+/// stays as it was (the owner's word, 2026-12-08). Nothing here is required: "done" leaves at
+/// any moment.
 /// </summary>
 [QueryProperty(nameof(Session), WorkoutRoutes.SessionParameter)]
 public partial class WorkoutSummaryViewModel : BaseViewModel
@@ -90,18 +92,38 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     [ObservableProperty]
     private string _levelOfferText = string.Empty;
 
-    /// <summary>Today in the diary, for the five faces; null until loaded.</summary>
+    /// <summary>
+    /// The day of the workout in the diary, opened at the hour the workout began, for the five
+    /// faces; null until loaded.
+    /// </summary>
     [ObservableProperty]
     private DiaryEntryViewModel? _day;
 
-    /// <summary>Reads today's page of the diary, so the faces show the mood the day already has.</summary>
+    /// <summary>
+    /// Reads the diary's page of the day the workout began and opens it at that hour, so the faces
+    /// show the mood the hour already has and a tap writes there.
+    /// </summary>
     public async Task LoadAsync()
     {
         if (Day is not null) return;
 
-        var entry = await _diary.GetEntryForDateAsync(_time.GetLocalNow().Date);
-        Day = new DiaryEntryViewModel(entry) { IconSet = _moodIconSets.Current };
+        Day = await OpenDayAsync();
     }
+
+    private async Task<DiaryEntryViewModel> OpenDayAsync()
+    {
+        var began = WorkoutBegan();
+        var entry = await _diary.GetEntryForDateAsync(began.Date);
+        return new DiaryEntryViewModel(entry) { IconSet = _moodIconSets.Current, SelectedHour = began.Hour };
+    }
+
+    /// <summary>
+    /// When the workout began, on the person's clock: a session begun at 23:55 belongs to that
+    /// evening, whatever the date is by the time this screen opens. Now, if there is no record.
+    /// </summary>
+    private DateTime WorkoutBegan() => _session is { StartedAt.Year: > 1 } session
+        ? TimeZoneInfo.ConvertTime(new DateTimeOffset(session.StartedAt), _time.LocalTimeZone).DateTime
+        : _time.GetLocalNow().DateTime;
 
     /// <summary>One tap; another tap changes the answer.</summary>
     [RelayCommand]
@@ -134,24 +156,27 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     [RelayCommand]
     private void DeclineLevelOffer() => HasLevelOffer = false;
 
-    /// <summary>A face: the mood of the day, written the way the home screen writes it.</summary>
+    /// <summary>
+    /// A face: the mood of the hour of the workout, written the way the home screen writes an hour.
+    /// The mood of the day is the person's own answer there and is left alone.
+    /// </summary>
     [RelayCommand]
     private async Task SelectMoodAsync(EmotionQuadrant quadrant)
     {
         if (Day is not { } day || quadrant == EmotionQuadrant.None) return;
 
-        var before = day.Emotion;
+        var before = day.CurrentMood;
         day.SelectQuadrantCommand.Execute(quadrant);
 
         // The precise states live in the bubble of the home screen; here one tap is the whole answer.
         day.IsRefinementOpen = false;
-        if (day.Emotion == before) return;
+        if (day.CurrentMood == before) return;
 
         day.SyncToModel();
         if (!await WriteGate.TryAsync(() => _diary.SaveEntryAsync(day.Model)))
         {
-            day.Emotion = before;
-            day.IsRefinementOpen = false;
+            // Refused: the page is read again, so the faces show what the diary really holds.
+            Day = await OpenDayAsync();
         }
     }
 

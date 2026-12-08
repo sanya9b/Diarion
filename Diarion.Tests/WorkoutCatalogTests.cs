@@ -25,21 +25,21 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Library_HasTheThirtyEightExercisesOfTheSpec_NumberedInOrder()
+    public void Library_HasTheFortySixExercisesOfTheSpec_NumberedInOrder()
     {
         var library = Catalog.Exercises.Where(e => !e.VariantOnly).ToList();
 
-        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 38));
+        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 46));
         library.Select(e => e.Id).Should().OnlyHaveUniqueItems();
         Catalog.Exercises.Where(e => e.VariantOnly).Select(e => e.Id).Should().Equal("burpee-no-jump");
         Catalog.Exercises.Where(e => e.VariantOnly).Should().OnlyContain(e => e.Number == 0);
     }
 
     [Theory]
-    [InlineData(ExerciseGroup.Cardio, 6)]
-    [InlineData(ExerciseGroup.Legs, 7)]
-    [InlineData(ExerciseGroup.Upper, 6)]
-    [InlineData(ExerciseGroup.Core, 9)]
+    [InlineData(ExerciseGroup.Cardio, 7)]
+    [InlineData(ExerciseGroup.Legs, 10)]
+    [InlineData(ExerciseGroup.Upper, 9)]
+    [InlineData(ExerciseGroup.Core, 10)]
     [InlineData(ExerciseGroup.Warmup, 4)]
     [InlineData(ExerciseGroup.Stretch, 6)]
     public void Library_GroupsAreTheSizesOfTheSpecTable(ExerciseGroup group, int expected)
@@ -59,17 +59,46 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Workouts_AreTheSevenOfTheSpec_AndTheTwoPublicPrograms()
+    public void Workouts_AreTheSevenOfTheSpec_AndTheFourPublicPrograms()
     {
         Catalog.Workouts.Select(w => w.Id).Should().Equal(
             "classic-circuit", "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio",
-            "intervals-20-10", "core-stability");
+            "intervals-20-10", "core-stability", "eleven-minutes", "daily-16");
     }
 
     [Fact]
     public void Featured_AreTheWorkoutsTheScreenOffers_InItsOrder()
     {
-        Catalog.FeaturedWorkouts.Select(w => w.Id).Should().Equal("classic-circuit", "intervals-20-10", "core-stability");
+        Catalog.FeaturedWorkouts.Select(w => w.Id).Should().Equal(
+            "classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16");
+    }
+
+    [Fact]
+    public void ElevenMinutes_IsSixDifferentExercises_AMinuteEach_WithAMinuteBetween()
+    {
+        var workout = Catalog.FindWorkout("eleven-minutes")!;
+
+        // The published routine (Archila et al., 2021) has the high knees twice; no workout here
+        // lists an exercise twice, so the second time is butt kicks.
+        workout.Exercises.Should().Equal(
+            "jumping-jacks", "burpee-no-push-up", "high-knees", "split-squat-jumps", "butt-kicks", "jump-squat");
+        workout.WorkSeconds.Should().Be(60);
+        workout.RestSeconds.Should().Be(60);
+
+        // Six minutes of work and five of walking in place: the eleven of the name.
+        var seconds = workout.Exercises.Count * workout.WorkSeconds + (workout.Exercises.Count - 1) * workout.RestSeconds;
+        seconds.Should().Be(11 * 60);
+    }
+
+    [Fact]
+    public void TheDaily16Card_IsItsNineExercises_InTheOrderOfTheCard()
+    {
+        var workout = Catalog.FindWorkout("daily-16")!;
+
+        workout.Exercises.Should().Equal(
+            "wide-push-up", "donkey-kicks", "crunches", "dive-bomber-push-up", "fire-hydrant", "side-crunch",
+            "back-extension", "forward-lunges", "jumping-jacks");
+        workout.HasOwnDurations.Should().BeFalse("the card gives a cadence, not seconds: the level sets the pace");
     }
 
     [Fact]
@@ -174,10 +203,10 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void ExercisesHeldOnEachSide_AreTheTwoOfTheSpec()
+    public void ExercisesHeldOnEachSide_AreTheFiveOfTheSpec()
     {
         Catalog.Exercises.Where(e => e.Sides == ExerciseSides.Each).Select(e => e.Id)
-            .Should().BeEquivalentTo(["side-plank", "hip-flexor-stretch"]);
+            .Should().BeEquivalentTo(["side-plank", "hip-flexor-stretch", "donkey-kicks", "fire-hydrant", "side-crunch"]);
     }
 
     [Fact]
@@ -223,14 +252,17 @@ public class WorkoutCatalogTests
             (ExerciseDifficulty.Easy,
             [
                 "jumping-jacks", "butt-kicks", "skater-jumps", "squat", "reverse-lunges", "glute-bridge", "calf-raises",
-                "knee-push-up", "superman", "plank", "side-plank", "crunches", "bicycle-crunches", "dead-bug", "bird-dog"
+                "knee-push-up", "superman", "plank", "side-plank", "crunches", "bicycle-crunches", "dead-bug", "bird-dog",
+                "donkey-kicks", "fire-hydrant", "side-crunch", "back-extension"
             ]),
             (ExerciseDifficulty.Medium,
             [
                 "high-knees", "mountain-climbers", "burpee-no-jump", "jump-squat", "forward-lunges", "side-lunges",
-                "push-up", "pike-push-up", "floor-dips", "leg-raises", "russian-twists", "plank-shoulder-taps"
+                "push-up", "pike-push-up", "floor-dips", "leg-raises", "russian-twists", "plank-shoulder-taps",
+                "wide-push-up"
             ]),
-            (ExerciseDifficulty.Hard, ["burpee", "push-up-rotation"])
+            (ExerciseDifficulty.Hard,
+                ["burpee", "push-up-rotation", "burpee-no-push-up", "split-squat-jumps", "dive-bomber-push-up"])
         ];
 
         foreach (var (difficulty, exercises) in expected)

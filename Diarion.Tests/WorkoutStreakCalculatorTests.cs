@@ -56,12 +56,12 @@ public class WorkoutStreakCalculatorTests
         WorkoutStreakCalculator.Calculate(null!, null, Day(1, Mon), 1).Should().Be(WorkoutStreak.None);
     }
 
-    // ---- Without a plan: the weekly goal ---------------------------------------
+    // ---- Without a plan: a pause of up to two days ------------------------------
 
     [Fact]
-    public void ThreeAWeek_WithoutAPlan_CountsEveryWorkout()
+    public void EveryOtherDay_WithoutAPlan_CountsEveryWorkout()
     {
-        var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed, Fri)).Concat(Week(3, Tue, Thu, Sat));
+        var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed, Fri)).Concat(Week(3, Mon, Wed, Fri));
 
         var streak = Streak(trained, Day(4, Mon));
 
@@ -70,7 +70,31 @@ public class WorkoutStreakCalculatorTests
     }
 
     [Fact]
-    public void AWeekOneShortOfTheGoal_CostsOneForgivenMiss()
+    public void TwoDaysOff_CostNothing()
+    {
+        // Monday, Thursday, Sunday, Wednesday: two days between each two.
+        var trained = Week(1, Mon, Thu, Sun).Concat(Week(2, Wed));
+
+        Streak(trained, Day(2, Thu)).Current.Should().Be(new StreakResult(4, 0));
+    }
+
+    [Fact]
+    public void AThirdDayOff_IsAMiss()
+    {
+        // Monday, then Friday: Tuesday, Wednesday and Thursday without a workout.
+        var trained = Week(1, Mon, Fri).ToList();
+
+        var forgiving = Streak(trained, Day(1, Sat), grace: 1);
+        var strict = Streak(trained, Day(1, Sat), grace: 0);
+
+        forgiving.Current.Should().Be(new StreakResult(2, 1));
+        forgiving.Current.HeldByGrace.Should().BeTrue();
+        strict.Current.Length.Should().Be(1, "the third day off ends the run when nothing is forgiven");
+        strict.Best.Should().Be(1);
+    }
+
+    [Fact]
+    public void FourDaysOff_CostOneForgivenMiss()
     {
         var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed)).Concat(Week(3, Mon, Wed, Fri)).ToList();
 
@@ -78,9 +102,18 @@ public class WorkoutStreakCalculatorTests
         var strict = Streak(trained, Day(4, Mon), grace: 0);
 
         forgiving.Current.Should().Be(new StreakResult(8, 1));
-        forgiving.Current.HeldByGrace.Should().BeTrue();
-        strict.Current.Length.Should().Be(3, "the short week ends the run when nothing is forgiven");
+        strict.Current.Length.Should().Be(3, "the long pause ends the run when nothing is forgiven");
         strict.Best.Should().Be(5, "the first two weeks were the longer run");
+    }
+
+    [Fact]
+    public void ALongPause_CostsAMissForEveryThreeDaysOff()
+    {
+        // Monday to Monday: six days off, two misses.
+        var trained = Week(1, Mon).Concat(Week(2, Mon)).ToList();
+
+        Streak(trained, Day(2, Tue), grace: 1).Current.Length.Should().Be(1);
+        Streak(trained, Day(2, Tue), grace: 2).Current.Should().Be(new StreakResult(2, 2));
     }
 
     [Fact]
@@ -95,43 +128,23 @@ public class WorkoutStreakCalculatorTests
     }
 
     [Fact]
-    public void TheWeekStillRunning_IsNotHeldAgainstThePerson()
+    public void Today_IsNotHeldAgainstThePerson()
     {
-        var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed, Fri)).Concat(Week(3, Mon)).ToList();
+        var trained = Week(1, Mon).ToList();
 
-        // Sunday of the third week: one workout so far, and the week is not over.
-        Streak(trained, Day(3, Sun)).Current.Length.Should().Be(7);
+        // Thursday: two days off behind, and today can still hold a workout.
+        Streak(trained, Day(1, Thu)).Current.Length.Should().Be(1);
 
-        // Monday after: the week ended two short, and one forgiven miss does not cover two.
-        var after = Streak(trained, Day(4, Mon), grace: 1);
+        // Friday: Thursday went by without one, the third day off.
+        var after = Streak(trained, Day(1, Fri));
         after.Current.Should().Be(StreakResult.None);
-        after.Best.Should().Be(7);
+        after.Best.Should().Be(1);
     }
 
     [Fact]
-    public void TheWeekOfTheVeryFirstWorkout_IsNotJudged()
-    {
-        // The first workout ever was on a Saturday: that week could not have held three.
-        var trained = Week(1, Sat).Concat(Week(2, Mon, Wed, Fri));
-
-        Streak(trained, Day(3, Mon)).Current.Length.Should().Be(4);
-    }
-
-    [Fact]
-    public void WorkoutsBeyondTheGoal_Count()
+    public void WorkoutsOnDaysInARow_Count()
     {
         Streak(Week(1, Mon, Tue, Wed, Thu, Fri), Day(1, Sat)).Current.Length.Should().Be(5);
-    }
-
-    [Fact]
-    public void AnotherWeeklyGoal_IsHonoured()
-    {
-        var trained = Week(1, Mon).Concat(Week(2, Mon, Thu)).Concat(Week(3, Mon, Thu));
-
-        WorkoutStreakCalculator.Calculate(trained, null, Day(4, Mon), graceBudget: 0, weeklyGoal: 2)
-            .Current.Length.Should().Be(5);
-        WorkoutStreakCalculator.Calculate(trained, null, Day(4, Mon), graceBudget: 0, weeklyGoal: 3)
-            .Current.Should().Be(StreakResult.None);
     }
 
     // ---- With a plan: its training days ----------------------------------------
@@ -143,6 +156,16 @@ public class WorkoutStreakCalculatorTests
         var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon));
 
         Streak(trained, Day(2, Tue), 0, plan).Current.Should().Be(new StreakResult(4, 0));
+    }
+
+    [Fact]
+    public void WithAPlan_ALongRestBetweenTrainingDays_IsNotAPause()
+    {
+        // Monday and Friday only: three days of rest in between, by the plan.
+        var plan = Plan(Day(1, Mon), null, Mon, Fri);
+        var trained = Week(1, Mon, Fri).Concat(Week(2, Mon));
+
+        Streak(trained, Day(2, Tue), 0, plan).Current.Should().Be(new StreakResult(3, 0));
     }
 
     [Fact]
@@ -160,13 +183,56 @@ public class WorkoutStreakCalculatorTests
     }
 
     [Fact]
-    public void WithAPlan_TodaysTrainingNotDoneYet_IsNotAMiss()
+    public void WithAPlan_AWorkoutDoneUpToTwoDaysLate_IsNotAMiss()
+    {
+        var plan = Plan(Day(1, Mon), null, Mon, Thu);
+
+        // Thursday's workout done on Friday, then on Saturday: one and two days late.
+        Streak(Week(1, Mon, Fri).Concat(Week(2, Mon)), Day(2, Tue), 0, plan).Current.Should().Be(new StreakResult(3, 0));
+        Streak(Week(1, Mon, Sat).Concat(Week(2, Mon)), Day(2, Tue), 0, plan).Current.Should().Be(new StreakResult(3, 0));
+
+        // On Sunday it is three days late: Thursday was missed, and Sunday is a workout of its own.
+        var late = Streak(Week(1, Mon, Sun).Concat(Week(2, Mon)), Day(2, Tue), 0, plan);
+        late.Current.Length.Should().Be(2);
+        late.Best.Should().Be(2);
+    }
+
+    [Fact]
+    public void WithAPlan_TheNextTrainingDay_DoesNotMakeUpForTheOneBefore()
     {
         var plan = Plan(Day(1, Mon), null, Mon, Wed, Fri);
 
+        // Monday skipped, Wednesday done: Wednesday's workout is Wednesday's.
+        var streak = Streak(Week(1, Fri).Concat(Week(2, Wed, Fri)), Day(2, Sat), 0, plan);
+
+        streak.Current.Length.Should().Be(2);
+        streak.Best.Should().Be(2);
+    }
+
+    [Fact]
+    public void WithAPlan_OneLateWorkout_MakesUpForOneDay()
+    {
+        var plan = Plan(Day(1, Mon), null, Mon, Tue, Fri);
+
+        // Monday and Tuesday of the second week skipped, one workout on Wednesday.
+        var streak = Streak(Week(1, Mon, Tue, Fri).Concat(Week(2, Wed, Fri)), Day(2, Sat), 0, plan);
+
+        streak.Current.Length.Should().Be(2, "Wednesday made up for Monday, and Tuesday was missed");
+        streak.Best.Should().Be(3);
+    }
+
+    [Fact]
+    public void WithAPlan_ATrainingNotDoneYet_IsNotAMiss_WhileItCanBeMadeUp()
+    {
+        var plan = Plan(Day(1, Mon), null, Mon, Wed, Fri);
+
+        // Friday itself, and the two days it can be made up on.
         Streak(Week(1, Mon, Wed), Day(1, Fri), 0, plan).Current.Length.Should().Be(2);
-        // The day after it is one.
-        Streak(Week(1, Mon, Wed), Day(1, Sat), 0, plan).Current.Should().Be(StreakResult.None);
+        Streak(Week(1, Mon, Wed), Day(1, Sat), 0, plan).Current.Length.Should().Be(2);
+        Streak(Week(1, Mon, Wed), Day(1, Sun), 0, plan).Current.Length.Should().Be(2);
+
+        // Monday: the weekend went by without it.
+        Streak(Week(1, Mon, Wed), Day(2, Mon), 0, plan).Current.Should().Be(StreakResult.None);
     }
 
     [Fact]
@@ -177,7 +243,7 @@ public class WorkoutStreakCalculatorTests
         Streak(Week(1, Mon, Tue, Wed), Day(1, Thu), 0, plan).Current.Length.Should().Be(3);
     }
 
-    // ---- From the goal to a plan and back --------------------------------------
+    // ---- From free training to a plan and back ---------------------------------
 
     [Fact]
     public void BeginningAPlan_KeepsTheStreakBuiltBeforeIt()
@@ -189,25 +255,25 @@ public class WorkoutStreakCalculatorTests
     }
 
     [Fact]
-    public void TheWeekInWhichAPlanEnds_IsNotJudgedByTheWeeklyGoal()
+    public void AfterAPlanEnds_ThePauseIsCountedFromItsLastDay()
     {
-        // The plan was done on Wednesday of the second week; nothing more that week.
+        // The plan was done on Wednesday of the second week. Thursday and Friday off cost nothing.
         var plan = Plan(Day(1, Mon), Day(2, Wed), Mon, Wed, Fri);
-        var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed)).Concat(Week(3, Mon, Wed, Fri));
+        var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed, Sat)).Concat(Week(3, Mon, Wed, Fri));
 
-        Streak(trained, Day(4, Mon), 0, plan).Current.Length.Should().Be(8);
+        Streak(trained, Day(4, Mon), 0, plan).Current.Length.Should().Be(9);
     }
 
     [Fact]
-    public void AfterAPlanEnds_TheWeeklyGoalTakesOver()
+    public void AfterAPlanEnds_ALongPause_IsAMiss()
     {
         var plan = Plan(Day(1, Mon), Day(2, Wed), Mon, Wed, Fri);
         var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed)).Concat(Week(3, Mon)).Concat(Week(4, Mon, Wed, Fri));
 
         var streak = Streak(trained, Day(5, Mon), 0, plan);
 
-        streak.Current.Length.Should().Be(3, "the third week, a week of its own, ended two short");
-        streak.Best.Should().Be(6);
+        streak.Current.Length.Should().Be(3, "four days off after the plan, then six more after the Monday");
+        streak.Best.Should().Be(5);
     }
 
     [Fact]
@@ -223,7 +289,7 @@ public class WorkoutStreakCalculatorTests
     [Fact]
     public void APlanLeftOnTheDayItBegan_CoversNoDay()
     {
-        // To is the day before From: the weekly goal judges those weeks as if there were no plan.
+        // To is the day before From: those weeks are judged as if there were no plan.
         var plan = Plan(Day(2, Mon), Day(1, Sun), Mon, Tue, Wed, Thu, Fri);
         var trained = Week(1, Mon, Wed, Fri).Concat(Week(2, Mon, Wed, Fri));
 

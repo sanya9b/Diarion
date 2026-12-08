@@ -595,7 +595,8 @@ public class WorkoutsViewModelTests : IDisposable
     {
         var screen = await Loaded();
 
-        screen.Programs.Select(p => p.Name).Should().Equal("Класичне коло", "Інтервали 20/10", "Стабільність кора");
+        screen.Programs.Select(p => p.Name).Should().Equal(
+            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Картка морської піхоти");
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
         screen.WorkoutAbout.Should().NotBeEmpty();
         screen.IsLevelChoiceShown.Should().BeTrue();
@@ -621,6 +622,49 @@ public class WorkoutsViewModelTests : IDisposable
         screen.Preview.Select(r => r.Name).Should().OnlyHaveUniqueItems("no exercise comes twice (the owner's word of 2026-12-08)");
         screen.Preview.Select(r => r.Note).Should().Equal(
             "Кардіо", "Ноги", "Кардіо", "Ноги", "Кардіо", "Верх тіла", "Кор", "Кор");
+    }
+
+    [Fact]
+    public async Task ElevenMinutes_ShowsItsOwnPace_NoLevels_AndElevenMinutesAfterTheCountIn()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[3]);
+
+        screen.WorkoutName.Should().Be("11 хвилин");
+        screen.WorkoutAbout.Should().Contain("ходьби на місці");
+        screen.IsLevelChoiceShown.Should().BeFalse("a minute on and a minute of walking are the point of it");
+        screen.PaceText.Should().Be(WorkoutText.Pace(60, 60));
+        screen.LengthText.Should().Be("11:10", "ten seconds to get ready, six minutes of work and five of walking");
+        screen.ExercisesText.Should().Be("6 вправ");
+        screen.Preview.Select(r => r.Name).Should().Equal(Names(
+            "jumping-jacks", "burpee-no-push-up", "high-knees", "split-squat-jumps", "butt-kicks", "jump-squat"));
+        screen.Preview.Select(r => r.Name).Should().OnlyHaveUniqueItems(
+            "the published routine has the high knees twice; here no exercise comes twice");
+    }
+
+    [Fact]
+    public async Task TheMarineCorpsCard_IsPacedByTheLevel_AndHoldsThreeExercisesOnEachSide()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[4]);
+
+        screen.WorkoutName.Should().Be("Картка морської піхоти");
+        screen.WorkoutAbout.Should().Contain("Daily 16");
+        screen.IsLevelChoiceShown.Should().BeTrue();
+        screen.LengthText.Should().Be("5:50");
+        screen.ExercisesText.Should().Be("9 вправ");
+        screen.Preview.Select(r => r.Name).Should().Equal(Names(
+            "wide-push-up", "donkey-kicks", "crunches", "dive-bomber-push-up", "fire-hydrant", "side-crunch",
+            "back-extension", "forward-lunges", "jumping-jacks"));
+        screen.Preview.Where(r => r.Note.EndsWith("на кожен бік", StringComparison.Ordinal)).Select(r => r.Name)
+            .Should().Equal(Names("donkey-kicks", "fire-hydrant", "side-crunch"));
+
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels[2]);
+
+        screen.LengthText.Should().Be("7:30");
+        screen.Preview.Should().HaveCount(9, "the level is the pace, never the number of exercises");
     }
 
     [Fact]
@@ -676,7 +720,7 @@ public class WorkoutsViewModelTests : IDisposable
 
         await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[2]);
 
-        screen.WorkoutName.Should().Be("Стабільність кора");
+        screen.WorkoutName.Should().Be("Сила кора");
         screen.IsLevelChoiceShown.Should().BeTrue();
         screen.LengthText.Should().Be("3:10");
         screen.Preview.Select(r => r.Name).Should().Equal(

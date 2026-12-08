@@ -1,10 +1,10 @@
 {
-  "model": "gemini-2.5-pro-tts",
+  "model": "gemini-3.8-flash-tts",
   "languages": {
     "uk": {
       "locale": "uk-UA",
-      "voice": "Kore",
-      "style": "Скажи чітко, бадьоро і спокійно, як тренер, що веде тренування",
+      "voice": "Sulafat",
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "say": {
         "get-ready": "Приготу́йтесь.",
         "rest-next": "Відпочи́нок. Да́лі:",
@@ -50,13 +50,21 @@
         "exercise-cobra": "Ко́бра",
         "exercise-seated-forward-fold": "На́хил впере́д си́дячи",
         "exercise-hip-flexor-stretch": "Розтя́гування згиначі́в стегна́",
-        "exercise-downward-dog": "Соба́ка мо́рдою вниз"
+        "exercise-downward-dog": "Соба́ка мо́рдою вниз",
+        "exercise-burpee-no-push-up": "Бе́рпі без відтиска́ння",
+        "exercise-split-squat-jumps": "Стрибко́ві ви́пади",
+        "exercise-wide-push-up": "Відтиска́ння з широ́кою постано́вкою рук",
+        "exercise-dive-bomber-push-up": "Інді́йські відтиска́ння",
+        "exercise-donkey-kicks": "Уда́р віслюка́",
+        "exercise-fire-hydrant": "Поже́жний гідра́нт",
+        "exercise-side-crunch": "Бічні́ скру́чування",
+        "exercise-back-extension": "Гіперексте́нзія на підло́зі"
       }
     },
     "en": {
       "locale": "en-US",
-      "voice": "Kore",
-      "style": "Say it clearly, upbeat and calm, like a coach leading a workout",
+      "voice": "Sulafat",
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "say": {}
     }
   }

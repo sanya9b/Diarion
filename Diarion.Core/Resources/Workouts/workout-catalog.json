@@ -49,7 +49,15 @@
     { "id": "cobra", "number": 35, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "cobra", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
     { "id": "seated-forward-fold", "number": 36, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "seated-forward-fold", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
     { "id": "hip-flexor-stretch", "number": 37, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "hip-flexor-stretch", "camera": { "yaw": 58, "pitch": 10 }, "quiet": true },
-    { "id": "downward-dog", "number": 38, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "downward-dog", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true }
+    { "id": "downward-dog", "number": 38, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "downward-dog", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true },
+    { "id": "burpee-no-push-up", "number": 39, "group": "Cardio", "difficulty": "Hard", "sides": "None", "clip": "burpee-no-push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": false, "animated": true },
+    { "id": "split-squat-jumps", "number": 40, "group": "Legs", "difficulty": "Hard", "sides": "Alternating", "clip": "split-squat-jumps", "camera": { "yaw": 58, "pitch": 10 }, "quiet": false, "animated": true },
+    { "id": "wide-push-up", "number": 41, "group": "Upper", "difficulty": "Medium", "sides": "None", "clip": "wide-push-up", "camera": { "yaw": 32, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "dive-bomber-push-up", "number": 42, "group": "Upper", "difficulty": "Hard", "sides": "None", "clip": "dive-bomber-push-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "donkey-kicks", "number": 43, "group": "Legs", "difficulty": "Easy", "sides": "Each", "clip": "donkey-kicks", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "fire-hydrant", "number": 44, "group": "Legs", "difficulty": "Easy", "sides": "Each", "clip": "fire-hydrant", "camera": { "yaw": 45, "pitch": 14 }, "quiet": true, "animated": true },
+    { "id": "side-crunch", "number": 45, "group": "Core", "difficulty": "Easy", "sides": "Each", "clip": "side-crunch", "camera": { "yaw": 20, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "back-extension", "number": 46, "group": "Upper", "difficulty": "Easy", "sides": "None", "clip": "back-extension", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],
@@ -92,9 +100,18 @@
     {
       "id": "core-stability", "cover": "side-plank", "trial": false, "quiet": true,
       "exercises": ["crunches", "side-plank", "bird-dog", "glute-bridge", "leg-raises"]
+    },
+    {
+      "id": "eleven-minutes", "cover": "split-squat-jumps", "trial": false, "quiet": false,
+      "workSeconds": 60, "restSeconds": 60,
+      "exercises": ["jumping-jacks", "burpee-no-push-up", "high-knees", "split-squat-jumps", "butt-kicks", "jump-squat"]
+    },
+    {
+      "id": "daily-16", "cover": "dive-bomber-push-up", "trial": false, "quiet": false,
+      "exercises": ["wide-push-up", "donkey-kicks", "crunches", "dive-bomber-push-up", "fire-hydrant", "side-crunch", "back-extension", "forward-lunges", "jumping-jacks"]
     }
   ],
-  "featured": ["classic-circuit", "intervals-20-10", "core-stability"],
+  "featured": ["classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16"],
   "plans": [
     {
       "id": "start",

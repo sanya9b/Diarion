@@ -340,8 +340,9 @@ public class WorkoutsLeavesTests : IDisposable
 
         var screen = await Loaded();
 
-        screen.Programs.Select(p => p.Name).Should().Equal("Класичне коло", "Інтервали 20/10", "Стабільність кора", "Ранкове");
-        var card = screen.Programs[3];
+        screen.Programs.Select(p => p.Name).Should().Equal(
+            "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Картка морської піхоти", "Ранкове");
+        var card = screen.Programs[^1];
         card.IsCustom.Should().BeTrue();
         card.Custom!.Id.Should().Be(built.Id);
         card.ExercisesText.Should().Be("3 вправи");
@@ -357,7 +358,7 @@ public class WorkoutsLeavesTests : IDisposable
         var built = await Built();
         var screen = await Loaded();
 
-        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[3]);
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[^1]);
 
         screen.WorkoutName.Should().Be("Ранкове");
         screen.IsCustomWorkout.Should().BeTrue();
@@ -378,7 +379,7 @@ public class WorkoutsLeavesTests : IDisposable
     {
         var built = await Built();
         var screen = await Loaded();
-        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[3]);
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[^1]);
 
         screen.StartCommand.Execute(null);
         await screen.BeginCommand.ExecuteAsync(null);
@@ -395,12 +396,12 @@ public class WorkoutsLeavesTests : IDisposable
     {
         var built = await Built();
         var screen = await Loaded();
-        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[3]);
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[^1]);
 
         await _workouts.DeleteCustomWorkoutAsync(built.Id);
         await screen.LoadAsync();
 
-        screen.Programs.Should().HaveCount(3);
+        screen.Programs.Should().HaveCount(5);
         screen.WorkoutName.Should().Be("Класичне коло");
         screen.IsCustomWorkout.Should().BeFalse();
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
@@ -436,7 +437,7 @@ public class WorkoutsLeavesTests : IDisposable
         await screen.EditWorkoutCommand.ExecuteAsync(null);
         _builderOpened.Should().Be(1, "a shipped workout is not changed");
 
-        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[3]);
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs[^1]);
         await screen.EditWorkoutCommand.ExecuteAsync(null);
 
         _builderOpened.Should().Be(2);

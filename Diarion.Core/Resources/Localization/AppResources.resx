@@ -2860,9 +2860,6 @@
   <data name="WorkoutSessionEndFinish" xml:space="preserve">
     <value>Finish here</value>
   </data>
-  <data name="WorkoutSessionEndAbort" xml:space="preserve">
-    <value>Break off</value>
-  </data>
   <data name="WorkoutSessionEndCancel" xml:space="preserve">
     <value>Keep going</value>
   </data>
@@ -3008,7 +3005,7 @@
     <value>20/10 intervals</value>
   </data>
   <data name="WorkoutCatalogWorkoutCoreStability" xml:space="preserve">
-    <value>Core stability</value>
+    <value>Core strength</value>
   </data>
   <data name="WorkoutAboutClassicCircuit" xml:space="preserve">
     <value>Twelve different whole-body exercises. Cardio, legs, upper body and core take turns, so each gets a rest</value>
@@ -3186,5 +3183,41 @@
   </data>
   <data name="WorkoutBuilderMore" xml:space="preserve">
     <value>More</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpeeNoPushUp" xml:space="preserve">
+    <value>No-push-up burpees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSplitSquatJumps" xml:space="preserve">
+    <value>Jumping lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWidePushUp" xml:space="preserve">
+    <value>Wide push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDiveBomberPushUp" xml:space="preserve">
+    <value>Dive bomber push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDonkeyKicks" xml:space="preserve">
+    <value>Donkey kicks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFireHydrant" xml:space="preserve">
+    <value>Fire hydrants</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideCrunch" xml:space="preserve">
+    <value>Side crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBackExtension" xml:space="preserve">
+    <value>Back extensions</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutElevenMinutes" xml:space="preserve">
+    <value>11 minutes</value>
+  </data>
+  <data name="WorkoutAboutElevenMinutes" xml:space="preserve">
+    <value>Six exercises, a minute each at your own pace, with a minute of walking in place between them</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDaily16" xml:space="preserve">
+    <value>Marine Corps card</value>
+  </data>
+  <data name="WorkoutAboutDaily16" xml:space="preserve">
+    <value>Nine whole-body exercises from the US Marine Corps Daily 16 exercise card. The Corps has not approved or endorsed this app</value>
   </data>
 </root>

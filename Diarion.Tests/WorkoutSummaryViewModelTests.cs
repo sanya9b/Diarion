@@ -78,8 +78,13 @@ public class WorkoutSummaryViewModelTests : IDisposable
         await _profiles.SaveUserProfileAsync(profile);
     }
 
-    private WorkoutSummaryViewModel Screen(WorkoutSessionRecord session, IWorkoutService? workouts = null) =>
-        new(workouts ?? _workouts, _profiles, _diary, _moodIconSets.Object, _navigation.Object, _clock) { Session = session };
+    private WorkoutSummaryViewModel Screen(
+        WorkoutSessionRecord session, IWorkoutService? workouts = null, IDiaryService? diary = null) =>
+        new(workouts ?? _workouts, _profiles, diary ?? _diary, _moodIconSets.Object, _navigation.Object, _clock) { Session = session };
+
+    /// <summary>When a session began on the clock of the tests: the page of the diary and the hour the faces write to.</summary>
+    private DateTime Began(WorkoutSessionRecord session) =>
+        TimeZoneInfo.ConvertTime(new DateTimeOffset(session.StartedAt), _clock.LocalTimeZone).DateTime;
 
     // ---- What was done, and how it went ------------------------------------------
 
@@ -210,56 +215,135 @@ public class WorkoutSummaryViewModelTests : IDisposable
         (await _workouts.GetSessionsAsync()).Single().Rating.Should().Be(WorkoutRating.None);
     }
 
-    // ---- The mood of the day --------------------------------------------------------
+    // ---- The mood of the hour of the workout ----------------------------------------
 
     [Fact]
-    public async Task AFace_WritesTheMoodIntoTodaysPageOfTheDiary()
+    public async Task AFace_WritesTheMoodIntoTheHourOfTheWorkout_AndLeavesTheMoodOfTheDayAlone()
     {
-        var screen = Screen(await Done(0, WorkoutLevel.Beginner));
-        await screen.LoadAsync();
-
-        await screen.SelectMoodCommand.ExecuteAsync(EmotionQuadrant.PleasantEnergetic);
-
-        screen.Day!.CurrentQuadrant.Should().Be(EmotionQuadrant.PleasantEnergetic);
-        screen.Day.IsRefinementOpen.Should().BeFalse("the precise states belong to the home screen");
-        var saved = await _diary.GetEntryForDateAsync(Today);
-        saved.Emotion.Should().Be(EmotionQuadrant.PleasantEnergetic.Representative());
-    }
-
-    [Fact]
-    public async Task TheMoodTheDayAlreadyHas_IsShown_AndTappingItAgainWritesNothing()
-    {
-        var entry = await _diary.GetEntryForDateAsync(Today);
+        var session = await Done(0, WorkoutLevel.Beginner);
+        var began = Began(session);
+        var entry = await _diary.GetEntryForDateAsync(began.Date);
         entry.Emotion = EmotionQuadrant.PleasantCalm.Representative();
         entry.Gratitude = "ранкова кава";
         await _diary.SaveEntryAsync(entry);
-        var screen = Screen(await Done(0, WorkoutLevel.Beginner));
+        var screen = Screen(session);
+        await screen.LoadAsync();
+
+        screen.Day!.CurrentQuadrant.Should().Be(EmotionQuadrant.None, "the faces show the hour of the workout, and nothing is written there yet");
+
+        await screen.SelectMoodCommand.ExecuteAsync(EmotionQuadrant.PleasantEnergetic);
+
+        screen.Day.CurrentQuadrant.Should().Be(EmotionQuadrant.PleasantEnergetic);
+        screen.Day.IsRefinementOpen.Should().BeFalse("the precise states belong to the home screen");
+        var saved = await _diary.GetEntryForDateAsync(began.Date);
+        saved.HourlyMood.Should().BeEquivalentTo(
+            new[] { new HourMood { Hour = began.Hour, Mood = EmotionQuadrant.PleasantEnergetic.Representative() } });
+        saved.Emotion.Should().Be(EmotionQuadrant.PleasantCalm.Representative(), "the mood of the day is the person's own answer on the home screen");
+        saved.Gratitude.Should().Be("ранкова кава", "the rest of the day's page is left as it was");
+    }
+
+    [Fact]
+    public async Task TheMoodTheHourAlreadyHas_IsShown_AndTappingItAgainWritesNothing()
+    {
+        var session = await Done(0, WorkoutLevel.Beginner);
+        var began = Began(session);
+        var entry = await _diary.GetEntryForDateAsync(began.Date);
+        entry.HourlyMood.Add(new HourMood { Hour = began.Hour, Mood = Emotion.Grateful });
+        await _diary.SaveEntryAsync(entry);
+        var screen = Screen(session);
 
         await screen.LoadAsync();
         await screen.SelectMoodCommand.ExecuteAsync(EmotionQuadrant.PleasantCalm);
 
         screen.Day!.CurrentQuadrant.Should().Be(EmotionQuadrant.PleasantCalm);
         screen.Day.IsRefinementOpen.Should().BeFalse();
-        var saved = await _diary.GetEntryForDateAsync(Today);
-        saved.Emotion.Should().Be(EmotionQuadrant.PleasantCalm.Representative());
-        saved.Gratitude.Should().Be("ранкова кава", "the rest of the day's page is left as it was");
+        var saved = await _diary.GetEntryForDateAsync(began.Date);
+        saved.HourlyMood.Should().BeEquivalentTo(
+            new[] { new HourMood { Hour = began.Hour, Mood = Emotion.Grateful } },
+            "the precise state the person chose on the home screen is not flattened to the face's own");
     }
 
     [Fact]
-    public async Task AnotherFace_ReplacesTheMoodOfTheDay_AndKeepsTheRestOfThePage()
+    public async Task AnotherFace_ReplacesTheMoodOfTheHour_AndKeepsTheOtherHours()
     {
-        var entry = await _diary.GetEntryForDateAsync(Today);
-        entry.Emotion = EmotionQuadrant.UnpleasantCalm.Representative();
-        entry.Gratitude = "ранкова кава";
+        var session = await Done(0, WorkoutLevel.Beginner);
+        var began = Began(session);
+        var other = (began.Hour + 5) % 24;
+        var entry = await _diary.GetEntryForDateAsync(began.Date);
+        entry.HourlyMood.Add(new HourMood { Hour = began.Hour, Mood = EmotionQuadrant.UnpleasantCalm.Representative() });
+        entry.HourlyMood.Add(new HourMood { Hour = other, Mood = Emotion.Grateful });
         await _diary.SaveEntryAsync(entry);
-        var screen = Screen(await Done(0, WorkoutLevel.Beginner));
+        var screen = Screen(session);
         await screen.LoadAsync();
 
         await screen.SelectMoodCommand.ExecuteAsync(EmotionQuadrant.PleasantEnergetic);
 
-        var saved = await _diary.GetEntryForDateAsync(Today);
-        saved.Emotion.Should().Be(EmotionQuadrant.PleasantEnergetic.Representative());
-        saved.Gratitude.Should().Be("ранкова кава");
+        var saved = await _diary.GetEntryForDateAsync(began.Date);
+        saved.HourlyMood.Should().BeEquivalentTo(new[]
+        {
+            new HourMood { Hour = began.Hour, Mood = EmotionQuadrant.PleasantEnergetic.Representative() },
+            new HourMood { Hour = other, Mood = Emotion.Grateful }
+        });
+    }
+
+    [Fact]
+    public async Task AWorkoutBegunBeforeMidnight_WritesIntoItsOwnEvening()
+    {
+        // 23:55 yesterday on the person's clock, ended after midnight; the screen opens today.
+        var evening = Today.AddMinutes(-5);
+        var start = new DateTimeOffset(evening, _clock.LocalTimeZone.GetUtcOffset(evening));
+        var session = await _workouts.RecordSessionAsync(new WorkoutSessionResult
+        {
+            WorkoutId = "classic-circuit",
+            Level = WorkoutLevel.Beginner,
+            StartedAt = start,
+            EndedAt = start.AddSeconds(480),
+            Completed = true,
+            EndedEarly = false,
+            PlannedSeconds = 480,
+            ActiveSeconds = 480,
+            ExercisesDone = 12,
+            ExercisesPlanned = 12
+        });
+        var screen = Screen(session);
+        await screen.LoadAsync();
+
+        await screen.SelectMoodCommand.ExecuteAsync(EmotionQuadrant.PleasantEnergetic);
+
+        (await _diary.GetEntryForDateAsync(Today.AddDays(-1))).HourlyMood.Should().BeEquivalentTo(
+            new[] { new HourMood { Hour = 23, Mood = EmotionQuadrant.PleasantEnergetic.Representative() } });
+        (await _diary.GetEntryForDateAsync(Today)).HourlyMood.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASessionReadBackFromTheDiary_OpensTheSameHour()
+    {
+        var written = await Done(0, WorkoutLevel.Beginner);
+        var read = (await _workouts.GetSessionsAsync()).Single();
+        var screen = Screen(read);
+
+        await screen.LoadAsync();
+
+        // The database hands instants back in local time; the record just written holds them in UTC.
+        screen.Day!.SelectedHour.Should().Be(Began(written).Hour);
+        screen.Day.Date.Should().Be(Began(written).Date);
+    }
+
+    [Fact]
+    public async Task InAReadOnlyDiary_TheFaceIsNotKept_AndThePaywallIsAskedFor()
+    {
+        var session = await Done(0, WorkoutLevel.Beginner);
+        var refusing = new DiaryService(_db, new TodoService(_db), _profiles, new RefusingGuard());
+        var screen = Screen(session, diary: refusing);
+        await screen.LoadAsync();
+        using var paywall = new PaywallRequests();
+
+        await screen.SelectMoodCommand.ExecuteAsync(EmotionQuadrant.PleasantEnergetic);
+
+        screen.Day!.CurrentQuadrant.Should().Be(EmotionQuadrant.None, "the faces show what the diary holds");
+        screen.Day.SelectedHour.Should().Be(Began(session).Hour);
+        paywall.Reasons.Should().Equal(PaywallReason.WriteBlocked);
+        (await _diary.GetEntryForDateAsync(Began(session).Date)).HourlyMood.Should().BeEmpty();
     }
 
     [Fact]

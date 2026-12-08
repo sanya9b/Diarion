@@ -31,6 +31,7 @@ import array
 import concurrent.futures
 import hashlib
 import html
+import io
 import json
 import math
 import os
@@ -39,6 +40,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import wave
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -249,24 +251,40 @@ def client():
         return genai.Client(vertexai=True, project=project, location=location)
 
 
+def samples_of(data):
+    """Raw 16-bit mono samples, whatever the service wrapped them in: the newer models answer with a whole WAV file."""
+    if data[:4] != b"RIFF":
+        return data
+    with wave.open(io.BytesIO(data), "rb") as sound:
+        if (sound.getnchannels(), sound.getsampwidth(), sound.getframerate()) != (1, 2, RATE):
+            raise RuntimeError("the service answered with a sound that is not 16-bit mono at 24 kHz")
+        return sound.readframes(sound.getnframes())
+
+
 def speak(api, config, language, made_from):
     from google.genai import types
     say = made_from["say"]
     if say[-1:] not in ".!?:":
         say += "."                                      # a name said alone ends like a sentence
+    if made_from["model"].startswith("gemini-2.5"):
+        # The 2.5 models take the manner as words before the line, and the voice as a prebuilt one.
+        contents = f"{made_from['style']}: {say}"
+        speech = types.SpeechConfig(
+            language_code=config["languages"][language]["locale"],
+            voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=made_from["voice"])),
+        )
+    else:
+        # The newer ones read the line as it stands: the manner rides on the part, the voice is named outright.
+        part = types.Part(text=say, speech_metadata=types.SpeechMetadata(style=made_from["style"]))
+        contents = [types.Content(role="user", parts=[part])]
+        speech = types.SpeechConfig(voice_config=types.VoiceConfig(voice=made_from["voice"]))
     response = api.models.generate_content(
         model=made_from["model"],
-        contents=f"{made_from['style']}: {say}",
-        config=types.GenerateContentConfig(
-            response_modalities=["AUDIO"],
-            speech_config=types.SpeechConfig(
-                language_code=config["languages"][language]["locale"],
-                voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=made_from["voice"])),
-            ),
-        ),
+        contents=contents,
+        config=types.GenerateContentConfig(response_modalities=["AUDIO"], speech_config=speech),
     )
     parts = response.candidates[0].content.parts or []
-    return b"".join(part.inline_data.data for part in parts if getattr(part, "inline_data", None))
+    return samples_of(b"".join(part.inline_data.data for part in parts if getattr(part, "inline_data", None)))
 
 
 def record(api, config, language, ident, made_from, attempts=4):

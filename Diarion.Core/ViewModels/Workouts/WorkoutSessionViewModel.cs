@@ -294,7 +294,9 @@ public partial class WorkoutSessionViewModel : BaseViewModel
 
     /// <summary>
     /// The way out of the screen. Before the first exercise there is nothing to ask about; after
-    /// it the person chooses between keeping the session as done so far and breaking it off.
+    /// it the person either goes on or keeps the session as done so far. There is no third choice
+    /// (the owner's word, 2026-12-08): whether what was done counts is decided by how much of it
+    /// there is, not by which button was pressed.
     /// </summary>
     [RelayCommand]
     private async Task CloseAsync()
@@ -332,8 +334,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
             choice = await _dialogs.ShowActionSheetAsync(
                 AppResources.WorkoutSessionEndTitle,
                 AppResources.WorkoutSessionEndCancel,
-                AppResources.WorkoutSessionEndFinish,
-                AppResources.WorkoutSessionEndAbort);
+                AppResources.WorkoutSessionEndFinish);
         }
         finally
         {
@@ -343,10 +344,6 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         if (choice == AppResources.WorkoutSessionEndFinish)
         {
             _engine.Finish();
-        }
-        else if (choice == AppResources.WorkoutSessionEndAbort)
-        {
-            _engine.Abort();
         }
         else if (wasRunning)
         {

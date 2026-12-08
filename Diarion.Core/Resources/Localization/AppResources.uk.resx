@@ -2860,9 +2860,6 @@
   <data name="WorkoutSessionEndFinish" xml:space="preserve">
     <value>Завершити на цьому</value>
   </data>
-  <data name="WorkoutSessionEndAbort" xml:space="preserve">
-    <value>Перервати</value>
-  </data>
   <data name="WorkoutSessionEndCancel" xml:space="preserve">
     <value>Продовжити</value>
   </data>
@@ -3008,7 +3005,7 @@
     <value>Інтервали 20/10</value>
   </data>
   <data name="WorkoutCatalogWorkoutCoreStability" xml:space="preserve">
-    <value>Стабільність кора</value>
+    <value>Сила кора</value>
   </data>
   <data name="WorkoutAboutClassicCircuit" xml:space="preserve">
     <value>Дванадцять різних вправ на все тіло. Кардіо, ноги, верх тіла й кор чергуються, щоб м'язи встигали відпочити</value>
@@ -3186,5 +3183,41 @@
   </data>
   <data name="WorkoutBuilderMore" xml:space="preserve">
     <value>Більше</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpeeNoPushUp" xml:space="preserve">
+    <value>Берпі без відтискання</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSplitSquatJumps" xml:space="preserve">
+    <value>Стрибкові випади</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWidePushUp" xml:space="preserve">
+    <value>Відтискання з широкою постановкою рук</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDiveBomberPushUp" xml:space="preserve">
+    <value>Індійські відтискання</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDonkeyKicks" xml:space="preserve">
+    <value>Удар віслюка</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFireHydrant" xml:space="preserve">
+    <value>Пожежний гідрант</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideCrunch" xml:space="preserve">
+    <value>Бічні скручування</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBackExtension" xml:space="preserve">
+    <value>Гіперекстензія на підлозі</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutElevenMinutes" xml:space="preserve">
+    <value>11 хвилин</value>
+  </data>
+  <data name="WorkoutAboutElevenMinutes" xml:space="preserve">
+    <value>Шість вправ по хвилині у власному темпі, між ними хвилина ходьби на місці</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDaily16" xml:space="preserve">
+    <value>Картка морської піхоти</value>
+  </data>
+  <data name="WorkoutAboutDaily16" xml:space="preserve">
+    <value>Дев'ять вправ на все тіло з картки зарядки Daily 16 Корпусу морської піхоти США. Корпус цього застосунку не схвалював і не підтримує</value>
   </data>
 </root>

@@ -333,3 +333,69 @@ Sources: https://uk.wikipedia.org/wiki/Відтискання ; https://shkola.o
 - **alternatives:** «Поза собаки мордою вниз», «Собака головою донизу» (Wikipedia, in the push-up article).
 - **sources:** UFA manual («в позі собаки мордою вниз»); https://kokl.ua/joga-vpravy-povnyj-gid-dlya-novachkiv-i-majstriv/ («Собака мордою вниз (Адхо Мукха Шванасана)»); https://uk.wikipedia.org/wiki/Баласана («Поза собаки мордою вниз»).
 - **confidence:** high.
+
+## Added 2026-12-08: the exercises of «11 хвилин» and the Marine Corps card
+
+Research date: 2026-12-08. Eight exercises came into the catalogue (numbers 39–46) with the two programs the owner asked for («11 хвилин і Картка морської піхоти додавай»). Same reading rules as above; the full notes of this round (every page opened, what answered 403, the stress lookups) were kept outside the repository.
+
+Limits of this round:
+
+- No federation or textbook source was found for any of the eight Ukrainian names. The sources are APOLLO NEXT's blog, the Territorial Defence training site, the Sport Training.Club catalogue (reads as translated), На Урок and general media.
+- The card of the US Marine Corps "Daily 16" program was read from the Internet Archive's text of a scanned copy (https://archive.org/details/US_Marine_Corps_Daily_16_Program), not from a marines.mil page: those answered 403. The program belongs to MCO P6100.12 (10 May 2002), appendix B.
+- Stress: бе́рпі and гіперексте́нзія are not in goroh.pp.ua; both come from slovnyk.ua, which marks the first as machine-assigned. Only the owner's ear confirms a stress.
+
+### burpee-no-push-up
+- **english:** No-push-up burpees (descriptive, built like "No-jump burpees"; Darebee lists the same movement as "Jump Burpees", some sites say "half burpee", which is ambiguous).
+- **ukrainian:** Берпі без відтискання
+- **alternatives:** «Берпі без віджимань», «Берпі без віджимання» (what the sources actually write), «Полегшений берпі без віджимання».
+- **sources:** https://sportano.ua/blog/berpi-shcho-tse-za-vprava-iaki-efekty-vona-d/ («без віджимання – віджимання замінюється утриманням положення планки»); https://leofit.ks.ua/vprava-berpi-ta-yiyi-vydy-koryst-i-tehnika/ («Полегшений без віджимання»); https://darebee.com/exercises/jump-burpees.html (the movement).
+- **confidence:** medium – the variant is named everywhere, but with «віджимання»; the app's word «відтискання» is swapped in, so this exact wording was not found.
+
+### split-squat-jumps
+- **english:** Jumping lunges (Darebee; ACE "Cycled Split-Squat Jump", NASM "Lunge Jump"; the study behind «11 хвилин» says "split squat jumps", which the id keeps).
+- **ukrainian:** Стрибкові випади
+- **alternatives:** «Випади зі стрибком» (equally attested: WodCat, chasnovyi.com.ua), «Спліт стрибки з присіданням» (Sport Training.Club).
+- **sources:** https://sprotyvg7.com.ua/lesson/pliometrichni-vpravi («6. Стрибкові випади … у повітрі змініть положення ніг»); https://apollo.online/blog/lunges-exercise-types-and-technique/ («стрибкові випади»); https://wodcat.com/exercises/jumping-lunge?hl=uk («Випади зі стрибком»).
+- **confidence:** medium – two forms in use; the chosen one stands beside «Випади вперед», «Випади назад», «Бічні випади».
+
+### wide-push-up
+- **english:** Wide push-ups (the card's "Wide Pushups"; free-exercise-db "Push-Up Wide", Darebee "Wide Grip Push-Ups").
+- **ukrainian:** Відтискання з широкою постановкою рук
+- **alternatives:** «Віджимання з широкою постановкою рук». «Широкі відтискання» was not found.
+- **sources:** https://training.club/exercises/view/73/vidtiskannya-z-shirokoyu-postanovkoyu-ruk ; https://naurok.com.ua/prezentaciya-vidzhimannya-vidtiskannya-z-shirokoyu-postanovkoyu-ruk-192180.html ; https://apollo.online/blog/typer-of-push-ups/ («Віджимання з широкою постановкою рук»).
+- **confidence:** high – 37 characters, the longest name in the catalogue.
+
+### dive-bomber-push-up
+- **english:** Dive bomber push-ups (the card's "Dive Bomber Pushups").
+- **ukrainian:** Індійські відтискання
+- **alternatives:** «Відтискання «Щука» з переходом у «Кобру»» (Sport Training.Club, descriptive), «Індуїстське відтискання», «Данд» (uk.wikipedia).
+- **sources:** https://apollo.online/blog/indijski-vidzhymannya-abo-gindu-tehnika-vykonannya/ («Індійські віджимання або гінду»); https://uk.wikipedia.org/wiki/Відтискання («Данд», «індуїстське відтискання»); https://en.wikipedia.org/wiki/Push-up (the Hindu push-up "may also be known as a … dive-bomber push-up").
+- **confidence:** low – no Ukrainian page names the dive bomber. The Ukrainian sources name its neighbour, the Hindu push-up, which goes forward only; the card's movement comes back along the same path. A literal «пікірувальник» would be an invented name. For the owner to confirm or replace.
+
+### donkey-kicks
+- **english:** Donkey kicks (the card's "Donkey Kicks"; ACE "Quadruped Bent-knee Hip Extensions").
+- **ukrainian:** Удар віслюка
+- **alternatives:** «Удар осла», «Відведення ноги назад рачки» (Sport Training.Club), «Махи ногою рачки».
+- **sources:** https://apollo.online/blog/how-to-get-rid-of-breeches-on-the-hips/ («Удар віслюка»); https://focus.ua/uk/lifestyle/630964-10-hvilin-na-den-7-vprav-yaki-dopomozhut-privesti-figuru-u-formu-za-misyac («Удар віслюка прекрасна вправа…»).
+- **confidence:** medium – the name is settled, but the Ukrainian pages describe the bent-knee lift; the figure does the card's version (the leg kicks back and straightens, then the knee comes in under the chest).
+
+### fire-hydrant
+- **english:** Fire hydrants ("Dirty Dog" on the card and in the ACE library; "fire hydrant" is the common name).
+- **ukrainian:** Пожежний гідрант
+- **alternatives:** «Відведення зігнутої ноги у сторону рачки» (Sport Training.Club).
+- **sources:** https://apollo.online/blog/yak-pozbutysya-vushok-na-stegnah-prychyny-vpravy-ta-porady/ («Пожежний гідрант (Fire Hydrant)»); https://molbuk.ua/news/200729-vpravy-dlya-sidnyc-yaki-efektyvnishi-za-zvychayni-prysidannya.html ; https://sci314.com/news/vprava-pozhezhnyi-hidrant-iak-zmitsnyty-sidnytsi-ta-stehna/ .
+- **confidence:** high.
+
+### side-crunch
+- **english:** Side crunches (the card's "Side Crunches"; free-exercise-db "Oblique Crunches - On The Floor").
+- **ukrainian:** Бічні скручування
+- **alternatives:** «Бокові скручування» (equally attested; Sport Training.Club), «Бічні скручування лежачи», «Бічні скручування на боці».
+- **sources:** https://publish.com.ua/zdorovia-i-krasa/bichni-skruchuvannya-najefektivnishi-varianti.html ; https://naurok.com.ua/urok-bichni-m-yazi-presa-osoblivosti-vikonannya-i-rekomendaci-222855.html ; https://training.club/exercises/view/703/bokovi-skruchuvannya-lezhachi .
+- **confidence:** medium – «бічні» chosen to stand beside «Бічна планка» and «Бічні випади». The figure does the card's version: lying on the side, the upper body and the feet rise together.
+
+### back-extension
+- **english:** Back extensions (the card's "Back Extension"; also "prone back extension").
+- **ukrainian:** Гіперекстензія на підлозі
+- **alternatives:** none met in an opened source.
+- **sources:** https://apollo.online/blog/giperekstenziya-na-pidlozi-tehnika-vykonannya-i-varianty/ ; https://training.club/exercises/view/356/giperekstenziya-na-pidlozi .
+- **confidence:** medium – the name is settled, but APOLLO NEXT's basic version lifts the chest only; the card's lifts the legs too, with the hands behind the head, which is what the figure does. It is close to «Човник» (superman), where the arms reach forward.
