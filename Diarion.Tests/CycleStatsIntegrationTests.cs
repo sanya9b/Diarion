@@ -155,7 +155,7 @@ public class CycleCorrelationTests
                .ReturnsAsync(new List<FinanceTransaction>());
 
         return new CorrelationService(
-            diary.Object, cycle.Object, profile.Object, todos.Object, finance.Object);
+            diary.Object, cycle.Object, profile.Object, todos.Object, finance.Object, WorkoutSessionDoubles.Service());
     }
 
     /// <summary>Thirty days where mood is low exactly on the five logged period days.</summary>

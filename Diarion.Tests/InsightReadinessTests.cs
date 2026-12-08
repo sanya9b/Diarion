@@ -44,7 +44,7 @@ public class InsightReadinessTests
                .ReturnsAsync(new List<FinanceTransaction>());
 
         return new CorrelationService(
-            diary.Object, cycle.Object, profile.Object, todos.Object, finance.Object);
+            diary.Object, cycle.Object, profile.Object, todos.Object, finance.Object, WorkoutSessionDoubles.Service());
     }
 
     /// <summary>Days carrying both a mood and a sleep quality, which is one paired day each.</summary>

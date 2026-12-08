@@ -3022,4 +3022,43 @@
   <data name="WorkoutProgramLabel" xml:space="preserve">
     <value>Program</value>
   </data>
+  <data name="FactorWorkoutDone" xml:space="preserve">
+    <value>Workout</value>
+  </data>
+  <data name="FactorWorkoutMinutes" xml:space="preserve">
+    <value>Workout length</value>
+  </data>
+  <data name="StatsKpiWorkouts" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="StatsKpiWorkoutMinutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="StatsWorkoutsPerWeekFormat" xml:space="preserve">
+    <value>{0} a week</value>
+  </data>
+  <data name="StatsWorkoutAverageFormat" xml:space="preserve">
+    <value>{0} on average</value>
+  </data>
+  <data name="StatsTrendByDay" xml:space="preserve">
+    <value>By day</value>
+  </data>
+  <data name="StatsWorkoutMinutesHeader" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="StatsWorkoutRatingsHeader" xml:space="preserve">
+    <value>How it felt</value>
+  </data>
+  <data name="StatsWorkoutRatedCaption" xml:space="preserve">
+    <value>rated</value>
+  </data>
+  <data name="StatsWorkoutUnratedFormat" xml:space="preserve">
+    <value>Not rated: {0}</value>
+  </data>
+  <data name="EmptyStateWorkoutsTitle" xml:space="preserve">
+    <value>No workouts in this period</value>
+  </data>
+  <data name="EmptyStateWorkoutsHint" xml:space="preserve">
+    <value>Finish a workout, and its minutes and how it felt will appear here.</value>
+  </data>
 </root>

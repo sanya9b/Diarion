@@ -3652,5 +3652,57 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutProgramLabel {
             get { return ResourceManager.GetString("WorkoutProgramLabel", resourceCulture) ?? string.Empty; }
         }
+
+        public static string FactorWorkoutDone {
+            get { return ResourceManager.GetString("FactorWorkoutDone", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string FactorWorkoutMinutes {
+            get { return ResourceManager.GetString("FactorWorkoutMinutes", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsKpiWorkouts {
+            get { return ResourceManager.GetString("StatsKpiWorkouts", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsKpiWorkoutMinutes {
+            get { return ResourceManager.GetString("StatsKpiWorkoutMinutes", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutsPerWeekFormat {
+            get { return ResourceManager.GetString("StatsWorkoutsPerWeekFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutAverageFormat {
+            get { return ResourceManager.GetString("StatsWorkoutAverageFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsTrendByDay {
+            get { return ResourceManager.GetString("StatsTrendByDay", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutMinutesHeader {
+            get { return ResourceManager.GetString("StatsWorkoutMinutesHeader", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutRatingsHeader {
+            get { return ResourceManager.GetString("StatsWorkoutRatingsHeader", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutRatedCaption {
+            get { return ResourceManager.GetString("StatsWorkoutRatedCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutUnratedFormat {
+            get { return ResourceManager.GetString("StatsWorkoutUnratedFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string EmptyStateWorkoutsTitle {
+            get { return ResourceManager.GetString("EmptyStateWorkoutsTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string EmptyStateWorkoutsHint {
+            get { return ResourceManager.GetString("EmptyStateWorkoutsHint", resourceCulture) ?? string.Empty; }
+        }
     }
 }

@@ -922,6 +922,112 @@
                 </VerticalStackLayout>
             </VerticalStackLayout>
 
+            <!-- ================= WORKOUTS TAB ================= -->
+            <!-- Spec 22, D9, R12: how many workouts and minutes the period holds, both drawn across
+                 it, and how the sessions felt. The three accents of the ring cannot be told apart by
+                 hue alone, so the legend beside it names every slice and prints its count. -->
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsWorkoutsTabVisible}">
+
+                <controls:EmptyStateView IsVisible="{Binding WorkoutStats.IsEmpty}" Scene="Workouts"
+                                         Title="{x:Static localization:AppResources.EmptyStateWorkoutsTitle}"
+                                         Hint="{x:Static localization:AppResources.EmptyStateWorkoutsHint}" />
+
+                <!-- KPI row -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding WorkoutStats.IsNotEmpty}">
+                    <controls:StatTile Grid.Column="0"
+                                       Label="{x:Static localization:AppResources.StatsKpiWorkouts}"
+                                       Value="{Binding WorkoutStats.SessionsText}"
+                                       Caption="{Binding WorkoutStats.PerWeekText}"
+                                       AccentColor="{DynamicResource Theme_Coral}" />
+                    <controls:StatTile Grid.Column="1"
+                                       Label="{x:Static localization:AppResources.StatsKpiWorkoutMinutes}"
+                                       Value="{Binding WorkoutStats.MinutesText}"
+                                       Caption="{Binding WorkoutStats.AverageLengthText}"
+                                       AccentColor="{DynamicResource Theme_Coral}" />
+                </Grid>
+
+                <!-- Workouts per day, week or month -->
+                <Border Style="{StaticResource StatCard}" IsVisible="{Binding WorkoutStats.IsNotEmpty}">
+                    <Border.Shadow>
+                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.15" />
+                    </Border.Shadow>
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label Text="{x:Static localization:AppResources.WorkoutsTitle}" TextTransform="Uppercase" FontAttributes="Bold" FontSize="12"
+                                   CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding WorkoutStats.BarsCaption}" FontSize="11"
+                                   TextColor="{DynamicResource Theme_Ocean_Dust}" VerticalOptions="Center" />
+                        </Grid>
+                        <!-- Fixed height: a self-sizing GraphicsView collapses to nothing on Android. -->
+                        <controls:SleepBarChart HeightRequest="150"
+                                                Items="{Binding WorkoutStats.SessionBars}"
+                                                MaxValue="{Binding WorkoutStats.SessionBarsPeak}"
+                                                BarColor="{DynamicResource Theme_Coral}"
+                                                TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                                MutedColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Minutes, cut the same way -->
+                <Border Style="{StaticResource StatCard}" IsVisible="{Binding WorkoutStats.IsNotEmpty}">
+                    <Border.Shadow>
+                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.15" />
+                    </Border.Shadow>
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label Text="{x:Static localization:AppResources.StatsWorkoutMinutesHeader}" TextTransform="Uppercase" FontAttributes="Bold" FontSize="12"
+                                   CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding WorkoutStats.BarsCaption}" FontSize="11"
+                                   TextColor="{DynamicResource Theme_Ocean_Dust}" VerticalOptions="Center" />
+                        </Grid>
+                        <controls:SleepBarChart HeightRequest="150"
+                                                Items="{Binding WorkoutStats.MinuteBars}"
+                                                MaxValue="{Binding WorkoutStats.MinuteBarsPeak}"
+                                                BarColor="{DynamicResource Theme_Coral}"
+                                                TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                                MutedColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- How the sessions felt: easy, just right, hard -->
+                <Border Style="{StaticResource StatCard}" IsVisible="{Binding WorkoutStats.HasRatings}">
+                    <Border.Shadow>
+                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.15" />
+                    </Border.Shadow>
+                    <VerticalStackLayout Spacing="16">
+                        <Label Text="{x:Static localization:AppResources.StatsWorkoutRatingsHeader}" TextTransform="Uppercase" FontAttributes="Bold" FontSize="12"
+                               CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" />
+
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="24">
+                            <VerticalStackLayout Grid.Column="0" Spacing="10" VerticalOptions="Center" BindableLayout.ItemsSource="{Binding WorkoutStats.Ratings}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="viewmodels:WorkoutRatingChartItem">
+                                        <Grid ColumnDefinitions="16, *, Auto" ColumnSpacing="8">
+                                            <Border Grid.Column="0" BackgroundColor="{Binding Color}" StrokeThickness="0" StrokeShape="Ellipse" WidthRequest="12" HeightRequest="12" VerticalOptions="Center" HorizontalOptions="Start" />
+                                            <Label Grid.Column="1" Text="{Binding Name}" FontSize="13" VerticalOptions="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Label Grid.Column="2" Text="{Binding Count, StringFormat='{0}'}" FontSize="13" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <!-- Fixed-size parent, as for the emotions ring above. -->
+                            <Grid Grid.Column="1" WidthRequest="110" HeightRequest="110" VerticalOptions="Center" HorizontalOptions="Center">
+                                <controls:EmotionDonutChart Items="{Binding WorkoutStats.Ratings}"
+                                                            CenterText="{Binding WorkoutStats.RatedText}"
+                                                            CenterCaption="{x:Static localization:AppResources.StatsWorkoutRatedCaption}"
+                                                            SurfaceColor="{DynamicResource Theme_Snow_Black}"
+                                                            TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                                            MutedColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </Grid>
+                        </Grid>
+
+                        <Label Text="{Binding WorkoutStats.UnratedText}" IsVisible="{Binding WorkoutStats.HasUnratedText}"
+                               FontSize="11" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
             <!-- ================= CYCLE TAB ================= -->
             <VerticalStackLayout Spacing="16" IsVisible="{Binding IsCycleTabVisible}">
 

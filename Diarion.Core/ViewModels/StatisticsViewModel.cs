@@ -38,6 +38,8 @@ public enum StatisticsTabOption
     Finance,
     Habits,
     Cycle,
+    /// <summary>The workouts of the period (spec 22, D9).</summary>
+    Workouts,
     /// <summary>The period against the one before it. First in the strip, last in the enum: nothing orders by this.</summary>
     Review
 }
@@ -115,6 +117,9 @@ public partial class StatisticsViewModel : BaseViewModel
     private bool _isCycleTabVisible;
 
     [ObservableProperty]
+    private bool _isWorkoutsTabVisible;
+
+    [ObservableProperty]
     private bool _isReviewTabVisible;
 
     // --- The period, as two dates ---
@@ -185,6 +190,7 @@ public partial class StatisticsViewModel : BaseViewModel
     public ViewModels.Statistics.FinanceStatsViewModel FinanceStats { get; }
     public ViewModels.Statistics.HabitStatsViewModel HabitStats { get; }
     public ViewModels.Statistics.CycleStatsViewModel CycleStats { get; }
+    public ViewModels.Statistics.WorkoutStatsViewModel WorkoutStats { get; }
 
     /// <summary>
     /// The window against the window before it — the tab the screen opens on. What a person wants
@@ -207,6 +213,7 @@ public partial class StatisticsViewModel : BaseViewModel
         ViewModels.Statistics.FinanceStatsViewModel financeStats,
         ViewModels.Statistics.HabitStatsViewModel habitStats,
         ViewModels.Statistics.CycleStatsViewModel cycleStats,
+        ViewModels.Statistics.WorkoutStatsViewModel workoutStats,
         ViewModels.Statistics.PeriodReviewViewModel review,
         TourViewModel tour,
         Diarion.Diagnostics.ICrashReporter? crashReporter = null)
@@ -226,6 +233,7 @@ public partial class StatisticsViewModel : BaseViewModel
         FinanceStats = financeStats;
         HabitStats = habitStats;
         CycleStats = cycleStats;
+        WorkoutStats = workoutStats;
         Review = review;
         Tour = tour;
 
@@ -274,7 +282,8 @@ public partial class StatisticsViewModel : BaseViewModel
             new StatisticsTabItem { Option = StatisticsTabOption.Sleep, DisplayName = AppResources.TabSleep, IconGeometry = AppIcons.Moon },
             new StatisticsTabItem { Option = StatisticsTabOption.Productivity, DisplayName = AppResources.TabProductivity, IconGeometry = AppIcons.CheckCircle },
             new StatisticsTabItem { Option = StatisticsTabOption.Finance, DisplayName = AppResources.FinanceTitle ?? "Finance", IconGeometry = AppIcons.Banknote },
-            new StatisticsTabItem { Option = StatisticsTabOption.Habits, DisplayName = AppResources.TabHabits, IconGeometry = AppIcons.Sprout }
+            new StatisticsTabItem { Option = StatisticsTabOption.Habits, DisplayName = AppResources.TabHabits, IconGeometry = AppIcons.Sprout },
+            new StatisticsTabItem { Option = StatisticsTabOption.Workouts, DisplayName = AppResources.WorkoutsTitle, IconGeometry = AppIcons.Dumbbell }
         };
         SelectTab(Tabs[0]);
     }
@@ -297,6 +306,7 @@ public partial class StatisticsViewModel : BaseViewModel
         IsFinanceTabVisible = item.Option == StatisticsTabOption.Finance;
         IsHabitsTabVisible = item.Option == StatisticsTabOption.Habits;
         IsCycleTabVisible = item.Option == StatisticsTabOption.Cycle;
+        IsWorkoutsTabVisible = item.Option == StatisticsTabOption.Workouts;
         IsReviewTabVisible = item.Option == StatisticsTabOption.Review;
 
         // Load data for the selected tab when switched
@@ -467,6 +477,10 @@ public partial class StatisticsViewModel : BaseViewModel
             else if (IsCycleTabVisible)
             {
                 await CycleStats.LoadDataAsync(range);
+            }
+            else if (IsWorkoutsTabVisible)
+            {
+                await WorkoutStats.LoadDataAsync(range);
             }
         }
         catch (Exception ex)

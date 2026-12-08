@@ -13,7 +13,8 @@ public enum EmptyScene
     Mood,
     Sleep,
     Productivity,
-    Search
+    Search,
+    Workouts
 }
 
 /// <summary>
@@ -95,6 +96,12 @@ public static class Illustrations
             new[] { Circle(44, 44, 17), "M 56 56 L 72 72" },
             Array.Empty<PointF>(),
             new PointF(54, 20)),
+
+        // A dumbbell: a bar with two plates at each end, the outer ones smaller.
+        EmptyScene.Workouts => new IllustrationScene(
+            new[] { "M 36 48 L 60 48", Card(28, 30, 8, 36, 3), Card(60, 30, 8, 36, 3), Card(19, 38, 9, 20, 3), Card(68, 38, 9, 20, 3) },
+            Array.Empty<PointF>(),
+            new PointF(59, 22)),
 
         _ => throw new ArgumentOutOfRangeException(nameof(scene), scene, null)
     };

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services;
 
@@ -36,6 +37,12 @@ public class CorrelationService : ICorrelationService
         public const string MealsLogged = "MealsLogged";
         public const string TaskCompletion = "TaskCompletion";
         public const string DailySpend = "DailySpend";
+
+        /// <summary>Whether the day had a workout (spec 22, D9).</summary>
+        public const string WorkoutDone = "WorkoutDone";
+
+        /// <summary>How long the day's workouts were, on the days that had one.</summary>
+        public const string WorkoutMinutes = "WorkoutMinutes";
     }
 
     private readonly IDiaryService _diaryService;
@@ -43,19 +50,22 @@ public class CorrelationService : ICorrelationService
     private readonly IProfileService _profileService;
     private readonly ITodoService _todoService;
     private readonly IFinanceService _financeService;
+    private readonly IWorkoutService _workoutService;
 
     public CorrelationService(
         IDiaryService diaryService,
         ICycleLogService cycleLogService,
         IProfileService profileService,
         ITodoService todoService,
-        IFinanceService financeService)
+        IFinanceService financeService,
+        IWorkoutService workoutService)
     {
         _diaryService = diaryService;
         _cycleLogService = cycleLogService;
         _profileService = profileService;
         _todoService = todoService;
         _financeService = financeService;
+        _workoutService = workoutService;
     }
 
     /// <summary>
@@ -91,6 +101,7 @@ public class CorrelationService : ICorrelationService
         factors.AddRange(await BuildCycleFactorsAsync(start, range.End));
         factors.AddRange(await BuildTaskFactorAsync(start, range.End));
         factors.AddRange(await BuildSpendFactorAsync(start, range.End));
+        factors.AddRange(await BuildWorkoutFactorsAsync(start, range.End));
 
         return (moodByDate, factors);
     }
@@ -302,6 +313,57 @@ public class CorrelationService : ICorrelationService
         return new List<(string, Dictionary<DateTime, double>)>
         {
             (Factors.DailySpend, series),
+        };
+    }
+
+    /// <summary>
+    /// Two questions about training (spec 22, D9), or nothing when the window holds no workout.
+    ///
+    /// "Was there a workout" is a yes or a no for every day from the first workout ever recorded: from
+    /// then on a day without one is a real "no", and before then the module was simply not in use,
+    /// which is the reasoning of the spending series above.
+    ///
+    /// "How long" is asked only of the days that had a workout. A day off is not a workout of zero
+    /// minutes, and filling the zeros in would make this series a copy of the first one, testing one
+    /// guess twice and charging the other factors for it in the correction.
+    ///
+    /// A workout here is a session that counts as done, the same rule the streak goes by: one broken
+    /// off, or skipped through, is not training.
+    /// </summary>
+    private async Task<List<(string Key, Dictionary<DateTime, double> Values)>> BuildWorkoutFactorsAsync(DateTime start, DateTime end)
+    {
+        var empty = new List<(string, Dictionary<DateTime, double>)>();
+
+        var sessions = await _workoutService.GetSessionsAsync();
+        var counted = sessions?.Where(s => s.Counts).ToList();
+        if (counted is not { Count: > 0 })
+        {
+            return empty;
+        }
+
+        var minutes = counted
+            .Where(s => s.Date >= start.Date && s.Date <= end.Date)
+            .GroupBy(s => s.Date)
+            .ToDictionary(g => g.Key, g => g.Sum(s => s.ActiveSeconds) / 60.0);
+
+        if (minutes.Count == 0)
+        {
+            return empty;
+        }
+
+        var first = counted.Min(s => s.Date);
+        var from = first > start.Date ? first : start.Date;
+
+        var done = new Dictionary<DateTime, double>();
+        for (var d = from; d <= end.Date; d = d.AddDays(1))
+        {
+            done[d] = minutes.ContainsKey(d) ? 1 : 0;
+        }
+
+        return new List<(string, Dictionary<DateTime, double>)>
+        {
+            (Factors.WorkoutDone, done),
+            (Factors.WorkoutMinutes, minutes),
         };
     }
 

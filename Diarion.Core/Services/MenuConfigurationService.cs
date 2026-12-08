@@ -100,8 +100,7 @@ public class MenuConfigurationService : IMenuConfigurationService
                 Id = WorkoutsId,
                 StrokeColorKey = "Theme_Coral",
                 UsesUniformAspect = true,
-                // A dumbbell: a bar, a plate at each end and a smaller one outside it.
-                PathData = "M 7 6 V 18 M 17 6 V 18 M 3.5 9 V 15 M 20.5 9 V 15 M 7 12 H 17"
+                PathData = Diarion.Resources.Icons.AppIcons.DumbbellPath
             }
         };
 

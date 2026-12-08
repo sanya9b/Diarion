@@ -61,6 +61,11 @@ public static class AppIcons
 
     public static Geometry Bars => Parse(BarsPath);
 
+    /// <summary>A dumbbell: a bar, a plate at each end and a smaller one outside it. The workouts tile of the home strip and the workouts tab of the statistics.</summary>
+    public const string DumbbellPath = "M 7 6 V 18 M 17 6 V 18 M 3.5 9 V 15 M 20.5 9 V 15 M 7 12 H 17";
+
+    public static Geometry Dumbbell => Parse(DumbbellPath);
+
     /// <summary>An autumn leaf with its midrib — the streak tile from September to November.</summary>
     public const string LeafPath = "M 5 19 C 5 10.5 10.5 5 19 5 C 19 13.5 13.5 19 5 19 Z M 5 19 L 14 10";
 

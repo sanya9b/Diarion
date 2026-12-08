@@ -206,6 +206,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<FinanceStatsViewModel>();
         services.AddTransient<HabitStatsViewModel>();
         services.AddTransient<CycleStatsViewModel>();
+        services.AddTransient<WorkoutStatsViewModel>();
         services.AddTransient<PeriodReviewViewModel>();
         services.AddTransient<StatisticsViewModel>();
         
