@@ -35,6 +35,7 @@ public class WorkoutSessionViewModelTests : IDisposable
     private readonly FakeTimeProvider _clock = new(new DateTime(2026, 12, 7, 8, 0, 0));
     private readonly HandTimer _timer = new();
     private readonly WrittenDownCues _cues = new();
+    private readonly WrittenDownCards _cards = new();
     private readonly Mock<IScreenAwakeService> _screen = new();
     private readonly Mock<INavigationService> _navigation = new();
     private readonly Mock<IDialogService> _dialogs = new();
@@ -65,7 +66,7 @@ public class WorkoutSessionViewModelTests : IDisposable
 
     private WorkoutSessionViewModel Screen(WorkoutLaunch? launch = null, IWorkoutService? workouts = null) =>
         new(new WorkoutTimelineBuilder(Catalog), workouts ?? _workouts, _profiles, _cues, _timer, _screen.Object,
-            _navigation.Object, _dialogs.Object, _clock, _crashes.Object)
+            _navigation.Object, _dialogs.Object, _clock, _crashes.Object, _cards)
         {
             Launch = launch ?? Classic()
         };
@@ -641,6 +642,154 @@ public class WorkoutSessionViewModelTests : IDisposable
         (await _workouts.GetSessionsAsync()).Should().ContainSingle();
     }
 
+    // ---- The card outside the app (R14) --------------------------------------------
+
+    [Fact]
+    public void BeforeTheStart_ThereIsNoCard()
+    {
+        Screen();
+
+        _cards.Shown.Should().BeEmpty();
+        _cards.Ended.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheCard_GoesUpAtTheStart_WithTheWorkout_TheExercise_AndTheWholeTime()
+    {
+        await Started();
+
+        var card = _cards.Shown.Should().ContainSingle().Subject;
+        card.Workout.Should().Be("Класичне коло");
+        card.Exercise.Should().Be("Джампінг-джек");
+        card.Note.Should().Be("1 з 12");
+        card.Finished.Should().Be("Тренування завершено");
+        card.SecondsLeft.Should().BeApproximately(480, 0.01);
+        card.IsPaused.Should().BeFalse();
+        _cards.Ended.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheCard_IsWrittenAgainWhenTheExerciseChanges_AndNotAtEveryTick()
+    {
+        await Started();
+
+        // "Get ready" and the exercise it leads into read the same on the card.
+        Walk(39);
+        _cards.Shown.Should().ContainSingle();
+
+        Walk(2);
+        _cards.Shown.Should().HaveCount(2);
+        var card = _cards.Shown.Last();
+        card.Exercise.Should().Be("Сідничний місток");
+        card.Note.Should().Be("2 з 12");
+        card.SecondsLeft.Should().BeApproximately(440, 0.05);
+        card.IsPaused.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task APause_StopsTheTimeOnTheCard_AndGoingOnStartsItAgain()
+    {
+        var screen = await Started();
+        Walk(15);
+
+        screen.TogglePauseCommand.Execute(null);
+
+        _cards.Shown.Should().HaveCount(2);
+        var paused = _cards.Shown.Last();
+        paused.IsPaused.Should().BeTrue();
+        paused.Note.Should().Be("Пауза");
+        paused.Exercise.Should().Be("Джампінг-джек");
+        paused.SecondsLeft.Should().BeApproximately(465, 0.01);
+
+        // However long the pause, the card is not written again.
+        Walk(60);
+        _cards.Shown.Should().HaveCount(2);
+
+        screen.TogglePauseCommand.Execute(null);
+
+        _cards.Shown.Should().HaveCount(3);
+        var running = _cards.Shown.Last();
+        running.IsPaused.Should().BeFalse();
+        running.Note.Should().Be("1 з 12");
+        running.SecondsLeft.Should().BeApproximately(465, 0.01);
+    }
+
+    [Fact]
+    public async Task ASkip_BringsTheEndOnTheCardNearer()
+    {
+        var screen = await Started();
+        Walk(15);
+
+        screen.SkipCommand.Execute(null);
+
+        _cards.Shown.Should().HaveCount(2);
+        var card = _cards.Shown.Last();
+        card.Exercise.Should().Be("Сідничний місток");
+        card.SecondsLeft.Should().BeApproximately(440, 0.01);
+    }
+
+    [Fact]
+    public async Task ASkipThatLeavesTheExerciseAsItWas_StillMovesTheTimeOnTheCard()
+    {
+        var screen = await Started();
+        Walk(4);
+
+        screen.SkipCommand.Execute(null);
+
+        _cards.Shown.Should().HaveCount(2);
+        var card = _cards.Shown.Last();
+        card.Exercise.Should().Be("Джампінг-джек");
+        card.Note.Should().Be("1 з 12");
+        card.SecondsLeft.Should().BeApproximately(470, 0.01);
+    }
+
+    [Fact]
+    public async Task AWholeSession_WritesTheCardOncePerExercise_AndTakesItDownAtTheEnd()
+    {
+        var screen = await Started();
+
+        Walk(480);
+        await screen.Closed;
+
+        _cards.Shown.Select(card => card.Note).Should().Equal(Enumerable.Range(1, 12).Select(n => $"{n} з 12"));
+        _cards.Ended.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ASessionBrokenOff_TakesItsCardDown_AndWritesNothingAfter()
+    {
+        var screen = await Started();
+        Walk(100);
+
+        await screen.AbandonAsync();
+
+        _cards.Ended.Should().Be(1);
+        var written = _cards.Shown.Count;
+
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        screen.Tick();
+        _cards.Shown.Should().HaveCount(written);
+        _cards.Ended.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task WhereThereIsNoSuchCard_TheSessionRunsAsItDid()
+    {
+        var screen = new WorkoutSessionViewModel(
+            new WorkoutTimelineBuilder(Catalog), _workouts, _profiles, _cues, _timer, _screen.Object,
+            _navigation.Object, _dialogs.Object, _clock)
+        {
+            Launch = Classic()
+        };
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        screen.Phase.Should().Be(WorkoutSessionPhase.Finished);
+        (await _workouts.GetSessionsAsync()).Should().ContainSingle();
+    }
+
     // ---- Doubles -------------------------------------------------------------------
 
     /// <summary>A timer that fires only when the test says so.</summary>
@@ -708,6 +857,18 @@ public class WorkoutSessionViewModelTests : IDisposable
         public void Interrupt() => Interrupted++;
 
         public void Release() => Released++;
+    }
+
+    /// <summary>A lock screen that writes down the cards it was handed.</summary>
+    private sealed class WrittenDownCards : IWorkoutLiveActivity
+    {
+        public List<WorkoutLiveActivityCard> Shown { get; } = [];
+
+        public int Ended { get; private set; }
+
+        public void Show(WorkoutLiveActivityCard card) => Shown.Add(card);
+
+        public void End() => Ended++;
     }
 
     private sealed class RefusingGuard : IAccessGuard

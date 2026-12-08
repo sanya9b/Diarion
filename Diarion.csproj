@@ -102,6 +102,10 @@
 		<NativeReference Include="native/ios-storekit/DiarionStoreKit.xcframework">
 			<Kind>Framework</Kind>
 			<ForceLoad>true</ForceLoad>
+			<!-- The card of a workout (spec 22, R14): ActivityKit came with iOS 16.1 and the app
+			     starts on 16.0, so the framework must be allowed to be absent. build-ios.yml checks
+			     the finished binary for it. -->
+			<WeakFrameworks>ActivityKit</WeakFrameworks>
 		</NativeReference>
 	</ItemGroup>
 

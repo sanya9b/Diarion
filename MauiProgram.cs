@@ -37,7 +37,16 @@ public static class MauiProgram
 				events.AddiOS(ios => ios
 					.OpenUrl((app, url, options) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(url))
 					.SceneWillConnect((scene, session, options) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(options.UrlContexts))
-					.SceneOpenUrl((scene, contexts) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(contexts)));
+					.SceneOpenUrl((scene, contexts) => Diarion.Services.Widgets.IosWidgetLinkEntry.Open(contexts))
+					// The card of a workout (spec 22, R14) is kept by the system and outlives the app. A
+					// card found at launch belongs to a session nobody runs any more; an app that is
+					// being terminated takes its card along while it still can.
+					.FinishedLaunching((app, options) =>
+					{
+						Diarion.Services.Workouts.IosWorkoutLiveActivity.EndLeftOver();
+						return true;
+					})
+					.WillTerminate(app => Diarion.Services.Workouts.IosWorkoutLiveActivity.EndNow()));
 #endif
 			})
 			// The note editor's line: a field that draws bold as bold. See Controls/Handlers.

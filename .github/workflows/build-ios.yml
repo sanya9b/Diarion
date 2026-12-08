@@ -276,7 +276,7 @@ jobs:
         APP=$(find . -type d -name "Diarion.app" -path "*Release*" | head -n 1)
         BIN="$APP/Diarion"
         missing=0
-        for symbol in dsk_load_products dsk_purchase dsk_current_entitlements dsk_subscription_statuses                       dsk_sync dsk_app_transaction dsk_manage_subscriptions dsk_start_updates dsk_reload_widgets; do
+        for symbol in dsk_load_products dsk_purchase dsk_current_entitlements dsk_subscription_statuses                       dsk_sync dsk_app_transaction dsk_manage_subscriptions dsk_start_updates dsk_reload_widgets dsk_workout_activity_show dsk_workout_activity_end dsk_workout_activity_end_now; do
           if ! nm -g "$BIN" 2>/dev/null | grep -q " _${symbol}$"; then
             echo "::error::Symbol _${symbol} is missing from $BIN"
             missing=1
@@ -286,7 +286,20 @@ jobs:
           echo "::error::DiarionStoreKit ended up as an embedded framework; it must be linked statically"
           missing=1
         fi
-        [ "$missing" = 0 ] && echo "all nine facade symbols are in the binary"
+        # Spec 22, R14: ActivityKit came with iOS 16.1 and the app starts on 16.0. Linked any way
+        # but weakly, the app would not start there at all.
+        kit=$(otool -L "$BIN" | grep ActivityKit || true)
+        echo "ActivityKit: ${kit:-not linked}"
+        case "$kit" in
+          *weak*) ;;
+          "") echo "::warning::ActivityKit is not linked: the card of a workout cannot come up" ;;
+          *) echo "::error::ActivityKit is linked strongly: the app would not start on iOS 16.0"; missing=1 ;;
+        esac
+        if [ "$(/usr/libexec/PlistBuddy -c 'Print NSSupportsLiveActivities' "$APP/Info.plist" 2>/dev/null)" != "true" ]; then
+          echo "::error::Info.plist of the app does not allow Live Activities (NSSupportsLiveActivities)"
+          missing=1
+        fi
+        [ "$missing" = 0 ] && echo "all twelve facade symbols are in the binary"
         exit $missing
 
     # Spec 20, R6: the extension has to end up inside the bundle, with the app's versions, and the

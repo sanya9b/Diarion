@@ -11,7 +11,7 @@
 |---|---|
 | `project.yml` | специфікація XcodeGen; `.xcodeproj`, `Info.plist` і `.entitlements` генеруються на CI й не комітяться |
 | `DiarionWidgetsShared/` | Swift-пакет без WidgetKit: модель зліпка (дзеркало `WidgetSnapshot.cs`), читач App Group, правило «чи це сьогодні», зразки для галереї; тести `swift test` на macOS-хості |
-| `DiarionWidgets/` | таргет розширення: `DiarionWidgetsBundle`, `SnapshotProvider`, `Views/` (три віджети, тема, спільні частини), `Resources/Localizable.xcstrings`, `PrivacyInfo.xcprivacy` |
+| `DiarionWidgets/` | таргет розширення: `DiarionWidgetsBundle`, `SnapshotProvider`, `Views/` (три віджети, тема, спільні частини, картка сесії тренування зі спеки 22, R14), `WorkoutActivityAttributes.swift` (опис даних картки: побайтна копія файла з `native/ios-storekit`), `Resources/Localizable.xcstrings`, `PrivacyInfo.xcprivacy` |
 | `scripts/build-appex.sh` | збирає `.appex` у `build/Release-<sdk>`, звідки його бере `AdditionalAppExtensions` у `Diarion.csproj` |
 
 ## Як це збирається

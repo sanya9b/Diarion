@@ -28,6 +28,13 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     /// </summary>
     public static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(1000.0 / 30);
 
+    /// <summary>
+    /// How far the end of the session may move before the card outside the app is written again.
+    /// The end of a running session is worked out from two readings of the clock and trembles by
+    /// far less than this; a skip or a pause moves it by more.
+    /// </summary>
+    private static readonly TimeSpan CardTolerance = TimeSpan.FromSeconds(1);
+
     private readonly WorkoutTimelineBuilder _builder;
     private readonly IWorkoutService _workouts;
     private readonly IProfileService _profiles;
@@ -38,6 +45,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private readonly IDialogService _dialogs;
     private readonly TimeProvider _time;
     private readonly ICrashReporter? _crashReporter;
+    private readonly IWorkoutLiveActivity? _liveActivity;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private WorkoutLaunch? _launch;
@@ -46,6 +54,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private bool _exerciseBegun;
     private bool _asking;
     private bool _over;
+    private WorkoutLiveActivityCard? _card;
+    private DateTimeOffset _cardEndsAt;
 
     public WorkoutSessionViewModel(
         WorkoutTimelineBuilder builder,
@@ -57,7 +67,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         INavigationService navigation,
         IDialogService dialogs,
         TimeProvider time,
-        ICrashReporter? crashReporter = null)
+        ICrashReporter? crashReporter = null,
+        IWorkoutLiveActivity? liveActivity = null)
     {
         _builder = builder;
         _workouts = workouts;
@@ -69,6 +80,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _dialogs = dialogs;
         _time = time;
         _crashReporter = crashReporter;
+        _liveActivity = liveActivity;
     }
 
     /// <summary>Completes once the session is over, its record written and the screen left.</summary>
@@ -429,6 +441,44 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         SecondsLeft = (int)Math.Ceiling(state.SegmentRemainingSeconds);
         SegmentProgress = segment.DurationSeconds > 0 ? Math.Clamp(state.SegmentElapsedSeconds / segment.DurationSeconds, 0, 1) : 1;
         IsSecondSide = state.IsSecondSide;
+
+        ShowOutside(state);
+    }
+
+    /// <summary>
+    /// Keeps the card outside the app in step with the screen (R14). The system counts the time
+    /// down by itself, so the card is written only when it would read differently: another
+    /// exercise, a pause or its end, a skip that brought the end nearer. Thirty redraws a second
+    /// must not be thirty cards a second.
+    /// </summary>
+    private void ShowOutside(WorkoutSessionState state)
+    {
+        if (_liveActivity is null || state.Phase is not (WorkoutSessionPhase.Running or WorkoutSessionPhase.Paused)) return;
+
+        var paused = state.Phase == WorkoutSessionPhase.Paused;
+        var card = new WorkoutLiveActivityCard(
+            Title,
+            ExerciseName,
+            paused ? AppResources.WorkoutSessionPaused : ProgressText,
+            AppResources.WorkoutCueFinished,
+            state.RemainingSeconds,
+            paused);
+        var endsAt = _time.GetUtcNow() + TimeSpan.FromSeconds(state.RemainingSeconds);
+
+        // Paused, the time left stands still and the end runs away with the clock; running, it is
+        // the other way round. So each is compared by what stands still.
+        if (_card is { } shown
+            && shown with { SecondsLeft = card.SecondsLeft } == card
+            && (paused
+                ? Math.Abs(shown.SecondsLeft - card.SecondsLeft) < CardTolerance.TotalSeconds
+                : (endsAt - _cardEndsAt).Duration() < CardTolerance))
+        {
+            return;
+        }
+
+        _card = card;
+        _cardEndsAt = endsAt;
+        _liveActivity.Show(card);
     }
 
     private void ShowExercise(WorkoutSegment segment, WorkoutTimeline timeline)
@@ -492,6 +542,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _ticking = null;
         _screen.KeepAwake(false);
         _cues.Release();
+        _liveActivity?.End();
+        _card = null;
 
         try
         {

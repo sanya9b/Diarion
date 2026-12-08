@@ -13,6 +13,14 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+
+# The card of a workout is described twice, once on each side of ActivityKit (spec 22, R14): the
+# extension that draws it has a copy of its own. The two files must not differ by a byte.
+cmp Sources/DiarionStoreKit/WorkoutActivityAttributes.swift ../ios-widgets/DiarionWidgets/WorkoutActivityAttributes.swift || {
+  echo "WorkoutActivityAttributes.swift differs between the facade and the widget extension" >&2
+  exit 1
+}
+
 DERIVED="$PWD/.build-xcframework"
 OUTPUT="$PWD/DiarionStoreKit.xcframework"
 rm -rf "$DERIVED" "$OUTPUT"
@@ -70,7 +78,9 @@ rm -rf "$DERIVED"
 
 # The one promise the C# side depends on: every entry point it P/Invokes is really exported.
 for symbol in dsk_load_products dsk_purchase dsk_current_entitlements dsk_subscription_statuses \
-              dsk_sync dsk_app_transaction dsk_manage_subscriptions dsk_start_updates; do
+              dsk_sync dsk_app_transaction dsk_manage_subscriptions dsk_start_updates \
+              dsk_reload_widgets dsk_workout_activity_show dsk_workout_activity_end \
+              dsk_workout_activity_end_now; do
   nm -gU "$OUTPUT/ios-arm64/DiarionStoreKit.framework/DiarionStoreKit" | grep -q " _${symbol}$" \
     || { echo "Symbol _${symbol} is missing from the device slice" >&2; exit 1; }
 done

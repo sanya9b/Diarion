@@ -153,6 +153,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IUiTimer, MauiUiTimer>();
         services.AddSingleton<IScreenAwakeService, MauiScreenAwakeService>();
         services.AddSingleton<IWorkoutCuePlayer, WorkoutCuePlayer>();
+        // The card a running session keeps on the lock screen and in the Dynamic Island (R14).
+#if IOS
+        services.AddSingleton<IWorkoutLiveActivity, IosWorkoutLiveActivity>();
+#else
+        services.AddSingleton<IWorkoutLiveActivity, NullWorkoutLiveActivity>();
+#endif
         // The small pictures of exercises in the list before a session: drawn on the phone from the
         // person's own figure and kept in the cache, never past the build that drew them.
         services.AddSingleton<IExercisePictureStore>(_ => new ExercisePictureStore(

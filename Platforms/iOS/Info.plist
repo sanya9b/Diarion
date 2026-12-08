@@ -113,5 +113,10 @@
 			</array>
 		</dict>
 	</array>
+
+	<!-- The card of a running workout on the lock screen and in the Dynamic Island (spec 22, R14).
+	     Without this key ActivityKit refuses to start one. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

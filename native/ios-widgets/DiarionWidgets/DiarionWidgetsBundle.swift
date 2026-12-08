@@ -8,5 +8,10 @@ struct DiarionWidgetsBundle: WidgetBundle {
         TodayWidget()
         TasksWidget()
         HabitsWidget()
+        // The card of a running workout (spec 22, R14). ActivityKit came with iOS 16.1 and the
+        // calls the app makes with 16.2; the three widgets above go back to 16.0.
+        if #available(iOS 16.2, *) {
+            WorkoutLiveActivity()
+        }
     }
 }

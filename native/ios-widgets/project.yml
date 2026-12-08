@@ -36,6 +36,10 @@ targets:
       - package: DiarionWidgetsShared
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
+      # The card of a workout (spec 22, R14). Weak: ActivityKit came with iOS 16.1 and the
+      # extension starts on 16.0, where a strong link would keep every widget from loading.
+      - sdk: ActivityKit.framework
+        weak: true
     info:
       path: DiarionWidgets/Info.plist
       properties:

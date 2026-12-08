@@ -15,6 +15,14 @@ shift
 dir="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$dir"
 
+# The card of a workout is described twice, once on each side of ActivityKit (spec 22, R14): the
+# app's side lives in the StoreKit facade. The two files must not differ by a byte.
+facade="$dir/../ios-storekit/Sources/DiarionStoreKit/WorkoutActivityAttributes.swift"
+cmp "$dir/DiarionWidgets/WorkoutActivityAttributes.swift" "$facade" || {
+  echo "WorkoutActivityAttributes.swift differs between the extension and the facade"
+  exit 1
+}
+
 case "$sdk" in
   iphoneos) destination="generic/platform=iOS" ;;
   iphonesimulator) destination="generic/platform=iOS Simulator" ;;
@@ -51,6 +59,16 @@ if [ ! -d "$appex" ]; then
 fi
 
 du -sh "$appex"
+
+# ActivityKit came with iOS 16.1 and the extension starts on 16.0: linked any way but weakly, it
+# would keep the extension, and every widget with it, from loading there.
+kit="$(otool -L "$appex/DiarionWidgets" | grep ActivityKit || true)"
+echo "ActivityKit: ${kit:-not linked}"
+case "$kit" in
+  ""|*weak*) ;;
+  *) echo "ActivityKit is linked strongly"; exit 1 ;;
+esac
+
 /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$appex/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$appex/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$appex/Info.plist"
