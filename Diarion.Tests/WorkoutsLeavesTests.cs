@@ -169,10 +169,11 @@ public class WorkoutsLeavesTests : IDisposable
         screen.Library[0].Title.Should().Be("Розминка й розтяжка");
         screen.Library[0].Level.Should().Be(0, "the owner's category 0 is the warm-up moves");
         screen.Library[0].Rows.Select(r => r.ExerciseId).Should().Equal(
-            [.. catalog.WarmupExercises, "shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath"],
+            [.. catalog.WarmupExercises, "shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath",
+                "big-arm-circles"],
             "the four moves the figure leads before a workout, then the warm-up moves that are in no block");
         screen.Library[0].Rows.Should().OnlyContain(r => r.Note == "Розминка", "the category holds the stretch too, so a row says which it is");
-        screen.Library[0].CountText.Should().Be("8 вправ");
+        screen.Library[0].CountText.Should().Be("9 вправ");
 
         var listed = screen.Library.SelectMany(s => s.Rows).Select(r => r.ExerciseId).ToList();
         listed.Should().BeEquivalentTo(catalog.LibraryExercises.Select(e => e.Id));
@@ -188,14 +189,15 @@ public class WorkoutsLeavesTests : IDisposable
 
         var rows = screen.Library[0].Rows;
 
-        rows.Should().HaveCount(14, "eight moves of the warm-up kind and six stretches");
-        rows.Take(8).Should().OnlyContain(r => r.Note == "Розминка");
-        rows.Take(8).Select(r => r.ExerciseId).Should().EndWith(
-            ["shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath"],
+        rows.Should().HaveCount(16, "nine moves of the warm-up kind and seven stretches");
+        rows.Take(9).Should().OnlyContain(r => r.Note == "Розминка");
+        rows.Take(9).Select(r => r.ExerciseId).Should().EndWith(
+            ["shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath", "big-arm-circles"],
             "they come later in the catalogue than the stretches, and still stand with the warm-up");
-        rows.Skip(8).Select(r => r.Note).Should().Equal(
-            "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка · на кожен бік", "Розтяжка");
-        screen.Library[0].CountText.Should().Be("14 вправ");
+        rows.Skip(9).Select(r => r.Note).Should().Equal(
+            "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка · на кожен бік", "Розтяжка", "Розтяжка");
+        rows[^1].ExerciseId.Should().Be("butterfly-stretch");
+        screen.Library[0].CountText.Should().Be("16 вправ");
     }
 
     [Fact]

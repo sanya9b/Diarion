@@ -82,7 +82,13 @@
     { "id": "forward-back-bends", "number": 68, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "forward-back-bends", "camera": { "yaw": 60, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "half-squat", "number": 69, "group": "Legs", "difficulty": "Easy", "sides": "None", "clip": "half-squat", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "windmill", "number": 70, "group": "Core", "difficulty": "Easy", "sides": "Alternating", "clip": "windmill", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
-    { "id": "overhead-reach-breath", "number": 71, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "overhead-reach-breath", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true }
+    { "id": "overhead-reach-breath", "number": 71, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "overhead-reach-breath", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "tiptoe-squat", "number": 72, "group": "Legs", "difficulty": "Medium", "sides": "None", "clip": "tiptoe-squat", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "big-arm-circles", "number": 73, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "big-arm-circles", "camera": { "yaw": 50, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "woodchopper", "number": 74, "group": "Core", "difficulty": "Easy", "sides": "None", "clip": "woodchopper", "camera": { "yaw": 55, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "close-grip-push-up", "number": 75, "group": "Upper", "difficulty": "Medium", "sides": "None", "clip": "close-grip-push-up", "camera": { "yaw": 40, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "roll-up", "number": 76, "group": "Core", "difficulty": "Medium", "sides": "None", "clip": "roll-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "butterfly-stretch", "number": 77, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "butterfly-stretch", "camera": { "yaw": 20, "pitch": 13 }, "quiet": true, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],

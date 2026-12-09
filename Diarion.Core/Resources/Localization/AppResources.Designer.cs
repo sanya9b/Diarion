@@ -4249,6 +4249,30 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutCatalogExerciseOverheadReachBreath", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutCatalogExerciseTiptoeSquat {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseTiptoeSquat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBigArmCircles {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBigArmCircles", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseWoodchopper {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseWoodchopper", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseCloseGripPushUp {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseCloseGripPushUp", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseRollUp {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseRollUp", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseButterflyStretch {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseButterflyStretch", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutCatalogWorkoutEnergyBoost {
             get { return ResourceManager.GetString("WorkoutCatalogWorkoutEnergyBoost", resourceCulture) ?? string.Empty; }
         }

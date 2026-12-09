@@ -1835,6 +1835,118 @@ def overhead_reach_breath(rig):
     return 150, pose
 
 
+def tiptoe_squat(rig):
+    """Squat on the toes: standing with the heels together, the toes and the knees turned out
+    and the hands on the hips. Up onto the balls of the feet; on them, down into a deep squat
+    with the back upright, the seat nearly on the heels; up again, still on the toes; and the
+    heels come down."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    apart, out = 0.062, 28.0         # each ankle this far from the middle; the feet turned out, degrees
+    tall, low = 38.0, 58.0           # how far the heels are up, degrees: standing on the toes, at the bottom
+    fold = 0.36                      # from hip to ankle at the bottom, of the leg's length
+    behind = 0.05 * leg              # the hips behind the ankles at the bottom
+    knees = math.radians(40.0)       # which way the knees go: this far out of straight ahead
+
+    def ankle(sx, heel):
+        """The ankle of a turned-out foot that stays on its ball while the heel comes up."""
+        spin = rz(sx * out)
+        ball = Vector((sx * apart, 0.0, fig["ankle_z"])) + spin @ (rig.ball(sx) - rig.ankle(sx))
+        return ball + spin @ rx(heel) @ (rig.ankle(sx) - rig.ball(sx))
+
+    def pose(t):
+        up = ease(t / 0.14) - ease((t - 0.86) / 0.12)       # on the toes
+        d = there_and_back(t, 0.12, 0.50, 0.56, 0.88)
+        heel = tall * up + (low - tall) * d
+        rot = {"hips": W(rx(9.0 * d)), "spine": L(rx(1.0 * d)), "neck": L(rx(-5.0 * d)), "head": L(rx(-3.0 * d))}
+        feet, legs = {}, {}
+        for side, sx in SIDES:
+            feet[side] = ankle(sx, heel)
+            rot[f"foot_{side}"] = W(rz(sx * out) @ rx(heel))
+            rot[f"toe_{side}"] = W(rz(sx * out))
+            legs[side] = (feet[side], Vector((sx * math.sin(knees), -math.cos(knees), 0.0)))
+        y = feet["l"].y + behind * d
+        z = hips_height(rig, rot, 0.0, y, feet, lerp(0.992, fold, d))
+        return hands_on_hips(rig, {"rot": rot, "legs": legs, "root_loc": Vector((0.0, y, z))})
+
+    return 96, pose
+
+
+def big_arm_circles(rig):
+    """Big arm circles: standing, both straight arms draw the biggest circles they can past the
+    head - up in front, over and down behind for a couple of rounds, then as many the other way.
+    Behind the body the arms pass out to the sides, as a shoulder lets them; the shoulders rise
+    as the arms pass the top and the chest opens as they pass the back."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    rounds = 2                       # each way
+    beside, wide = 7.0, 46.0         # the arm out of the plane it circles in, degrees: hanging and in front; level behind
+
+    def pose(t):
+        angle = 2.0 * math.pi * rounds * to_and_fro(t)      # from hanging, up through the front
+        behind = max(0.0, -math.sin(angle)) ** 2            # 1 where the arm is level behind the body
+        out = beside + (wide - beside) * behind
+        raised = math.degrees(math.acos(max(-1.0, min(1.0, math.cos(math.radians(out)) * math.cos(angle)))))
+        over = sstep(40.0, 175.0, raised)
+        rot = {"spine": L(rx(-2.0 * over - 2.0 * behind)), "chest": L(rx(-3.0 * over - 4.0 * behind)),
+               "neck": L(rx(-1.5 * over + 2.0 * behind)), "head": L(rx(-2.5 * over + 2.0 * behind))}
+        for side, sx in SIDES:
+            rot[f"shoulder_{side}"] = L(rz(sx * 12.0 * behind) @ ry(-sx * 24.0 * sstep(70.0, 170.0, raised)))
+            rot[f"upper_arm_{side}"] = W(rx(-math.degrees(angle)) @ ry(sx * (arm_out - out)))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -6.0))
+        return {"rot": rot}
+
+    return 210, pose
+
+
+def woodchopper(rig):
+    """Woodchopper: standing with the feet wide and the straight arms overhead, the hands
+    together. The trunk folds forward, the knees bend and the arms come down in front as one,
+    like an axe, and pass between the legs; then the body straightens and the arms go back up
+    overhead. The knees never bend past a right angle and nothing springs at the bottom."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    wide, toes_out = 0.15 * leg, 14.0    # each foot this far outside its hip
+    fold = 86.0                          # how far the trunk folds, degrees
+    top, bottom = -172.0, 40.0           # the arms from straight down, degrees: overhead and a little forward; between the legs
+    back, bent = 0.15 * leg, 0.88        # how far the hips go back; from hip to ankle at the bottom, of the leg's length
+    reach = 0.985 * rig.arm_len
+    half = 0.035                         # each wrist this far from the middle: the hands lie together
+    feet = {side: rig.ankle(sx, x=fig["hip_x"] + wide) for side, sx in SIDES}
+
+    def pose(t):
+        d = there_and_back(t, 0.05, 0.42, 0.48, 0.90)
+        tall = 1.0 - d
+        rot = {"hips": W(rx(0.58 * fold * d)),
+               "spine": L(rx(0.22 * fold * d - 2.0 * tall)),
+               "chest": L(rx(0.20 * fold * d - 3.0 * tall)),
+               "neck": L(rx(4.0 * d - 2.0 * tall)), "head": L(rx(4.0 * d - 3.0 * tall))}
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * toes_out))
+            legs[side] = (feet[side], Vector((math.sin(math.radians(toes_out + 8.0)) * sx, -1.0, 0.0)))
+        y = back * d
+        made = {"rot": rot, "legs": legs,
+                "root_loc": Vector((0.0, y, hips_height(rig, rot, 0.0, y, feet, lerp(0.992, bent, d))))}
+        # the arms swing in the plane that cuts the body in two, straight all the way
+        swing = rx(lerp(top, bottom, d))
+        along = swing @ DOWN
+        _, delta = rig.solve(made)
+        raised = math.degrees(along.angle(delta["chest"].to_3x3() @ DOWN))
+        for side, sx in SIDES:
+            rot[f"shoulder_{side}"] = L(ry(-sx * 24.0 * sstep(70.0, 170.0, raised)))
+        _, delta = rig.solve(made)
+        joints = {side: delta[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"] for side, _ in SIDES}
+        span = 0.5 * (joints["l"] - joints["r"]).length - half
+        grip = 0.5 * (joints["l"] + joints["r"]) + along * math.sqrt(reach * reach - span * span)
+        made["arms"] = {side: (grip + Vector((sx * half, 0.0, 0.0)), swing @ BACK) for side, sx in SIDES}
+        for side, sx in SIDES:      # palm to palm, the fingers on along the swing
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, along, (-sx, 0.0, 0.0)))
+        return made
+
+    return 90, pose
+
+
 # -- on the back -------------------------------------------------------------------------------
 
 def lying(rig):
@@ -2233,6 +2345,105 @@ def v_up(rig):
         return made
 
     return 96, pose
+
+
+def roll_up(rig):
+    """Roll-up: on the back with the legs straight and together and the straight arms on the
+    floor beyond the head. The arms come up and over, the head and the shoulders peel off the
+    floor after them and the whole trunk rolls up to sitting and on, forward over the legs,
+    until the hands reach the toes; then it rolls back down, the lower back first, and the arms
+    go back beyond the head. The legs stay on the floor all the way."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    _, seat, tilt = lying(rig)
+    seat_at = Vector((0.0, 0.10, 0.0))
+    centre = Vector((0.0, 0.0, fig["hip_z"]))
+    sitting = 0.084                              # the hip joints above the floor once the trunk is up
+    heel_up = 0.32 * abs(fig["toe_tip"][0])      # the ankle joints above the floor, the legs lying
+    together = 0.6 * fig["hip_x"]                # each ankle this far from the middle
+    spine_bend, chest_bend = 17.0, 20.0          # degrees, rolled up
+    deepest = 42.0                               # the pelvis leans no further than this beyond upright, degrees
+    reach = 0.985 * rig.arm_len
+    rest_up = 0.045                              # the wrists above the floor, the arms lying beyond the head
+    lain = rig.at({"rot": {"hips": W(rx(tilt) @ SUPINE)}, "plant": ("hips", seat, seat_at)}, "hips", centre)
+    # the heels lie where the legs are all but straight
+    feet_y = lain.y + math.sqrt((0.996 * leg) ** 2 - (lain.z - heel_up) ** 2 - (fig["hip_x"] - together) ** 2)
+
+    def body(up, lean):
+        """The figure without its arms; `lean` is how far the pelvis ends up beyond upright."""
+        curl = ease(up / 0.40)                 # the shoulders lead ...
+        turn = ease((up - 0.08) / 0.92)        # ... and the pelvis follows
+        nod = ease(up / 0.25)                  # the head is off the floor before them
+        rot = {
+            "hips": W(rx(tilt - (90.0 + tilt + lean) * turn) @ SUPINE),
+            "spine": L(rx(spine_bend * curl)),
+            "chest": L(rx(chest_bend * curl)),
+            "neck": L(rx(lerp(0.5 * tilt, 9.0, nod))),
+            "head": L(rx(lerp(0.5 * tilt, 6.0, nod))),
+        }
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"shoulder_{side}"] = L(ry(-sx * 20.0))     # the arms are overhead, as the chest sees it, all the way
+            rot[f"foot_{side}"] = L(rx(8.0))
+            # the figure lies turned round: its left is on the world's -X side
+            legs[side] = (Vector((-sx * together, feet_y, heel_up)), Vector((-sx * 0.05, 0.0, 1.0)))
+        # sitting, the body rests on less of the seat than lying: the hip joints come down a little
+        return {"rot": rot, "legs": legs,
+                "plant": ("hips", centre, lain + Vector((0.0, 0.0, (sitting - lain.z) * turn)))}
+
+    def hold(lean, slide, side):
+        """Rolled all the way up: the shoulder joint, and where the wrist goes for the fingers
+        to lie over the toes (`slide` 0) or as far back from them towards the knee as `slide` says."""
+        _, at = rig.solve(body(1.0, lean))
+        shoulder = at[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"]
+        toes = at[f"toe_{side}"] @ rig.bones[f"toe_{side}"][1] + Vector((0.0, -0.02, 0.04))
+        knee = at[f"thigh_{side}"] @ rig.head[f"shin_{side}"] + Vector((0.0, 0.0, 0.09))
+        goal = toes.lerp(knee, slide)
+        return shoulder, goal - (goal - shoulder).normalized() * 0.6 * fig["hand"]
+
+    def short(lean, slide):
+        shoulder, wrist = hold(lean, slide, "l")
+        return (wrist - shoulder).length - reach
+
+    # the trunk folds as far as takes the hands to the toes; a figure whose arms are too short
+    # for that folds as far as it may and holds the shins
+    if short(0.0, 0.0) <= 0.0:
+        lean, slide = 0.0, 0.0
+    elif short(deepest, 0.0) <= 0.0:
+        lean, slide = bisect(lambda a: short(a, 0.0), 0.0, deepest), 0.0
+    else:
+        lean, slide = deepest, bisect(lambda s: short(deepest, s), 0.0, 1.0)
+
+    # the arms swing in the plane that cuts the body in two: from lying beyond the head (0),
+    # over the top (90), to pointing at the feet (180) and a little further down
+    _, flat = rig.solve(body(0.0, lean))
+    ends = {}
+    for side, _ in SIDES:
+        start = flat[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"]
+        shoulder, wrist = hold(lean, slide, side)
+        to = wrist - shoulder
+        ends[side] = (math.degrees(math.asin((rest_up - start.z) / reach)),
+                      math.degrees(math.atan2(to.z, -to.y)) % 360.0,
+                      math.copysign(0.02, start.x), to.x)
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.46, 0.54, 0.96)
+        over = ease(up / 0.70)                 # the arms lead the trunk
+        made = body(up, lean)
+        _, delta = rig.solve(made)
+        side_axis = delta["chest"].to_3x3() @ Vector((1.0, 0.0, 0.0))
+        made["arms"] = {}
+        for side, _ in SIDES:
+            first, last, beside, inward = ends[side]
+            angle = math.radians(lerp(first, last, over))
+            across = lerp(beside, inward, over)
+            flat_reach = math.sqrt(reach * reach - across * across)
+            along = Vector((across, -math.cos(angle) * flat_reach, math.sin(angle) * flat_reach))
+            shoulder = delta[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"]
+            made["arms"][side] = (shoulder + along, about(side_axis, 90.0) @ along)
+        return made
+
+    return 120, pose
 
 
 def floor_dips(rig):
@@ -3117,6 +3328,26 @@ def wide_push_up(rig):
     return 60, pose
 
 
+def close_grip_push_up(rig):
+    """Close-grip push-up: the hands closer together than the shoulders and under the chest,
+    the elbows going back along the ribs; the body in one line, down to just above the floor
+    and up."""
+    fig = rig.fig
+    top, low, wrists, _ = press(rig, lambda pitch: straight_body(rig, pitch),
+                                wide=-0.30 * fig["upper_arm"], behind=0.10, clearance=0.07)
+
+    def pose(t):
+        down = there_and_back(t, 0.03, 0.42, 0.47, 0.86)
+        made = straight_body(rig, lerp(top, low, down))
+        rot, arms = dict(made["rot"]), {}
+        for side, sx in SIDES:
+            arms[side] = (wrists[side], Vector((sx * 0.25, 1.0, 0.35)))      # the elbows back, close to the ribs
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, (-sx * 0.12, -1.0, 0.0), DOWN))
+        return {**made, "rot": rot, "arms": arms}
+
+    return 60, pose
+
+
 def dive_bomber_push_up(rig):
     """Dive bomber push-up: from a pike (the hips high, arms and legs straight, the feet a little
     apart, the shoulders behind the hands) the chest dives down and forward to the floor between
@@ -3765,6 +3996,59 @@ def seated_forward_fold(rig):
     return 150, pose
 
 
+def butterfly_stretch(rig):
+    """Butterfly stretch: sitting tall with the knees bent and fallen out to the sides, the
+    soles of the feet together and drawn in, the hands holding the ankles. The knees sink
+    towards the floor and the trunk leans a little forward over the feet; a breath there, and
+    the knees come up again. The seat and the feet stay where they are."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    centre = Vector((0.0, 0.0, fig["hip_z"]))
+    place = Vector((0.0, 0.22, 0.086))           # the hip joints, sitting
+    turned = math.radians(70.0)                  # how far each sole is turned to face the other
+    drawn = 0.36 * leg                           # the ankles in front of the hip joints
+    high, low = 40.0, 13.0                       # the knees above the floor, degrees about the line from hip to ankle
+    upright, deeper = 4.0, 9.0                   # the pelvis forward, degrees: sitting tall at the least; more in the stretch
+
+    def ankle(sx):
+        """The ankle of a foot that lies on its outer edge, the sole at the middle line."""
+        return Vector((sx * (fig["ankle_z"] * math.sin(turned) + 0.004), place.y - drawn,
+                       0.045 + fig["ankle_z"] * math.cos(turned)))
+
+    def grip(sx):
+        return ankle(sx) + Vector((sx * 0.030, 0.035, 0.070))
+
+    def body(lean, knees):
+        # the lean comes from the hips: the back stays long and the head up
+        rot = {"hips": W(rx(lean)), "spine": L(rx(1.0 + 0.10 * lean)), "chest": L(rx(1.0 + 0.10 * lean)),
+               "neck": L(rx(-0.30 * lean)), "head": L(rx(-0.25 * lean))}
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(ry(sx * math.degrees(turned)))
+            legs[side] = (ankle(sx), Vector((sx * math.cos(math.radians(knees)), 0.0, math.sin(math.radians(knees)))))
+        return {"rot": rot, "legs": legs, "plant": ("hips", centre, place)}
+
+    def beyond(lean):
+        shoulder = rig.at(body(lean, high), "shoulder_l", rig.head["upper_arm_l"])
+        return (grip(1.0) - shoulder).length - 0.97 * rig.arm_len
+
+    # sitting as tall as lets the hands hold the ankles
+    tall = upright if beyond(upright) < 0.0 else bisect(beyond, upright, 45.0)
+
+    def pose(t):
+        into = there_and_back(t, 0.06, 0.36, 0.68, 0.94)
+        settled = sstep(0.36, 0.43, t) * (1.0 - sstep(0.61, 0.68, t))
+        breath = settled * math.sin(2.0 * math.pi * (t - 0.36) / 0.32)
+        made = body(tall + deeper * into + 0.8 * breath, lerp(high, low, into) - 1.5 * breath)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            made["arms"][side] = (grip(sx), Vector((sx, 0.35, 0.25)))
+            made["rot"][f"hand_{side}"] = B(hand_flat(fig, sx, (-sx * 0.5, -0.6, -0.6), (-sx * 0.3, 0.2, -1.0)), 0.85)
+        return made
+
+    return 150, pose
+
+
 def russian_twists(rig):
     """Russian twists: sitting with the knees bent and the feet on the floor, the trunk leaning
     back with the back straight and the hands together in front of the belly. The shoulders turn
@@ -4248,6 +4532,12 @@ EXERCISES = {
     "half-squat": half_squat,
     "windmill": windmill,
     "overhead-reach-breath": overhead_reach_breath,
+    "tiptoe-squat": tiptoe_squat,
+    "big-arm-circles": big_arm_circles,
+    "woodchopper": woodchopper,
+    "close-grip-push-up": close_grip_push_up,
+    "roll-up": roll_up,
+    "butterfly-stretch": butterfly_stretch,
 }
 
 # what the preview renders show: (exercise, t, camera yaw in degrees; 0 is the front, 90 the figure's left side)
@@ -4275,7 +4565,25 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
             ("overhead-reach-breath", 0.2, 30), ("overhead-reach-breath", 0.33, 30),
             ("overhead-reach-breath", 0.45, 30), ("overhead-reach-breath", 0.45, 90),
             ("overhead-reach-breath", 0.57, 30), ("overhead-reach-breath", 0.68, 30),
-            ("overhead-reach-breath", 0.8, 30)]
+            ("overhead-reach-breath", 0.8, 30),
+            ("tiptoe-squat", 0.0, 25), ("tiptoe-squat", 0.14, 25), ("tiptoe-squat", 0.33, 60),
+            ("tiptoe-squat", 0.53, 25), ("tiptoe-squat", 0.53, 90), ("tiptoe-squat", 0.53, 0),
+            ("tiptoe-squat", 0.53, 180),
+            ("big-arm-circles", 0.03, 50), ("big-arm-circles", 0.06, 50), ("big-arm-circles", 0.09, 50),
+            ("big-arm-circles", 0.11, 50), ("big-arm-circles", 0.13, 50), ("big-arm-circles", 0.15, 50),
+            ("big-arm-circles", 0.11, 0), ("big-arm-circles", 0.13, 0), ("big-arm-circles", 0.13, 180),
+            ("big-arm-circles", 0.09, 0), ("big-arm-circles", 0.17, 50), ("big-arm-circles", 0.19, 50),
+            ("big-arm-circles", 0.21, 50), ("big-arm-circles", 0.23, 50), ("big-arm-circles", 0.19, 0),
+            ("big-arm-circles", 0.19, 180), ("big-arm-circles", 0.17, 90), ("big-arm-circles", 0.21, 90),
+            ("woodchopper", 0.0, 30), ("woodchopper", 0.0, 0), ("woodchopper", 0.2, 60), ("woodchopper", 0.3, 60),
+            ("woodchopper", 0.45, 60), ("woodchopper", 0.45, 0), ("woodchopper", 0.45, 90), ("woodchopper", 0.45, 180),
+            ("close-grip-push-up", 0.0, 50), ("close-grip-push-up", 0.2, 50), ("close-grip-push-up", 0.44, 50),
+            ("close-grip-push-up", 0.44, 0), ("close-grip-push-up", 0.44, 90), ("close-grip-push-up", 0.44, 130),
+            ("close-grip-push-up", 0.0, 0),
+            ("roll-up", 0.0, 60), ("roll-up", 0.12, 60), ("roll-up", 0.2, 60), ("roll-up", 0.28, 60),
+            ("roll-up", 0.36, 60), ("roll-up", 0.5, 60), ("roll-up", 0.5, 90), ("roll-up", 0.5, 20),
+            ("butterfly-stretch", 0.0, 20), ("butterfly-stretch", 0.5, 20), ("butterfly-stretch", 0.5, 70),
+            ("butterfly-stretch", 0.5, 0), ("butterfly-stretch", 0.0, 70), ("butterfly-stretch", 0.5, 180)]
 
 
 # --------------------------------------------------------------------------------------------

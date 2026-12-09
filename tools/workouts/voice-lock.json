@@ -27,6 +27,15 @@
       "voice": "Sulafat",
       "words": "Bicycle crunches"
     },
+    "exercise-big-arm-circles": {
+      "fingerprint": "eae5b9fb0a2bd0c7",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Big arm circles",
+      "seconds": 1.28,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Big arm circles"
+    },
     "exercise-bird-dog": {
       "fingerprint": "a5a6745fa1c4519b",
       "model": "gemini-3.8-flash-tts",
@@ -72,6 +81,15 @@
       "voice": "Sulafat",
       "words": "Butt kicks"
     },
+    "exercise-butterfly-stretch": {
+      "fingerprint": "c353a14a76ae8fd0",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Butterfly stretch",
+      "seconds": 1.28,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Butterfly stretch"
+    },
     "exercise-calf-raises": {
       "fingerprint": "d7546f89d8f78a21",
       "model": "gemini-3.8-flash-tts",
@@ -98,6 +116,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Child's pose"
+    },
+    "exercise-close-grip-push-up": {
+      "fingerprint": "bbf1fdc1ca0bec14",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Close-grip push-ups",
+      "seconds": 1.59,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Close-grip push-ups"
     },
     "exercise-cobra": {
       "fingerprint": "27bdcaaa7969480d",
@@ -423,6 +450,15 @@
       "voice": "Sulafat",
       "words": "Reverse lunges"
     },
+    "exercise-roll-up": {
+      "fingerprint": "89ac0d1c086a8211",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Roll-ups",
+      "seconds": 1.39,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Roll-ups"
+    },
     "exercise-russian-twists": {
       "fingerprint": "ebc5493830f52c7a",
       "model": "gemini-3.8-flash-tts",
@@ -603,6 +639,15 @@
       "voice": "Sulafat",
       "words": "Superman"
     },
+    "exercise-tiptoe-squat": {
+      "fingerprint": "defee0fca1360393",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Tiptoe squats",
+      "seconds": 1.17,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Tiptoe squats"
+    },
     "exercise-torso-twists": {
       "fingerprint": "be4dc8b316f97548",
       "model": "gemini-3.8-flash-tts",
@@ -647,6 +692,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Windmill"
+    },
+    "exercise-woodchopper": {
+      "fingerprint": "a251bf15219b6a82",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Woodchopper",
+      "seconds": 0.89,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Woodchopper"
     },
     "finished": {
       "fingerprint": "ffdf65b7bbf493c3",
@@ -749,6 +803,15 @@
       "voice": "Sulafat",
       "words": "Велосипед"
     },
+    "exercise-big-arm-circles": {
+      "fingerprint": "623a42181009114f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Вели́кі ко́ла рука́ми",
+      "seconds": 1.95,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Великі кола руками"
+    },
     "exercise-bird-dog": {
       "fingerprint": "b13ab93aafec051f",
       "model": "gemini-3.8-flash-tts",
@@ -794,6 +857,15 @@
       "voice": "Sulafat",
       "words": "Біг із закиданням гомілки"
     },
+    "exercise-butterfly-stretch": {
+      "fingerprint": "55585ac7d3ed660f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "По́за мете́лика",
+      "seconds": 1.11,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Поза метелика"
+    },
     "exercise-calf-raises": {
       "fingerprint": "e5a29269f0d2c297",
       "model": "gemini-3.8-flash-tts",
@@ -820,6 +892,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Поза дитини"
+    },
+    "exercise-close-grip-push-up": {
+      "fingerprint": "fb20a985892f54e7",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Відтиска́ння з вузько́ю постано́вкою рук",
+      "seconds": 2.65,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Відтискання з вузькою постановкою рук"
     },
     "exercise-cobra": {
       "fingerprint": "d9b5877d8d5a6423",
@@ -1145,6 +1226,15 @@
       "voice": "Sulafat",
       "words": "Випади назад"
     },
+    "exercise-roll-up": {
+      "fingerprint": "7dd27fc191dd3a8a",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Скру́чування вго́ру",
+      "seconds": 1.5,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Скручування вгору"
+    },
     "exercise-russian-twists": {
       "fingerprint": "7e6b1b2cea498f72",
       "model": "gemini-3.8-flash-tts",
@@ -1325,6 +1415,15 @@
       "voice": "Sulafat",
       "words": "Човник"
     },
+    "exercise-tiptoe-squat": {
+      "fingerprint": "29486e8d0f49dd65",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Присіда́ння на носка́х",
+      "seconds": 1.51,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Присідання на носках"
+    },
     "exercise-torso-twists": {
       "fingerprint": "e845049fee47bfe0",
       "model": "gemini-3.8-flash-tts",
@@ -1369,6 +1468,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Млин"
+    },
+    "exercise-woodchopper": {
+      "fingerprint": "c3049111b8fa4a38",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Дровору́б",
+      "seconds": 1.25,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Дроворуб"
     },
     "finished": {
       "fingerprint": "0e9cd8d18e78cafc",

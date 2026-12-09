@@ -3469,6 +3469,24 @@
   <data name="WorkoutCatalogExerciseOverheadReachBreath" xml:space="preserve">
     <value>Потягування вгору</value>
   </data>
+  <data name="WorkoutCatalogExerciseTiptoeSquat" xml:space="preserve">
+    <value>Присідання на носках</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBigArmCircles" xml:space="preserve">
+    <value>Великі кола руками</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWoodchopper" xml:space="preserve">
+    <value>Дроворуб</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCloseGripPushUp" xml:space="preserve">
+    <value>Відтискання з вузькою постановкою рук</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRollUp" xml:space="preserve">
+    <value>Скручування вгору</value>
+  </data>
+  <data name="WorkoutCatalogExerciseButterflyStretch" xml:space="preserve">
+    <value>Поза метелика</value>
+  </data>
   <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
     <value>Заряд енергії</value>
   </data>

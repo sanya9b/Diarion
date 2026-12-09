@@ -3469,6 +3469,24 @@
   <data name="WorkoutCatalogExerciseOverheadReachBreath" xml:space="preserve">
     <value>Overhead reach</value>
   </data>
+  <data name="WorkoutCatalogExerciseTiptoeSquat" xml:space="preserve">
+    <value>Tiptoe squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBigArmCircles" xml:space="preserve">
+    <value>Big arm circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWoodchopper" xml:space="preserve">
+    <value>Woodchopper</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCloseGripPushUp" xml:space="preserve">
+    <value>Close-grip push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRollUp" xml:space="preserve">
+    <value>Roll-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseButterflyStretch" xml:space="preserve">
+    <value>Butterfly stretch</value>
+  </data>
   <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
     <value>Energy boost</value>
   </data>

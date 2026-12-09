@@ -576,3 +576,43 @@ Research date: 2026-12-09. The first batch from the owner's collection of exerci
 - **alternatives:** «Підйом рук уперед-угору на вдиху стоячи» (the research's description, 39 characters); «Потягування»; «Потягнися вгору».
 - **sources:** https://pedcollege.kiev.ua/index.php/robota-koledzhu/psykholohichna-sluzhba/skarbnichka-mudrosti/493-zariadka-dlia-vsikh («Потягування»: reaching up on the inhale, the arms down on the exhale); https://wz.lviv.ua/health/534585-vechirnia-rozmynka-dlia-zdorovoho-snu («Потягування стоячи»); a page of morning exercises that heads exactly this movement (arms up on the inhale, down through the sides on the exhale) «Потягнися вгору». Search summaries only.
 - **confidence:** medium – the word is the usual one for this movement of a morning routine; «вгору» is ours, to tell it from a stretch lying down. For the owner to confirm or replace.
+
+## Added 2026-12-09: the six exercises of the second batch from the owner's collection
+
+Numbers 72 to 77. The names are the ones the owner's collection of exercises (`exercises-r2.md`,
+its section 9) found in Ukrainian sources; nothing was searched again here, and the notes below
+are that section's notes, shortened. English names are ours.
+
+### tiptoe-squat
+- **english:** Tiptoe squats.
+- **ukrainian:** Присідання на носках
+- **confidence:** medium, as the collection marked it: teachers of physical education write «присідання на носках», and one manual calls this very movement (heels together, hands on the hips) «присід на носках». Without «глибоке», as the collection advises: «глибокий присід» is a squat on the whole foot.
+
+### big-arm-circles
+- **english:** Big arm circles.
+- **ukrainian:** Великі кола руками
+- **alternatives:** «Кола руками назад», «Кола руками вперед» (the gymnastic terms, defined in two university manuals, but nearer to the app's «Кругові рухи руками»).
+- **confidence:** medium: printed word for word in two Ukrainian sources, neither of which describes the starting position or says that both straight arms move at once.
+
+### woodchopper
+- **english:** Woodchopper.
+- **ukrainian:** Дроворуб
+- **confidence:** high for the word, as the collection marked it (methodical recommendations and a university manual describe this movement under it). In gyms the word also names a diagonal pull with a weight, so the picture beside the name matters.
+
+### close-grip-push-up
+- **english:** Close-grip push-ups.
+- **ukrainian:** Відтискання з вузькою постановкою рук
+- **alternatives:** «Віджимання з вузькою постановкою рук» (what the sources print); «Алмазні віджимання» (the narrowest form, thumbs and forefingers together: another exercise).
+- **confidence:** low for the exact wording: composed after the app's «Відтискання з широкою постановкою рук»; no page the collection opened prints it. The collection leaves the choice of the word to the owner.
+
+### roll-up
+- **english:** Roll-ups.
+- **ukrainian:** Скручування вгору
+- **alternatives:** a descriptive name («Підйом у сід із нахилом до носків»): the sources have descriptions only for the plain sit-up to a toe touch.
+- **confidence:** low: the name of one Ukrainian Pilates school, a calque of Roll Up, and close to the app's «Скручування». For the owner to confirm or replace.
+
+### butterfly-stretch
+- **english:** Butterfly stretch.
+- **ukrainian:** Поза метелика
+- **alternatives:** «Метелик» (in one Kyiv methodical work that is the moving form, the knees going up and down).
+- **confidence:** medium: every page uses «метелик» for this position; the held stretch is described in good Ukrainian by one page, as «поза метелика».

@@ -129,6 +129,11 @@ const VIEWS = {
   'side-bends': { yaw: 10, pitch: 10 },             // from the front: the trunk leans from side to side
   'forward-back-bends': { yaw: 60, pitch: 10 },     // from the side: the trunk folds forward and leans back
   windmill: { yaw: 20, pitch: 10 },                 // from the front: how wide the feet stand, and the arms in one line
+  'big-arm-circles': { yaw: 50, pitch: 10 },        // half from the side: the circles go past the head front to back
+  woodchopper: { yaw: 55, pitch: 10 },              // from the side: the fold, and the arms on their way between the legs
+  'close-grip-push-up': { yaw: 40, pitch: 13 },     // half from the front: how close the hands stand, and the elbows going back
+  'roll-up': FLOOR,
+  'butterfly-stretch': { yaw: 20, pitch: 13 },      // from the front: the knees out to both sides
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -207,6 +212,12 @@ const POSTERS = {
   'half-squat': 0.44,         // the bottom: the knees half bent, the arms forward
   windmill: 0.235,            // one hand at the opposite shin, the other arm up
   'overhead-reach-breath': 0.45, // the arms overhead
+  'tiptoe-squat': 0.53,       // the bottom: on the toes, the seat by the heels, the knees out
+  'big-arm-circles': 0.09,    // the arms on their way up in front: overhead it is the overhead reach
+  woodchopper: 0.3,           // the trunk folding, the arms coming down between the knees
+  'close-grip-push-up': 0.2,  // half way down: the hands close and the elbows going back; at the bottom it is small and flat
+  'roll-up': 0.2,             // half way up, the arms reaching over: folded it is the seated forward fold
+  'butterfly-stretch': 0.5,   // the knees down by the floor
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of
