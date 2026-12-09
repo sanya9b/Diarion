@@ -3451,6 +3451,30 @@
   <data name="WorkoutCatalogPlanGlutesThreeMonths" xml:space="preserve">
     <value>Пружні сідниці</value>
   </data>
+  <data name="WorkoutCatalogExerciseShoulderCircles" xml:space="preserve">
+    <value>Кругові рухи плечима</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideBends" xml:space="preserve">
+    <value>Нахили тулуба в сторони</value>
+  </data>
+  <data name="WorkoutCatalogExerciseForwardBackBends" xml:space="preserve">
+    <value>Нахили тулуба вперед-назад</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHalfSquat" xml:space="preserve">
+    <value>Напівприсідання</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWindmill" xml:space="preserve">
+    <value>Млин</value>
+  </data>
+  <data name="WorkoutCatalogExerciseOverheadReachBreath" xml:space="preserve">
+    <value>Потягування вгору</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
+    <value>Заряд енергії</value>
+  </data>
+  <data name="WorkoutAboutEnergyBoost" xml:space="preserve">
+    <value>Дев'ять легких вправ стоячи, без стрибків</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>Перше тренування</value>
   </data>

@@ -538,3 +538,41 @@ Limits of this round: two pages were opened (blog.comfy.ua on tabata, sportlife.
 - **alternatives:** «Стрибок угору з колінами до грудей» (the research's description); «Кенгуру» (a school lesson's name for it).
 - **sources:** https://w2w.com.ua/stribkovi-vpravi-zagalnozmicnuuchi-i-specialni-kompleksi-programi/ (TLS refused when opened), https://naurok.com.ua/prezentaciya-stribkovi-vpravi-308903.html and https://vseosvita.ua/lesson/kompleks-spetsialnykh-strybkovykh-vprav-3-243104.html (search summary: a jump with the knees pulled to the chest, one line in lists of jumping exercises).
 - **confidence:** low to medium – a description more than a name, and no page was opened. 39 characters. For the owner to confirm or replace.
+
+## Added 2026-12-09: the six exercises of «Заряд енергії»
+
+Research date: 2026-12-09. The first batch from the owner's collection of exercises (numbers 66–71 here; 415, 495, 494, 122, 499 and 750 there). The research behind the programme marked five of the six Ukrainian names as confirmed and left the sixth as a description. Two names were changed here; for both the search tool's summaries were read, no page was opened.
+
+### shoulder-circles
+- **english:** Shoulder circles.
+- **ukrainian:** Кругові рухи плечима
+- **alternatives:** «Колові рухи плечима» (the research, confirmed there).
+- **sources:** https://sportlife.ua/uk/blog/news/razminka/, https://radioclub.ua/news/scho-bude-yakscho-proignoruvati-rozminku-pered-tre-13280.html, https://gimnastyka.com.ua/akrobatyka/pochatkivciv.html (search summaries: «кругові рухи плечима» as a usual move of a warm-up, forward and backward; the last one with the arms hanging, as here).
+- **confidence:** high for the wording. Chosen over «колові» so that it reads as the app's «Кругові рухи руками» and «Кругові рухи тазом»; both words are in use.
+
+### side-bends
+- **english:** Side bends.
+- **ukrainian:** Нахили тулуба в сторони
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### forward-back-bends
+- **english:** Forward and back bends.
+- **ukrainian:** Нахили тулуба вперед-назад
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### half-squat
+- **english:** Half squat.
+- **ukrainian:** Напівприсідання
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### windmill
+- **english:** Windmill.
+- **ukrainian:** Млин
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### overhead-reach-breath
+- **english:** Overhead reach (the research: "Overhead reach with a breath").
+- **ukrainian:** Потягування вгору
+- **alternatives:** «Підйом рук уперед-угору на вдиху стоячи» (the research's description, 39 characters); «Потягування»; «Потягнися вгору».
+- **sources:** https://pedcollege.kiev.ua/index.php/robota-koledzhu/psykholohichna-sluzhba/skarbnichka-mudrosti/493-zariadka-dlia-vsikh («Потягування»: reaching up on the inhale, the arms down on the exhale); https://wz.lviv.ua/health/534585-vechirnia-rozmynka-dlia-zdorovoho-snu («Потягування стоячи»); a page of morning exercises that heads exactly this movement (arms up on the inhale, down through the sides on the exhale) «Потягнися вгору». Search summaries only.
+- **confidence:** medium – the word is the usual one for this movement of a morning routine; «вгору» is ours, to tell it from a stretch lying down. For the owner to confirm or replace.

@@ -4225,6 +4225,38 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutCatalogPlanGlutesThreeMonths", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutCatalogExerciseShoulderCircles {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseShoulderCircles", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseSideBends {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseSideBends", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseForwardBackBends {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseForwardBackBends", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseHalfSquat {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseHalfSquat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseWindmill {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseWindmill", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseOverheadReachBreath {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseOverheadReachBreath", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutEnergyBoost {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutEnergyBoost", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutEnergyBoost {
+            get { return ResourceManager.GetString("WorkoutAboutEnergyBoost", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutMarkFirstWorkout {
             get { return ResourceManager.GetString("WorkoutMarkFirstWorkout", resourceCulture) ?? string.Empty; }
         }

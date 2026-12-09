@@ -3451,6 +3451,30 @@
   <data name="WorkoutCatalogPlanGlutesThreeMonths" xml:space="preserve">
     <value>Firm glutes</value>
   </data>
+  <data name="WorkoutCatalogExerciseShoulderCircles" xml:space="preserve">
+    <value>Shoulder circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideBends" xml:space="preserve">
+    <value>Side bends</value>
+  </data>
+  <data name="WorkoutCatalogExerciseForwardBackBends" xml:space="preserve">
+    <value>Forward and back bends</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHalfSquat" xml:space="preserve">
+    <value>Half squat</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWindmill" xml:space="preserve">
+    <value>Windmill</value>
+  </data>
+  <data name="WorkoutCatalogExerciseOverheadReachBreath" xml:space="preserve">
+    <value>Overhead reach</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
+    <value>Energy boost</value>
+  </data>
+  <data name="WorkoutAboutEnergyBoost" xml:space="preserve">
+    <value>Nine light standing exercises, no jumps</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>First workout</value>
   </data>

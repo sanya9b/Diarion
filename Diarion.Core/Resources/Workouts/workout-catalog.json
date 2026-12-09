@@ -76,7 +76,13 @@
     { "id": "v-up", "number": 62, "group": "Core", "difficulty": "Hard", "sides": "None", "clip": "v-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "ski-jumps", "number": 63, "group": "Cardio", "difficulty": "Medium", "sides": "Alternating", "clip": "ski-jumps", "camera": { "yaw": 20, "pitch": 10 }, "quiet": false, "animated": true },
     { "id": "cross-country-skier", "number": 64, "group": "Cardio", "difficulty": "Easy", "sides": "Alternating", "clip": "cross-country-skier", "camera": { "yaw": 58, "pitch": 10 }, "quiet": false, "animated": true },
-    { "id": "tuck-jumps", "number": 65, "group": "Cardio", "difficulty": "Hard", "sides": "None", "clip": "tuck-jumps", "camera": { "yaw": 40, "pitch": 10 }, "quiet": false, "animated": true }
+    { "id": "tuck-jumps", "number": 65, "group": "Cardio", "difficulty": "Hard", "sides": "None", "clip": "tuck-jumps", "camera": { "yaw": 40, "pitch": 10 }, "quiet": false, "animated": true },
+    { "id": "shoulder-circles", "number": 66, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "shoulder-circles", "camera": { "yaw": 35, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "side-bends", "number": 67, "group": "Warmup", "difficulty": "Warmup", "sides": "Alternating", "clip": "side-bends", "camera": { "yaw": 10, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "forward-back-bends", "number": 68, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "forward-back-bends", "camera": { "yaw": 60, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "half-squat", "number": 69, "group": "Legs", "difficulty": "Easy", "sides": "None", "clip": "half-squat", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "windmill", "number": 70, "group": "Core", "difficulty": "Easy", "sides": "Alternating", "clip": "windmill", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "overhead-reach-breath", "number": 71, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "overhead-reach-breath", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],
@@ -170,12 +176,17 @@
       "id": "intervals-40-20", "focus": "Cardio", "cover": "tuck-jumps", "trial": false, "quiet": false,
       "workSeconds": 40, "restSeconds": 20,
       "exercises": ["hops", "jump-squat", "push-up-rotation", "high-knees", "split-squat-jumps", "plank-shoulder-taps", "ski-jumps", "side-lunges", "floor-dips", "tuck-jumps", "mountain-climbers", "burpee"]
+    },
+    {
+      "id": "energy-boost", "focus": "WholeBody", "cover": "windmill", "trial": false, "quiet": true,
+      "workSeconds": 30, "restSeconds": 10,
+      "exercises": ["shoulder-circles", "side-bends", "forward-back-bends", "half-squat", "windmill", "march-high-knees", "standing-knee-to-elbow", "calf-raises", "overhead-reach-breath"]
     }
   ],
   "featured": ["classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
-               "easy-start", "full-body-quiet", "core", "abs-floor", "abs-planks", "abs-hard",
-               "legs-glutes", "glutes-start", "glutes-thighs", "glutes-power", "upper-body", "cardio",
-               "cardio-quiet", "cardio-circuit", "intervals-30-30", "intervals-40-20"],
+               "easy-start", "energy-boost", "full-body-quiet", "core", "abs-floor", "abs-planks",
+               "abs-hard", "legs-glutes", "glutes-start", "glutes-thighs", "glutes-power", "upper-body",
+               "cardio", "cardio-quiet", "cardio-circuit", "intervals-30-30", "intervals-40-20"],
   "plans": [
     {
       "id": "month",

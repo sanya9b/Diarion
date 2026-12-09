@@ -168,9 +168,11 @@ public class WorkoutsLeavesTests : IDisposable
         screen.Library[0].Difficulty.Should().Be(ExerciseDifficulty.Warmup);
         screen.Library[0].Title.Should().Be("Розминка й розтяжка");
         screen.Library[0].Level.Should().Be(0, "the owner's category 0 is the warm-up moves");
-        screen.Library[0].Rows.Select(r => r.ExerciseId).Should().Equal(catalog.WarmupExercises);
+        screen.Library[0].Rows.Select(r => r.ExerciseId).Should().Equal(
+            [.. catalog.WarmupExercises, "shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath"],
+            "the four moves the figure leads before a workout, then the warm-up moves that are in no block");
         screen.Library[0].Rows.Should().OnlyContain(r => r.Note == "Розминка", "the category holds the stretch too, so a row says which it is");
-        screen.Library[0].CountText.Should().Be("4 вправи");
+        screen.Library[0].CountText.Should().Be("8 вправ");
 
         var listed = screen.Library.SelectMany(s => s.Rows).Select(r => r.ExerciseId).ToList();
         listed.Should().BeEquivalentTo(catalog.LibraryExercises.Select(e => e.Id));
@@ -186,11 +188,14 @@ public class WorkoutsLeavesTests : IDisposable
 
         var rows = screen.Library[0].Rows;
 
-        rows.Should().HaveCount(10, "four moves of the warm-up and six stretches");
-        rows.Take(4).Should().OnlyContain(r => r.Note == "Розминка");
-        rows.Skip(4).Select(r => r.Note).Should().Equal(
+        rows.Should().HaveCount(14, "eight moves of the warm-up kind and six stretches");
+        rows.Take(8).Should().OnlyContain(r => r.Note == "Розминка");
+        rows.Take(8).Select(r => r.ExerciseId).Should().EndWith(
+            ["shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath"],
+            "they come later in the catalogue than the stretches, and still stand with the warm-up");
+        rows.Skip(8).Select(r => r.Note).Should().Equal(
             "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка · на кожен бік", "Розтяжка");
-        screen.Library[0].CountText.Should().Be("10 вправ");
+        screen.Library[0].CountText.Should().Be("14 вправ");
     }
 
     [Fact]
@@ -513,7 +518,7 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.Programs.Select(p => p.Name).Should().Equal(
             "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло",
-            "Легкий старт", "Усе тіло без стрибків", "Кор", "Прес на підлозі", "Прес і планки",
+            "Легкий старт", "Заряд енергії", "Усе тіло без стрибків", "Кор", "Прес на підлозі", "Прес і планки",
             "Прес: складні вправи", "Ноги й сідниці", "Сідниці: легкі вправи", "Сідниці й стегна",
             "Сідниці зі стрибками", "Верх тіла", "Кардіо", "Кардіо без стрибків", "Довге кардіо-коло",
             "Інтервали 30/30", "Інтервали 40/20", "Ранкове");
@@ -576,7 +581,7 @@ public class WorkoutsLeavesTests : IDisposable
         await _workouts.DeleteCustomWorkoutAsync(built.Id);
         await screen.LoadAsync();
 
-        screen.Programs.Should().HaveCount(21);
+        screen.Programs.Should().HaveCount(22);
         screen.WorkoutName.Should().Be("Класичне коло");
         screen.IsCustomWorkout.Should().BeFalse();
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");

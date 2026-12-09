@@ -125,6 +125,10 @@ const VIEWS = {
   'ski-jumps': { yaw: 20, pitch: 10 },              // from the front: the jump goes from side to side
   'cross-country-skier': { yaw: 58, pitch: 10 },    // from the side: the feet change places front to back
   'tuck-jumps': { yaw: 40, pitch: 10 },
+  'shoulder-circles': { yaw: 35, pitch: 10 },       // a little more from the side: the shoulders go back and forward as well as up
+  'side-bends': { yaw: 10, pitch: 10 },             // from the front: the trunk leans from side to side
+  'forward-back-bends': { yaw: 60, pitch: 10 },     // from the side: the trunk folds forward and leans back
+  windmill: { yaw: 20, pitch: 10 },                 // from the front: how wide the feet stand, and the arms in one line
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -197,6 +201,12 @@ const POSTERS = {
   'ski-jumps': 0.33,          // in the air, on the way to one side: on the floor it is a person standing
   'cross-country-skier': 0,   // landed: one foot in front, the arm of the other side forward
   'tuck-jumps': 0.52,         // the knees up at the top of the jump
+  'shoulder-circles': 0,      // the shoulders up by the ears
+  'side-bends': 0.25,         // leaning over to one side
+  'forward-back-bends': 0.29, // folded forward, the back long
+  'half-squat': 0.44,         // the bottom: the knees half bent, the arms forward
+  windmill: 0.235,            // one hand at the opposite shin, the other arm up
+  'overhead-reach-breath': 0.45, // the arms overhead
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

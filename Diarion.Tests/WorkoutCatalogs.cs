@@ -10,6 +10,8 @@ namespace Diarion.Tests;
 /// the figure happens to have this week: a warm-up it can show, or blocks it cannot. A block goes with
 /// its whole group: the stretch after a workout is four of the six stretches, and the other two are
 /// taken from the figure with them, or they would stand in the library whatever a test asked for.
+/// A program that shows a move of such a group (the energy boost is half warm-up moves that are
+/// in no block) leaves the offer with the motions: the catalogue offers nothing the figure cannot show.
 /// </summary>
 internal static class WorkoutCatalogs
 {
@@ -60,6 +62,17 @@ internal static class WorkoutCatalogs
 
             if (animated) exercise["animated"] = true;
             else exercise.Remove("animated");
+        }
+
+        if (animated) return;
+
+        var still = root["exercises"]!.AsArray().Select(e => e!.AsObject())
+            .Where(e => e["animated"] is null).Select(e => (string)e["id"]!).ToHashSet();
+        var featured = root["featured"]!.AsArray();
+        for (var i = featured.Count - 1; i >= 0; i--)
+        {
+            var shown = Workout(root, (string)featured[i]!)["exercises"]!.AsArray();
+            if (shown.Any(e => still.Contains((string)e!))) featured.RemoveAt(i);
         }
     }
 }

@@ -25,11 +25,11 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Library_HasTheSixtyFiveExercisesOfTheSpec_NumberedInOrder()
+    public void Library_HasTheSeventyOneExercisesOfTheSpec_NumberedInOrder()
     {
         var library = Catalog.Exercises.Where(e => !e.VariantOnly).ToList();
 
-        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 65));
+        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 71));
         library.Select(e => e.Id).Should().OnlyHaveUniqueItems();
         Catalog.Exercises.Where(e => e.VariantOnly).Select(e => e.Id).Should().Equal("burpee-no-jump");
         Catalog.Exercises.Where(e => e.VariantOnly).Should().OnlyContain(e => e.Number == 0);
@@ -37,10 +37,10 @@ public class WorkoutCatalogTests
 
     [Theory]
     [InlineData(ExerciseGroup.Cardio, 14)]
-    [InlineData(ExerciseGroup.Legs, 15)]
+    [InlineData(ExerciseGroup.Legs, 16)]
     [InlineData(ExerciseGroup.Upper, 9)]
-    [InlineData(ExerciseGroup.Core, 17)]
-    [InlineData(ExerciseGroup.Warmup, 4)]
+    [InlineData(ExerciseGroup.Core, 18)]
+    [InlineData(ExerciseGroup.Warmup, 8)]
     [InlineData(ExerciseGroup.Stretch, 6)]
     public void Library_GroupsAreTheSizesOfTheSpecTable(ExerciseGroup group, int expected)
     {
@@ -59,14 +59,15 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Workouts_AreTheSevenOfTheSpec_TheFourPublicPrograms_AndTheTenOfTheGoalPlans()
+    public void Workouts_AreTheSevenOfTheSpec_TheFourPublicPrograms_TheTenOfTheGoalPlans_AndTheEnergyBoost()
     {
         Catalog.Workouts.Select(w => w.Id).Should().Equal(
             "classic-circuit", "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio",
             "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
             "abs-floor", "glutes-start", "glutes-thighs", "glutes-power", "cardio-quiet",
             "abs-planks", "cardio-circuit",
-            "abs-hard", "intervals-30-30", "intervals-40-20");
+            "abs-hard", "intervals-30-30", "intervals-40-20",
+            "energy-boost");
     }
 
     [Fact]
@@ -74,12 +75,13 @@ public class WorkoutCatalogTests
     {
         // A program of the goal plans stands beside the one it is akin to: the abs after the
         // core, the glutes after the legs, the quiet cardio after the cardio. The two long interval
-        // programs close the cardio, and with it the list: they are the hardest there is.
+        // programs close the cardio, and with it the list: they are the hardest there is. The
+        // energy boost, the lightest there is, stands beside the easy start.
         Catalog.FeaturedWorkouts.Select(w => w.Id).Should().Equal(
             "classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
-            "easy-start", "full-body-quiet", "core", "abs-floor", "abs-planks", "abs-hard", "legs-glutes",
-            "glutes-start", "glutes-thighs", "glutes-power", "upper-body", "cardio", "cardio-quiet", "cardio-circuit",
-            "intervals-30-30", "intervals-40-20");
+            "easy-start", "energy-boost", "full-body-quiet", "core", "abs-floor", "abs-planks", "abs-hard",
+            "legs-glutes", "glutes-start", "glutes-thighs", "glutes-power", "upper-body", "cardio", "cardio-quiet",
+            "cardio-circuit", "intervals-30-30", "intervals-40-20");
     }
 
     [Fact]
@@ -137,6 +139,35 @@ public class WorkoutCatalogTests
         Catalog.Workouts.Should().OnlyContain(w => w.Exercises.Distinct().Count() == w.Exercises.Count);
 
         static IReadOnlyList<string> Exercises(string id) => Catalog.FindWorkout(id)!.Exercises;
+    }
+
+    [Fact]
+    public void TheEnergyBoost_IsNineLightStandingExercises_OnItsOwnSeconds()
+    {
+        // The owner's word of 2026-12-09 to the research: a set that is not hard, to charge with
+        // energy, called «Заряд енергії». Six of its exercises came with it from his collection.
+        var boost = Catalog.FindWorkout("energy-boost")!;
+
+        boost.Exercises.Should().Equal(
+            "shoulder-circles", "side-bends", "forward-back-bends", "half-squat", "windmill", "march-high-knees",
+            "standing-knee-to-elbow", "calf-raises", "overhead-reach-breath");
+        boost.HasOwnDurations.Should().BeTrue("six minutes whatever the level: it is not a program to make harder");
+        boost.WorkSeconds.Should().Be(30);
+        boost.RestSeconds.Should().Be(10);
+        boost.Quiet.Should().BeTrue();
+        boost.Trial.Should().BeFalse();
+        boost.Focus.Should().Be(WorkoutFocus.WholeBody);
+        boost.Cover.Should().Be("windmill");
+
+        // Nothing in it is harder than easy, and nothing in it jumps.
+        boost.Exercises.Select(Catalog.Exercise)
+            .Should().OnlyContain(e => e.Quiet && e.Difficulty <= ExerciseDifficulty.Easy);
+
+        // Four of the nine are moves of the warm-up kind, yet none is of the warm-up or of the
+        // stretch the figure leads around a workout: with those switched on nothing comes twice.
+        boost.Exercises.Select(Catalog.Exercise).Count(e => e.Group == ExerciseGroup.Warmup).Should().Be(4);
+        boost.Exercises.Should().NotIntersectWith(Catalog.WarmupExercises)
+            .And.NotIntersectWith(Catalog.StretchExercises);
     }
 
     [Fact]
@@ -478,7 +509,8 @@ public class WorkoutCatalogTests
     /// The exercises of the goal plans (numbers 47 to 60, the last two rows of each list) are
     /// another matter, and the name of this test does not hold for them: their levels are the
     /// estimates of the research the plans came from, checked against no published library. The
-    /// spec says so too.
+    /// spec says so too. So are the six of the energy boost (numbers 66 to 71, the last row of the
+    /// warm-up list and of the easy one).
     /// </para>
     /// </summary>
     [Fact]
@@ -489,7 +521,8 @@ public class WorkoutCatalogTests
             (ExerciseDifficulty.Warmup,
             [
                 "march-arm-swings", "arm-circles", "torso-twists", "hip-circles", "childs-pose", "cat-cow", "cobra",
-                "seated-forward-fold", "hip-flexor-stretch", "downward-dog"
+                "seated-forward-fold", "hip-flexor-stretch", "downward-dog",
+                "shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath"
             ]),
             (ExerciseDifficulty.Easy,
             [
@@ -497,7 +530,8 @@ public class WorkoutCatalogTests
                 "knee-push-up", "superman", "plank", "side-plank", "crunches", "bicycle-crunches", "dead-bug", "bird-dog",
                 "donkey-kicks", "fire-hydrant", "side-crunch", "back-extension",
                 "side-lying-leg-raise", "split-squat", "sumo-squat", "march-high-knees", "standing-knee-to-elbow",
-                "jog-in-place", "hops", "cross-country-skier"
+                "jog-in-place", "hops", "cross-country-skier",
+                "half-squat", "windmill"
             ]),
             (ExerciseDifficulty.Medium,
             [

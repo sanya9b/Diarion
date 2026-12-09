@@ -189,6 +189,15 @@
       "voice": "Sulafat",
       "words": "Flutter kicks"
     },
+    "exercise-forward-back-bends": {
+      "fingerprint": "d0b13f7ad2d2f5bd",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Forward and back bends",
+      "seconds": 1.75,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Forward and back bends"
+    },
     "exercise-forward-lunges": {
       "fingerprint": "b925fab7eb170269",
       "model": "gemini-3.8-flash-tts",
@@ -206,6 +215,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Glute bridge"
+    },
+    "exercise-half-squat": {
+      "fingerprint": "adeb66f8044305ca",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Half squat",
+      "seconds": 0.79,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Half squat"
     },
     "exercise-high-knees": {
       "fingerprint": "47025af591bdc75a",
@@ -324,6 +342,15 @@
       "voice": "Sulafat",
       "words": "Mountain climbers"
     },
+    "exercise-overhead-reach-breath": {
+      "fingerprint": "1a9b7ea00a4a6c59",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Overhead reach",
+      "seconds": 1.11,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Overhead reach"
+    },
     "exercise-pike-push-up": {
       "fingerprint": "8c127a957362ee7f",
       "model": "gemini-3.8-flash-tts",
@@ -413,6 +440,24 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Seated forward fold"
+    },
+    "exercise-shoulder-circles": {
+      "fingerprint": "9548668f8c8a56e3",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Shoulder circles",
+      "seconds": 1.5,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Shoulder circles"
+    },
+    "exercise-side-bends": {
+      "fingerprint": "cd876f32190b019c",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Side bends",
+      "seconds": 1.12,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Side bends"
     },
     "exercise-side-crunch": {
       "fingerprint": "0a411bbe0e8b3267",
@@ -593,6 +638,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Wide push-ups"
+    },
+    "exercise-windmill": {
+      "fingerprint": "6d8754b6849966e6",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Windmill",
+      "seconds": 0.84,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Windmill"
     },
     "finished": {
       "fingerprint": "ffdf65b7bbf493c3",
@@ -857,6 +911,15 @@
       "voice": "Sulafat",
       "words": "Вертикальні ножиці"
     },
+    "exercise-forward-back-bends": {
+      "fingerprint": "b7193276010a428f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Нахи́ли ту́луба впере́д-наза́д",
+      "seconds": 2.12,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Нахили тулуба вперед-назад"
+    },
     "exercise-forward-lunges": {
       "fingerprint": "e5ee08e7acbd58ef",
       "model": "gemini-3.8-flash-tts",
@@ -874,6 +937,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Сідничний місток"
+    },
+    "exercise-half-squat": {
+      "fingerprint": "ced18db6a157901d",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Напівприсіда́ння",
+      "seconds": 1.45,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Напівприсідання"
     },
     "exercise-high-knees": {
       "fingerprint": "ddf72907e35d8689",
@@ -992,6 +1064,15 @@
       "voice": "Sulafat",
       "words": "Альпініст"
     },
+    "exercise-overhead-reach-breath": {
+      "fingerprint": "430235b5f6b02917",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Потя́гування вго́ру",
+      "seconds": 1.51,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Потягування вгору"
+    },
     "exercise-pike-push-up": {
       "fingerprint": "cd10d407cd98ea6b",
       "model": "gemini-3.8-flash-tts",
@@ -1081,6 +1162,24 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Нахил вперед сидячи"
+    },
+    "exercise-shoulder-circles": {
+      "fingerprint": "b74f090d979b4098",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Кругові́ ру́хи плечи́ма",
+      "seconds": 2.15,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Кругові рухи плечима"
+    },
+    "exercise-side-bends": {
+      "fingerprint": "0c1fd1792464d5c3",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Нахи́ли ту́луба в сто́рони",
+      "seconds": 2.31,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Нахили тулуба в сторони"
     },
     "exercise-side-crunch": {
       "fingerprint": "24d613a2ef56ad2e",
@@ -1261,6 +1360,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Відтискання з широкою постановкою рук"
+    },
+    "exercise-windmill": {
+      "fingerprint": "0e37dc7dd570d1a2",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Млин",
+      "seconds": 0.97,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Млин"
     },
     "finished": {
       "fingerprint": "0e9cd8d18e78cafc",

@@ -126,7 +126,8 @@ public static class ExerciseLibrary
     /// <summary>
     /// The exercises the figure can show, by difficulty: the warm-up moves first, the hardest last,
     /// and within a category in the order of the spec's table. A category nothing stands in yet is
-    /// left out.
+    /// left out. In the category the warm-up shares with the stretch the stretches stand last,
+    /// whatever their numbers: the rows that say "warm-up" are together, and so are the others.
     /// </summary>
     public static IReadOnlyList<ExerciseLibrarySection> Sections(IWorkoutCatalog catalog)
     {
@@ -139,7 +140,7 @@ public static class ExerciseLibrary
             {
                 Difficulty = group.Key,
                 Title = WorkoutText.DifficultyName(group.Key),
-                Rows = group.Select(Row).ToList()
+                Rows = group.OrderBy(exercise => exercise.Group == ExerciseGroup.Stretch).Select(Row).ToList()
             })
             .ToList();
     }
