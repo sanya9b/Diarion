@@ -3349,16 +3349,16 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutCatalogWorkoutCardio", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WorkoutCatalogPlanStart {
-            get { return ResourceManager.GetString("WorkoutCatalogPlanStart", resourceCulture) ?? string.Empty; }
+        public static string WorkoutCatalogPlanMonth {
+            get { return ResourceManager.GetString("WorkoutCatalogPlanMonth", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WorkoutCatalogPlanFullBody {
-            get { return ResourceManager.GetString("WorkoutCatalogPlanFullBody", resourceCulture) ?? string.Empty; }
+        public static string WorkoutCatalogPlanTwoMonths {
+            get { return ResourceManager.GetString("WorkoutCatalogPlanTwoMonths", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WorkoutCatalogPlanStrongCore {
-            get { return ResourceManager.GetString("WorkoutCatalogPlanStrongCore", resourceCulture) ?? string.Empty; }
+        public static string WorkoutCatalogPlanThreeMonths {
+            get { return ResourceManager.GetString("WorkoutCatalogPlanThreeMonths", resourceCulture) ?? string.Empty; }
         }
 
         public static string WorkoutLevelBeginner {

@@ -381,6 +381,17 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
                 faults.Add($"plan '{plan.Id}' has weeks with different numbers of training days");
             }
 
+            if (plan.Weeks[0].Days.Count < WorkoutPlanDefinition.DefaultDaysPerWeek)
+            {
+                faults.Add(
+                    $"plan '{plan.Id}' lists fewer than {WorkoutPlanDefinition.DefaultDaysPerWeek} training days a week");
+            }
+
+            if (plan.Weeks.Any(w => w.Days.Select(d => d.Workout).Distinct(StringComparer.Ordinal).Count() != w.Days.Count))
+            {
+                faults.Add($"plan '{plan.Id}' has a week with the same workout twice");
+            }
+
             foreach (var day in plan.Weeks.SelectMany(w => w.Days))
             {
                 if (!workouts.ContainsKey(day.Workout))

@@ -82,10 +82,11 @@ public interface IWorkoutService
     Task<List<WorkoutPlanStatus>> GetPlanRunsAsync();
 
     /// <summary>
-    /// Begins a plan on <paramref name="startDate"/> with the given training weekdays, as many as the
-    /// plan has days in a week. A plan that was being followed is left on that day.
+    /// Begins a plan on <paramref name="startDate"/> with the given training weekdays: from
+    /// <see cref="WorkoutPlanDefinition.MinDaysPerWeek"/> of them to as many as the plan lists in a
+    /// week. A plan that was being followed is left on that day.
     /// </summary>
-    /// <exception cref="ArgumentException">Unknown plan, or the wrong number of weekdays.</exception>
+    /// <exception cref="ArgumentException">Unknown plan, or too few or too many weekdays.</exception>
     Task<WorkoutPlanStatus> StartPlanAsync(string planId, IEnumerable<DayOfWeek> trainingDays, DateTime startDate);
 
     /// <summary>Leaves the plan being followed as of <paramref name="today"/>; nothing happens when there is none.</summary>

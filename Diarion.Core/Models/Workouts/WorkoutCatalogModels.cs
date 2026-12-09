@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Serialization;
 
 namespace Diarion.Models.Workouts;
@@ -182,17 +184,46 @@ public sealed record WorkoutPlanDay
     public required string Workout { get; init; }
 }
 
+/// <summary>
+/// One week of a plan: its training days, the ones that matter most first. A person who trains
+/// three days a week does the first three of them, one who trains five does all five.
+/// </summary>
 public sealed record WorkoutPlanWeek
 {
     public required IReadOnlyList<WorkoutPlanDay> Days { get; init; }
 }
 
-/// <summary>A plan: weeks of training days, in order. Which weekdays they fall on is the person's choice.</summary>
+/// <summary>
+/// A plan: weeks of training days, in order (spec 22, D1; the scheme the owner approved on
+/// 2026-12-09). How many days a week and which weekdays is the person's choice, and the plan lasts
+/// its weeks whatever that number is: every week lists more days than most people will take.
+/// </summary>
 public sealed record WorkoutPlanDefinition
 {
+    /// <summary>The fewest training days a week a plan is followed with.</summary>
+    public const int MinDaysPerWeek = 2;
+
+    /// <summary>The number offered before the person picks their own.</summary>
+    public const int DefaultDaysPerWeek = 3;
+
     public required string Id { get; init; }
 
     public required IReadOnlyList<WorkoutPlanWeek> Weeks { get; init; }
+
+    /// <summary>The most training days a week: as many as a week lists.</summary>
+    [JsonIgnore]
+    public int MaxDaysPerWeek => Weeks.Count == 0 ? 0 : Weeks.Min(w => w.Days.Count);
+
+    /// <summary>
+    /// How many days a week the plan is followed with by a person who asks for
+    /// <paramref name="wanted"/>: that number, within what the plan allows.
+    /// </summary>
+    public int DaysPerWeek(int wanted) =>
+        Math.Clamp(wanted, Math.Min(MinDaysPerWeek, MaxDaysPerWeek), MaxDaysPerWeek);
+
+    /// <summary>The training days of a week, counted from zero, for a person who trains so many days a week.</summary>
+    public IReadOnlyList<WorkoutPlanDay> DaysOf(int week, int daysPerWeek) =>
+        Weeks[week].Days.Take(DaysPerWeek(daysPerWeek)).ToList();
 }
 
 /// <summary>

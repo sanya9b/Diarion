@@ -157,16 +157,78 @@ public class WorkoutCatalogTests
     }
 
     [Theory]
-    [InlineData("start", 4, 3)]
-    [InlineData("full-body", 6, 4)]
-    [InlineData("strong-core", 4, 3)]
-    public void Plans_HaveTheWeeksAndDaysOfTheSpec(string id, int weeks, int daysPerWeek)
+    [InlineData("month", 4)]
+    [InlineData("two-months", 8)]
+    [InlineData("three-months", 12)]
+    public void Plans_AreForOneTwoAndThreeMonths_WithFiveDaysToTakeFromInEveryWeek(string id, int weeks)
     {
         var plan = Catalog.FindPlan(id);
 
         plan.Should().NotBeNull();
         plan!.Weeks.Should().HaveCount(weeks);
-        plan.Weeks.Should().OnlyContain(w => w.Days.Count == daysPerWeek);
+        plan.Weeks.Should().OnlyContain(w => w.Days.Count == 5);
+        plan.MaxDaysPerWeek.Should().Be(5);
+        Catalog.Plans.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public void ThePlans_AreOneProgression_CutAtOneTwoAndThreeMonths()
+    {
+        // The longer plan begins as the shorter one does and goes on from where it ends.
+        var longest = Weeks("three-months");
+
+        Weeks("month").Should().Equal(longest.Take(4));
+        Weeks("two-months").Should().Equal(longest.Take(8));
+
+        static List<string> Weeks(string id) =>
+            Catalog.FindPlan(id)!.Weeks.Select(w => string.Join(' ', w.Days.Select(d => d.Workout))).ToList();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void InEveryPlan_NoWeekIsEasierThanTheOneBefore_AndTheLastIsHarderThanTheFirst(int daysPerWeek)
+    {
+        // "Later weeks hold harder programs": how hard a program is, is how hard its exercises are.
+        foreach (var plan in Catalog.Plans)
+        {
+            var weeks = Enumerable.Range(0, plan.Weeks.Count)
+                .Select(week => plan.DaysOf(week, daysPerWeek).Average(day => Hardness(day.Workout)))
+                .ToList();
+
+            weeks.Zip(weeks.Skip(1)).Should().OnlyContain(pair => pair.Second >= pair.First - 1e-9, plan.Id);
+            weeks[^1].Should().BeGreaterThan(weeks[0], plan.Id);
+        }
+
+        static double Hardness(string workout) =>
+            Catalog.FindWorkout(workout)!.Exercises.Average(id => (int)Catalog.Exercise(id).Difficulty);
+    }
+
+    [Fact]
+    public void EveryWeekOfAPlan_OpensWithAProgramForTheWholeBody_AndNamesNoProgramTwice()
+    {
+        // Whoever trains two days a week does the first two programs of each week: the first of
+        // them must not be a week of legs alone.
+        foreach (var week in Catalog.Plans.SelectMany(p => p.Weeks))
+        {
+            var first = Catalog.FindWorkout(week.Days[0].Workout)!;
+            first.Exercises.Select(id => Catalog.Exercise(id).Group).Distinct().Should().HaveCountGreaterThanOrEqualTo(3);
+            week.Days.Select(d => d.Workout).Should().OnlyHaveUniqueItems();
+        }
+    }
+
+    [Fact]
+    public void APlan_GivesTheFirstDaysOfAWeek_FromTwoToAsManyAsItLists()
+    {
+        var plan = Catalog.FindPlan("month")!;
+
+        plan.DaysOf(0, 3).Should().Equal(plan.Weeks[0].Days.Take(3));
+        plan.DaysOf(3, 5).Should().Equal(plan.Weeks[3].Days);
+        plan.DaysPerWeek(1).Should().Be(WorkoutPlanDefinition.MinDaysPerWeek);
+        plan.DaysPerWeek(9).Should().Be(5);
+        WorkoutPlanDefinition.DefaultDaysPerWeek.Should().Be(3);
     }
 
     [Fact]
@@ -463,6 +525,33 @@ public class WorkoutCatalogTests
         var json = Mutate(root => root["plans"]![0]!["weeks"]![0]!["days"]![0]!["workout"] = "no-such-workout");
 
         Refused(json).Should().Contain("no-such-workout");
+    }
+
+    [Fact]
+    public void Parse_RefusesAPlanWeekWithTheSameWorkoutTwice()
+    {
+        var json = Mutate(root =>
+        {
+            var days = root["plans"]![0]!["weeks"]![0]!["days"]!;
+            days[1]!["workout"] = days[0]!["workout"]!.GetValue<string>();
+        });
+
+        Refused(json).Should().Contain("twice");
+    }
+
+    [Fact]
+    public void Parse_RefusesAPlanWithFewerDaysAWeekThanThePersonIsOfferedFirst()
+    {
+        var json = Mutate(root =>
+        {
+            foreach (var week in root["plans"]![0]!["weeks"]!.AsArray())
+            {
+                var days = week!["days"]!.AsArray();
+                while (days.Count > 2) days.RemoveAt(days.Count - 1);
+            }
+        });
+
+        Refused(json).Should().Contain("fewer than 3");
     }
 
     [Fact]

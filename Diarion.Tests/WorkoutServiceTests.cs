@@ -286,13 +286,13 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task StartPlanAsync_BeginsThePlanAtItsFirstDay()
     {
-        var status = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon).AddHours(10));
+        var status = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon).AddHours(10));
 
         status.IsActive.Should().BeTrue();
         status.TotalDays.Should().Be(12);
         status.DaysDone.Should().BeEmpty();
         status.NextDayIndex.Should().Be(0);
-        status.NextDay.Should().Be(Catalog.FindPlan("start")!.Weeks[0].Days[0]);
+        status.NextDay.Should().Be(Catalog.FindPlan("month")!.Weeks[0].Days[0]);
         status.Run.StartDate.Should().Be(Day(1, Mon));
         status.Run.Schedule.IsOccurrenceOn(Day(1, Wed)).Should().BeTrue();
         status.Run.Schedule.IsOccurrenceOn(Day(1, Tue)).Should().BeFalse();
@@ -302,11 +302,11 @@ public class WorkoutServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task StartPlanAsync_RefusesAnUnknownPlan_AndTheWrongNumberOfWeekdays()
+    public async Task StartPlanAsync_RefusesAnUnknownPlan_AndFewerThanTwoOrMoreThanFiveWeekdays()
     {
         var unknown = () => _service.StartPlanAsync("no-such-plan", MonWedFri, Day(1, Mon));
-        var tooFew = () => _service.StartPlanAsync("start", [DayOfWeek.Monday, DayOfWeek.Monday, DayOfWeek.Friday], Day(1, Mon));
-        var tooMany = () => _service.StartPlanAsync("start", WorkoutPlanProgress.DefaultTrainingDays(4), Day(1, Mon));
+        var tooFew = () => _service.StartPlanAsync("month", [DayOfWeek.Monday, DayOfWeek.Monday], Day(1, Mon));
+        var tooMany = () => _service.StartPlanAsync("month", WorkoutPlanProgress.DefaultTrainingDays(6), Day(1, Mon));
 
         await unknown.Should().ThrowAsync<ArgumentException>();
         await tooFew.Should().ThrowAsync<ArgumentException>();
@@ -314,10 +314,73 @@ public class WorkoutServiceTests : IDisposable
         (await _service.GetActivePlanAsync()).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(2, 8)]
+    [InlineData(3, 12)]
+    [InlineData(4, 16)]
+    [InlineData(5, 20)]
+    public async Task APlan_LastsItsWeeks_WhateverTheNumberOfDaysAWeek(int daysPerWeek, int total)
+    {
+        // The person's weekdays decide how many days of each week are done, not how long the plan is.
+        var status = await _service.StartPlanAsync("month", WorkoutPlanProgress.DefaultTrainingDays(daysPerWeek), Day(1, Mon));
+        var plan = Catalog.FindPlan("month")!;
+
+        status.DaysPerWeek.Should().Be(daysPerWeek);
+        status.TotalDays.Should().Be(total);
+        status.NextDay.Should().Be(plan.Weeks[0].Days[0]);
+        WorkoutPlanStatus.DayAt(plan, daysPerWeek, daysPerWeek).Should().Be(plan.Weeks[1].Days[0], "the second week begins");
+        WorkoutPlanStatus.DayAt(plan, total - 1, daysPerWeek).Should().Be(plan.Weeks[3].Days[daysPerWeek - 1]);
+        WorkoutPlanStatus.DayAt(plan, total, daysPerWeek).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ADayOfThePlan_IsDueOnATrainingDay_AndStaysDueUntilItIsDone()
+    {
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
+
+        plan.IsDueOn(Day(1, Mon)).Should().BeTrue("the plan began on one of its days");
+        plan.NextTrainingDate(Day(1, Mon)).Should().Be(Day(1, Mon));
+
+        await Train(Day(1, Mon), new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 0 });
+        var done = (await _service.GetActivePlanAsync())!;
+        done.IsDueOn(Day(1, Mon)).Should().BeFalse("today's is done");
+        done.NextTrainingDate(Day(1, Mon)).Should().Be(Day(1, Wed));
+        done.IsDueOn(Day(1, Tue)).Should().BeFalse("a day of rest");
+        done.NextTrainingDate(Day(1, Tue)).Should().Be(Day(1, Wed));
+        done.IsDueOn(Day(1, Wed)).Should().BeTrue();
+
+        // Wednesday went by: the day is not skipped, it waits.
+        done.IsDueOn(Day(1, Thu)).Should().BeTrue();
+        done.NextTrainingDate(Day(1, Thu)).Should().Be(Day(1, Thu));
+        done.ScheduledThrough(Day(1, Sat)).Should().Be(3);
+        done.ScheduledThrough(Day(9, Mon)).Should().Be(12, "never more than the plan holds");
+    }
+
+    [Fact]
+    public async Task APlanBegunOnADayOfRest_WaitsForItsFirstTrainingDay()
+    {
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Tue));
+
+        plan.IsDueOn(Day(1, Tue)).Should().BeFalse();
+        plan.NextTrainingDate(Day(1, Tue)).Should().Be(Day(1, Wed));
+        plan.IsDueOn(Day(1, Wed)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task APlanThatWasLeft_IsNeverDue()
+    {
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
+        await _service.StopPlanAsync(Day(1, Tue));
+
+        var left = (await _service.GetPlanRunsAsync()).Single(r => r.Run.Id == plan.Run.Id);
+        left.IsDueOn(Day(1, Wed)).Should().BeFalse();
+        left.NextTrainingDate(Day(1, Wed)).Should().BeNull();
+    }
+
     [Fact]
     public async Task ASessionThatCounts_DoesItsDayOfThePlan_AndOneThatDoesNotLeavesTheDayOpen()
     {
-        var plan = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         var day0 = new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 0 };
 
         await _service.RecordSessionAsync(Result(Day(1, Mon).AddHours(8), completed: false, done: 9), day0);
@@ -329,13 +392,13 @@ public class WorkoutServiceTests : IDisposable
         var status = (await _service.GetActivePlanAsync())!;
         status.DaysDone.Should().Equal(0);
         status.NextDayIndex.Should().Be(1);
-        status.NextDay.Should().Be(Catalog.FindPlan("start")!.Weeks[0].Days[1]);
+        status.NextDay.Should().Be(Catalog.FindPlan("month")!.Weeks[0].Days[1]);
     }
 
     [Fact]
     public async Task DeletingTheSession_OpensItsDayOfThePlanAgain()
     {
-        var plan = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         var record = await Train(Day(1, Mon), new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 0 });
 
         await _service.DeleteSessionAsync(record.Id);
@@ -346,7 +409,7 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task ASessionOfAPlanDay_ArrivingLateFromTheWatch_DoesTheDay()
     {
-        var plan = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         await Train(Day(1, Wed), new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 1 });
 
         await _service.SaveSessionAsync(new WorkoutSessionRecord
@@ -370,7 +433,7 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task DoingEveryDay_CompletesThePlan()
     {
-        var plan = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         var weekdays = new[] { Mon, Wed, Fri };
         for (var i = 0; i < 12; i++)
         {
@@ -389,23 +452,23 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task StartingAnotherPlan_LeavesTheOneBeingFollowed()
     {
-        var first = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var first = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
 
-        var second = await _service.StartPlanAsync("full-body", WorkoutPlanProgress.DefaultTrainingDays(4), Day(2, Thu));
+        var second = await _service.StartPlanAsync("two-months", WorkoutPlanProgress.DefaultTrainingDays(4), Day(2, Thu));
 
         var runs = await _service.GetPlanRunsAsync();
         runs.Select(r => r.Run.Id).Should().Equal(first.Run.Id, second.Run.Id);
         runs[0].IsActive.Should().BeFalse();
         runs[0].Run.StoppedOn.Should().Be(Day(2, Thu));
         runs[0].LastScheduledDay.Should().Be(Day(2, Wed));
-        (await _service.GetActivePlanAsync())!.Run.PlanId.Should().Be("full-body");
+        (await _service.GetActivePlanAsync())!.Run.PlanId.Should().Be("two-months");
     }
 
     [Fact]
     public async Task StopPlanAsync_LeavesThePlan_AndDoesNothingWithoutOne()
     {
         await _service.StopPlanAsync(Day(1, Mon));
-        await _service.StartPlanAsync("strong-core", MonWedFri, Day(1, Mon));
+        await _service.StartPlanAsync("three-months", MonWedFri, Day(1, Mon));
 
         await _service.StopPlanAsync(Day(1, Sat).AddHours(11));
 
@@ -431,7 +494,7 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task GetOverviewAsync_CountsTheStreakByThePlansTrainingDays()
     {
-        var plan = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         var days = new[] { Day(1, Mon), Day(1, Wed), Day(1, Fri), Day(2, Mon) };
         for (var i = 0; i < days.Length; i++)
         {
@@ -451,7 +514,7 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task GetOverviewAsync_ForgivesMissesFromTheProfilesBudget()
     {
-        await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         await Train(Day(1, Mon));
         await Train(Day(1, Wed));
         // Friday missed.
@@ -527,7 +590,7 @@ public class WorkoutServiceTests : IDisposable
     [Fact]
     public async Task GetOverviewAsync_APlanDoneAndABuiltWorkoutDone_EarnTheirMarks()
     {
-        var plan = await _service.StartPlanAsync("start", MonWedFri, Day(1, Mon));
+        var plan = await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
         var weekdays = new[] { Mon, Wed, Fri };
         for (var i = 0; i < 12; i++)
         {

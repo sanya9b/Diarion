@@ -153,11 +153,12 @@ public class WorkoutService : IWorkoutService
         var plan = _catalog.FindPlan(planId)
             ?? throw new ArgumentException($"The catalogue has no plan '{planId}'.", nameof(planId));
         var days = (trainingDays ?? []).Distinct().OrderBy(d => d).ToList();
-        var perWeek = plan.Weeks[0].Days.Count;
-        if (days.Count != perWeek)
+        if (days.Count < WorkoutPlanDefinition.MinDaysPerWeek || days.Count > plan.MaxDaysPerWeek)
         {
             throw new ArgumentException(
-                $"Plan '{planId}' trains {perWeek} days a week; {days.Count} weekdays were given.", nameof(trainingDays));
+                $"Plan '{planId}' is followed {WorkoutPlanDefinition.MinDaysPerWeek} to {plan.MaxDaysPerWeek} days a week; "
+                + $"{days.Count} weekdays were given.",
+                nameof(trainingDays));
         }
 
         var start = startDate.Date;

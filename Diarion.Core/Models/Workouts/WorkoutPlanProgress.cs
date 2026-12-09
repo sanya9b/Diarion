@@ -78,6 +78,12 @@ public sealed record WorkoutPlanStatus
     /// <summary>The plan in the catalogue; null when this build's catalogue no longer has it.</summary>
     public WorkoutPlanDefinition? Plan { get; init; }
 
+    /// <summary>
+    /// How many days a week the person trains in this run: the weekdays of its schedule, within
+    /// what the plan allows. Every week of the plan gives its first so many days.
+    /// </summary>
+    public required int DaysPerWeek { get; init; }
+
     /// <summary>The days done, counted from zero across the weeks, ascending.</summary>
     public required IReadOnlyList<int> DaysDone { get; init; }
 
@@ -106,7 +112,49 @@ public sealed record WorkoutPlanStatus
     }
 
     /// <summary>The training day that comes next, or null when the plan is done or unknown.</summary>
-    public WorkoutPlanDay? NextDay => Plan is not null && NextDayIndex is { } index ? DayAt(Plan, index) : null;
+    public WorkoutPlanDay? NextDay =>
+        Plan is not null && NextDayIndex is { } index ? DayAt(Plan, index, DaysPerWeek) : null;
+
+    /// <summary>
+    /// How many training days the person's weekdays have brought from the first day of the run
+    /// through <paramref name="today"/>, never more than the plan holds.
+    /// </summary>
+    public int ScheduledThrough(DateTime today)
+    {
+        var count = 0;
+        for (var day = Run.StartDate; day <= today.Date && count < TotalDays; day = day.AddDays(1))
+        {
+            if (Run.Schedule.IsOccurrenceOn(day)) count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// True when a training day of the plan waits to be done on <paramref name="today"/>: today is
+    /// one of the person's weekdays, or an earlier one was left undone. The plan goes by sessions
+    /// and not by the calendar, so a missed day stays the next one until it is done.
+    /// </summary>
+    public bool IsDueOn(DateTime today) => IsActive && DaysDone.Count < ScheduledThrough(today);
+
+    /// <summary>
+    /// The day the next training day falls on, as of <paramref name="today"/>: today when one is
+    /// due, otherwise the next of the person's weekdays. Null when the plan is not being followed.
+    /// </summary>
+    public DateTime? NextTrainingDate(DateTime today)
+    {
+        if (!IsActive) return null;
+
+        var day = today.Date;
+        if (IsDueOn(day)) return day;
+
+        for (var ahead = 1; ahead <= 7; ahead++)
+        {
+            if (Run.Schedule.IsOccurrenceOn(day.AddDays(ahead))) return day.AddDays(ahead);
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// The last day the run's schedule applies to, inclusive: the day before it was left, the day it
@@ -121,7 +169,8 @@ public sealed record WorkoutPlanStatus
     {
         ArgumentNullException.ThrowIfNull(run);
 
-        var total = plan?.Weeks.Sum(w => w.Days.Count) ?? 0;
+        var perWeek = plan?.DaysPerWeek(run.Schedule?.DaysOfWeek?.Distinct().Count() ?? 0) ?? 0;
+        var total = (plan?.Weeks.Count ?? 0) * perWeek;
         // The earliest counted session of each day: the day was done when it was first done.
         var doneOn = (sessions ?? [])
             .Where(s => s.PlanRunId == run.Id && s.Counts && s.PlanDayIndex is >= 0 && s.PlanDayIndex < total)
@@ -132,24 +181,25 @@ public sealed record WorkoutPlanStatus
         {
             Run = run,
             Plan = plan,
+            DaysPerWeek = perWeek,
             DaysDone = doneOn.Keys.OrderBy(i => i).ToList(),
             TotalDays = total,
             CompletedOn = total > 0 && doneOn.Count == total ? doneOn.Values.Max() : null
         };
     }
 
-    /// <summary>The day of a plan at a flat index, weeks laid end to end; null when out of range.</summary>
-    public static WorkoutPlanDay? DayAt(WorkoutPlanDefinition plan, int index)
+    /// <summary>
+    /// The day of a plan at a flat index for a person who trains <paramref name="daysPerWeek"/>
+    /// days a week: the first so many days of every week, weeks laid end to end. Null when out of
+    /// range.
+    /// </summary>
+    public static WorkoutPlanDay? DayAt(WorkoutPlanDefinition plan, int index, int daysPerWeek)
     {
         ArgumentNullException.ThrowIfNull(plan);
 
-        foreach (var week in plan.Weeks)
-        {
-            if (index < 0) return null;
-            if (index < week.Days.Count) return week.Days[index];
-            index -= week.Days.Count;
-        }
+        var perWeek = plan.DaysPerWeek(daysPerWeek);
+        if (index < 0 || perWeek == 0 || index >= plan.Weeks.Count * perWeek) return null;
 
-        return null;
+        return plan.Weeks[index / perWeek].Days[index % perWeek];
     }
 }

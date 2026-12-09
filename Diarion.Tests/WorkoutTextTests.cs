@@ -120,7 +120,7 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.ExerciseName("squat").Should().Be("Присідання");
         WorkoutText.ExerciseName("burpee-no-jump").Should().Be("Берпі без стрибка");
         WorkoutText.WorkoutName("classic-circuit").Should().Be("Класичне коло");
-        WorkoutText.PlanName("strong-core").Should().Be("Сильний кор");
+        WorkoutText.PlanName("three-months").Should().Be("Три місяці");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Початківець");
         Enum.GetValues<ExerciseDifficulty>().Select(WorkoutText.DifficultyName)
             .Should().Equal("Розминка й розтяжка", "Легкі", "Середні", "Складні");
@@ -130,7 +130,7 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.ExerciseName("squat").Should().Be("Squats");
         WorkoutText.ExerciseName("burpee-no-jump").Should().Be("No-jump burpees");
         WorkoutText.WorkoutName("classic-circuit").Should().Be("Classic circuit");
-        WorkoutText.PlanName("strong-core").Should().Be("Strong core");
+        WorkoutText.PlanName("three-months").Should().Be("Three months");
         WorkoutText.LevelName(WorkoutLevel.Beginner).Should().Be("Beginner");
         Enum.GetValues<ExerciseDifficulty>().Select(WorkoutText.DifficultyName)
             .Should().Equal("Warm-up and stretch", "Easy", "Medium", "Hard");

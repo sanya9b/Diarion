@@ -156,7 +156,7 @@ public class UpgradeFromReleasedBuildTests : IDisposable
             (await workouts.GetSessionsAsync()).Should().BeEmpty();
             (await workouts.GetOverviewAsync(day)).SessionsDone.Should().Be(0);
 
-            var run = await workouts.StartPlanAsync("start", WorkoutPlanProgress.DefaultTrainingDays(3), day);
+            var run = await workouts.StartPlanAsync("month", WorkoutPlanProgress.DefaultTrainingDays(3), day);
             await workouts.SaveSessionAsync(new WorkoutSessionRecord
             {
                 Date = day,
@@ -321,13 +321,13 @@ public class UpgradeFromReleasedBuildTests : IDisposable
             context.GetCollection<CustomWorkout>(DatabaseConstants.CustomWorkoutsCollection).Insert(custom);
             var run = new WorkoutPlanProgress
             {
-                PlanId = "start", StartDate = today.AddDays(-14), CreatedAt = today.AddDays(-14),
+                PlanId = "month", StartDate = today.AddDays(-14), CreatedAt = today.AddDays(-14),
                 Schedule = new RecurrenceRule { Kind = RecurrenceKind.Weekly, DaysOfWeek = new List<int> { 1, 3, 5 }, Anchor = today.AddDays(-14) },
             };
             context.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection).Insert(run);
             context.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection).Insert(new WorkoutPlanProgress
             {
-                PlanId = "strong-core", StartDate = today.AddDays(-40), StoppedOn = today.AddDays(-14), CreatedAt = today.AddDays(-40),
+                PlanId = "three-months", StartDate = today.AddDays(-40), StoppedOn = today.AddDays(-14), CreatedAt = today.AddDays(-40),
                 Schedule = new RecurrenceRule { Kind = RecurrenceKind.Weekly, DaysOfWeek = new List<int> { 2, 4, 6 }, Anchor = today.AddDays(-40) },
             });
             var sessions = context.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection);

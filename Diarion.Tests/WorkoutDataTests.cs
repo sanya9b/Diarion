@@ -92,13 +92,14 @@ public class WorkoutDataTests : IDisposable
     [Fact]
     public void DayAt_ReadsThePlanWithItsWeeksLaidEndToEnd()
     {
-        var plan = WorkoutCatalog.LoadEmbedded().FindPlan("full-body")!;
+        var plan = WorkoutCatalog.LoadEmbedded().FindPlan("two-months")!;
 
-        WorkoutPlanStatus.DayAt(plan, 0).Should().Be(plan.Weeks[0].Days[0]);
-        WorkoutPlanStatus.DayAt(plan, 5).Should().Be(plan.Weeks[1].Days[1]);
-        WorkoutPlanStatus.DayAt(plan, 23).Should().Be(plan.Weeks[5].Days[3]);
-        WorkoutPlanStatus.DayAt(plan, 24).Should().BeNull();
-        WorkoutPlanStatus.DayAt(plan, -1).Should().BeNull();
+        // Four days a week: the first four of every week's five.
+        WorkoutPlanStatus.DayAt(plan, 0, 4).Should().Be(plan.Weeks[0].Days[0]);
+        WorkoutPlanStatus.DayAt(plan, 5, 4).Should().Be(plan.Weeks[1].Days[1]);
+        WorkoutPlanStatus.DayAt(plan, 31, 4).Should().Be(plan.Weeks[7].Days[3]);
+        WorkoutPlanStatus.DayAt(plan, 32, 4).Should().BeNull();
+        WorkoutPlanStatus.DayAt(plan, -1, 4).Should().BeNull();
     }
 
     [Fact]
@@ -312,14 +313,14 @@ public class WorkoutDataTests : IDisposable
         var service = new WorkoutService(db, WorkoutCatalog.LoadEmbedded(), new ProfileService(db));
         await service.SaveSessionAsync(Session(new DateTime(2026, 12, 7), workoutId: "legs-glutes"));
         await service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Ранкове коло", Exercises = ["squat"] });
-        await service.StartPlanAsync("strong-core", WorkoutPlanProgress.DefaultTrainingDays(3), new DateTime(2026, 12, 7));
+        await service.StartPlanAsync("three-months", WorkoutPlanProgress.DefaultTrainingDays(3), new DateTime(2026, 12, 7));
 
         var json = await new ExportService(db, new Mock<IFileSystemService>().Object, new Mock<IShareService>().Object)
             .BuildAsync(ExportFormat.Json);
 
         json.Should().Contain("\"workout_sessions\"").And.Contain("legs-glutes");
         json.Should().Contain("\"custom_workouts\"").And.Contain("Ранкове коло");
-        json.Should().Contain("\"workout_plan_progress\"").And.Contain("strong-core");
+        json.Should().Contain("\"workout_plan_progress\"").And.Contain("three-months");
     }
 
     [Fact]
@@ -331,7 +332,7 @@ public class WorkoutDataTests : IDisposable
         using (var db = new DatabaseContext(Path.Combine(_dir, "diary.db"), keyProvider: new FixedKey()))
         {
             var service = new WorkoutService(db, WorkoutCatalog.LoadEmbedded(), new ProfileService(db));
-            var run = await service.StartPlanAsync("start", WorkoutPlanProgress.DefaultTrainingDays(3), day);
+            var run = await service.StartPlanAsync("month", WorkoutPlanProgress.DefaultTrainingDays(3), day);
             runId = run.Run.Id;
             var session = Session(day, "easy-start");
             session.PlanRunId = runId;

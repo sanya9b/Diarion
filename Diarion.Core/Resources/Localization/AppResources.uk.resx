@@ -2794,14 +2794,14 @@
   <data name="WorkoutCatalogWorkoutCardio" xml:space="preserve">
     <value>Кардіо</value>
   </data>
-  <data name="WorkoutCatalogPlanStart" xml:space="preserve">
-    <value>Старт</value>
+  <data name="WorkoutCatalogPlanMonth" xml:space="preserve">
+    <value>Місяць</value>
   </data>
-  <data name="WorkoutCatalogPlanFullBody" xml:space="preserve">
-    <value>Усе тіло</value>
+  <data name="WorkoutCatalogPlanTwoMonths" xml:space="preserve">
+    <value>Два місяці</value>
   </data>
-  <data name="WorkoutCatalogPlanStrongCore" xml:space="preserve">
-    <value>Сильний кор</value>
+  <data name="WorkoutCatalogPlanThreeMonths" xml:space="preserve">
+    <value>Три місяці</value>
   </data>
   <data name="WorkoutLevelBeginner" xml:space="preserve">
     <value>Початківець</value>
