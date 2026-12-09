@@ -4,9 +4,9 @@
   schedule of the shipped programs: which one falls on which day. Nothing else: no minutes to
   choose and no repeats, and the pace stays with the person's level.
 
-  With no plan being followed the page is where one is chosen: a month, two or three, the days of
-  the week, and under them what each week will hold for that many days. The way to begin stays at
-  the bottom edge while the weeks scroll.
+  With no plan being followed the page is where one is chosen: what it is for, how long, the days
+  of the week, and under them what each week will hold for that many days. The way to begin stays
+  at the bottom edge while the weeks scroll.
 
   With a plan being followed the same list of weeks says where it stands: a filled mark with a tick
   for a day done, an inked ring for the day that comes next, a faint ring for a day ahead. A workout
@@ -29,8 +29,9 @@
              BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
 
     <ContentPage.Resources>
-        <!-- A plan in the row of plans. The surface is one layer under the element that takes the
-             press: press feedback writes the background of the element it sits on. -->
+        <!-- A goal in the row of goals, a length in the row of lengths. The surface is one layer
+             under the element that takes the press: press feedback writes the background of the
+             element it sits on. -->
         <Style x:Key="ChoiceSurface" TargetType="Border">
             <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="Padding" Value="14,0" />
@@ -77,39 +78,80 @@
                            LineBreakMode="WordWrap"
                            TextColor="{DynamicResource Theme_Ocean_Dust}" />
 
-                    <!-- How long: a month, two or three. The chips carry a margin of their own to the
-                         right and under them, so the card is narrower there. -->
-                    <Border Style="{StaticResource Card}" Padding="16,16,8,14">
-                        <VerticalStackLayout Spacing="4">
-                            <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Plans}">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="workouts:WorkoutPlanChoice">
-                                        <ContentView behaviors:PressFeedback.IsEnabled="True">
-                                            <ContentView.GestureRecognizers>
-                                                <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectPlanCommand}" CommandParameter="{Binding .}" />
-                                            </ContentView.GestureRecognizers>
-                                            <Border Style="{StaticResource ChoiceSurface}">
-                                                <Border.Triggers>
-                                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
-                                                    </DataTrigger>
-                                                </Border.Triggers>
-                                                <Label Text="{Binding Name}" Style="{StaticResource ChoiceText}">
-                                                    <Label.Triggers>
-                                                        <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                                            <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                    <!-- What for: the general plan, or one that holds more of one kind of program. The
+                         line under the chips says what the plans of the goal in hand hold, and
+                         promises nothing. The chips carry a margin of their own to the right and
+                         under them, so the card is narrower there. -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{localization:Translate Key=WorkoutPlanGoalTitle}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
+                        <Border Style="{StaticResource Card}" Padding="16,16,8,14">
+                            <VerticalStackLayout Spacing="4">
+                                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Goals}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="workouts:WorkoutPlanGoalChoice">
+                                            <ContentView behaviors:PressFeedback.IsEnabled="True">
+                                                <ContentView.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectGoalCommand}" CommandParameter="{Binding .}" />
+                                                </ContentView.GestureRecognizers>
+                                                <Border Style="{StaticResource ChoiceSurface}">
+                                                    <Border.Triggers>
+                                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
                                                         </DataTrigger>
-                                                    </Label.Triggers>
-                                                </Label>
-                                            </Border>
-                                        </ContentView>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </FlexLayout>
-                            <Label Text="{Binding SummaryText}" Style="{StaticResource Note}" />
-                        </VerticalStackLayout>
-                    </Border>
+                                                    </Border.Triggers>
+                                                    <Label Text="{Binding Name}" Style="{StaticResource ChoiceText}">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                </Border>
+                                            </ContentView>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                                <Label x:Name="GoalNote" Text="{Binding GoalAbout}" Style="{StaticResource Note}" Margin="0,0,8,0" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- How long: the lengths the goal in hand comes in. -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{localization:Translate Key=WorkoutPlanLengthTitle}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
+                        <Border Style="{StaticResource Card}" Padding="16,16,8,14">
+                            <VerticalStackLayout Spacing="4">
+                                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Plans}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="workouts:WorkoutPlanChoice">
+                                            <ContentView behaviors:PressFeedback.IsEnabled="True">
+                                                <ContentView.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectPlanCommand}" CommandParameter="{Binding .}" />
+                                                </ContentView.GestureRecognizers>
+                                                <Border Style="{StaticResource ChoiceSurface}">
+                                                    <Border.Triggers>
+                                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                        </DataTrigger>
+                                                    </Border.Triggers>
+                                                    <Label Text="{Binding Name}" Style="{StaticResource ChoiceText}">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                </Border>
+                                            </ContentView>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                                <Label Text="{Binding SummaryText}" Style="{StaticResource Note}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
 
                     <!-- On which days of the week. Seven cells share the row and narrow together on a
                          narrow phone; the disc in each is small enough to stay whole there. -->
@@ -168,7 +210,7 @@
                 </Border>
 
                 <!-- ================= THE WEEKS, either way ================= -->
-                <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Weeks}">
+                <VerticalStackLayout x:Name="WeeksList" Spacing="16" BindableLayout.ItemsSource="{Binding Weeks}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="workouts:WorkoutPlanWeekRow">
                             <VerticalStackLayout Spacing="8">

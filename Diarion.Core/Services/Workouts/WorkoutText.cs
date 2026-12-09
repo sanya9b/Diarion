@@ -15,6 +15,12 @@ public static class WorkoutText
     public const string ExerciseKeyPrefix = "WorkoutCatalogExercise";
     public const string WorkoutKeyPrefix = "WorkoutCatalogWorkout";
     public const string PlanKeyPrefix = "WorkoutCatalogPlan";
+
+    /// <summary>What a plan is for, keyed by the goal: "General", "Abs".</summary>
+    public const string PlanGoalKeyPrefix = "WorkoutPlanGoal";
+
+    /// <summary>One line on what the plans of a goal hold, keyed like the goal's name.</summary>
+    public const string PlanGoalAboutKeyPrefix = "WorkoutPlanGoalAbout";
     public const string LevelKeyPrefix = "WorkoutLevel";
     public const string GroupKeyPrefix = "WorkoutGroup";
     public const string DifficultyKeyPrefix = "WorkoutDifficulty";
@@ -40,6 +46,28 @@ public static class WorkoutText
     }
 
     public static string PlanName(string? planId) => Lookup(PlanKeyPrefix, planId);
+
+    /// <summary>What a plan is for, as the choice of a plan names it: "General", "Abs".</summary>
+    public static string PlanGoalName(WorkoutPlanGoal goal) => Lookup(PlanGoalKeyPrefix, goal.ToString());
+
+    /// <summary>
+    /// One line on what the plans of a goal hold more of. It says what is inside and promises
+    /// nothing: no plan here was tried on anybody.
+    /// </summary>
+    public static string PlanGoalAbout(WorkoutPlanGoal goal) => Lookup(PlanGoalAboutKeyPrefix, goal.ToString());
+
+    /// <summary>
+    /// How long a plan lasts, in the words the general plans are named by: four weeks are "One
+    /// month". The catalogue's plans are of four, eight and twelve weeks, and a test holds them to
+    /// that; any other length would be said by its number of weeks.
+    /// </summary>
+    public static string PlanLengthName(int weeks) => weeks switch
+    {
+        4 => AppResources.WorkoutCatalogPlanMonth,
+        8 => AppResources.WorkoutCatalogPlanTwoMonths,
+        12 => AppResources.WorkoutCatalogPlanThreeMonths,
+        _ => weeks.ToString(AppResources.Culture ?? CultureInfo.CurrentUICulture)
+    };
 
     public static string LevelName(WorkoutLevel level) => Lookup(LevelKeyPrefix, level.ToString());
 

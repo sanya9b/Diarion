@@ -399,3 +399,64 @@ Limits of this round:
 - **alternatives:** none met in an opened source.
 - **sources:** https://apollo.online/blog/giperekstenziya-na-pidlozi-tehnika-vykonannya-i-varianty/ ; https://training.club/exercises/view/356/giperekstenziya-na-pidlozi .
 - **confidence:** medium – the name is settled, but APOLLO NEXT's basic version lifts the chest only; the card's lifts the legs too, with the hands behind the head, which is what the figure does. It is close to «Човник» (superman), where the arms reach forward.
+
+## Added 2026-12-09: the nine exercises of the goal plans
+
+Research date: 2026-12-09. Nine exercises came into the catalogue (numbers 47–55) with the programs of the goal plans (owner, 2026-12-09: plans for a goal, from a file put together outside the repository). That file's research gave every exercise a Ukrainian name and marked six of them as confirmed and three as working names. Only the three were looked up again here.
+
+Limits of this round:
+
+- The six names marked confirmed were taken as they stood. Their sources are in the research notes outside the repository and were not re-opened.
+- For the three others, the search tool's summaries of result pages were read; one page was opened (the OBOZ.UA routine below), one answered 429 (APOLLO NEXT's page on diagonal crunches). No federation or textbook source was found; the sources are fitness blogs, exercise catalogues and general media.
+- Stress marks for the recorded voice were set by rule and by analogy with names already recorded (сумо́, ма́хи, но́жиці); nobody has listened to the nine clips by ear. A listening model wrote all of them down as written.
+
+### reverse-crunch
+- **english:** Reverse crunches.
+- **ukrainian:** Зворотні скручування
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### flutter-kicks
+- **english:** Flutter kicks.
+- **ukrainian:** Вертикальні ножиці
+- **confidence:** as the research marked it (confirmed); not re-checked. The research's source wants the palms under the buttocks to support the lower back; the figure keeps them on the floor beside the hips.
+
+### side-lying-leg-raise
+- **english:** Side-lying leg raises.
+- **ukrainian:** Відведення ноги лежачи на боці
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### single-leg-glute-bridge
+- **english:** Single-leg glute bridge.
+- **ukrainian:** Сідничний місток на одній нозі
+- **confidence:** as the research marked it (confirmed); not re-checked. Built on «Сідничний місток», already in the catalogue.
+
+### split-squat
+- **english:** Split squats.
+- **ukrainian:** Присідання в ножицях
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### sumo-squat
+- **english:** Sumo squats.
+- **ukrainian:** Присідання сумо
+- **alternatives:** «Присідання в широкій стійці, носки назовні» (the research's working name, descriptive), «Присідання пліє» (some pages treat plié as the same movement, some as a more upright one).
+- **sources:** https://bestronger.club/ua/exercises/butts-31 («Присідання сумо (пліє)»); https://apollo.online/blog/sumo-squat-how-to-do-correctly/ («Присідання сумо: користь та техніка виконання вправи»); https://lifehacker.org.ua/prisidannia-symo-korist-i-tehnika-z-ganteliami-i-shtangou-dlia-divchat-i-cholovikiv/ . Page titles and the search tool's summary; the pages were not opened.
+- **confidence:** high for the name. The pages differ on how far the toes turn out (45°, or "ten and two o'clock") and on whether the hips go back; the figure turns the toes out 40° and sends the hips back a little.
+
+### straight-leg-kickback
+- **english:** Straight-leg kickbacks (the research's source: "One-leg kickbacks").
+- **ukrainian:** Махи прямою ногою назад
+- **alternatives:** «Підйом прямої ноги назад на чотирьох» (the research's working name), «Відведення прямої ноги назад на колінах» (an exercise catalogue's entry), «Махи ногою рачки» (a banded version).
+- **sources:** https://tsn.ua/lady/krasota/fitnes/vpravi-dlya-krasivih-sidnic-poradi-trenerki-2729565.html (the phrase stands in a section «Махи та кік»: from hands and knees with a flat back, the straight leg goes back and as high as possible); https://fitaiapp.com/uk/exercises/glutes («Відведення прямої ноги назад на колінах»); https://mad-cars.com.ua/archives/29489 («Махи ногою рачки»). Read through the search tool's summary; the pages were not opened.
+- **confidence:** low to medium – one media article has the exact phrase. The name does not say "on hands and knees"; the picture and the figure do.
+
+### march-high-knees
+- **english:** High-knee march.
+- **ukrainian:** Ходьба на місці з високим підніманням стегна
+- **confidence:** as the research marked it (confirmed); not re-checked. 44 characters, now the longest name in the catalogue: it wraps to two lines in the lists and on the session screen, and is cut with an ellipsis in the one-line caption under the figure of the day.
+
+### standing-knee-to-elbow
+- **english:** Standing knee to elbow (the research's sources: "Knee to elbow", "Steam Engines", "Knee raises with trunk rotation").
+- **ukrainian:** Скручування стоячи
+- **alternatives:** «Піднімання коліна до протилежного ліктя стоячи» (the research's working name, descriptive, 46 characters), «Діагональні (косі) скручування стоячи» (APOLLO NEXT lists the standing form among the variants of diagonal crunches), «Велосипедне скручування» (another OBOZ.UA routine, same movement). «Косі скручування стоячи» and «Скручування боків стоячи» name the same-side version (right knee to right elbow) in the pages that use them.
+- **sources:** https://healthnews.obozrevatel.com/ukr/5-hvilin-na-trenuvannya-yak-vpravi-u-polozhenni-stoyachi-dopomozhut-zmitsniti-pres.htm (opened: «Скручування стоячи», "підніміть праве коліно до лівого ліктя"); https://apollo.online/blog/how-to-do-oblique-crunches/ (answered 429; known from the search summary).
+- **confidence:** low – Ukrainian pages have no one name for this movement, and the chosen one is the shortest of those met, from one media article. It does not say which crunch; the picture and the figure do. For the owner to confirm or replace.

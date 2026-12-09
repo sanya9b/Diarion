@@ -16,13 +16,30 @@ using Diarion.Services.Workouts;
 
 namespace Diarion.ViewModels.Workouts;
 
-/// <summary>One of the plans on offer: a month, two or three.</summary>
+/// <summary>One of the things a plan may be for: the general plan, or one that holds more of one kind of program.</summary>
+public partial class WorkoutPlanGoalChoice : ObservableObject
+{
+    public WorkoutPlanGoalChoice(WorkoutPlanGoal goal)
+    {
+        Goal = goal;
+        Name = WorkoutText.PlanGoalName(goal);
+    }
+
+    public WorkoutPlanGoal Goal { get; }
+
+    public string Name { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
+/// <summary>One of the lengths the goal in hand comes in: a month, two or three.</summary>
 public partial class WorkoutPlanChoice : ObservableObject
 {
     public WorkoutPlanChoice(WorkoutPlanDefinition plan)
     {
         Plan = plan;
-        Name = WorkoutText.PlanName(plan.Id);
+        Name = WorkoutText.PlanLengthName(plan.Weeks.Count);
     }
 
     public WorkoutPlanDefinition Plan { get; }
@@ -68,10 +85,13 @@ public sealed record WorkoutPlanWeekRow(string Title, IReadOnlyList<WorkoutPlanD
 /// <summary>
 /// The page of the training plan (spec 22, phase D; the scheme the owner approved on 2026-12-09).
 /// <para>
-/// With no plan being followed it is where one is chosen: a month, two or three; the days of the
-/// week, three by default and from two to five; and, under them, what each week will hold for that
-/// many days. A plan is a schedule of the shipped programs and nothing else: no minutes and no
-/// repeats, and the pace stays with the person's level.
+/// With no plan being followed it is where one is chosen: what it is for (the general plan, or one
+/// that holds more cardio, more for the abs or more for the glutes; the owner's word of 2026-12-09),
+/// then how long, of the lengths that goal comes in; the days of the week, three by default and
+/// from two to five; and, under them, what each week will hold for that many days. A plan is a
+/// schedule of the shipped programs and nothing else: no minutes and no repeats, and the pace stays
+/// with the person's level. The line under the goals says what the plans of a goal hold, and
+/// promises nothing.
 /// </para>
 /// <para>
 /// With a plan being followed it is where the plan is looked at: the days done, the day that comes
@@ -109,9 +129,9 @@ public partial class WorkoutPlanViewModel : BaseViewModel
 
         Title = AppResources.WorkoutPlanTitle;
 
-        foreach (var plan in catalog.Plans)
+        foreach (var goal in catalog.Plans.Select(p => p.Goal).Distinct().Order())
         {
-            Plans.Add(new WorkoutPlanChoice(plan));
+            Goals.Add(new WorkoutPlanGoalChoice(goal));
         }
 
         var culture = AppResources.Culture ?? CultureInfo.CurrentCulture;
@@ -129,15 +149,19 @@ public partial class WorkoutPlanViewModel : BaseViewModel
             });
         }
 
-        if (Plans.Count > 0)
+        if (Goals.Count > 0)
         {
-            Plans[0].IsSelected = true;
+            Goals[0].IsSelected = true;
         }
 
+        ShowLengths();
         ShowChoice();
     }
 
-    /// <summary>The plans on offer, shortest first.</summary>
+    /// <summary>What a plan may be for, the general plan first.</summary>
+    public ObservableCollection<WorkoutPlanGoalChoice> Goals { get; } = new();
+
+    /// <summary>The plans of the goal in hand, shortest first: the lengths it comes in.</summary>
     public ObservableCollection<WorkoutPlanChoice> Plans { get; } = new();
 
     /// <summary>The seven days of the week, in the order of the person's calendar.</summary>
@@ -152,6 +176,17 @@ public partial class WorkoutPlanViewModel : BaseViewModel
     private bool _isFollowing;
 
     public bool IsChoosing => !IsFollowing;
+
+    /// <summary>One line on what the plans of the goal in hand hold more of.</summary>
+    [ObservableProperty]
+    private string _goalAbout = string.Empty;
+
+    /// <summary>
+    /// The plan in hand or being followed, by its id; empty with none. It changes exactly when
+    /// every week under the choice becomes another week, which is what the page wants to know.
+    /// </summary>
+    [ObservableProperty]
+    private string _planId = string.Empty;
 
     /// <summary>The name of the plan in hand or being followed.</summary>
     [ObservableProperty]
@@ -186,6 +221,24 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         {
             ShowFollowing(_following);
         }
+    }
+
+    /// <summary>
+    /// Another goal: its own lengths, and its own weeks under them. The length that was in hand
+    /// stays in hand where the goal comes in it.
+    /// </summary>
+    [RelayCommand]
+    private void SelectGoal(WorkoutPlanGoalChoice? choice)
+    {
+        if (choice is null || choice.IsSelected || IsFollowing) return;
+
+        foreach (var goal in Goals)
+        {
+            goal.IsSelected = ReferenceEquals(goal, choice);
+        }
+
+        ShowLengths();
+        ShowChoice();
     }
 
     [RelayCommand]
@@ -267,6 +320,31 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         return false;
     }
 
+    /// <summary>
+    /// The lengths the goal in hand comes in, shortest first, and the line on what its plans hold.
+    /// The plan of the length that was in hand is the one in hand now; the shortest, where the goal
+    /// has no plan that long.
+    /// </summary>
+    private void ShowLengths()
+    {
+        var goal = Goals.FirstOrDefault(g => g.IsSelected)?.Goal;
+        var weeks = Selected?.Weeks.Count;
+
+        Plans.Clear();
+        foreach (var plan in _catalog.Plans.Where(p => p.Goal == goal).OrderBy(p => p.Weeks.Count))
+        {
+            Plans.Add(new WorkoutPlanChoice(plan));
+        }
+
+        var kept = Plans.FirstOrDefault(p => p.Plan.Weeks.Count == weeks) ?? Plans.FirstOrDefault();
+        if (kept is not null)
+        {
+            kept.IsSelected = true;
+        }
+
+        GoalAbout = goal is { } known ? WorkoutText.PlanGoalAbout(known) : string.Empty;
+    }
+
     /// <summary>The plan in hand for the days in hand: its length and what each week holds.</summary>
     private void ShowChoice()
     {
@@ -274,6 +352,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         var chosen = Weekdays.Count(d => d.IsSelected);
         CanStart = plan is not null
             && chosen >= WorkoutPlanDefinition.MinDaysPerWeek && chosen <= plan.MaxDaysPerWeek;
+        PlanId = plan?.Id ?? string.Empty;
         PlanName = plan is null ? string.Empty : WorkoutText.PlanName(plan.Id);
         DaysText = DaysInWords(Weekdays.Where(d => d.IsSelected).Select(d => d.Day));
         ProgressText = string.Empty;
@@ -299,6 +378,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
     private void ShowFollowing(WorkoutPlanStatus status)
     {
         var plan = status.Plan!;
+        PlanId = plan.Id;
         PlanName = WorkoutText.PlanName(plan.Id);
         SummaryText = Summary(plan.Weeks.Count, status.TotalDays);
         ProgressText = string.Format(

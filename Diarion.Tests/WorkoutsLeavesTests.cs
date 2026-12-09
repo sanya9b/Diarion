@@ -443,7 +443,9 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.Programs.Select(p => p.Name).Should().Equal(
             "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло",
-            "Легкий старт", "Усе тіло без стрибків", "Кор", "Ноги й сідниці", "Верх тіла", "Кардіо", "Ранкове");
+            "Легкий старт", "Усе тіло без стрибків", "Кор", "Прес на підлозі", "Ноги й сідниці",
+            "Сідниці: легкі вправи", "Сідниці й стегна", "Сідниці зі стрибками", "Верх тіла", "Кардіо",
+            "Кардіо без стрибків", "Ранкове");
         var card = screen.Programs[^1];
         card.IsCustom.Should().BeTrue();
         card.Custom!.Id.Should().Be(built.Id);
@@ -503,7 +505,7 @@ public class WorkoutsLeavesTests : IDisposable
         await _workouts.DeleteCustomWorkoutAsync(built.Id);
         await screen.LoadAsync();
 
-        screen.Programs.Should().HaveCount(11);
+        screen.Programs.Should().HaveCount(16);
         screen.WorkoutName.Should().Be("Класичне коло");
         screen.IsCustomWorkout.Should().BeFalse();
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
@@ -576,7 +578,7 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.Filter.Should().BeSameAs(core);
         screen.Filters.Where(f => f.IsSelected).Should().Equal(core);
-        screen.ShownPrograms.Select(p => p.Workout.Id).Should().Equal("core-stability", "core");
+        screen.ShownPrograms.Select(p => p.Workout.Id).Should().Equal("core-stability", "core", "abs-floor");
 
         screen.SelectFilterCommand.Execute(screen.Filters[0]);
 

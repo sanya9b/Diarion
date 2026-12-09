@@ -362,6 +362,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         List<string> faults)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var lengths = new HashSet<(WorkoutPlanGoal, int)>();
         foreach (var plan in data.Plans)
         {
             if (string.IsNullOrWhiteSpace(plan.Id) || !seen.Add(plan.Id))
@@ -374,6 +375,13 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
             {
                 faults.Add($"plan '{plan.Id}' has no weeks, or a week without training days");
                 continue;
+            }
+
+            // A plan is picked by what it is for and how long it lasts: two that agree on both
+            // could not be told apart on the page.
+            if (!lengths.Add((plan.Goal, plan.Weeks.Count)))
+            {
+                faults.Add($"plan '{plan.Id}' is a second {plan.Goal} plan of {plan.Weeks.Count} weeks");
             }
 
             if (plan.Weeks.Any(w => w.Days.Count != plan.Weeks[0].Days.Count))

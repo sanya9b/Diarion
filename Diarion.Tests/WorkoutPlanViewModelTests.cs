@@ -120,6 +120,96 @@ public class WorkoutPlanViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ThePage_OffersWhatAPlanMayBeFor_TheGeneralOneInHand_WithALineOnWhatItHolds()
+    {
+        var page = await Loaded();
+
+        page.Goals.Select(g => g.Name).Should().Equal("Загальний", "Спалювання жиру", "Прес", "Пружні сідниці");
+        page.Goals.Select(g => g.Goal).Should().Equal(
+            WorkoutPlanGoal.General, WorkoutPlanGoal.FatBurn, WorkoutPlanGoal.Abs, WorkoutPlanGoal.Glutes);
+        page.Goals.Single(g => g.IsSelected).Goal.Should().Be(WorkoutPlanGoal.General);
+        page.GoalAbout.Should().Be("Програми на все тіло, кор і ноги по черзі. Пізніші тижні складніші");
+        page.PlanId.Should().Be("month");
+    }
+
+    [Fact]
+    public async Task AnotherGoal_ShowsTheLengthsItComesIn_AndItsOwnWeeks()
+    {
+        var page = await Loaded();
+        var abs = Catalog.FindPlan("abs-month")!;
+
+        page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Abs));
+
+        page.Goals.Where(g => g.IsSelected).Select(g => g.Goal).Should().Equal(WorkoutPlanGoal.Abs);
+        page.GoalAbout.Should().StartWith("Більше програм для преса й кора");
+        page.Plans.Select(p => p.Name).Should().Equal("Місяць");
+        page.Plans.Single(p => p.IsSelected).Plan.Should().Be(abs);
+        page.PlanId.Should().Be("abs-month");
+        page.PlanName.Should().Be("Прес", "a plan with a goal goes by the goal's name");
+        page.SummaryText.Should().Be("Тижнів: 4 · тренувань: 12");
+        page.Weeks.Should().HaveCount(4);
+        page.Weeks[0].Days.Select(d => d.Name).Should().Equal(Names(abs, 0, 3));
+        page.Weeks[0].Days.Select(d => d.Name).Should().Contain("Прес на підлозі");
+        page.CanStart.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AnotherGoal_KeepsTheLengthInHand_WhereItComesInIt_AndTheDaysOfTheWeek()
+    {
+        var page = await Loaded();
+        page.SelectPlanCommand.Execute(page.Plans[1]);
+        page.ToggleWeekdayCommand.Execute(Day(page, DayOfWeek.Saturday));
+        page.PlanId.Should().Be("two-months");
+
+        // The glutes come as a month only: the month it is.
+        page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Glutes));
+
+        page.PlanId.Should().Be("glutes-month");
+        page.Weekdays.Count(d => d.IsSelected).Should().Be(4, "the days are the person's, whatever the plan");
+        page.SummaryText.Should().Be("Тижнів: 4 · тренувань: 16");
+
+        // Back to the general plan with a month in hand: its month, and all three lengths on offer.
+        page.SelectGoalCommand.Execute(page.Goals[0]);
+
+        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці", "Три місяці");
+        page.PlanId.Should().Be("month");
+
+        // The goal already in hand, pressed again, changes nothing.
+        page.SelectPlanCommand.Execute(page.Plans[2]);
+        page.SelectGoalCommand.Execute(page.Goals[0]);
+        page.PlanId.Should().Be("three-months");
+    }
+
+    [Fact]
+    public void EveryGoal_HasItsNameAndItsLine_InBothLanguages_AndItsPlansGoByItsName()
+    {
+        foreach (var language in new[] { "uk", "en" })
+        {
+            var culture = new CultureInfo(language);
+            AppResources.Culture = culture;
+
+            foreach (var goal in Enum.GetValues<WorkoutPlanGoal>())
+            {
+                foreach (var prefix in new[] { WorkoutText.PlanGoalKeyPrefix, WorkoutText.PlanGoalAboutKeyPrefix })
+                {
+                    AppResources.ResourceManager.GetString(WorkoutText.ResourceKey(prefix, goal.ToString()), culture)
+                        .Should().NotBeNullOrWhiteSpace($"{prefix}{goal} in '{language}'");
+                }
+            }
+
+            foreach (var plan in Catalog.Plans.Where(p => p.Goal != WorkoutPlanGoal.General))
+            {
+                WorkoutText.PlanName(plan.Id).Should().Be(WorkoutText.PlanGoalName(plan.Goal), plan.Id);
+            }
+
+            foreach (var plan in Catalog.Plans.Where(p => p.Goal == WorkoutPlanGoal.General))
+            {
+                WorkoutText.PlanName(plan.Id).Should().Be(WorkoutText.PlanLengthName(plan.Weeks.Count), plan.Id);
+            }
+        }
+    }
+
+    [Fact]
     public async Task AnotherPlan_ShowsItsOwnWeeks()
     {
         var page = await Loaded();
@@ -192,6 +282,26 @@ public class WorkoutPlanViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Start_BeginsThePlanOfTheGoalInHand()
+    {
+        var page = await Loaded();
+        page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.FatBurn));
+
+        await page.StartCommand.ExecuteAsync(null);
+
+        var plan = (await _workouts.GetActivePlanAsync())!;
+        plan.Run.PlanId.Should().Be("burn-month");
+        plan.TotalDays.Should().Be(12);
+
+        // Looked at again, the page shows the plan under the name of its goal.
+        var again = await Loaded();
+        again.IsFollowing.Should().BeTrue();
+        again.PlanName.Should().Be("Спалювання жиру");
+        again.PlanId.Should().Be("burn-month");
+        again.Weeks[0].Days[0].Name.Should().Be("Кардіо без стрибків");
+    }
+
+    [Fact]
     public async Task APlanBegun_HasItsRemindersPlaced_AndLookingAtThePagePlacesNone()
     {
         var page = await Loaded();
@@ -242,8 +352,10 @@ public class WorkoutPlanViewModelTests : IDisposable
 
         // The plan in hand and its days are the run's, not to be changed here.
         page.SelectPlanCommand.Execute(page.Plans[2]);
+        page.SelectGoalCommand.Execute(page.Goals[2]);
         page.ToggleWeekdayCommand.Execute(Day(page, DayOfWeek.Sunday));
         page.PlanName.Should().Be("Місяць");
+        page.PlanId.Should().Be("month");
         page.Weeks.Should().HaveCount(4);
     }
 

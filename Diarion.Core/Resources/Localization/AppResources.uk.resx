@@ -3277,6 +3277,102 @@
   <data name="WorkoutAboutCardio" xml:space="preserve">
     <value>Сім вправ, що піднімають пульс: біг на місці, стрибки й берпі</value>
   </data>
+  <data name="WorkoutCatalogExerciseReverseCrunch" xml:space="preserve">
+    <value>Зворотні скручування</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFlutterKicks" xml:space="preserve">
+    <value>Вертикальні ножиці</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLyingLegRaise" xml:space="preserve">
+    <value>Відведення ноги лежачи на боці</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSingleLegGluteBridge" xml:space="preserve">
+    <value>Сідничний місток на одній нозі</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSplitSquat" xml:space="preserve">
+    <value>Присідання в ножицях</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSumoSquat" xml:space="preserve">
+    <value>Присідання сумо</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStraightLegKickback" xml:space="preserve">
+    <value>Махи прямою ногою назад</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMarchHighKnees" xml:space="preserve">
+    <value>Ходьба на місці з високим підніманням стегна</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStandingKneeToElbow" xml:space="preserve">
+    <value>Скручування стоячи</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsFloor" xml:space="preserve">
+    <value>Прес на підлозі</value>
+  </data>
+  <data name="WorkoutAboutAbsFloor" xml:space="preserve">
+    <value>Вісім вправ: скручування, ножиці, бічна планка</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesStart" xml:space="preserve">
+    <value>Сідниці: легкі вправи</value>
+  </data>
+  <data name="WorkoutAboutGlutesStart" xml:space="preserve">
+    <value>Сім вправ стоячи й на підлозі, без стрибків</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesThighs" xml:space="preserve">
+    <value>Сідниці й стегна</value>
+  </data>
+  <data name="WorkoutAboutGlutesThighs" xml:space="preserve">
+    <value>Вісім вправ без стрибків: присідання, містки, махи</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesPower" xml:space="preserve">
+    <value>Сідниці зі стрибками</value>
+  </data>
+  <data name="WorkoutAboutGlutesPower" xml:space="preserve">
+    <value>Вісім вправ: вистрибування, випади, місток на одній нозі</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardioQuiet" xml:space="preserve">
+    <value>Кардіо без стрибків</value>
+  </data>
+  <data name="WorkoutAboutCardioQuiet" xml:space="preserve">
+    <value>Десять вправ на все тіло в русі, тихо для сусідів</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnMonth" xml:space="preserve">
+    <value>Спалювання жиру</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsMonth" xml:space="preserve">
+    <value>Прес</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesMonth" xml:space="preserve">
+    <value>Пружні сідниці</value>
+  </data>
+  <data name="WorkoutPlanGoalTitle" xml:space="preserve">
+    <value>Мета</value>
+  </data>
+  <data name="WorkoutPlanLengthTitle" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
+  <data name="WorkoutPlanGoalGeneral" xml:space="preserve">
+    <value>Загальний</value>
+  </data>
+  <data name="WorkoutPlanGoalFatBurn" xml:space="preserve">
+    <value>Спалювання жиру</value>
+  </data>
+  <data name="WorkoutPlanGoalAbs" xml:space="preserve">
+    <value>Прес</value>
+  </data>
+  <data name="WorkoutPlanGoalGlutes" xml:space="preserve">
+    <value>Пружні сідниці</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutGeneral" xml:space="preserve">
+    <value>Програми на все тіло, кор і ноги по черзі. Пізніші тижні складніші</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutFatBurn" xml:space="preserve">
+    <value>Більше кардіо й програм на все тіло. Вага залежить ще й від харчування</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutAbs" xml:space="preserve">
+    <value>Більше програм для преса й кора. Вони зміцнюють м'язи; жир саме на животі вправи не прибирають</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
+    <value>Більше програм для сідниць і стегон: присідання, містки, махи</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>Перше тренування</value>
   </data>
@@ -3317,7 +3413,7 @@
     <value>План тренувань</value>
   </data>
   <data name="WorkoutPlanCardAbout" xml:space="preserve">
-    <value>Розклад на місяць, два чи три: яка програма в який день</value>
+    <value>Розклад на один-три місяці, загальний чи під мету: яка програма в який день</value>
   </data>
   <data name="WorkoutPlanCardProgressFormat" xml:space="preserve">
     <value>{0} · тренування {1} з {2}</value>

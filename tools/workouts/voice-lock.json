@@ -171,6 +171,15 @@
       "voice": "Sulafat",
       "words": "Floor triceps dips"
     },
+    "exercise-flutter-kicks": {
+      "fingerprint": "9f21814a141c4362",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Flutter kicks",
+      "seconds": 1.06,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Flutter kicks"
+    },
     "exercise-forward-lunges": {
       "fingerprint": "b925fab7eb170269",
       "model": "gemini-3.8-flash-tts",
@@ -261,6 +270,15 @@
       "voice": "Sulafat",
       "words": "March in place with arm swings"
     },
+    "exercise-march-high-knees": {
+      "fingerprint": "0310ea98737c5662",
+      "model": "gemini-3.8-flash-tts",
+      "say": "High-knee march",
+      "seconds": 1.5,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "High-knee march"
+    },
     "exercise-mountain-climbers": {
       "fingerprint": "90c0fc15e660448f",
       "model": "gemini-3.8-flash-tts",
@@ -315,6 +333,15 @@
       "voice": "Sulafat",
       "words": "Push-ups with rotation"
     },
+    "exercise-reverse-crunch": {
+      "fingerprint": "3fe9359324411ee6",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Reverse crunches",
+      "seconds": 1.31,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Reverse crunches"
+    },
     "exercise-reverse-lunges": {
       "fingerprint": "2ead20aa43b871fa",
       "model": "gemini-3.8-flash-tts",
@@ -360,6 +387,15 @@
       "voice": "Sulafat",
       "words": "Side lunges"
     },
+    "exercise-side-lying-leg-raise": {
+      "fingerprint": "6fe0b3aa2d8bdf9a",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Side-lying leg raises",
+      "seconds": 2.14,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Side-lying leg raises"
+    },
     "exercise-side-plank": {
       "fingerprint": "ac987c28ebbbb825",
       "model": "gemini-3.8-flash-tts",
@@ -369,6 +405,15 @@
       "voice": "Sulafat",
       "words": "Side plank"
     },
+    "exercise-single-leg-glute-bridge": {
+      "fingerprint": "97f682ce0903cf21",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Single-leg glute bridge",
+      "seconds": 1.93,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Single-leg glute bridge"
+    },
     "exercise-skater-jumps": {
       "fingerprint": "c8681a2e75c3bde8",
       "model": "gemini-3.8-flash-tts",
@@ -377,6 +422,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Skater jumps"
+    },
+    "exercise-split-squat": {
+      "fingerprint": "a6e6cf3603e3735c",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Split squats",
+      "seconds": 1.38,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Split squats"
     },
     "exercise-split-squat-jumps": {
       "fingerprint": "1e0c90a6f6cf21e8",
@@ -395,6 +449,33 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Squats"
+    },
+    "exercise-standing-knee-to-elbow": {
+      "fingerprint": "de25ba4c180615e7",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Standing knee to elbow",
+      "seconds": 1.82,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Standing knee to elbow"
+    },
+    "exercise-straight-leg-kickback": {
+      "fingerprint": "15bf375ef4441deb",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Straight-leg kickbacks",
+      "seconds": 1.75,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Straight-leg kickbacks"
+    },
+    "exercise-sumo-squat": {
+      "fingerprint": "a932f3f93e75d5fa",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Sumo squats",
+      "seconds": 1.19,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Sumo squats"
     },
     "exercise-superman": {
       "fingerprint": "46ea87239d87c23e",
@@ -668,6 +749,15 @@
       "voice": "Sulafat",
       "words": "Зворотні відтискання від підлоги"
     },
+    "exercise-flutter-kicks": {
+      "fingerprint": "d60ce3e73395956f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Вертика́льні но́жиці",
+      "seconds": 1.94,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Вертикальні ножиці"
+    },
     "exercise-forward-lunges": {
       "fingerprint": "e5ee08e7acbd58ef",
       "model": "gemini-3.8-flash-tts",
@@ -758,6 +848,15 @@
       "voice": "Sulafat",
       "words": "Ходьба на місці з махами руками"
     },
+    "exercise-march-high-knees": {
+      "fingerprint": "caa628d4d184e7f0",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Ходьба́ на мі́сці з висо́ким підніма́нням стегна́",
+      "seconds": 3.22,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Ходьба на місці з високим підніманням стегна"
+    },
     "exercise-mountain-climbers": {
       "fingerprint": "48bc8bba40cab9a4",
       "model": "gemini-3.8-flash-tts",
@@ -812,6 +911,15 @@
       "voice": "Sulafat",
       "words": "Відтискання з поворотом"
     },
+    "exercise-reverse-crunch": {
+      "fingerprint": "398815d488bda994",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Зворо́тні скру́чування",
+      "seconds": 1.65,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Зворотні скручування"
+    },
     "exercise-reverse-lunges": {
       "fingerprint": "439a7741248c2d84",
       "model": "gemini-3.8-flash-tts",
@@ -857,6 +965,15 @@
       "voice": "Sulafat",
       "words": "Бічні випади"
     },
+    "exercise-side-lying-leg-raise": {
+      "fingerprint": "4e53f43956e8c4e2",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Відве́дення ноги́ ле́жачи на бо́ці",
+      "seconds": 2.23,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Відведення ноги лежачи на боці"
+    },
     "exercise-side-plank": {
       "fingerprint": "30c4f29e91cd9019",
       "model": "gemini-3.8-flash-tts",
@@ -866,6 +983,15 @@
       "voice": "Sulafat",
       "words": "Бічна планка"
     },
+    "exercise-single-leg-glute-bridge": {
+      "fingerprint": "53902089f56dd114",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Сідни́чний місто́к на одні́й нозі́",
+      "seconds": 2.27,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Сідничний місток на одній нозі"
+    },
     "exercise-skater-jumps": {
       "fingerprint": "e4fc00344d9ff378",
       "model": "gemini-3.8-flash-tts",
@@ -874,6 +1000,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Стрибки ковзаняра"
+    },
+    "exercise-split-squat": {
+      "fingerprint": "df401092d7f59c07",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Присіда́ння в но́жицях",
+      "seconds": 1.57,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Присідання в ножицях"
     },
     "exercise-split-squat-jumps": {
       "fingerprint": "5ae31e2c805795b6",
@@ -892,6 +1027,33 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Присідання"
+    },
+    "exercise-standing-knee-to-elbow": {
+      "fingerprint": "3519393f02885f18",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Скру́чування сто́ячи",
+      "seconds": 1.36,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Скручування стоячи"
+    },
+    "exercise-straight-leg-kickback": {
+      "fingerprint": "be8600f2061fda79",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Ма́хи прямо́ю ного́ю наза́д",
+      "seconds": 1.92,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Махи прямою ногою назад"
+    },
+    "exercise-sumo-squat": {
+      "fingerprint": "d5cea11d71c25086",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Присіда́ння сумо́",
+      "seconds": 1.71,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Присідання сумо"
     },
     "exercise-superman": {
       "fingerprint": "e170a76c9c4b0d7f",

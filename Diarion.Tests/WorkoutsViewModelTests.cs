@@ -572,7 +572,9 @@ public class WorkoutsViewModelTests : IDisposable
 
         screen.Programs.Select(p => p.Name).Should().Equal(
             "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло",
-            "Легкий старт", "Усе тіло без стрибків", "Кор", "Ноги й сідниці", "Верх тіла", "Кардіо");
+            "Легкий старт", "Усе тіло без стрибків", "Кор", "Прес на підлозі", "Ноги й сідниці",
+            "Сідниці: легкі вправи", "Сідниці й стегна", "Сідниці зі стрибками", "Верх тіла", "Кардіо",
+            "Кардіо без стрибків");
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
         screen.WorkoutAbout.Should().NotBeEmpty();
         screen.IsLevelChoiceShown.Should().BeTrue();
@@ -772,7 +774,7 @@ public class WorkoutsViewModelTests : IDisposable
         screen.IsFollowingPlan.Should().BeFalse();
         screen.IsPlanDue.Should().BeFalse();
         screen.PlanTitle.Should().Be("План тренувань");
-        screen.PlanLine.Should().Be("Розклад на місяць, два чи три: яка програма в який день");
+        screen.PlanLine.Should().Be("Розклад на один-три місяці, загальний чи під мету: яка програма в який день");
         screen.HasPlanNote.Should().BeFalse();
 
         await screen.OpenPlanCommand.ExecuteAsync(null);

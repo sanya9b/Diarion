@@ -215,6 +215,19 @@ public sealed record WorkoutPlanWeek
 }
 
 /// <summary>
+/// What a plan is for (owner, 2026-12-09: plans "під задачу"). A goal says which programs the plan
+/// holds more of and nothing about what comes of it: the general plan takes the parts of the body
+/// in turn, the others lean towards cardio, the abs or the glutes.
+/// </summary>
+public enum WorkoutPlanGoal
+{
+    General,
+    FatBurn,
+    Abs,
+    Glutes
+}
+
+/// <summary>
 /// A plan: weeks of training days, in order (spec 22, D1; the scheme the owner approved on
 /// 2026-12-09). How many days a week and which weekdays is the person's choice, and the plan lasts
 /// its weeks whatever that number is: every week lists more days than most people will take.
@@ -228,6 +241,9 @@ public sealed record WorkoutPlanDefinition
     public const int DefaultDaysPerWeek = 3;
 
     public required string Id { get; init; }
+
+    /// <summary>What the plan is for. A file that does not say means the general plan.</summary>
+    public WorkoutPlanGoal Goal { get; init; }
 
     public required IReadOnlyList<WorkoutPlanWeek> Weeks { get; init; }
 

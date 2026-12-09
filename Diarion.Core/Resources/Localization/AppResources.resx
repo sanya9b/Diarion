@@ -3277,6 +3277,102 @@
   <data name="WorkoutAboutCardio" xml:space="preserve">
     <value>Seven exercises that raise the pulse: running in place, jumps and burpees</value>
   </data>
+  <data name="WorkoutCatalogExerciseReverseCrunch" xml:space="preserve">
+    <value>Reverse crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFlutterKicks" xml:space="preserve">
+    <value>Flutter kicks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLyingLegRaise" xml:space="preserve">
+    <value>Side-lying leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSingleLegGluteBridge" xml:space="preserve">
+    <value>Single-leg glute bridge</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSplitSquat" xml:space="preserve">
+    <value>Split squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSumoSquat" xml:space="preserve">
+    <value>Sumo squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStraightLegKickback" xml:space="preserve">
+    <value>Straight-leg kickbacks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMarchHighKnees" xml:space="preserve">
+    <value>High-knee march</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStandingKneeToElbow" xml:space="preserve">
+    <value>Standing knee to elbow</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsFloor" xml:space="preserve">
+    <value>Abs on the floor</value>
+  </data>
+  <data name="WorkoutAboutAbsFloor" xml:space="preserve">
+    <value>Eight exercises: crunches, flutter kicks, side plank</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesStart" xml:space="preserve">
+    <value>Glutes: easy exercises</value>
+  </data>
+  <data name="WorkoutAboutGlutesStart" xml:space="preserve">
+    <value>Seven exercises standing and on the floor, no jumps</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesThighs" xml:space="preserve">
+    <value>Glutes and thighs</value>
+  </data>
+  <data name="WorkoutAboutGlutesThighs" xml:space="preserve">
+    <value>Eight exercises, no jumps: squats, bridges, leg raises</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesPower" xml:space="preserve">
+    <value>Glutes with jumps</value>
+  </data>
+  <data name="WorkoutAboutGlutesPower" xml:space="preserve">
+    <value>Eight exercises: jump squats, lunges, single-leg bridge</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardioQuiet" xml:space="preserve">
+    <value>Cardio, no jumping</value>
+  </data>
+  <data name="WorkoutAboutCardioQuiet" xml:space="preserve">
+    <value>Ten whole-body exercises on the move, quiet for the neighbours</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnMonth" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsMonth" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesMonth" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
+  <data name="WorkoutPlanGoalTitle" xml:space="preserve">
+    <value>Goal</value>
+  </data>
+  <data name="WorkoutPlanLengthTitle" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="WorkoutPlanGoalGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="WorkoutPlanGoalFatBurn" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutPlanGoalAbs" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutPlanGoalGlutes" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutGeneral" xml:space="preserve">
+    <value>Whole-body, core and leg programs in turn. Later weeks are harder</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutFatBurn" xml:space="preserve">
+    <value>More cardio and whole-body programs. Weight depends on what you eat as well</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutAbs" xml:space="preserve">
+    <value>More programs for the abs and core. They strengthen the muscles; exercises do not take fat off the belly alone</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
+    <value>More programs for the glutes and thighs: squats, bridges, leg raises</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>First workout</value>
   </data>
@@ -3317,7 +3413,7 @@
     <value>Training plan</value>
   </data>
   <data name="WorkoutPlanCardAbout" xml:space="preserve">
-    <value>A schedule for one, two or three months: which program on which day</value>
+    <value>A schedule for one to three months, general or for a goal: which program on which day</value>
   </data>
   <data name="WorkoutPlanCardProgressFormat" xml:space="preserve">
     <value>{0} · workout {1} of {2}</value>
