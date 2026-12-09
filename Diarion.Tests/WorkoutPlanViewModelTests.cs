@@ -280,4 +280,17 @@ public class WorkoutPlanViewModelTests : IDisposable
         page.IsFollowing.Should().BeFalse();
         (await _workouts.GetPlanRunsAsync()).Single().IsCompleted.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Close_GoesBack_AndBeginsNothing()
+    {
+        var page = await Loaded();
+        Day(page, DayOfWeek.Saturday).IsSelected.Should().BeFalse();
+        page.ToggleWeekdayCommand.Execute(Day(page, DayOfWeek.Saturday));
+
+        await page.CloseCommand.ExecuteAsync(null);
+
+        _navigation.Verify(n => n.NavigateBackAsync(), Times.Once);
+        (await _workouts.GetActivePlanAsync()).Should().BeNull("a plan begins with its button, not with a choice of days");
+    }
 }

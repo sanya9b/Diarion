@@ -29,6 +29,9 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>What the second offer adds when both are there: one more row.</summary>
     private const double OfferRow = 48;
 
+    /// <summary>What the plan's line under the pace adds, for the plan's workout on the plan's day.</summary>
+    private const double PlanNoteRoom = 20;
+
     /// <summary>The least room the exercise on show asks for: its figure, its name and the way back.</summary>
     private const double ExerciseRoom = 320;
 
@@ -120,13 +123,21 @@ public partial class WorkoutsPage : ContentPage
     {
         base.OnSizeAllocated(width, height);
         if (width > 0) Resources["TileWidth"] = Math.Floor((width - 2 * PageMargin - TileGap) / 2);
-        if (height <= 0) return;
+        if (height > 0) GiveRoom(height);
+    }
 
-        // A list in a sheet that sizes to its content asks for its whole length; without a limit
-        // a long session pushes the button under it past the bottom edge. On a short screen the
-        // share alone would still be too much: the button comes first.
+    /// <summary>
+    /// How tall the list of the sheet may be on a page this tall. A list in a sheet that sizes to
+    /// its content asks for its whole length; without a limit a long session pushes the button
+    /// under it past the bottom edge. On a short screen the share alone would still be too much:
+    /// the button comes first. Asked again each time the sheet opens: the plan's line is there for
+    /// one workout and not for the next.
+    /// </summary>
+    private void GiveRoom(double height)
+    {
         var offers = (_viewModel.IsWarmupOffered ? 1 : 0) + (_viewModel.IsStretchOffered ? 1 : 0);
-        var chrome = SheetChrome + (offers > 0 ? WarmupRoom + (offers - 1) * OfferRow : 0);
+        var chrome = SheetChrome + (offers > 0 ? WarmupRoom + (offers - 1) * OfferRow : 0)
+            + (_viewModel.HasPlanNote ? PlanNoteRoom : 0);
         _room = Math.Max(0, Math.Min(height * ListShare, height - chrome));
         _viewerRoom = Math.Max(0, Math.Min(ViewerRoom, height - ViewerChrome));
         PreviewList.MaximumHeightRequest = _room;
@@ -174,10 +185,10 @@ public partial class WorkoutsPage : ContentPage
 
     // ---- The page: its leaves and its cards ---------------------------------------
 
-    private VisualElement[] EntranceBlocks() => [HeroCard, ProgramsBlock, WorkoutCard];
+    private VisualElement[] EntranceBlocks() => [HeroCard, PlanCard, ProgramsBlock, WorkoutCard];
 
     /// <summary>
-    /// The first time the screen is seen its three blocks come in one after another, from a little
+    /// The first time the screen is seen its blocks come in one after another, from a little
     /// smaller and from nothing: a screen opened a few times a week, so it may. Never again while
     /// the page lives: coming back from a session finds everything where it was. Whatever happens
     /// on the way, the blocks end up fully there.
@@ -230,6 +241,23 @@ public partial class WorkoutsPage : ContentPage
     }
 
     /// <summary>
+    /// The plan's start takes in hand a workout the row may not be showing. The row is brought to
+    /// it under the sheet, so that a sheet closed again leaves the card in hand in view. A card
+    /// that is in view stays where the person pressed it.
+    /// </summary>
+    private void RevealProgramIfHidden()
+    {
+        var index = 0;
+        while (index < _viewModel.Programs.Count && !_viewModel.Programs[index].IsSelected) index++;
+        if (index == _viewModel.Programs.Count || ProgramsScroll.Width <= 0) return;
+
+        var left = PageMargin + index * (ProgramCard + ProgramGap);
+        var shown = left >= ProgramsScroll.ScrollX
+            && left + ProgramCard <= ProgramsScroll.ScrollX + ProgramsScroll.Width;
+        if (!shown) RevealProgram();
+    }
+
+    /// <summary>
     /// The leaf just chosen fades in and rises a little, quickly: a switch made many times in a
     /// row. The view model says which leaf before the markup shows it, so it is never seen whole
     /// and then faded. With motion reduced it does not rise.
@@ -279,6 +307,8 @@ public partial class WorkoutsPage : ContentPage
         StretchOffer.IsVisible = session && _viewModel.IsStretchOffered;
         BeginButton.IsVisible = session;
         PlaceKnob(animated: false);
+        if (Height > 0) GiveRoom(Height);
+        if (session) RevealProgramIfHidden();
 
         if (session) ShowList();
         else ShowExerciseAlone();

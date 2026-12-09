@@ -265,6 +265,48 @@
                     </Grid>
                 </Border>
 
+                <!-- The plan (phase D): what a plan is and the way to one, or where the plan being
+                     followed stands. The words take the press and lead to the plan's page; on a day
+                     the plan has a workout for, the pill beside them begins it. Two targets side by
+                     side, not one inside the other: a press on the pill is not a press on the words. -->
+                <Border x:Name="PlanCard" Style="{StaticResource Card}" Padding="0">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Grid Grid.Column="0" behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              ColumnDefinitions="*,Auto" ColumnSpacing="10" Padding="16,14" MinimumHeightRequest="44">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenPlanCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{Binding PlanTitle}" FontSize="16" FontAttributes="Bold" LineBreakMode="WordWrap"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{Binding PlanLine}" FontSize="13" LineBreakMode="WordWrap"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <!-- With nothing to begin today the card only leads on, and says so. -->
+                            <Path Grid.Column="1" Data="M 9 5 L 16 12 L 9 19"
+                                  IsVisible="{Binding IsPlanDue, Converter={toolkit:InvertedBoolConverter}}"
+                                  Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.8"
+                                  StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                  WidthRequest="14" HeightRequest="14" InputTransparent="True" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid Grid.Column="1" IsVisible="{Binding IsPlanDue}" VerticalOptions="Center"
+                              behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              Padding="0,0,14,0" MinimumHeightRequest="44"
+                              SemanticProperties.Description="{localization:Translate Key=WorkoutStartButton}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding StartPlanDayCommand}" />
+                            </Grid.GestureRecognizers>
+                            <Border HeightRequest="40" Padding="16,0" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                                    VerticalOptions="Center" InputTransparent="True"
+                                    BackgroundColor="{DynamicResource Theme_Midnight_Snow}">
+                                <Label Text="{localization:Translate Key=WorkoutStartButton}" FontSize="13" FontAttributes="Bold"
+                                       VerticalOptions="Center" LineBreakMode="NoWrap"
+                                       TextColor="{DynamicResource Theme_Snow_Midnight}" />
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+
                 <!-- Which workout: cards with a picture, in a row that runs off the edge of the page. -->
                 <VerticalStackLayout x:Name="ProgramsBlock" Spacing="8">
                     <Label Text="{localization:Translate Key=WorkoutProgramLabel}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
@@ -709,8 +751,13 @@
                         <controls:CloseButton Grid.Column="1" VerticalOptions="Start" Tapped="OnPreviewCloseTapped" />
                     </Grid>
 
-                    <Label Grid.Row="1" Text="{Binding PaceText}" FontSize="13" IsVisible="{Binding IsSessionPreview}"
-                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    <!-- The pace and, for the plan's workout on the plan's day, which day of the plan this is. -->
+                    <VerticalStackLayout Grid.Row="1" Spacing="2" IsVisible="{Binding IsSessionPreview}">
+                        <Label Text="{Binding PaceText}" FontSize="13"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding PlanNote}" IsVisible="{Binding HasPlanNote}" FontSize="13" FontAttributes="Bold"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                    </VerticalStackLayout>
 
                     <!-- The offers of a warm-up before the workout (the owner's word of 2026-12-08)
                          and of a stretch after it (D3). A row takes the press; the switch in it only

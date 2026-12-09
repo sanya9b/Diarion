@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The training plan (spec 22, phase D; the scheme the owner approved on 2026-12-09). A plan is a
+  schedule of the shipped programs: which one falls on which day. Nothing else: no minutes to
+  choose and no repeats, and the pace stays with the person's level.
+
+  With no plan being followed the page is where one is chosen: a month, two or three, the days of
+  the week, and under them what each week will hold for that many days. The way to begin stays at
+  the bottom edge while the weeks scroll.
+
+  With a plan being followed the same list of weeks says where it stands: a filled mark with a tick
+  for a day done, an inked ring for the day that comes next, a faint ring for a day ahead. A workout
+  of the plan is begun from the module's screen, where every workout is begun; here the plan is only
+  looked at, and left.
+
+  Monochrome, as the module is: ink for what is chosen or done, an outline for the rest.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutPlanPage"
+             x:Name="RootPage"
+             x:DataType="workouts:WorkoutPlanViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <!-- A plan in the row of plans. The surface is one layer under the element that takes the
+             press: press feedback writes the background of the element it sits on. -->
+        <Style x:Key="ChoiceSurface" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="HeightRequest" Value="40" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+        </Style>
+
+        <Style x:Key="ChoiceText" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="LineBreakMode" Value="NoWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+        </Style>
+
+        <!-- A line under a choice that says what the choice comes to, or what its limits are. -->
+        <Style x:Key="Note" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <Grid Grid.Row="0" Padding="24,18,24,6" ColumnDefinitions="44,*,44">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+            <Label Grid.Column="1" Text="{Binding Title}"
+                   FontSize="22" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+        </Grid>
+
+        <ScrollView x:Name="Body" Grid.Row="1">
+            <VerticalStackLayout Padding="24,8,24,24" Spacing="20">
+
+                <!-- ================= CHOOSING ================= -->
+                <VerticalStackLayout Spacing="20" IsVisible="{Binding IsChoosing}">
+                    <Label Text="{localization:Translate Key=WorkoutPlanIntro}" FontSize="14" Margin="4,0"
+                           LineBreakMode="WordWrap"
+                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                    <!-- How long: a month, two or three. The chips carry a margin of their own to the
+                         right and under them, so the card is narrower there. -->
+                    <Border Style="{StaticResource Card}" Padding="16,16,8,14">
+                        <VerticalStackLayout Spacing="4">
+                            <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Plans}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="workouts:WorkoutPlanChoice">
+                                        <ContentView behaviors:PressFeedback.IsEnabled="True">
+                                            <ContentView.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectPlanCommand}" CommandParameter="{Binding .}" />
+                                            </ContentView.GestureRecognizers>
+                                            <Border Style="{StaticResource ChoiceSurface}">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <Label Text="{Binding Name}" Style="{StaticResource ChoiceText}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </Border>
+                                        </ContentView>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </FlexLayout>
+                            <Label Text="{Binding SummaryText}" Style="{StaticResource Note}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- On which days of the week. Seven cells share the row and narrow together on a
+                         narrow phone; the disc in each is small enough to stay whole there. -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{localization:Translate Key=WorkoutPlanDaysTitle}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
+                        <Border Style="{StaticResource Card}" Padding="8,12,8,14">
+                            <VerticalStackLayout Spacing="8">
+                                <FlexLayout JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding Weekdays}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="workouts:WorkoutPlanWeekday">
+                                            <Grid WidthRequest="40" HeightRequest="44" BackgroundColor="Transparent"
+                                                  behaviors:PressFeedback.IsEnabled="True"
+                                                  SemanticProperties.Description="{Binding FullName}">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ToggleWeekdayCommand}" CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
+                                                <Border WidthRequest="34" HeightRequest="34" StrokeThickness="1" StrokeShape="Ellipse"
+                                                        HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                                                        Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                                    <Border.Triggers>
+                                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                        </DataTrigger>
+                                                    </Border.Triggers>
+                                                    <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold"
+                                                           HorizontalOptions="Center" VerticalOptions="Center" LineBreakMode="NoWrap"
+                                                           TextColor="{DynamicResource Theme_Midnight_Snow}">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                </Border>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                                <Label Text="{localization:Translate Key=WorkoutPlanDaysHint}" Style="{StaticResource Note}" Margin="8,0" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- ================= FOLLOWING ================= -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsFollowing}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding PlanName}" FontSize="22" FontAttributes="Bold" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding ProgressText}" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding SummaryText}" Style="{StaticResource Note}" />
+                        <Label Text="{Binding DaysText}" Style="{StaticResource Note}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- ================= THE WEEKS, either way ================= -->
+                <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Weeks}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="workouts:WorkoutPlanWeekRow">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{Binding Title}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" />
+                                <Border Style="{StaticResource Card}" Padding="16,6">
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Days}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="workouts:WorkoutPlanDayRow">
+                                                <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="12" MinimumHeightRequest="36">
+                                                    <Border Grid.Column="0" WidthRequest="18" HeightRequest="18"
+                                                            StrokeThickness="1" StrokeShape="Ellipse"
+                                                            HorizontalOptions="Center" VerticalOptions="Center"
+                                                            Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                                        <Border.Triggers>
+                                                            <DataTrigger TargetType="Border" Binding="{Binding IsNext}" Value="True">
+                                                                <Setter Property="StrokeThickness" Value="2" />
+                                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger TargetType="Border" Binding="{Binding IsDone}" Value="True">
+                                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                            </DataTrigger>
+                                                        </Border.Triggers>
+                                                        <Path Data="M 6 12.5 L 10.5 17 L 18 8" IsVisible="{Binding IsDone}"
+                                                              Stroke="{DynamicResource Theme_Snow_Midnight}" StrokeThickness="2.4"
+                                                              StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                                              WidthRequest="9" HeightRequest="9"
+                                                              HorizontalOptions="Center" VerticalOptions="Center"
+                                                              SemanticProperties.Description="{localization:Translate Key=WorkoutPlanDayDone}" />
+                                                    </Border>
+                                                    <Label Grid.Column="1" Text="{Binding Name}" FontSize="15"
+                                                           VerticalTextAlignment="Center" LineBreakMode="WordWrap"
+                                                           TextColor="{DynamicResource Theme_Midnight_Snow}">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding IsNext}" Value="True">
+                                                                <Setter Property="FontAttributes" Value="Bold" />
+                                                            </DataTrigger>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding IsDone}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Label Grid.Column="2" Text="{localization:Translate Key=WorkoutPlanDayNext}"
+                                                           IsVisible="{Binding IsNext}" FontSize="12" FontAttributes="Bold"
+                                                           VerticalTextAlignment="Center"
+                                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- The way out of a plan, after everything it holds: a thing done once, if ever. -->
+                <Button Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsFollowing}"
+                        Text="{localization:Translate Key=WorkoutPlanLeaveButton}"
+                        Command="{Binding LeaveCommand}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- The way into the plan in hand. It stays put: twelve weeks are a long way to scroll. -->
+        <VerticalStackLayout Grid.Row="2" Padding="24,8,24,24" IsVisible="{Binding IsChoosing}">
+            <Button Style="{StaticResource PrimaryButton}"
+                    Text="{localization:Translate Key=WorkoutPlanStartButton}"
+                    Command="{Binding StartCommand}"
+                    IsEnabled="{Binding CanStart}" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

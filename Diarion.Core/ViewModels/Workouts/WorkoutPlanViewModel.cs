@@ -244,6 +244,10 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         await LoadAsync();
     }
 
+    /// <summary>Back to the module's screen. Nothing is kept on the way: a plan begins with its button.</summary>
+    [RelayCommand]
+    private Task CloseAsync() => _navigation.NavigateBackAsync();
+
     private WorkoutPlanDefinition? Selected => Plans.FirstOrDefault(p => p.IsSelected)?.Plan;
 
     /// <summary>A read-only diary changes nothing and is shown why (AC7).</summary>

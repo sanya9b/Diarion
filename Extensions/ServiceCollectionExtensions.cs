@@ -237,6 +237,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<WorkoutSessionViewModel>();
         services.AddTransient<WorkoutSummaryViewModel>();
         services.AddTransient<WorkoutSettingsViewModel>();
+        services.AddTransient<WorkoutPlanViewModel>();
 
         return services;
     }
@@ -273,6 +274,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<WorkoutSessionPage>();
         services.AddTransient<WorkoutSummaryPage>();
         services.AddTransient<WorkoutSettingsPage>();
+        services.AddTransient<WorkoutPlanPage>();
 
         return services;
     }
