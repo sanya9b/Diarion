@@ -178,6 +178,24 @@ jobs:
         python3 "$RUNNER_TEMP/guard.py" 120 xcrun simctl boot "$UDID"
         python3 "$RUNNER_TEMP/guard.py" 720 xcrun simctl bootstatus "$UDID" -b
 
+    - name: Wait for the runner to calm down after the boot
+      timeout-minutes: 15
+      run: |
+        # A simulator that has just booted goes on working for minutes after it says "booted". On
+        # 2026-12-09 the load of the runner stood at 400-600 on three cores when the next step
+        # began: calls that take two seconds took a minute or never came back, and the run went
+        # red or green by luck, with the app's old code as with the new. So the load is printed
+        # every half minute and the run goes on when it falls under 40, or after twelve minutes
+        # whatever it is: the next step writes the load down after each of its calls.
+        for i in $(seq 1 24); do
+          LOAD=$(sysctl -n vm.loadavg | awk '{ print $2 }')
+          echo "$(date -u +%H:%M:%S) load $LOAD"
+          if awk -v now="$LOAD" 'BEGIN { exit !(now < 40) }'; then
+            break
+          fi
+          sleep 30
+        done
+
     - name: Start the app, leave it and come back
       timeout-minutes: 20
       run: |
@@ -214,7 +232,9 @@ jobs:
         # all in this step and left nothing to say which it was.
         busy() {
           python3 "$RUNNER_TEMP/guard.py" 30 ps -Ao pcpu,pmem,etime,comm -r > "$OUT/busy.log" 2>&1 || true
-          head -n 9 "$OUT/busy.log" | cut -c1-200 | sed 's/^/         /' >> "$OUT/steps.log" || true
+          head -n 9 "$OUT/busy.log" \
+            | awk '{ n = split($0, part, "/"); printf "         %5s %5s %8s  %s\n", $1, $2, $3, (n > 1 ? part[n] : $4) }' \
+            >> "$OUT/steps.log" || true
         }
 
         finish() {
@@ -433,6 +453,24 @@ jobs:
         python3 "$RUNNER_TEMP/guard.py" 120 xcrun simctl boot "$UDID"
         python3 "$RUNNER_TEMP/guard.py" 720 xcrun simctl bootstatus "$UDID" -b
 
+    - name: Wait for the runner to calm down after the boot
+      timeout-minutes: 15
+      run: |
+        # A simulator that has just booted goes on working for minutes after it says "booted". On
+        # 2026-12-09 the load of the runner stood at 400-600 on three cores when the next step
+        # began: calls that take two seconds took a minute or never came back, and the run went
+        # red or green by luck, with the app's old code as with the new. So the load is printed
+        # every half minute and the run goes on when it falls under 40, or after twelve minutes
+        # whatever it is: the next step writes the load down after each of its calls.
+        for i in $(seq 1 24); do
+          LOAD=$(sysctl -n vm.loadavg | awk '{ print $2 }')
+          echo "$(date -u +%H:%M:%S) load $LOAD"
+          if awk -v now="$LOAD" 'BEGIN { exit !(now < 40) }'; then
+            break
+          fi
+          sleep 30
+        done
+
     - name: Start the app twice
       timeout-minutes: 12
       run: |
@@ -464,7 +502,9 @@ jobs:
         # all in this step and left nothing to say which it was.
         busy() {
           python3 "$RUNNER_TEMP/guard.py" 30 ps -Ao pcpu,pmem,etime,comm -r > "$OUT/busy.log" 2>&1 || true
-          head -n 9 "$OUT/busy.log" | cut -c1-200 | sed 's/^/         /' >> "$OUT/steps.log" || true
+          head -n 9 "$OUT/busy.log" \
+            | awk '{ n = split($0, part, "/"); printf "         %5s %5s %8s  %s\n", $1, $2, $3, (n > 1 ? part[n] : $4) }' \
+            >> "$OUT/steps.log" || true
         }
 
         finish() {
