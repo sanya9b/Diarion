@@ -6,9 +6,12 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Messages;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using Diarion.Services;
+using Diarion.Services.Workouts;
 using Diarion.Core.Services;
 using Diarion.ViewModels;
+using Diarion.ViewModels.Workouts;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -28,6 +31,7 @@ public class MainViewModelTests
     private readonly Mock<ICalendarService> _calendarServiceMock;
     private readonly Mock<IMenuConfigurationService> _menuConfigServiceMock;
     private readonly Mock<IMoodIconSetService> _moodIconSetsMock = new();
+    private readonly Mock<IWorkoutService> _workoutServiceMock = new();
 
     private readonly CalendarSectionViewModel _calendarSection;
     private readonly PlannerSectionViewModel _plannerSection;
@@ -76,6 +80,13 @@ public class MainViewModelTests
             .Setup(s => s.GetDefaultMenuItems())
             .Returns(new List<QuickMenuItem>());
 
+        _workoutServiceMock
+            .Setup(s => s.GetSessionsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .ReturnsAsync(new List<WorkoutSessionRecord>());
+        _workoutServiceMock
+            .Setup(s => s.GetActivePlanAsync())
+            .ReturnsAsync((WorkoutPlanStatus?)null);
+
         _calendarSection = new CalendarSectionViewModel(
             _calendarServiceMock.Object,
             _cycleLogServiceMock.Object,
@@ -117,7 +128,45 @@ public class MainViewModelTests
             new Mock<CycleStatusViewModel>(_cycleLogServiceMock.Object, _profileServiceMock.Object).Object,
             new TourViewModel(_profileServiceMock.Object, new TourService()),
             _moodIconSetsMock.Object,
-            new QuickNoteViewModel(new Mock<INoteService>().Object));
+            new QuickNoteViewModel(new Mock<INoteService>().Object),
+            new WorkoutDayViewModel(_workoutServiceMock.Object, _navigationServiceMock.Object, TimeProvider.System));
+    }
+
+    [Fact]
+    public async Task LoadEntries_ReadsTheWorkoutsOfTheDay_ForItsBlock()
+    {
+        var day = DateTime.Today;
+        _workoutServiceMock
+            .Setup(s => s.GetSessionsAsync(day, day))
+            .ReturnsAsync(new List<WorkoutSessionRecord>
+            {
+                new()
+                {
+                    WorkoutId = "easy-start", Date = day, StartedAt = day.AddHours(7), ActiveSeconds = 350,
+                    ExercisesDone = 9, ExercisesPlanned = 9, Outcome = WorkoutOutcome.Completed
+                }
+            });
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.WorkoutDay.IsVisible.Should().BeTrue();
+        viewModel.WorkoutDay.Sessions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task LoadEntries_WithTheWorkoutBlockSwitchedOff_ReadsNoWorkouts()
+    {
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { IsWorkoutBlockVisible = false });
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.WorkoutDay.IsVisible.Should().BeFalse();
+        _workoutServiceMock.Verify(s => s.GetSessionsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()), Times.Never);
+        _workoutServiceMock.Verify(s => s.GetActivePlanAsync(), Times.Never);
     }
 
     [Fact]

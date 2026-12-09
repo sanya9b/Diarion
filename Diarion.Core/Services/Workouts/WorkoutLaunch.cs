@@ -1,3 +1,4 @@
+using System;
 using Diarion.Models.Workouts;
 
 namespace Diarion.Services.Workouts;
@@ -39,4 +40,23 @@ public static class WorkoutRoutes
 
     /// <summary>The id of the built workout the builder is to change, as text; without it the builder starts a new one.</summary>
     public const string CustomWorkoutParameter = "CustomWorkoutId";
+
+    /// <summary>
+    /// What the module's screen is opened for, when it is opened for more than itself: the name
+    /// of the thing to do, a colon, and a mark that makes this asking unlike any other. The screen
+    /// acts on an intent once; the mark is how it tells a new asking from the one it has already
+    /// answered, whatever the navigation hands back to it when the person returns to the screen.
+    /// </summary>
+    public const string IntentParameter = "Intent";
+
+    /// <summary>Today's workout of the plan, with the list of its exercises open.</summary>
+    public const string PlanDayIntent = "plan-day";
+
+    /// <summary>A new asking for today's workout of the plan.</summary>
+    public static string NewPlanDayIntent() => PlanDayIntent + ":" + Guid.NewGuid().ToString("N");
+
+    /// <summary>True when <paramref name="intent"/> asks for today's workout of the plan.</summary>
+    public static bool IsPlanDayIntent(string? intent) =>
+        intent is not null
+        && (intent == PlanDayIntent || intent.StartsWith(PlanDayIntent + ":", StringComparison.Ordinal));
 }

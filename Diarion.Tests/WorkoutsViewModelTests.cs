@@ -946,4 +946,115 @@ public class WorkoutsViewModelTests : IDisposable
         screen.IsPreviewOpen.Should().BeFalse();
         screen.WorkoutName.Should().Be(inHand);
     }
+
+    // ---- Opened for today's workout of the plan (the day's block, D8) --------------
+
+    [Fact]
+    public async Task OpenedForTodaysWorkoutOfThePlan_TheScreenComesUpWithItsList()
+    {
+        TheNoticeIsAnsweredWith(true);
+        var plan = await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = Screen();
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeTrue("the press on the day's block was the press on \"Start\"");
+        screen.WorkoutName.Should().Be(PlanWorkout(0, 0));
+        screen.PlanNote.Should().Be("За планом: тренування 1 з 12");
+
+        await screen.BeginCommand.ExecuteAsync(null);
+
+        _launched!.Workout.Id.Should().Be(plan.Plan!.Weeks[0].Days[0].Workout);
+        _launched.Context!.PlanRunId.Should().Be(plan.Run.Id);
+    }
+
+    [Fact]
+    public async Task TheSameAsking_IsAnsweredOnce_HoweverOftenTheScreenIsReadAgain()
+    {
+        // The screen is read each time it appears; the person who closed the list, or came back
+        // from the session it led to, is not shown it again.
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = Screen();
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+        await screen.LoadAsync();
+        screen.ClosePreviewCommand.Execute(null);
+
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ANewAsking_IsAnsweredAgain()
+    {
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = Screen();
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+        await screen.LoadAsync();
+        screen.ClosePreviewCommand.Execute(null);
+
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task OpenedForThePlansWorkout_WithNoneWaiting_TheScreenIsItsUsualSelf()
+    {
+        // A day of rest: the plan was begun today, Monday, on Wednesdays and Fridays.
+        await _workouts.StartPlanAsync("month", [DayOfWeek.Wednesday, DayOfWeek.Friday], Today);
+        var screen = Screen();
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeFalse();
+        screen.IsFollowingPlan.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task OpenedForSomethingTheScreenDoesNotKnow_ItIsItsUsualSelf()
+    {
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = Screen();
+        screen.Intent = "something-else:1";
+
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task InADiaryThatIsOnlyRead_TheAskingOpensNoList()
+    {
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        _access.SetupGet(a => a.CanWrite).Returns(false);
+        var screen = Screen();
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("plan-day", true)]
+    [InlineData("plan-day:0f3a", true)]
+    [InlineData("plan-daily:0f3a", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void AnAskingForThePlansDay_IsKnownByItsName(string? intent, bool known) =>
+        WorkoutRoutes.IsPlanDayIntent(intent).Should().Be(known);
+
+    [Fact]
+    public void EachAskingForThePlansDay_IsUnlikeTheOneBefore()
+    {
+        var first = WorkoutRoutes.NewPlanDayIntent();
+        var second = WorkoutRoutes.NewPlanDayIntent();
+
+        WorkoutRoutes.IsPlanDayIntent(first).Should().BeTrue();
+        second.Should().NotBe(first);
+    }
 }

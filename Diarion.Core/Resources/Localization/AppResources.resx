@@ -3388,4 +3388,13 @@
   <data name="WorkoutSettingsReminderDenied" xml:space="preserve">
     <value>Notifications for Diarion are turned off in the phone's settings.</value>
   </data>
+  <data name="BlockWorkoutsLabel" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="WorkoutDayPlanCaption" xml:space="preserve">
+    <value>Today by the plan</value>
+  </data>
+  <data name="WorkoutDayOpen" xml:space="preserve">
+    <value>Open workouts</value>
+  </data>
 </root>

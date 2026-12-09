@@ -191,6 +191,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<HabitsSectionViewModel>();
         services.AddTransient<CycleStatusViewModel>();
         services.AddTransient<QuickNoteViewModel>();
+        services.AddTransient<Diarion.ViewModels.Workouts.WorkoutDayViewModel>();
         services.AddTransient<MainViewModel>();
         services.AddTransient<LockViewModel>();
         services.AddTransient<PinSetupViewModel>();

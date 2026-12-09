@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             xmlns:models="clr-namespace:Diarion.Models.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Controls.WorkoutDaySection"
+             x:DataType="workouts:WorkoutDayViewModel">
+
+    <!-- The "Workouts" block of the day (spec 22, D8). It is on the screen only when the day has
+         something to say (the page binds its visibility): the workouts done on the day, in the order
+         they were done, and under them, on today alone, the workout of the plan that waits.
+         The header takes the press and leads to the module; the pill beside the plan's workout
+         begins it. Two targets one under the other, not one inside the other.
+         Monochrome like the other blocks; the one colour is the mark of how a workout felt, beside
+         the word that says it, as in the module's history. -->
+    <Border Style="{StaticResource Card}" Padding="0">
+        <VerticalStackLayout Spacing="0">
+            <Grid behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                  ColumnDefinitions="*,Auto" ColumnSpacing="10" Padding="16,14,16,12" MinimumHeightRequest="44"
+                  SemanticProperties.Description="{localization:Translate Key=WorkoutDayOpen}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                </Grid.GestureRecognizers>
+                <Label Grid.Column="0" Text="{localization:Translate Key=BlockWorkoutsLabel}"
+                       Style="{StaticResource SectionHeader}" VerticalOptions="Center" InputTransparent="True" />
+                <Path Grid.Column="1" Data="M 9 5 L 16 12 L 9 19"
+                      Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.8"
+                      StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                      WidthRequest="12" HeightRequest="12" InputTransparent="True" VerticalOptions="Center" />
+            </Grid>
+
+            <VerticalStackLayout Spacing="12" Padding="16,0,16,14">
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding HasSessions}"
+                                     BindableLayout.ItemsSource="{Binding Sessions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="workouts:WorkoutDaySession">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinimumHeightRequest="24">
+                                <BoxView Grid.Column="0" WidthRequest="4" CornerRadius="2" VerticalOptions="Fill"
+                                         Color="{DynamicResource Theme_Dust_Ocean}">
+                                    <BoxView.Triggers>
+                                        <DataTrigger TargetType="BoxView" Binding="{Binding Rating}" Value="{x:Static models:WorkoutRating.Easy}">
+                                            <Setter Property="Color" Value="{DynamicResource Theme_Sage}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="BoxView" Binding="{Binding Rating}" Value="{x:Static models:WorkoutRating.JustRight}">
+                                            <Setter Property="Color" Value="{DynamicResource Theme_Amber}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="BoxView" Binding="{Binding Rating}" Value="{x:Static models:WorkoutRating.Hard}">
+                                            <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
+                                        </DataTrigger>
+                                    </BoxView.Triggers>
+                                </BoxView>
+                                <Label Grid.Column="1" Text="{Binding Name}" FontSize="14" FontAttributes="Bold"
+                                       LineBreakMode="WordWrap" VerticalOptions="Center"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Grid.Column="2" Text="{Binding Detail}" FontSize="12"
+                                       LineBreakMode="NoWrap" VerticalOptions="Center"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <BoxView HeightRequest="1" IsVisible="{Binding HasBoth}" Opacity="0.5"
+                         Color="{DynamicResource Theme_Dust_Ocean}" />
+
+                <Grid IsVisible="{Binding HasPlanDay}" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{localization:Translate Key=WorkoutDayPlanCaption}" FontSize="12"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding PlanWorkout}" FontSize="15" FontAttributes="Bold" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                    </VerticalStackLayout>
+                    <Grid Grid.Column="1" VerticalOptions="Center"
+                          behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                          MinimumHeightRequest="44"
+                          SemanticProperties.Description="{localization:Translate Key=WorkoutStartButton}">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding StartCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Border HeightRequest="40" Padding="16,0" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                                VerticalOptions="Center" InputTransparent="True"
+                                BackgroundColor="{DynamicResource Theme_Midnight_Snow}">
+                            <Label Text="{localization:Translate Key=WorkoutStartButton}" FontSize="13" FontAttributes="Bold"
+                                   VerticalOptions="Center" LineBreakMode="NoWrap"
+                                   TextColor="{DynamicResource Theme_Snow_Midnight}" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+
+</ContentView>

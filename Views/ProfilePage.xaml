@@ -369,6 +369,11 @@
                             <Switch Grid.Column="1" IsToggled="{Binding Profile.IsHabitsBlockVisible}" VerticalOptions="Center" />
                         </Grid>
 
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockWorkoutsLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsWorkoutBlockVisible}" VerticalOptions="Center" />
+                        </Grid>
+
                         <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" Margin="0,2" />
 
                         <!-- The guides, replayable. They belong to this card because they are about

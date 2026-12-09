@@ -122,7 +122,13 @@ public partial class WorkoutLevelChoice : ObservableObject
 /// (D17) and hands them here to be kept; this class only knows which are missing and which file
 /// shows which exercise.
 /// </para>
+/// <para>
+/// The screen can be opened with an intent (<see cref="WorkoutRoutes.IntentParameter"/>): the
+/// day's block opens it for today's workout of the plan, and then the list of that workout is up
+/// as soon as the screen has read what it shows.
+/// </para>
 /// </summary>
+[QueryProperty(nameof(Intent), WorkoutRoutes.IntentParameter)]
 public partial class WorkoutsViewModel : BaseViewModel
 {
     private readonly IWorkoutCatalog _catalog;
@@ -138,6 +144,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
     private WorkoutProgramChoice _program;
     private ExerciseRow? _lastShown;
+    private string? _answeredIntent;
     private WorkoutPlanStatus? _plan;
     private DateTime _today;
 
@@ -411,6 +418,9 @@ public partial class WorkoutsViewModel : BaseViewModel
     public IReadOnlyList<string> MissingPictures =>
         _catalog.Exercises.Where(e => e.Animated && !_files.ContainsKey(e.Id)).Select(e => e.Id).ToList();
 
+    /// <summary>What the screen was opened for, if for more than itself; see <see cref="WorkoutRoutes.IntentParameter"/>.</summary>
+    public string? Intent { get; set; }
+
     /// <summary>Reads everything the screen shows. Called each time the screen appears: a session just ended, or a workout just built, changes it.</summary>
     public async Task LoadAsync()
     {
@@ -463,6 +473,21 @@ public partial class WorkoutsViewModel : BaseViewModel
         }
 
         HasHistory = History.Count > 0;
+
+        await AnswerIntentAsync();
+    }
+
+    /// <summary>
+    /// Does what the screen was opened for, once. The screen is read again each time it appears,
+    /// and the session it led to brings the person back here: the same asking is not answered a
+    /// second time.
+    /// </summary>
+    private async Task AnswerIntentAsync()
+    {
+        if (Intent is not { } intent || intent == _answeredIntent) return;
+
+        _answeredIntent = intent;
+        if (WorkoutRoutes.IsPlanDayIntent(intent)) await StartPlanDayAsync();
     }
 
     [RelayCommand]

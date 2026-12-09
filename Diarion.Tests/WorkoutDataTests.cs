@@ -155,6 +155,7 @@ public class WorkoutDataTests : IDisposable
         profile.IsWorkoutSoundsEnabled.Should().BeTrue();
         profile.IsWorkoutReminderEnabled.Should().BeFalse();
         profile.WorkoutReminderTime.Should().Be(new TimeSpan(18, 0, 0));
+        profile.IsWorkoutBlockVisible.Should().BeTrue("the day's block is there until it is switched off");
         profile.WorkoutDisclaimerAcceptedAt.Should().BeNull();
         profile.WorkoutFigure.Should().BeNull();
         new[] { profile.WorkoutSkinColor, profile.WorkoutHairColor, profile.WorkoutShirtColor, profile.WorkoutShortsColor }
@@ -187,6 +188,7 @@ public class WorkoutDataTests : IDisposable
             .Including(p => p.IsWorkoutSoundsEnabled)
             .Including(p => p.IsWorkoutReminderEnabled)
             .Including(p => p.WorkoutReminderTime)
+            .Including(p => p.IsWorkoutBlockVisible)
             .Including(p => p.WorkoutDisclaimerAcceptedAt)
             .Including(p => p.WorkoutFigure)
             .Including(p => p.WorkoutSkinColor)
@@ -271,6 +273,7 @@ public class WorkoutDataTests : IDisposable
         profile.IsWorkoutVoiceEnabled = false;
         profile.IsWorkoutReminderEnabled = true;
         profile.WorkoutReminderTime = new TimeSpan(7, 30, 0);
+        profile.IsWorkoutBlockVisible = false;
         profile.WorkoutDisclaimerAcceptedAt = agreed;
         profile.WorkoutFigure = ExerciseFigure.Male;
         profile.WorkoutSkinColor = FigureAppearance.SkinTones[0];
@@ -286,6 +289,7 @@ public class WorkoutDataTests : IDisposable
         read.IsWorkoutSoundsEnabled.Should().BeTrue();
         read.IsWorkoutReminderEnabled.Should().BeTrue();
         read.WorkoutReminderTime.Should().Be(new TimeSpan(7, 30, 0));
+        read.IsWorkoutBlockVisible.Should().BeFalse();
         read.WorkoutDisclaimerAcceptedAt!.Value.ToUniversalTime().Should().Be(agreed);
         read.WorkoutFigure.Should().Be(ExerciseFigure.Male);
         read.WorkoutSkinColor.Should().Be(FigureAppearance.SkinTones[0]);

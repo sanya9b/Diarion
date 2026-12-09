@@ -3388,4 +3388,13 @@
   <data name="WorkoutSettingsReminderDenied" xml:space="preserve">
     <value>Сповіщення для Diarion вимкнено в налаштуваннях телефона.</value>
   </data>
+  <data name="BlockWorkoutsLabel" xml:space="preserve">
+    <value>Тренування</value>
+  </data>
+  <data name="WorkoutDayPlanCaption" xml:space="preserve">
+    <value>Сьогодні за планом</value>
+  </data>
+  <data name="WorkoutDayOpen" xml:space="preserve">
+    <value>Відкрити тренування</value>
+  </data>
 </root>

@@ -45,6 +45,9 @@ public partial class MainViewModel : BaseViewModel
     /// <summary>The note field at the foot of the day; what it takes goes to Notes, not to the day.</summary>
     public QuickNoteViewModel QuickNote { get; }
 
+    /// <summary>The "Workouts" block of the day (spec 22, D8): there only when the day has something to say.</summary>
+    public Workouts.WorkoutDayViewModel WorkoutDay { get; }
+
     [ObservableProperty]
     private DiaryEntryViewModel? _currentEntry;
 
@@ -119,6 +122,7 @@ public partial class MainViewModel : BaseViewModel
         TourViewModel tour,
         IMoodIconSetService moodIconSets,
         QuickNoteViewModel quickNote,
+        Workouts.WorkoutDayViewModel workoutDay,
         ICrashReporter? crashReporter = null,
         Diarion.Services.Review.IReviewPromptService? reviewPrompt = null)
     {
@@ -141,6 +145,7 @@ public partial class MainViewModel : BaseViewModel
         CycleStatusSection = cycleStatusSection;
         Tour = tour;
         QuickNote = quickNote;
+        WorkoutDay = workoutDay;
 
         Title = Diarion.Resources.Localization.AppResources.MyEntriesTitle;
 
@@ -384,6 +389,10 @@ public partial class MainViewModel : BaseViewModel
                 // and a day that no longer counts must not keep showing the one it was given.
                 CurrentEntry.CycleDay = CycleStatusSection.IsVisible ? CycleStatusSection.CycleDay : string.Empty;
             }
+
+            // The day's workouts are their own records, not a part of the entry; the block reads
+            // them itself and fails nothing if it cannot.
+            await WorkoutDay.LoadAsync(date, Profile.IsWorkoutBlockVisible);
         }
         finally
         {

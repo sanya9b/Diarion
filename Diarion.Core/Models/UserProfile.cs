@@ -130,6 +130,10 @@ public partial class UserProfile : ObservableObject
     [ObservableProperty] private bool _isWorkoutReminderEnabled;
     [ObservableProperty] private TimeSpan _workoutReminderTime = new(18, 0, 0);
 
+    // Блок «Тренування» на екрані дня (D8, R11). Як і решта блоків, типово показаний: значення
+    // в ініціалізаторі дістається і профілям, збереженим до появи поля.
+    [ObservableProperty] private bool _isWorkoutBlockVisible = true;
+
     /// <summary>
     /// When the person agreed to the health notice shown before the first session (spec 22, D16);
     /// null until then, which is also what every older profile reads as.

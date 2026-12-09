@@ -4140,5 +4140,17 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutSettingsReminderDenied {
             get { return ResourceManager.GetString("WorkoutSettingsReminderDenied", resourceCulture) ?? string.Empty; }
         }
+
+        public static string BlockWorkoutsLabel {
+            get { return ResourceManager.GetString("BlockWorkoutsLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutDayPlanCaption {
+            get { return ResourceManager.GetString("WorkoutDayPlanCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutDayOpen {
+            get { return ResourceManager.GetString("WorkoutDayOpen", resourceCulture) ?? string.Empty; }
+        }
     }
 }
