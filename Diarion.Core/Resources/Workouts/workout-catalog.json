@@ -94,7 +94,13 @@
     { "id": "rower-sit-up", "number": 80, "group": "Core", "difficulty": "Medium", "sides": "None", "clip": "rower-sit-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "plank-arm-leg-raise", "number": 81, "group": "Core", "difficulty": "Hard", "sides": "Alternating", "clip": "plank-arm-leg-raise", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "side-leg-swings", "number": 82, "group": "Warmup", "difficulty": "Warmup", "sides": "Each", "clip": "side-leg-swings", "camera": { "yaw": 12, "pitch": 10 }, "quiet": true, "animated": true },
-    { "id": "lying-hamstring-stretch", "number": 83, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "lying-hamstring-stretch", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true }
+    { "id": "lying-hamstring-stretch", "number": 83, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "lying-hamstring-stretch", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "high-jumper", "number": 84, "group": "Cardio", "difficulty": "Easy", "sides": "None", "clip": "high-jumper", "camera": { "yaw": 50, "pitch": 10 }, "quiet": false, "animated": true },
+    { "id": "squat-toe-touch", "number": 85, "group": "Legs", "difficulty": "Medium", "sides": "None", "clip": "squat-toe-touch", "camera": { "yaw": 55, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "side-plank-leg-raise", "number": 86, "group": "Core", "difficulty": "Hard", "sides": "Each", "clip": "side-plank-leg-raise", "camera": { "yaw": 20, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "standing-knee-hug", "number": 87, "group": "Warmup", "difficulty": "Warmup", "sides": "Alternating", "clip": "standing-knee-hug", "camera": { "yaw": 35, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "side-lying-quad-stretch", "number": 88, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "side-lying-quad-stretch", "camera": { "yaw": 25, "pitch": 30 }, "quiet": true, "animated": true },
+    { "id": "lying-twist", "number": 89, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "lying-twist", "camera": { "yaw": 55, "pitch": 18 }, "quiet": true, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],

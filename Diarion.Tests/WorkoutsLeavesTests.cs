@@ -170,11 +170,12 @@ public class WorkoutsLeavesTests : IDisposable
         screen.Library[0].Level.Should().Be(0, "the owner's category 0 is the warm-up moves");
         screen.Library[0].Rows.Select(r => r.ExerciseId).Should().Equal(
             [.. catalog.WarmupExercises, "shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath",
-                "big-arm-circles", "side-leg-swings"],
+                "big-arm-circles", "side-leg-swings", "standing-knee-hug"],
             "the four moves the figure leads before a workout, then the warm-up moves that are in no block");
-        screen.Library[0].Rows.SkipLast(1).Should().OnlyContain(r => r.Note == "Розминка", "the category holds the stretch too, so a row says which it is");
-        screen.Library[0].Rows[^1].Note.Should().Be("Розминка · на кожен бік", "the leg swings are done with one leg and then with the other");
-        screen.Library[0].CountText.Should().Be("10 вправ");
+        screen.Library[0].Rows.Where(r => r.ExerciseId != "side-leg-swings")
+            .Should().OnlyContain(r => r.Note == "Розминка", "the category holds the stretch too, so a row says which it is");
+        screen.Library[0].Rows[^2].Note.Should().Be("Розминка · на кожен бік", "the leg swings are done with one leg and then with the other");
+        screen.Library[0].CountText.Should().Be("11 вправ");
 
         var listed = screen.Library.SelectMany(s => s.Rows).Select(r => r.ExerciseId).ToList();
         listed.Should().BeEquivalentTo(catalog.LibraryExercises.Select(e => e.Id));
@@ -190,18 +191,19 @@ public class WorkoutsLeavesTests : IDisposable
 
         var rows = screen.Library[0].Rows;
 
-        rows.Should().HaveCount(18, "ten moves of the warm-up kind and eight stretches");
+        rows.Should().HaveCount(21, "eleven moves of the warm-up kind and ten stretches");
         rows.Take(9).Should().OnlyContain(r => r.Note == "Розминка");
         rows[9].Note.Should().Be("Розминка · на кожен бік");
-        rows.Take(10).Select(r => r.ExerciseId).Should().EndWith(
+        rows[10].Note.Should().Be("Розминка", "the knee hug changes legs every time: there is nothing to say about sides");
+        rows.Take(11).Select(r => r.ExerciseId).Should().EndWith(
             ["shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath", "big-arm-circles",
-                "side-leg-swings"],
+                "side-leg-swings", "standing-knee-hug"],
             "they come later in the catalogue than the stretches, and still stand with the warm-up");
-        rows.Skip(10).Select(r => r.Note).Should().Equal(
+        rows.Skip(11).Select(r => r.Note).Should().Equal(
             "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка", "Розтяжка · на кожен бік", "Розтяжка", "Розтяжка",
-            "Розтяжка · на кожен бік");
-        rows[^1].ExerciseId.Should().Be("lying-hamstring-stretch");
-        screen.Library[0].CountText.Should().Be("18 вправ");
+            "Розтяжка · на кожен бік", "Розтяжка · на кожен бік", "Розтяжка · на кожен бік");
+        rows[^1].ExerciseId.Should().Be("lying-twist");
+        screen.Library[0].CountText.Should().Be("21 вправа");
     }
 
     [Fact]

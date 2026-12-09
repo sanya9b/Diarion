@@ -3505,6 +3505,24 @@
   <data name="WorkoutCatalogExerciseLyingHamstringStretch" xml:space="preserve">
     <value>Lying hamstring stretch</value>
   </data>
+  <data name="WorkoutCatalogExerciseHighJumper" xml:space="preserve">
+    <value>High jumper</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSquatToeTouch" xml:space="preserve">
+    <value>Squat and toe touch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlankLegRaise" xml:space="preserve">
+    <value>Side plank leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStandingKneeHug" xml:space="preserve">
+    <value>Standing knee hugs</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLyingQuadStretch" xml:space="preserve">
+    <value>Side-lying quad stretch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLyingTwist" xml:space="preserve">
+    <value>Lying twist</value>
+  </data>
   <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
     <value>Energy boost</value>
   </data>

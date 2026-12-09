@@ -252,6 +252,15 @@
       "voice": "Sulafat",
       "words": "Half squat"
     },
+    "exercise-high-jumper": {
+      "fingerprint": "969e0296bda79410",
+      "model": "gemini-3.8-flash-tts",
+      "say": "High jumper",
+      "seconds": 0.98,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "High jumper"
+    },
     "exercise-high-knees": {
       "fingerprint": "47025af591bdc75a",
       "model": "gemini-3.8-flash-tts",
@@ -350,6 +359,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Lying hamstring stretch"
+    },
+    "exercise-lying-twist": {
+      "fingerprint": "010aa365e3b670ed",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Lying twist",
+      "seconds": 1.43,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Lying twist"
     },
     "exercise-march-arm-swings": {
       "fingerprint": "8a62ee1b19f28700",
@@ -567,6 +585,15 @@
       "voice": "Sulafat",
       "words": "Side-lying leg raises"
     },
+    "exercise-side-lying-quad-stretch": {
+      "fingerprint": "c1c7d50a112927e6",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Side-lying quad stretch",
+      "seconds": 1.99,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Side-lying quad stretch"
+    },
     "exercise-side-plank": {
       "fingerprint": "ac987c28ebbbb825",
       "model": "gemini-3.8-flash-tts",
@@ -584,6 +611,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Side plank hip raises"
+    },
+    "exercise-side-plank-leg-raise": {
+      "fingerprint": "2f5ef3dbbc9effe3",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Side plank leg raises",
+      "seconds": 1.81,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Side plank leg raises"
     },
     "exercise-single-leg-glute-bridge": {
       "fingerprint": "97f682ce0903cf21",
@@ -656,6 +692,24 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Squats with calf raise"
+    },
+    "exercise-squat-toe-touch": {
+      "fingerprint": "d977bb5dd632fd90",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Squat and toe touch",
+      "seconds": 2.09,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Squat and toe touch"
+    },
+    "exercise-standing-knee-hug": {
+      "fingerprint": "ca3806a67eab835b",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Standing knee hugs",
+      "seconds": 1.51,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Standing knee hugs"
     },
     "exercise-standing-knee-to-elbow": {
       "fingerprint": "de25ba4c180615e7",
@@ -1082,6 +1136,15 @@
       "voice": "Sulafat",
       "words": "Напівприсідання"
     },
+    "exercise-high-jumper": {
+      "fingerprint": "1584386599c45186",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Підско́ки з висо́ким стрибко́м",
+      "seconds": 1.94,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Підскоки з високим стрибком"
+    },
     "exercise-high-knees": {
       "fingerprint": "ddf72907e35d8689",
       "model": "gemini-3.8-flash-tts",
@@ -1180,6 +1243,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Розтягування задньої поверхні стегна лежачи"
+    },
+    "exercise-lying-twist": {
+      "fingerprint": "f2e76ced041a073a",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Поворо́т та́за ле́жачи",
+      "seconds": 1.67,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Поворот таза лежачи"
     },
     "exercise-march-arm-swings": {
       "fingerprint": "d8eb2f61a3a1bbc1",
@@ -1397,6 +1469,15 @@
       "voice": "Sulafat",
       "words": "Відведення ноги лежачи на боці"
     },
+    "exercise-side-lying-quad-stretch": {
+      "fingerprint": "ffbda21571af75eb",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Розтя́гування пере́дньої пове́рхні стегна́",
+      "seconds": 2.75,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Розтягування передньої поверхні стегна"
+    },
     "exercise-side-plank": {
       "fingerprint": "30c4f29e91cd9019",
       "model": "gemini-3.8-flash-tts",
@@ -1414,6 +1495,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Бічна планка з підніманням і опусканням таза"
+    },
+    "exercise-side-plank-leg-raise": {
+      "fingerprint": "8184000f2c545c3d",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Бічна́ пла́нка з підйо́мом ноги́",
+      "seconds": 2.19,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Бічна планка з підйомом ноги"
     },
     "exercise-single-leg-glute-bridge": {
       "fingerprint": "53902089f56dd114",
@@ -1486,6 +1576,24 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Присідання з підйомом на носки"
+    },
+    "exercise-squat-toe-touch": {
+      "fingerprint": "e6b6506a99e542cf",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Присіда́ння з на́хилом впере́д",
+      "seconds": 2.23,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Присідання з нахилом вперед"
+    },
+    "exercise-standing-knee-hug": {
+      "fingerprint": "f9d1dc62955aace9",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Підтя́гування колі́на до груде́й сто́ячи",
+      "seconds": 2.46,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Підтягування коліна до грудей стоячи"
     },
     "exercise-standing-knee-to-elbow": {
       "fingerprint": "3519393f02885f18",

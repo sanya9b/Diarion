@@ -139,6 +139,12 @@ const VIEWS = {
   'plank-arm-leg-raise': FLOOR,
   'side-leg-swings': { yaw: 12, pitch: 10 },        // from the front: the leg swings from side to side
   'lying-hamstring-stretch': FLOOR,
+  'high-jumper': { yaw: 50, pitch: 10 },            // more from the side: the arms swing forward and back
+  'squat-toe-touch': { yaw: 55, pitch: 10 },        // from the side: the trunk folds down to the toes
+  'side-plank-leg-raise': { yaw: 20, pitch: 13 },   // lying across the view, as the side plank
+  'standing-knee-hug': { yaw: 35, pitch: 10 },
+  'side-lying-quad-stretch': { yaw: 25, pitch: 30 }, // from above: the foot is held behind the body
+  'lying-twist': { yaw: 55, pitch: 18 },            // a little from above: the knee goes across the body
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -231,6 +237,14 @@ const POSTERS = {
   'plank-arm-leg-raise': 0.25, // an arm reaching forward and the opposite leg up
   'side-leg-swings': 0.5,     // the leg out to the side
   'lying-hamstring-stretch': 0.5, // the leg upright in both hands
+  // on the way up in the high jump, the arms up and forward: at the very top, with the arms
+  // straight overhead, the fingertips leave the picture of a card
+  'high-jumper': 0.53,
+  'squat-toe-touch': 0.75,    // folded forward, the fingers at the floor: the squat is another exercise's picture
+  'side-plank-leg-raise': 0.43, // the upper leg up
+  'standing-knee-hug': 0.25,  // the first knee in both hands
+  'side-lying-quad-stretch': 0.5, // the foot in the hand, the heel at the seat
+  'lying-twist': 0.5,         // the knee across the body, low over the floor
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

@@ -657,3 +657,44 @@ collection's, shortened. English names are ours.
 - **english:** Lying hamstring stretch.
 - **ukrainian:** Розтягування задньої поверхні стегна лежачи
 - **confidence:** medium at most: printed with a description of this very movement in one school teacher's presentation, whose text looks gathered from other materials; two university manuals describe the movement without a name. Descriptive; the Ukrainian sources have no established name for it.
+
+## Added 2026-12-09: the six exercises of the fourth batch from the owner's collection
+
+Numbers 84 to 89. The collection of exercises (`exercises-r2.md`) found no reliable Ukrainian name
+for any of the six, so all six are descriptive; nothing was searched again here. The notes below
+are the collection's, shortened. English names are ours.
+
+### high-jumper
+- **english:** High jumper.
+- **ukrainian:** Підскоки з високим стрибком
+- **alternatives:** «Підскоки й високий стрибок із махами рук» (the collection's working name in full).
+- **confidence:** none: the collection searched and found no reliable Ukrainian name. Descriptive, shortened from its working name. For the owner to confirm or replace.
+
+### squat-toe-touch
+- **english:** Squat and toe touch.
+- **ukrainian:** Присідання з нахилом вперед
+- **alternatives:** «Глибокий присід і нахил до підлоги» (the collection's working name).
+- **confidence:** none: the collection searched and found no reliable Ukrainian name. Descriptive, in the words the app already uses («Присідання», «Нахил вперед сидячи»). For the owner to confirm or replace.
+
+### side-plank-leg-raise
+- **english:** Side plank leg raises.
+- **ukrainian:** Бічна планка з підйомом ноги
+- **confidence:** low: composed from the app's «Бічна планка» and «Планка з підйомом ноги»; the collection has the exercise from one block of sources and gives no Ukrainian name found in print. For the owner to confirm or replace.
+
+### standing-knee-hug
+- **english:** Standing knee hugs.
+- **ukrainian:** Підтягування коліна до грудей стоячи
+- **alternatives:** «Підтягування колін до грудей» (what the collection found: one translated page that does not say the knee is held with the hands; other Ukrainian texts use «коліно до грудей» for a stretch lying on the back, so without «стоячи» the name can be confused).
+- **confidence:** low: the found name is weak, and ours adds «стоячи» and the singular to it. For the owner to confirm or replace.
+
+### side-lying-quad-stretch
+- **english:** Side-lying quad stretch.
+- **ukrainian:** Розтягування передньої поверхні стегна
+- **alternatives:** «Розтягування передньої поверхні стегна лежачи на боці» (our first name: it did not fit the two lines of a card of the library, so the position was dropped; the picture shows it); «Розтяжка чотириголового м'яза стегна: лежачи на боці» (what the collection found, only on machine-translated pages and in a catalogue without a description); «Розтягування стегна й гомілкостопного суглоба» (one manual whose text has traces of a translation).
+- **confidence:** low: descriptive, in parallel with «Розтягування задньої поверхні стегна лежачи». Without the position the words also cover the forms standing, kneeling and lying face down; the catalogue has none of those yet. For the owner to confirm or replace.
+
+### lying-twist
+- **english:** Lying twist.
+- **ukrainian:** Поворот таза лежачи
+- **alternatives:** «Скручування лежачи» (what the collection found for the one-leg form on two pages translated from Russian; pages written in Ukrainian use it for the form with both knees, and the same words usually name an ab exercise, so the collection advises against it without a qualifier); «Скручування хребта лежачи»; «Поворот таза лежачи з перенесенням ноги» (the collection's working name in full).
+- **confidence:** low: the beginning of the collection's working name. The listening model hears the recorded line as «Поворот та залежачи» (the same sounds, another word boundary); nobody has checked it by ear. For the owner to confirm or replace.
