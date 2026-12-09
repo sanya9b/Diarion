@@ -194,19 +194,34 @@ jobs:
         # And the step writes down each call before making it: steps.log is printed when the step
         # ends, however it ends, and goes up with the screenshots.
         guard() {
-          local limit=$1 code=0
+          local limit=$1 code=0 began=$SECONDS
           shift
           echo "$(date -u +%H:%M:%S) $*" >> "$OUT/steps.log"
           python3 "$RUNNER_TEMP/guard.py" "$limit" "$@" || code=$?
           if [ "$code" -eq 142 ]; then
             echo "         no answer in $limit s" >> "$OUT/steps.log"
           fi
+          echo "         $((SECONDS - began)) s, load $(sysctl -n vm.loadavg 2>/dev/null || true)" >> "$OUT/steps.log"
+          if [ "$code" -eq 142 ] || [ $((SECONDS - began)) -ge 20 ]; then
+            busy
+          fi
           return "$code"
+        }
+
+        # Who had the processor of the runner. The simulator's processes are the runner's own, so
+        # this names the one that starves the rest: the app, a daemon of the simulator, or
+        # something of the machine itself. Three runs of 2026-12-08 slowed down to no answer at
+        # all in this step and left nothing to say which it was.
+        busy() {
+          python3 "$RUNNER_TEMP/guard.py" 30 ps -Ao pcpu,pmem,etime,comm -r > "$OUT/busy.log" 2>&1 || true
+          head -n 9 "$OUT/busy.log" | cut -c1-200 | sed 's/^/         /' >> "$OUT/steps.log" || true
         }
 
         finish() {
           kill -9 $LOG_PID 2>/dev/null || true
           pkill -9 -f "log stream --style compact" 2>/dev/null || true
+          echo "$(date -u +%H:%M:%S) the busiest when the step ended" >> "$OUT/steps.log"
+          busy
           echo "What this step called and when (UTC):"
           cat "$OUT/steps.log" 2>/dev/null || true
         }
@@ -429,17 +444,32 @@ jobs:
         # The three rules of the first job: a time for every call of simctl, a file for what a call
         # starts inside the simulator, and the list of calls printed when the step ends.
         guard() {
-          local limit=$1 code=0
+          local limit=$1 code=0 began=$SECONDS
           shift
           echo "$(date -u +%H:%M:%S) $*" >> "$OUT/steps.log"
           python3 "$RUNNER_TEMP/guard.py" "$limit" "$@" || code=$?
           if [ "$code" -eq 142 ]; then
             echo "         no answer in $limit s" >> "$OUT/steps.log"
           fi
+          echo "         $((SECONDS - began)) s, load $(sysctl -n vm.loadavg 2>/dev/null || true)" >> "$OUT/steps.log"
+          if [ "$code" -eq 142 ] || [ $((SECONDS - began)) -ge 20 ]; then
+            busy
+          fi
           return "$code"
         }
 
+        # Who had the processor of the runner. The simulator's processes are the runner's own, so
+        # this names the one that starves the rest: the app, a daemon of the simulator, or
+        # something of the machine itself. Three runs of 2026-12-08 slowed down to no answer at
+        # all in this step and left nothing to say which it was.
+        busy() {
+          python3 "$RUNNER_TEMP/guard.py" 30 ps -Ao pcpu,pmem,etime,comm -r > "$OUT/busy.log" 2>&1 || true
+          head -n 9 "$OUT/busy.log" | cut -c1-200 | sed 's/^/         /' >> "$OUT/steps.log" || true
+        }
+
         finish() {
+          echo "$(date -u +%H:%M:%S) the busiest when the step ended" >> "$OUT/steps.log"
+          busy
           echo "What this step called and when (UTC):"
           cat "$OUT/steps.log" 2>/dev/null || true
         }
