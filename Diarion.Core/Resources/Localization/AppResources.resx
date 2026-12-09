@@ -3487,6 +3487,24 @@
   <data name="WorkoutCatalogExerciseButterflyStretch" xml:space="preserve">
     <value>Butterfly stretch</value>
   </data>
+  <data name="WorkoutCatalogExerciseSquatCalfRaise" xml:space="preserve">
+    <value>Squats with calf raise</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUpLegRaise" xml:space="preserve">
+    <value>Push-ups with leg raise</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRowerSitUp" xml:space="preserve">
+    <value>Rower sit-ups</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankArmLegRaise" xml:space="preserve">
+    <value>Plank arm and leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLegSwings" xml:space="preserve">
+    <value>Side leg swings</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLyingHamstringStretch" xml:space="preserve">
+    <value>Lying hamstring stretch</value>
+  </data>
   <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
     <value>Energy boost</value>
   </data>

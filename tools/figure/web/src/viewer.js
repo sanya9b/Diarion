@@ -134,6 +134,11 @@ const VIEWS = {
   'close-grip-push-up': { yaw: 40, pitch: 13 },     // half from the front: how close the hands stand, and the elbows going back
   'roll-up': FLOOR,
   'butterfly-stretch': { yaw: 20, pitch: 13 },      // from the front: the knees out to both sides
+  'push-up-leg-raise': FLOOR,
+  'rower-sit-up': FLOOR,
+  'plank-arm-leg-raise': FLOOR,
+  'side-leg-swings': { yaw: 12, pitch: 10 },        // from the front: the leg swings from side to side
+  'lying-hamstring-stretch': FLOOR,
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -218,6 +223,14 @@ const POSTERS = {
   'close-grip-push-up': 0.2,  // half way down: the hands close and the elbows going back; at the bottom it is small and flat
   'roll-up': 0.2,             // half way up, the arms reaching over: folded it is the seated forward fold
   'butterfly-stretch': 0.5,   // the knees down by the floor
+  // going up onto the toes, the arms on their way overhead: at the bottom it is the squat, and
+  // at the top the fingertips leave the picture of a card
+  'squat-calf-raise': 0.64,
+  'push-up-leg-raise': 0.22,  // the bottom of the first push-up, a leg up behind
+  'rower-sit-up': 0.48,       // sitting, the knees at the chest and the arms reaching past them
+  'plank-arm-leg-raise': 0.25, // an arm reaching forward and the opposite leg up
+  'side-leg-swings': 0.5,     // the leg out to the side
+  'lying-hamstring-stretch': 0.5, // the leg upright in both hands
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

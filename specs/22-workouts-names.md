@@ -616,3 +616,44 @@ are that section's notes, shortened. English names are ours.
 - **ukrainian:** Поза метелика
 - **alternatives:** «Метелик» (in one Kyiv methodical work that is the moving form, the knees going up and down).
 - **confidence:** medium: every page uses «метелик» for this position; the held stretch is described in good Ukrainian by one page, as «поза метелика».
+
+## Added 2026-12-09: the six exercises of the third batch from the owner's collection
+
+Numbers 78 to 83. As with the second batch, the names come from the owner's collection of
+exercises (`exercises-r2.md`): from its section 9 where it found a name in Ukrainian sources, and
+its own working name where it found none. Nothing was searched again here; the notes below are the
+collection's, shortened. English names are ours.
+
+### squat-calf-raise
+- **english:** Squats with calf raise.
+- **ukrainian:** Присідання з підйомом на носки
+- **confidence:** low, as the collection marked it: the words occur in Ukrainian texts, but only one page describes this movement under them, a retelling of an English article, and another site gives the name to a different exercise (rising onto the toes without leaving the squat). A clear description more than an established name.
+
+### push-up-leg-raise
+- **english:** Push-ups with leg raise.
+- **ukrainian:** Відтискання з підйомом ноги
+- **alternatives:** «Відтискання з підйомом ноги на згинанні рук» (the collection's working name in full).
+- **confidence:** none: the collection searched and found no reliable Ukrainian name. Descriptive, shortened from the collection's working name. For the owner to confirm or replace.
+
+### rower-sit-up
+- **english:** Rower sit-ups.
+- **ukrainian:** Піднімання в сід із підтягуванням колін
+- **alternatives:** a name after the sources' «Rower» or «Rowing Exercise» (a word such as «Веслування»): not found printed in Ukrainian for this movement.
+- **confidence:** none: the collection searched and found no reliable Ukrainian name; this is its working name, a description. For the owner to confirm or replace.
+
+### plank-arm-leg-raise
+- **english:** Plank arm and leg raises.
+- **ukrainian:** Планка з підйомом руки й ноги
+- **alternatives:** «Планка з опорою на дві точки» (what the collection found: one general-interest site retelling a foreign article, no authored Ukrainian source; the words also cover the form on straight arms); «Підйом протилежних руки й ноги в планці» (the collection's working name).
+- **confidence:** low: composed after the app's «Планка з підйомом ноги»; not found printed. For the owner to confirm or replace.
+
+### side-leg-swings
+- **english:** Side leg swings.
+- **ukrainian:** Махи ногою вбік
+- **alternatives:** «Махи ногою в сторону» (an authored blog's name for the same movement).
+- **confidence:** medium, as the collection marked it: one authored Ukrainian page gives the name with a standing description. The name is descriptive and has no «стоячи»: the same words name a slow leg abduction for the glutes and forms with a support, with a band or lying down, and no source describes the warm-up swing as such.
+
+### lying-hamstring-stretch
+- **english:** Lying hamstring stretch.
+- **ukrainian:** Розтягування задньої поверхні стегна лежачи
+- **confidence:** medium at most: printed with a description of this very movement in one school teacher's presentation, whose text looks gathered from other materials; two university manuals describe the movement without a name. Descriptive; the Ukrainian sources have no established name for it.

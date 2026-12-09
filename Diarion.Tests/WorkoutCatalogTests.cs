@@ -25,11 +25,11 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Library_HasTheSeventySevenExercisesOfTheSpec_NumberedInOrder()
+    public void Library_HasTheEightyThreeExercisesOfTheSpec_NumberedInOrder()
     {
         var library = Catalog.Exercises.Where(e => !e.VariantOnly).ToList();
 
-        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 77));
+        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 83));
         library.Select(e => e.Id).Should().OnlyHaveUniqueItems();
         Catalog.Exercises.Where(e => e.VariantOnly).Select(e => e.Id).Should().Equal("burpee-no-jump");
         Catalog.Exercises.Where(e => e.VariantOnly).Should().OnlyContain(e => e.Number == 0);
@@ -37,11 +37,11 @@ public class WorkoutCatalogTests
 
     [Theory]
     [InlineData(ExerciseGroup.Cardio, 14)]
-    [InlineData(ExerciseGroup.Legs, 17)]
-    [InlineData(ExerciseGroup.Upper, 10)]
-    [InlineData(ExerciseGroup.Core, 20)]
-    [InlineData(ExerciseGroup.Warmup, 9)]
-    [InlineData(ExerciseGroup.Stretch, 7)]
+    [InlineData(ExerciseGroup.Legs, 18)]
+    [InlineData(ExerciseGroup.Upper, 11)]
+    [InlineData(ExerciseGroup.Core, 22)]
+    [InlineData(ExerciseGroup.Warmup, 10)]
+    [InlineData(ExerciseGroup.Stretch, 8)]
     public void Library_GroupsAreTheSizesOfTheSpecTable(ExerciseGroup group, int expected)
     {
         Catalog.Exercises.Count(e => !e.VariantOnly && e.Group == group).Should().Be(expected);
@@ -186,6 +186,36 @@ public class WorkoutCatalogTests
         batch.Select(Catalog.Exercise).Select(e => e.Group).Should().Equal(
             ExerciseGroup.Legs, ExerciseGroup.Warmup, ExerciseGroup.Core, ExerciseGroup.Upper, ExerciseGroup.Core,
             ExerciseGroup.Stretch);
+
+        // No shipped program changed for them, and neither did the warm-up or the stretch the
+        // figure leads around a workout.
+        Catalog.Workouts.SelectMany(w => w.Exercises).Should().NotIntersectWith(batch);
+        Catalog.WarmupExercises.Concat(Catalog.StretchExercises).Should().NotIntersectWith(batch);
+    }
+
+    [Fact]
+    public void TheThirdBatchOfTheCollection_StandsInTheLibrary_AndInNoProgramYet()
+    {
+        // The owner's word of 2026-12-09 again: more exercises from his collection. The second
+        // batch took what the collection had a printed Ukrainian name for; this one takes, a
+        // group at a time, the most common of what is left that does not look like an exercise
+        // the app already has, and one of the hard ones, of which the library has few.
+        string[] batch =
+        [
+            "squat-calf-raise", "push-up-leg-raise", "rower-sit-up", "plank-arm-leg-raise", "side-leg-swings",
+            "lying-hamstring-stretch"
+        ];
+
+        Catalog.LibraryExercises.Select(e => e.Id).Should().Contain(batch);
+        batch.Select(Catalog.Exercise).Should().OnlyContain(e => e.Animated && e.Quiet);
+        batch.Select(Catalog.Exercise).Should().OnlyContain(e => e.Easier == null && e.Harder == null);
+        batch.Select(Catalog.Exercise).Select(e => e.Group).Should().Equal(
+            ExerciseGroup.Legs, ExerciseGroup.Upper, ExerciseGroup.Core, ExerciseGroup.Core, ExerciseGroup.Warmup,
+            ExerciseGroup.Stretch);
+        batch.Select(Catalog.Exercise).Select(e => e.Sides).Should().Equal(
+            ExerciseSides.None, ExerciseSides.Alternating, ExerciseSides.None, ExerciseSides.Alternating,
+            ExerciseSides.Each, ExerciseSides.Each);
+        Catalog.Exercise("plank-arm-leg-raise").Difficulty.Should().Be(ExerciseDifficulty.Hard);
 
         // No shipped program changed for them, and neither did the warm-up or the stretch the
         // figure leads around a workout.
@@ -488,14 +518,14 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void ExercisesHeldOnEachSide_AreTheTenOfTheSpec()
+    public void ExercisesHeldOnEachSide_AreTheTwelveOfTheSpec()
     {
         Catalog.Exercises.Where(e => e.Sides == ExerciseSides.Each).Select(e => e.Id)
             .Should().BeEquivalentTo(
             [
                 "side-plank", "hip-flexor-stretch", "donkey-kicks", "fire-hydrant", "side-crunch",
                 "side-lying-leg-raise", "single-leg-glute-bridge", "split-squat", "straight-leg-kickback",
-                "side-plank-hip-raise"
+                "side-plank-hip-raise", "side-leg-swings", "lying-hamstring-stretch"
             ]);
     }
 
@@ -532,9 +562,10 @@ public class WorkoutCatalogTests
     /// The exercises of the goal plans (numbers 47 to 60, the last two rows of each list) are
     /// another matter, and the name of this test does not hold for them: their levels are the
     /// estimates of the research the plans came from, checked against no published library. The
-    /// spec says so too. So are the six of the energy boost (numbers 66 to 71, the row before the
-    /// last of the warm-up list and of the easy one) and the six of the second batch from the
-    /// collection (numbers 72 to 77, the last row of the first three lists).
+    /// spec says so too. So are the six of the energy boost (numbers 66 to 71, the row
+    /// last but one of the warm-up list and of the easy one), the six of the second batch from
+    /// the collection (numbers 72 to 77, the row before the last of the first three lists) and
+    /// the six of the third batch (numbers 78 to 83, the last row of every list).
     /// </para>
     /// </summary>
     [Fact]
@@ -547,7 +578,8 @@ public class WorkoutCatalogTests
                 "march-arm-swings", "arm-circles", "torso-twists", "hip-circles", "childs-pose", "cat-cow", "cobra",
                 "seated-forward-fold", "hip-flexor-stretch", "downward-dog",
                 "shoulder-circles", "side-bends", "forward-back-bends", "overhead-reach-breath",
-                "big-arm-circles", "butterfly-stretch"
+                "big-arm-circles", "butterfly-stretch",
+                "side-leg-swings", "lying-hamstring-stretch"
             ]),
             (ExerciseDifficulty.Easy,
             [
@@ -557,7 +589,8 @@ public class WorkoutCatalogTests
                 "side-lying-leg-raise", "split-squat", "sumo-squat", "march-high-knees", "standing-knee-to-elbow",
                 "jog-in-place", "hops", "cross-country-skier",
                 "half-squat", "windmill",
-                "woodchopper"
+                "woodchopper",
+                "squat-calf-raise"
             ]),
             (ExerciseDifficulty.Medium,
             [
@@ -566,12 +599,14 @@ public class WorkoutCatalogTests
                 "wide-push-up",
                 "reverse-crunch", "flutter-kicks", "single-leg-glute-bridge", "straight-leg-kickback",
                 "sit-up", "side-plank-hip-raise", "plank-leg-raise", "ski-jumps",
-                "tiptoe-squat", "close-grip-push-up", "roll-up"
+                "tiptoe-squat", "close-grip-push-up", "roll-up",
+                "push-up-leg-raise", "rower-sit-up"
             ]),
             (ExerciseDifficulty.Hard,
             [
                 "burpee", "push-up-rotation", "burpee-no-push-up", "split-squat-jumps", "dive-bomber-push-up",
-                "leg-wipers", "v-up", "tuck-jumps"
+                "leg-wipers", "v-up", "tuck-jumps",
+                "plank-arm-leg-raise"
             ])
         ];
 

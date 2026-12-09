@@ -3487,6 +3487,24 @@
   <data name="WorkoutCatalogExerciseButterflyStretch" xml:space="preserve">
     <value>Поза метелика</value>
   </data>
+  <data name="WorkoutCatalogExerciseSquatCalfRaise" xml:space="preserve">
+    <value>Присідання з підйомом на носки</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUpLegRaise" xml:space="preserve">
+    <value>Відтискання з підйомом ноги</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRowerSitUp" xml:space="preserve">
+    <value>Піднімання в сід із підтягуванням колін</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankArmLegRaise" xml:space="preserve">
+    <value>Планка з підйомом руки й ноги</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLegSwings" xml:space="preserve">
+    <value>Махи ногою вбік</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLyingHamstringStretch" xml:space="preserve">
+    <value>Розтягування задньої поверхні стегна лежачи</value>
+  </data>
   <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
     <value>Заряд енергії</value>
   </data>

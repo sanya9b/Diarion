@@ -342,6 +342,15 @@
       "voice": "Sulafat",
       "words": "Windshield wipers"
     },
+    "exercise-lying-hamstring-stretch": {
+      "fingerprint": "0522442cecb9a531",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Lying hamstring stretch",
+      "seconds": 1.67,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Lying hamstring stretch"
+    },
     "exercise-march-arm-swings": {
       "fingerprint": "8a62ee1b19f28700",
       "model": "gemini-3.8-flash-tts",
@@ -396,6 +405,15 @@
       "voice": "Sulafat",
       "words": "Plank"
     },
+    "exercise-plank-arm-leg-raise": {
+      "fingerprint": "77071917ee7f8e16",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Plank arm and leg raises",
+      "seconds": 1.83,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Plank arm and leg raises"
+    },
     "exercise-plank-leg-raise": {
       "fingerprint": "4da4244445bf0d1e",
       "model": "gemini-3.8-flash-tts",
@@ -422,6 +440,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Push-ups"
+    },
+    "exercise-push-up-leg-raise": {
+      "fingerprint": "0c70fad2a039a528",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Push-ups with leg raise",
+      "seconds": 1.97,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Push-ups with leg raise"
     },
     "exercise-push-up-rotation": {
       "fingerprint": "9fd3492fbeeefad1",
@@ -458,6 +485,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Roll-ups"
+    },
+    "exercise-rower-sit-up": {
+      "fingerprint": "3a59ef1ba88a0a2a",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Rower sit-ups",
+      "seconds": 1.59,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Rower sit-ups"
     },
     "exercise-russian-twists": {
       "fingerprint": "ebc5493830f52c7a",
@@ -503,6 +539,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Side crunches"
+    },
+    "exercise-side-leg-swings": {
+      "fingerprint": "ca9f23c0716a1f78",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Side leg swings",
+      "seconds": 1.56,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Side leg swings"
     },
     "exercise-side-lunges": {
       "fingerprint": "c11821c53915875b",
@@ -602,6 +647,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Squats"
+    },
+    "exercise-squat-calf-raise": {
+      "fingerprint": "ffda54a7c0b79a42",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Squats with calf raise",
+      "seconds": 2.03,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Squats with calf raise"
     },
     "exercise-standing-knee-to-elbow": {
       "fingerprint": "de25ba4c180615e7",
@@ -1118,6 +1172,15 @@
       "voice": "Sulafat",
       "words": "Двірники"
     },
+    "exercise-lying-hamstring-stretch": {
+      "fingerprint": "64224e93f1c902c7",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Розтя́гування за́дньої пове́рхні стегна́ ле́жачи",
+      "seconds": 3.12,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Розтягування задньої поверхні стегна лежачи"
+    },
     "exercise-march-arm-swings": {
       "fingerprint": "d8eb2f61a3a1bbc1",
       "model": "gemini-3.8-flash-tts",
@@ -1172,6 +1235,15 @@
       "voice": "Sulafat",
       "words": "Планка на передпліччях"
     },
+    "exercise-plank-arm-leg-raise": {
+      "fingerprint": "1455f98dfd102989",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Пла́нка з підйо́мом руки́ й ноги́",
+      "seconds": 2.27,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Планка з підйомом руки й ноги"
+    },
     "exercise-plank-leg-raise": {
       "fingerprint": "db593b40db6de4a4",
       "model": "gemini-3.8-flash-tts",
@@ -1198,6 +1270,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Відтискання"
+    },
+    "exercise-push-up-leg-raise": {
+      "fingerprint": "9bbeae1bcae1dce4",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Відтиска́ння з підйо́мом ноги́",
+      "seconds": 2.16,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Відтискання з підйомом ноги"
     },
     "exercise-push-up-rotation": {
       "fingerprint": "0d5615b4060b0285",
@@ -1234,6 +1315,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Скручування вгору"
+    },
+    "exercise-rower-sit-up": {
+      "fingerprint": "86eff75e1a1d0038",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Підніма́ння в сід із підтя́гуванням колі́н",
+      "seconds": 2.62,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Піднімання в сід із підтягуванням колін"
     },
     "exercise-russian-twists": {
       "fingerprint": "7e6b1b2cea498f72",
@@ -1279,6 +1369,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Бічні скручування"
+    },
+    "exercise-side-leg-swings": {
+      "fingerprint": "832efbb29ddd7f24",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Ма́хи ного́ю вбік",
+      "seconds": 1.54,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Махи ногою вбік"
     },
     "exercise-side-lunges": {
       "fingerprint": "d5ea3bef8453b489",
@@ -1378,6 +1477,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Присідання"
+    },
+    "exercise-squat-calf-raise": {
+      "fingerprint": "28e2e5e04b64083a",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Присіда́ння з підйо́мом на носки́",
+      "seconds": 2.1,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Присідання з підйомом на носки"
     },
     "exercise-standing-knee-to-elbow": {
       "fingerprint": "3519393f02885f18",
