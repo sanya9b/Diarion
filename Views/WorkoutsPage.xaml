@@ -530,87 +530,127 @@
 
         <!-- ================= EXERCISES ================= -->
         <ScrollView x:Name="ExercisesLeaf" Grid.Row="2" IsVisible="{Binding IsExercisesTab}">
-            <VerticalStackLayout Padding="24,8,24,32" Spacing="20" BindableLayout.ItemsSource="{Binding Library}">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="workouts:ExerciseLibrarySection">
-                        <VerticalStackLayout Spacing="10">
-                            <!-- The category: three bars for how hard, its name, how many it holds. The
-                                 colour of the bars repeats what their number says. -->
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="4,0">
-                                <HorizontalStackLayout Grid.Column="0" Spacing="2" HeightRequest="16" VerticalOptions="Center">
-                                    <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="8">
-                                        <BoxView.Triggers>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Easy}">
-                                                <Setter Property="Color" Value="{DynamicResource Theme_Sage}" />
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Medium}">
-                                                <Setter Property="Color" Value="{DynamicResource Theme_Amber}" />
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Hard}">
-                                                <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                        </BoxView.Triggers>
-                                    </BoxView>
-                                    <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="12">
-                                        <BoxView.Triggers>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Medium}">
-                                                <Setter Property="Color" Value="{DynamicResource Theme_Amber}" />
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Hard}">
-                                                <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                        </BoxView.Triggers>
-                                    </BoxView>
-                                    <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="16">
-                                        <BoxView.Triggers>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Hard}">
-                                                <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                        </BoxView.Triggers>
-                                    </BoxView>
-                                </HorizontalStackLayout>
-                                <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource SectionHeader}" VerticalTextAlignment="Center" />
-                                <Label Grid.Column="2" Text="{Binding CountText}" FontSize="11" VerticalTextAlignment="Center"
-                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                            </Grid>
+            <VerticalStackLayout Padding="24,8,24,32" Spacing="16">
 
-                            <!-- Its exercises, two to a row: a picture, the name, the part of the body. -->
-                            <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding Rows}">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="workouts:ExerciseLibraryRow">
-                                        <ContentView WidthRequest="{DynamicResource TileWidth}" Margin="0,0,0,12" behaviors:PressFeedback.IsEnabled="True"
-                                                     SemanticProperties.Description="{Binding Name}"
-                                                     SemanticProperties.Hint="{localization:Translate Key=WorkoutPreviewShowExercise}">
-                                            <ContentView.GestureRecognizers>
-                                                <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ShowLibraryExerciseCommand}" CommandParameter="{Binding .}" />
-                                            </ContentView.GestureRecognizers>
-                                            <Border Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 18"
-                                                    Stroke="{DynamicResource Theme_Dust_Ocean}"
-                                                    BackgroundColor="{DynamicResource Theme_Snow_Black}">
-                                                <VerticalStackLayout Spacing="6" InputTransparent="True">
-                                                    <Border Style="{StaticResource PictureTile}" HeightRequest="116">
-                                                        <Image Source="{Binding Picture}" Aspect="AspectFit" behaviors:PictureFade.IsEnabled="True" />
-                                                    </Border>
-                                                    <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold" MaxLines="2"
-                                                           LineBreakMode="TailTruncation" Margin="4,0"
-                                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                                    <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="11" Margin="4,0,4,2"
-                                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                                                </VerticalStackLayout>
-                                            </Border>
-                                        </ContentView>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </FlexLayout>
-                        </VerticalStackLayout>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
+                <!-- The ways to look through the library: all of it, or one category of difficulty,
+                     so that a long list need not be scrolled through. The same row as over the
+                     workouts; the one in force is ink. -->
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="-24,0"
+                            IsVisible="{Binding IsLibraryFilterShown}">
+                    <HorizontalStackLayout Padding="24,0,16,0" BindableLayout.ItemsSource="{Binding LibraryFilters}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="workouts:ExerciseLibraryFilterChoice">
+                                <ContentView behaviors:PressFeedback.IsEnabled="True"
+                                             SemanticProperties.Description="{Binding Name}">
+                                    <ContentView.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.SelectLibraryFilterCommand}" CommandParameter="{Binding .}" />
+                                    </ContentView.GestureRecognizers>
+                                    <Border Style="{StaticResource ChoiceSurface}" Margin="0,0,8,0">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Label Text="{Binding Name}" Style="{StaticResource ChoiceText}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="False">
+                                                    <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Border>
+                                </ContentView>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+
+                <VerticalStackLayout x:Name="LibrarySections" Spacing="20" BindableLayout.ItemsSource="{Binding ShownLibrary}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="workouts:ExerciseLibrarySection">
+                            <VerticalStackLayout Spacing="10">
+                                <!-- The category: three bars for how hard, its name, how many it holds. The
+                                     colour of the bars repeats what their number says. -->
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="4,0">
+                                    <HorizontalStackLayout Grid.Column="0" Spacing="2" HeightRequest="16" VerticalOptions="Center">
+                                        <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="8">
+                                            <BoxView.Triggers>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Easy}">
+                                                    <Setter Property="Color" Value="{DynamicResource Theme_Sage}" />
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Medium}">
+                                                    <Setter Property="Color" Value="{DynamicResource Theme_Amber}" />
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Hard}">
+                                                    <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                            </BoxView.Triggers>
+                                        </BoxView>
+                                        <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="12">
+                                            <BoxView.Triggers>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Medium}">
+                                                    <Setter Property="Color" Value="{DynamicResource Theme_Amber}" />
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Hard}">
+                                                    <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                            </BoxView.Triggers>
+                                        </BoxView>
+                                        <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="16">
+                                            <BoxView.Triggers>
+                                                <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Hard}">
+                                                    <Setter Property="Color" Value="{DynamicResource Theme_Coral}" />
+                                                    <Setter Property="Opacity" Value="1" />
+                                                </DataTrigger>
+                                            </BoxView.Triggers>
+                                        </BoxView>
+                                    </HorizontalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource SectionHeader}" VerticalTextAlignment="Center" />
+                                    <Label Grid.Column="2" Text="{Binding CountText}" FontSize="11" VerticalTextAlignment="Center"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                </Grid>
+
+                                <!-- Its exercises, two to a row: a picture, the name, the part of the body. -->
+                                <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding Rows}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="workouts:ExerciseLibraryRow">
+                                            <ContentView WidthRequest="{DynamicResource TileWidth}" Margin="0,0,0,12" behaviors:PressFeedback.IsEnabled="True"
+                                                         SemanticProperties.Description="{Binding Name}"
+                                                         SemanticProperties.Hint="{localization:Translate Key=WorkoutPreviewShowExercise}">
+                                                <ContentView.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ShowLibraryExerciseCommand}" CommandParameter="{Binding .}" />
+                                                </ContentView.GestureRecognizers>
+                                                <Border Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 18"
+                                                        Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                                        BackgroundColor="{DynamicResource Theme_Snow_Black}">
+                                                    <VerticalStackLayout Spacing="6" InputTransparent="True">
+                                                        <Border Style="{StaticResource PictureTile}" HeightRequest="116">
+                                                            <Image Source="{Binding Picture}" Aspect="AspectFit" behaviors:PictureFade.IsEnabled="True" />
+                                                        </Border>
+                                                        <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold" MaxLines="2"
+                                                               LineBreakMode="TailTruncation" Margin="4,0"
+                                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                        <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="11" Margin="4,0,4,2"
+                                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                    </VerticalStackLayout>
+                                                </Border>
+                                            </ContentView>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 

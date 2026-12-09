@@ -213,6 +213,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private WorkoutProgramChoice _program;
     private WorkoutProgramChoice _todayProgram;
     private WorkoutFilterChoice _filter;
+    private ExerciseLibraryFilterChoice _libraryFilter;
     private WorkoutLevel _level;
     private bool _doneToday;
     private bool _read;
@@ -256,9 +257,15 @@ public partial class WorkoutsViewModel : BaseViewModel
             Levels.Add(new WorkoutLevelChoice(level));
         }
 
+        // The ways to look through the library: all of it, then each category it has.
+        _libraryFilter = ExerciseLibraryFilterChoice.All();
+        _libraryFilter.IsSelected = true;
+        LibraryFilters.Add(_libraryFilter);
         foreach (var section in ExerciseLibrary.Sections(catalog))
         {
             Library.Add(section);
+            ShownLibrary.Add(section);
+            LibraryFilters.Add(ExerciseLibraryFilterChoice.Of(section.Difficulty));
         }
 
         IsWarmupOffered = catalog.HasWarmup;
@@ -521,6 +528,18 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>The exercises the figure can show, by difficulty, the warm-up moves first.</summary>
     public ObservableCollection<ExerciseLibrarySection> Library { get; } = new();
 
+    /// <summary>The ways to look through it: all, then each category it has, in the order of the list.</summary>
+    public ObservableCollection<ExerciseLibraryFilterChoice> LibraryFilters { get; } = new();
+
+    /// <summary>The way in force.</summary>
+    public ExerciseLibraryFilterChoice LibraryFilter => _libraryFilter;
+
+    /// <summary>A library of one category has nothing to choose between.</summary>
+    public bool IsLibraryFilterShown => Library.Count > 1;
+
+    /// <summary>The categories the third leaf lists: those of <see cref="Library"/> the way in force holds.</summary>
+    public ObservableCollection<ExerciseLibrarySection> ShownLibrary { get; } = new();
+
     // ---- The figure and its pictures ------------------------------------------------------
 
     /// <summary>Which figure shows the exercises; null until the profile is read, and the figure loads nothing before.</summary>
@@ -667,6 +686,27 @@ public partial class WorkoutsViewModel : BaseViewModel
         if (choice is null || choice.IsSelected || !Filters.Contains(choice)) return;
 
         TakeFilter(choice);
+    }
+
+    /// <summary>Another way to look through the library: all of it, or one category.</summary>
+    [RelayCommand]
+    private void SelectLibraryFilter(ExerciseLibraryFilterChoice? choice)
+    {
+        if (choice is null || choice.IsSelected || !LibraryFilters.Contains(choice)) return;
+
+        foreach (var filter in LibraryFilters)
+        {
+            filter.IsSelected = ReferenceEquals(filter, choice);
+        }
+
+        _libraryFilter = choice;
+        ShownLibrary.Clear();
+        foreach (var section in Library.Where(choice.Holds))
+        {
+            ShownLibrary.Add(section);
+        }
+
+        OnPropertyChanged(nameof(LibraryFilter));
     }
 
     /// <summary>

@@ -85,6 +85,41 @@ public sealed record ExerciseLibrarySection
     public string CountText => WorkoutText.ExerciseCount(Rows.Count);
 }
 
+/// <summary>
+/// One way to look through the library: all of it, or one category of difficulty. A category is
+/// named as it is over its exercises in the list.
+/// </summary>
+public partial class ExerciseLibraryFilterChoice : ObservableObject
+{
+    private ExerciseLibraryFilterChoice(string name, ExerciseDifficulty? difficulty)
+    {
+        Name = name;
+        Difficulty = difficulty;
+    }
+
+    public static ExerciseLibraryFilterChoice All() => new(AppResources.WorkoutFilterAll, null);
+
+    public static ExerciseLibraryFilterChoice Of(ExerciseDifficulty difficulty) =>
+        new(WorkoutText.DifficultyName(difficulty), difficulty);
+
+    public string Name { get; }
+
+    /// <summary>The category it holds; null for "all".</summary>
+    public ExerciseDifficulty? Difficulty { get; }
+
+    public bool IsAll => Difficulty is null;
+
+    public bool Holds(ExerciseLibrarySection section)
+    {
+        ArgumentNullException.ThrowIfNull(section);
+
+        return IsAll || section.Difficulty == Difficulty;
+    }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
 /// <summary>Lays the catalogue's library out as a person reads it.</summary>
 public static class ExerciseLibrary
 {

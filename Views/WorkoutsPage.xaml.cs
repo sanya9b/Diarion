@@ -211,6 +211,10 @@ public partial class WorkoutsPage : ContentPage
                 _ = ShowGridAsync();
                 break;
 
+            case nameof(WorkoutsViewModel.LibraryFilter):
+                _ = ShowLibraryAsync();
+                break;
+
             case nameof(WorkoutsViewModel.PlanProgress):
                 // The first time it is the entrance that draws the ring (see EnterAsync). After
                 // that it goes on from where it stood: a day of the plan has just been done.
@@ -415,6 +419,20 @@ public partial class WorkoutsPage : ContentPage
         await Task.WhenAll(
             ProgramsGrid.FadeToAsync(1, Motion.FastMs, Motion.EaseOut),
             ProgramsGrid.TranslateToAsync(0, 0, Motion.FastMs, Motion.EaseOut));
+    }
+
+    /// <summary>
+    /// The library looked through another way: its categories change all at once, with the same
+    /// quick fade from half there as the cards of the workouts.
+    /// </summary>
+    private async Task ShowLibraryAsync()
+    {
+        LibrarySections.CancelAnimations();
+        LibrarySections.Opacity = 0.4;
+        LibrarySections.TranslationY = Motion.Offset(GridRise);
+        await Task.WhenAll(
+            LibrarySections.FadeToAsync(1, Motion.FastMs, Motion.EaseOut),
+            LibrarySections.TranslateToAsync(0, 0, Motion.FastMs, Motion.EaseOut));
     }
 
     // ---- The day's workout: the figure goes through it once -------------------------

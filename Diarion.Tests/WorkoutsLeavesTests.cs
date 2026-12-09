@@ -212,6 +212,76 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.Library.Select(s => s.Difficulty).Should().NotContain(ExerciseDifficulty.Warmup);
         screen.Library[0].Title.Should().Be("Легкі");
+        screen.LibraryFilters.Select(f => f.Name).Should().Equal("Усі", "Легкі", "Середні", "Складні");
+    }
+
+    // ---- The ways to look through the library (the owner's word of 2026-12-09) --------------
+
+    [Fact]
+    public async Task TheLibrary_IsLookedThroughByCategory_AllOfItFirst()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+
+        screen.LibraryFilters.Select(f => f.Name).Should().Equal("Усі", "Розминка й розтяжка", "Легкі", "Середні", "Складні");
+        screen.LibraryFilters.Skip(1).Select(f => f.Difficulty).Should().Equal(screen.Library.Select(s => (ExerciseDifficulty?)s.Difficulty));
+        screen.LibraryFilter.IsAll.Should().BeTrue();
+        screen.LibraryFilters.Where(f => f.IsSelected).Should().Equal(screen.LibraryFilter);
+        screen.ShownLibrary.Should().Equal(screen.Library);
+        screen.IsLibraryFilterShown.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ACategoryChosen_LeavesItsExercisesAlone_AndAllBringsTheRestBack()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+        var whole = screen.Library.ToList();
+        var changes = new List<string?>();
+        screen.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        var hard = screen.LibraryFilters.Single(f => f.Difficulty == ExerciseDifficulty.Hard);
+        screen.SelectLibraryFilterCommand.Execute(hard);
+
+        screen.LibraryFilter.Should().BeSameAs(hard);
+        screen.LibraryFilters.Where(f => f.IsSelected).Should().Equal(hard);
+        screen.ShownLibrary.Should().ContainSingle().Which.Should().BeSameAs(whole.Single(s => s.Difficulty == ExerciseDifficulty.Hard));
+        screen.Library.Should().Equal(whole, "the library itself stays whole: the pictures go to every row of it");
+        changes.Should().Contain(nameof(WorkoutsViewModel.LibraryFilter), "the page fades the list in when it changes");
+
+        screen.SelectLibraryFilterCommand.Execute(screen.LibraryFilters[0]);
+
+        screen.LibraryFilter.IsAll.Should().BeTrue();
+        screen.ShownLibrary.Should().Equal(whole);
+    }
+
+    [Fact]
+    public async Task TheCategoryInForce_ChosenAgain_ChangesNothing_NorDoesAChoiceOfAnotherScreen()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+        var easy = screen.LibraryFilters.Single(f => f.Difficulty == ExerciseDifficulty.Easy);
+        screen.SelectLibraryFilterCommand.Execute(easy);
+        var changes = new List<string?>();
+        screen.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        screen.SelectLibraryFilterCommand.Execute(easy);
+        screen.SelectLibraryFilterCommand.Execute(null);
+        screen.SelectLibraryFilterCommand.Execute(ExerciseLibraryFilterChoice.Of(ExerciseDifficulty.Hard));
+
+        changes.Should().BeEmpty();
+        screen.LibraryFilter.Should().BeSameAs(easy);
+        screen.ShownLibrary.Should().ContainSingle().Which.Difficulty.Should().Be(ExerciseDifficulty.Easy);
+    }
+
+    [Fact]
+    public async Task ThePictures_ReachTheRowsOfACategoryThatIsNotShown()
+    {
+        var screen = await Loaded(WorkoutCatalogs.WithBlocks);
+        screen.SelectLibraryFilterCommand.Execute(screen.LibraryFilters.Single(f => f.Difficulty == ExerciseDifficulty.Easy));
+        var hidden = screen.Library.Where(s => s.Difficulty != ExerciseDifficulty.Easy).SelectMany(s => s.Rows).ToList();
+        hidden.Should().NotBeEmpty().And.OnlyContain(r => !r.HasPicture);
+
+        await screen.KeepPicturesAsync(Drawn(screen.MissingPictures));
+
+        hidden.Should().OnlyContain(r => r.HasPicture, "a category chosen later must not come up without its pictures");
     }
 
     [Fact]
