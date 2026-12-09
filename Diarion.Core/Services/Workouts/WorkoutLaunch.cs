@@ -32,6 +32,12 @@ public static class WorkoutRoutes
     public const string Builder = "WorkoutBuilder";
     public const string Plan = "WorkoutPlan";
 
+    /// <summary>
+    /// The statistics screen, one of the app's own tabs: its workouts tab is where the history and
+    /// the marks are (the owner's word of 2026-12-09).
+    /// </summary>
+    public const string Statistics = "//StatisticsPage";
+
     /// <summary>A <see cref="WorkoutLaunch"/> for the session screen.</summary>
     public const string LaunchParameter = "Launch";
 

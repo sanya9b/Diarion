@@ -11,9 +11,10 @@ namespace Diarion.Views;
 /// <summary>
 /// The workouts module's own screen (spec 22, R11). The page's own part is what the view model
 /// cannot know: how the three leaves and the cards come and go, the sheet (how it rises, how tall
-/// its list may be, the fade between the list and the exercise a row was pressed for), and the two
-/// figures - the one of the sheet, which shows an exercise, and one nobody sees, which draws the
-/// small pictures every list and card of the module shows.
+/// its list may be, the fade between the list and the exercise a row was pressed for), and the
+/// three figures - the one of the day, which goes through the day's workout while the person looks
+/// at it, the one of the sheet, which shows an exercise, and one nobody sees, which draws the small
+/// pictures every list and card of the module shows.
 /// </summary>
 public partial class WorkoutsPage : ContentPage
 {
@@ -32,6 +33,12 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>What the plan's line under the pace adds, for the plan's workout on the plan's day.</summary>
     private const double PlanNoteRoom = 20;
 
+    /// <summary>What the row of levels adds, for a workout a level shapes: the row and the gap under it.</summary>
+    private const double LevelRoom = 50;
+
+    /// <summary>What the line on what the workout is adds: up to two lines of small text.</summary>
+    private const double AboutRoom = 36;
+
     /// <summary>The least room the exercise on show asks for: its figure, its name and the way back.</summary>
     private const double ExerciseRoom = 320;
 
@@ -44,12 +51,18 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>How far the knob of a switch goes: the track without the knob and the padding.</summary>
     private const double KnobTravel = 18;
 
-    /// <summary>How far a leaf rises as it comes, and the card of a workout as it changes: a hint of movement, done many times.</summary>
+    /// <summary>The gap between the thumb of the levels and the edge of its track, as the markup has it.</summary>
+    private const double LevelThumbInset = 3;
+
+    /// <summary>How far a leaf rises as it comes, and the workouts as they are looked through another way: a hint of movement, done many times.</summary>
     private const double LeafRise = 8;
-    private const double CardRise = 6;
+    private const double GridRise = 6;
 
     /// <summary>The scale the blocks of the first leaf come from, the first time the screen is seen.</summary>
     private const double EntranceScale = 0.97;
+
+    /// <summary>The scale today's disc and the streak come from after a workout that counts.</summary>
+    private const double DoneScale = 0.95;
 
     /// <summary>The gap between two blocks coming in, within the 30-80 ms the motion rules give a stagger.</summary>
     private const int EntranceStepMs = 40;
@@ -57,12 +70,10 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>How many pictures are asked of the figure at once: each request has ten seconds, and a large picture takes its time on a slow phone.</summary>
     private const int PicturesAtOnce = 6;
 
-    /// <summary>The width of a workout's card, the gap to the next and the margin of the page, as the markup has them.</summary>
-    private const double ProgramCard = 148;
-    private const double ProgramGap = 12;
+    /// <summary>The margin of the page, as the markup has it.</summary>
     private const double PageMargin = 24;
 
-    /// <summary>The gap between the two tiles of a row of the library.</summary>
+    /// <summary>The gap between the two tiles of a row, of the workouts and of the library alike.</summary>
     private const double TileGap = 12;
 
     /// <summary>What the figure on show stands on: the sheet.</summary>
@@ -70,6 +81,9 @@ public partial class WorkoutsPage : ContentPage
 
     private readonly WorkoutsViewModel _viewModel;
     private ExerciseFigureView? _figure;
+    private ExerciseFigureView? _hero;
+    private IDispatcherTimer? _tour;
+    private bool _shown;
     private bool _entered;
     private bool _drawing;
     private double _room;
@@ -81,6 +95,13 @@ public partial class WorkoutsPage : ContentPage
         _viewModel = viewModel;
         BindingContext = _viewModel;
         _viewModel.PropertyChanged += OnViewModelChanged;
+        foreach (var level in _viewModel.Levels)
+        {
+            level.PropertyChanged += OnLevelChanged;
+        }
+
+        // The thumb is a third of its track, and the track has no width until the sheet is laid out.
+        LevelRow.SizeChanged += (_, _) => PlaceLevelThumb(animated: false);
 
         // The blocks of the first leaf come in once what they say has been read (see EnterAsync).
         foreach (var block in EntranceBlocks())
@@ -92,6 +113,7 @@ public partial class WorkoutsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _shown = true;
 
         // Back from a session: the sheet made way for it while this page was already covered.
         if (!_viewModel.IsPreviewOpen)
@@ -104,19 +126,39 @@ public partial class WorkoutsPage : ContentPage
         _viewModel.PictureStyle = WorkoutPictures.Style();
 
         // Every time: a session that has just ended, or a workout just built, changes what is shown.
+        var done = _viewModel.SessionsDone;
         await Diarion.Services.PageLoadGuard.RunAsync(this, () => _viewModel.LoadAsync());
 
         PlaceKnob(animated: false);
+        PlaceLevelThumb(animated: false);
 
-        // Once the row of cards is laid out anew: a workout just built is the last of them.
-        Dispatcher.Dispatch(RevealProgram);
         if (!_entered)
         {
             _entered = true;
             await EnterAsync();
         }
+        else if (_viewModel.SessionsDone > done)
+        {
+            // Back from a workout that counts; the view model has turned to the leaf of the day.
+            await ShowDayDoneAsync();
+        }
 
-        _ = DrawMissingPicturesAsync();
+        // The pictures first, then the figure of the day: one 3D page loading at a time. Until the
+        // figure is there the day's workout is gone through in pictures.
+        StartTour();
+        await DrawMissingPicturesAsync();
+        EnsureHero();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _shown = false;
+
+        // A session is on its way, or another page of the module: the figure of the day gives its
+        // page back, and the session's own figure has the phone to itself.
+        StopTour();
+        DropHero();
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -130,14 +172,16 @@ public partial class WorkoutsPage : ContentPage
     /// How tall the list of the sheet may be on a page this tall. A list in a sheet that sizes to
     /// its content asks for its whole length; without a limit a long session pushes the button
     /// under it past the bottom edge. On a short screen the share alone would still be too much:
-    /// the button comes first. Asked again each time the sheet opens: the plan's line is there for
-    /// one workout and not for the next.
+    /// the button comes first. Asked again each time the sheet opens: the plan's line, the levels
+    /// and the line on what the workout is are there for one workout and not for the next.
     /// </summary>
     private void GiveRoom(double height)
     {
         var offers = (_viewModel.IsWarmupOffered ? 1 : 0) + (_viewModel.IsStretchOffered ? 1 : 0);
         var chrome = SheetChrome + (offers > 0 ? WarmupRoom + (offers - 1) * OfferRow : 0)
-            + (_viewModel.HasPlanNote ? PlanNoteRoom : 0);
+            + (_viewModel.HasPlanNote ? PlanNoteRoom : 0)
+            + (_viewModel.IsLevelChoiceShown ? LevelRoom : 0)
+            + (_viewModel.HasWorkoutAbout ? AboutRoom : 0);
         _room = Math.Max(0, Math.Min(height * ListShare, height - chrome));
         _viewerRoom = Math.Max(0, Math.Min(ViewerRoom, height - ViewerChrome));
         PreviewList.MaximumHeightRequest = _room;
@@ -160,10 +204,17 @@ public partial class WorkoutsPage : ContentPage
         {
             case nameof(WorkoutsViewModel.Tab):
                 _ = ShowLeafAsync();
+                ShowDay();
                 break;
 
-            case nameof(WorkoutsViewModel.WorkoutName):
-                if (_entered) _ = ShowCardAsync();
+            case nameof(WorkoutsViewModel.Filter):
+                _ = ShowGridAsync();
+                break;
+
+            case nameof(WorkoutsViewModel.PlanProgress):
+                // The first time it is the entrance that draws the ring (see EnterAsync). After
+                // that it goes on from where it stood: a day of the plan has just been done.
+                if (_entered) _ = SweepRingAsync(PlanRing.Progress);
                 break;
 
             case nameof(WorkoutsViewModel.IsWarmupOn):
@@ -175,6 +226,7 @@ public partial class WorkoutsPage : ContentPage
 
             case nameof(WorkoutsViewModel.IsPreviewOpen):
                 _ = _viewModel.IsPreviewOpen ? ShowPreviewAsync() : HidePreviewAsync();
+                ShowDay();
                 break;
 
             case nameof(WorkoutsViewModel.IsExerciseShown):
@@ -183,19 +235,34 @@ public partial class WorkoutsPage : ContentPage
         }
     }
 
+    /// <summary>
+    /// Another level in hand: the thumb goes to its name, sliding when the person has just pressed
+    /// it, and the list, which the level may have changed, fades in anew.
+    /// </summary>
+    private void OnLevelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(WorkoutLevelChoice.IsSelected) || sender is not WorkoutLevelChoice { IsSelected: true }) return;
+
+        var open = _viewModel.IsPreviewOpen && _viewModel.IsSessionPreview;
+        PlaceLevelThumb(animated: open);
+        if (open) _ = ShowListAnewAsync();
+    }
+
     // ---- The page: its leaves and its cards ---------------------------------------
 
-    private VisualElement[] EntranceBlocks() => [HeroCard, PlanCard, ProgramsBlock, WorkoutCard];
+    private VisualElement[] EntranceBlocks() => [HeroCard, WeekCard, PlanCard, HistoryCard];
 
     /// <summary>
     /// The first time the screen is seen its blocks come in one after another, from a little
-    /// smaller and from nothing: a screen opened a few times a week, so it may. Never again while
-    /// the page lives: coming back from a session finds everything where it was. Whatever happens
-    /// on the way, the blocks end up fully there.
+    /// smaller and from nothing; the discs of the week follow one by one, and the ring of the plan
+    /// fills to where the plan has got. A screen opened a few times a week, so it may. Never again
+    /// while the page lives: coming back from a session finds everything where it was. Whatever
+    /// happens on the way, everything ends up fully there.
     /// </summary>
     private async Task EnterAsync()
     {
         var blocks = EntranceBlocks();
+        var days = WeekDays.Children.OfType<VisualElement>().ToList();
         try
         {
             var steps = new List<Task>();
@@ -205,6 +272,14 @@ public partial class WorkoutsPage : ContentPage
                 steps.Add(EnterAsync(blocks[i], i * EntranceStepMs));
             }
 
+            // Opacity alone: with motion reduced the discs still come one by one, and nothing moves.
+            for (var i = 0; i < days.Count; i++)
+            {
+                days[i].Opacity = 0;
+                steps.Add(FadeInAsync(days[i], (i + 1) * EntranceStepMs));
+            }
+
+            steps.Add(SweepRingAsync(0));
             await Task.WhenAll(steps);
         }
         finally
@@ -214,6 +289,13 @@ public partial class WorkoutsPage : ContentPage
                 block.Opacity = 1;
                 block.Scale = 1;
             }
+
+            foreach (var day in days)
+            {
+                day.Opacity = 1;
+            }
+
+            PlanRing.Progress = _viewModel.PlanProgress;
         }
     }
 
@@ -226,35 +308,77 @@ public partial class WorkoutsPage : ContentPage
             block.ScaleToAsync(1, Motion.StandardMs, Motion.EaseOut));
     }
 
-    /// <summary>
-    /// The card of the workout in hand, in view: the row of cards runs off the edge of the page,
-    /// and the one a person chose the last time, or has just built, may stand beyond it.
-    /// </summary>
-    private void RevealProgram()
+    private static async Task FadeInAsync(VisualElement element, int delayMs)
     {
-        var index = 0;
-        while (index < _viewModel.Programs.Count && !_viewModel.Programs[index].IsSelected) index++;
-        if (index == _viewModel.Programs.Count || ProgramsScroll.Width <= 0) return;
-
-        var x = PageMargin + index * (ProgramCard + ProgramGap) - (ProgramsScroll.Width - ProgramCard) / 2;
-        _ = ProgramsScroll.ScrollToAsync(Math.Max(0, x), 0, false);
+        await Task.Delay(delayMs);
+        await element.FadeToAsync(1, Motion.FastMs, Motion.EaseOut);
     }
 
     /// <summary>
-    /// The plan's start takes in hand a workout the row may not be showing. The row is brought to
-    /// it under the sheet, so that a sheet closed again leaves the card in hand in view. A card
-    /// that is in view stays where the person pressed it.
+    /// The ring of the plan fills from <paramref name="from"/> to where the plan has got: from
+    /// nothing the first time the screen is seen, from where it stood when a day of the plan has
+    /// just been done. With motion reduced, with no plan, or when the plan has gone back (it was
+    /// left, another was begun), it is simply where it belongs.
     /// </summary>
-    private void RevealProgramIfHidden()
+    private Task SweepRingAsync(double from)
     {
-        var index = 0;
-        while (index < _viewModel.Programs.Count && !_viewModel.Programs[index].IsSelected) index++;
-        if (index == _viewModel.Programs.Count || ProgramsScroll.Width <= 0) return;
+        var target = _viewModel.PlanProgress;
+        PlanRing.AbortAnimation(nameof(SweepRingAsync));
+        if (Motion.ReduceMotion || target <= from)
+        {
+            PlanRing.Progress = target;
+            return Task.CompletedTask;
+        }
 
-        var left = PageMargin + index * (ProgramCard + ProgramGap);
-        var shown = left >= ProgramsScroll.ScrollX
-            && left + ProgramCard <= ProgramsScroll.ScrollX + ProgramsScroll.Width;
-        if (!shown) RevealProgram();
+        var done = new TaskCompletionSource();
+        PlanRing.Progress = from;
+        new Animation(value => PlanRing.Progress = value, from, target).Commit(
+            PlanRing, nameof(SweepRingAsync), length: Motion.OverlayMs, easing: Motion.EaseOut,
+            finished: (_, _) => done.TrySetResult());
+        return done.Task;
+    }
+
+    /// <summary>
+    /// Back from a workout that counts: the disc of today, now ticked, and the streak come in
+    /// anew, from a little smaller and from nothing, once the page is back in front. The one
+    /// moment of the screen that is earned, so it takes the longest of the durations. With motion
+    /// reduced they only fade in. Whatever happens on the way, both end up fully there.
+    /// </summary>
+    private async Task ShowDayDoneAsync()
+    {
+        var parts = new List<VisualElement> { StreakCount };
+        if (WeekDays.Children.OfType<VisualElement>()
+                .FirstOrDefault(day => day.BindingContext is WorkoutWeekDay { IsToday: true, IsDone: true }) is { } today)
+        {
+            parts.Add(today);
+        }
+
+        try
+        {
+            foreach (var part in parts)
+            {
+                part.CancelAnimations();
+                part.Opacity = 0;
+                part.Scale = Motion.Scale(DoneScale);
+            }
+
+            // The page is still coming back from under the summary of the session.
+            await Task.Delay(Motion.StandardMs);
+
+            await Task.WhenAll(parts.SelectMany(part => new[]
+            {
+                part.FadeToAsync(1, Motion.OverlayMs, Motion.EaseOut),
+                part.ScaleToAsync(1, Motion.OverlayMs, Motion.EaseOut)
+            }));
+        }
+        finally
+        {
+            foreach (var part in parts)
+            {
+                part.Opacity = 1;
+                part.Scale = 1;
+            }
+        }
     }
 
     /// <summary>
@@ -266,9 +390,9 @@ public partial class WorkoutsPage : ContentPage
     {
         VisualElement leaf = _viewModel.Tab switch
         {
+            WorkoutsTab.Programs => ProgramsLeaf,
             WorkoutsTab.Exercises => ExercisesLeaf,
-            WorkoutsTab.History => HistoryLeaf,
-            _ => ProgramsLeaf
+            _ => TodayLeaf
         };
 
         leaf.CancelAnimations();
@@ -280,17 +404,131 @@ public partial class WorkoutsPage : ContentPage
     }
 
     /// <summary>
-    /// Another workout in hand: what the card says changes all at once, and a quick fade from half
-    /// there says that it did. Not on the first load, when nothing was there to change from.
+    /// The workouts looked through another way: the cards change all at once, and a quick fade
+    /// from half there says that they did.
     /// </summary>
-    private async Task ShowCardAsync()
+    private async Task ShowGridAsync()
     {
-        WorkoutCardBody.CancelAnimations();
-        WorkoutCardBody.Opacity = 0.4;
-        WorkoutCardBody.TranslationY = Motion.Offset(CardRise);
+        ProgramsGrid.CancelAnimations();
+        ProgramsGrid.Opacity = 0.4;
+        ProgramsGrid.TranslationY = Motion.Offset(GridRise);
         await Task.WhenAll(
-            WorkoutCardBody.FadeToAsync(1, Motion.FastMs, Motion.EaseOut),
-            WorkoutCardBody.TranslateToAsync(0, 0, Motion.FastMs, Motion.EaseOut));
+            ProgramsGrid.FadeToAsync(1, Motion.FastMs, Motion.EaseOut),
+            ProgramsGrid.TranslateToAsync(0, 0, Motion.FastMs, Motion.EaseOut));
+    }
+
+    // ---- The day's workout: the figure goes through it once -------------------------
+
+    /// <summary>The leaf of the day is what the person is looking at: the page is in front, the leaf is the one shown, no sheet lies over it.</summary>
+    private bool IsDayInFront => _shown && _viewModel.IsTodayTab && !_viewModel.IsPreviewOpen;
+
+    /// <summary>The leaf of the day came into view or went out of it: its figure starts over, or stops.</summary>
+    private void ShowDay()
+    {
+        if (!IsDayInFront)
+        {
+            StopTour();
+            return;
+        }
+
+        StartTour();
+        EnsureHero();
+    }
+
+    /// <summary>
+    /// The figure goes through the exercises of the day's workout, each for a few seconds, from
+    /// the first: what one is about to do, shown before it is said. Once through, and then it
+    /// rests (see <see cref="RestAsync"/>): a figure that never stops is a thing to look away
+    /// from. With motion reduced nothing goes anywhere: the picture of the first exercise stands.
+    /// </summary>
+    private void StartTour()
+    {
+        StopTour();
+        if (!IsDayInFront || Motion.ReduceMotion) return;
+
+        _viewModel.RestartTour();
+        HeroFigureHost.CancelAnimations();
+        HeroFigureHost.Opacity = 1;
+        if (_hero is not null) _hero.IsPlaying = true;
+
+        _tour = Dispatcher.CreateTimer();
+        _tour.Interval = TimeSpan.FromMilliseconds(Motion.FigureTourStepMs);
+        _tour.Tick += OnTourStep;
+        _tour.Start();
+    }
+
+    private void StopTour()
+    {
+        DropTimer();
+        if (_hero is not null) _hero.IsPlaying = false;
+    }
+
+    private void DropTimer()
+    {
+        if (_tour is null) return;
+
+        _tour.Stop();
+        _tour.Tick -= OnTourStep;
+        _tour = null;
+    }
+
+    private void OnTourStep(object? sender, EventArgs e)
+    {
+        var more = _viewModel.AdvanceTour();
+        _ = ShowTourCaptionAsync();
+        if (!more) _ = RestAsync();
+    }
+
+    /// <summary>The name under the figure changed with the exercise: a quick fade from half there says so.</summary>
+    private async Task ShowTourCaptionAsync()
+    {
+        HeroCaption.CancelAnimations();
+        HeroCaption.Opacity = 0.4;
+        await HeroCaption.FadeToAsync(1, Motion.FastMs, Motion.EaseOut);
+    }
+
+    /// <summary>
+    /// The last exercise has been shown. The figure makes way for the picture of the first one,
+    /// which lies under it: a figure stopped in the middle of whatever it was doing looks broken,
+    /// and the picture is the moment of the exercise that was chosen to stand for it. The figure
+    /// keeps moving until it is out of sight: its page cannot finish going from one exercise to
+    /// another while it stands still.
+    /// </summary>
+    private async Task RestAsync()
+    {
+        DropTimer();
+        await HeroFigureHost.FadeToAsync(0, Motion.StandardMs, Motion.EaseOut);
+
+        // Started over meanwhile: the later word stands.
+        if (_tour is null && _hero is not null) _hero.IsPlaying = false;
+    }
+
+    /// <summary>
+    /// The figure of the day, made once the screen is up and its pictures are drawn, and only
+    /// while it has a tour to go through: a web view with a 3D scene is not what the opening of
+    /// the screen should wait for, nor a thing to load beside the one that draws the pictures. It
+    /// shows whatever exercise the tour is at. It has no fallback of its own: where it cannot
+    /// draw, the picture under it is what is seen.
+    /// </summary>
+    private void EnsureHero()
+    {
+        if (_hero is not null || _tour is null || _drawing || _viewModel.Figure is null) return;
+
+        var hero = MakeFigure(WorkoutPictures.Surface);
+        hero.SetBinding(ExerciseFigureView.ExerciseProperty, static (WorkoutsViewModel vm) => vm.TourExerciseId);
+        hero.IsPlaying = true;
+
+        HeroFigureHost.Content = hero;
+        _hero = hero;
+    }
+
+    private void DropHero()
+    {
+        if (_hero is not { } hero) return;
+
+        _hero = null;
+        HeroFigureHost.Content = null;
+        hero.Handler?.DisconnectHandler();
     }
 
     // ---- The sheet ------------------------------------------------------------------
@@ -298,17 +536,18 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>
     /// The scrim fades in and the sheet comes up from the bottom edge. With motion reduced the
     /// sheet does not travel and fades in where it stands. It comes as what it was opened for: the
-    /// list of a session with the offer of a warm-up and the way in, or one exercise of the library.
+    /// list of a session with the level, the offers and the way in, or one exercise of the library.
     /// </summary>
     private async Task ShowPreviewAsync()
     {
         var session = _viewModel.IsSessionPreview;
+        LevelRow.IsVisible = session && _viewModel.IsLevelChoiceShown;
         WarmupOffer.IsVisible = session && _viewModel.IsWarmupOffered;
         StretchOffer.IsVisible = session && _viewModel.IsStretchOffered;
         BeginButton.IsVisible = session;
         PlaceKnob(animated: false);
+        PlaceLevelThumb(animated: false);
         if (Height > 0) GiveRoom(Height);
-        if (session) RevealProgramIfHidden();
 
         if (session) ShowList();
         else ShowExerciseAlone();
@@ -408,7 +647,8 @@ public partial class WorkoutsPage : ContentPage
     }
 
     /// <summary>
-    /// The answer to the offer of a warm-up changes the list: its moves come first, or go. The
+    /// The answer to the offer of a warm-up changes the list: its moves come first, or go. Another
+    /// level changes it too, where an easier or a harder form of an exercise takes its place. The
     /// list is made anew at that moment, and fades in from its beginning, where the change is.
     /// </summary>
     private async Task ShowListAnewAsync()
@@ -441,6 +681,33 @@ public partial class WorkoutsPage : ContentPage
         }
 
         _ = knob.TranslateToAsync(x, 0, Motion.FastMs, Motion.EaseOut);
+    }
+
+    /// <summary>
+    /// The thumb of the levels: as wide as a third of its track, under the name of the level in
+    /// hand. It slides when the person has just pressed a name; it is simply there otherwise, and
+    /// with motion reduced.
+    /// </summary>
+    private void PlaceLevelThumb(bool animated)
+    {
+        var levels = _viewModel.Levels;
+        if (LevelRow.Width <= 0 || levels.Count == 0) return;
+
+        var index = 0;
+        while (index < levels.Count && !levels[index].IsSelected) index++;
+        if (index == levels.Count) index = 0;
+
+        var cell = (LevelRow.Width - 2 * LevelThumbInset) / levels.Count;
+        var x = index * cell;
+        LevelThumb.WidthRequest = cell;
+        LevelThumb.CancelAnimations();
+        if (!animated || Motion.ReduceMotion || LevelThumb.TranslationX == x)
+        {
+            LevelThumb.TranslationX = x;
+            return;
+        }
+
+        _ = LevelThumb.TranslateToAsync(x, 0, Motion.FastMs, Motion.EaseOut);
     }
 
     // ---- The figures ------------------------------------------------------------------

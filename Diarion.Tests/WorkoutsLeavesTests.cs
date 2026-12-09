@@ -19,9 +19,9 @@ using Xunit;
 namespace Diarion.Tests;
 
 /// <summary>
-/// The module's screen in three leaves (the owner's word of 2026-12-08): the workouts with the
-/// person's own among them and the warm-up offered before the start, the library of exercises by
-/// difficulty, and the history by month. The diary behind it is real and in memory; the catalogue
+/// The module's screen in three leaves (the owner's words of 2026-12-08 and 2026-12-09): the day,
+/// the workouts with the person's own among them and the warm-up offered before the start, and the
+/// library of exercises by difficulty. The diary behind it is real and in memory; the catalogue
 /// is the shipped one with the warm-up made showable or not, so the tests do not depend on which
 /// motions the figure has this week.
 /// </summary>
@@ -115,18 +115,18 @@ public class WorkoutsLeavesTests : IDisposable
     // ---- The leaves -----------------------------------------------------------------
 
     [Fact]
-    public async Task TheScreen_OpensOnTheWorkouts_AndOneLeafIsShownAtATime()
+    public async Task TheScreen_OpensOnTheDay_AndOneLeafIsShownAtATime()
     {
         var screen = await Loaded();
 
-        screen.Tab.Should().Be(WorkoutsTab.Programs);
-        (screen.IsProgramsTab, screen.IsExercisesTab, screen.IsHistoryTab).Should().Be((true, false, false));
+        screen.Tab.Should().Be(WorkoutsTab.Today);
+        (screen.IsTodayTab, screen.IsProgramsTab, screen.IsExercisesTab).Should().Be((true, false, false));
+
+        screen.SelectTabCommand.Execute(WorkoutsTab.Programs);
+        (screen.IsTodayTab, screen.IsProgramsTab, screen.IsExercisesTab).Should().Be((false, true, false));
 
         screen.SelectTabCommand.Execute(WorkoutsTab.Exercises);
-        (screen.IsProgramsTab, screen.IsExercisesTab, screen.IsHistoryTab).Should().Be((false, true, false));
-
-        screen.SelectTabCommand.Execute(WorkoutsTab.History);
-        (screen.IsProgramsTab, screen.IsExercisesTab, screen.IsHistoryTab).Should().Be((false, false, true));
+        (screen.IsTodayTab, screen.IsProgramsTab, screen.IsExercisesTab).Should().Be((false, false, true));
     }
 
     // ---- The week ---------------------------------------------------------------------
@@ -559,61 +559,143 @@ public class WorkoutsLeavesTests : IDisposable
         _builderOpened.Should().Be(0);
     }
 
-    // ---- The history ------------------------------------------------------------------------------
+    // ---- The ways to look through the workouts (the owner's word of 2026-12-09) -------------------
 
     [Fact]
-    public async Task TheMarks_AreListedWithTheHistory_TheEarnedOnesTicked_TheOthersWithHowFarTheyAre()
+    public async Task TheWorkouts_AreLookedThroughByWhatTheyAreAbout()
     {
-        await Session(daysAgo: 1);
-        await Session(daysAgo: 0);
-        await Session(daysAgo: 3, WorkoutOutcome.Aborted, done: 4);
-
         var screen = await Loaded();
 
-        screen.Marks.Select(m => m.Name).Should().Equal(
-            "Перше тренування", "10 тренувань", "50 тренувань", "100 тренувань",
-            "Серія 7 днів", "Серія 30 днів", "Пройдений план", "Власне тренування");
-        screen.Marks.Where(m => m.IsEarned).Select(m => m.Kind).Should().Equal(WorkoutAchievementKind.FirstWorkout);
-        screen.Marks.Select(m => m.Progress).Should().Equal(
-            "", "2 з 10", "2 з 50", "2 з 100", "2 з 7", "2 з 30", "", "");
-        screen.MarksText.Should().Be("1 з 8");
+        screen.Filters.Select(f => f.Name).Should().Equal("Усі", "Усе тіло", "Кор", "Ноги", "Верх тіла", "Кардіо");
+        screen.Filter.IsAll.Should().BeTrue();
+        screen.Filters.Where(f => f.IsSelected).Should().Equal(screen.Filter);
+        screen.ShownPrograms.Should().Equal(screen.Programs);
+
+        var core = screen.Filters.Single(f => f.Focus == WorkoutFocus.Core);
+        screen.SelectFilterCommand.Execute(core);
+
+        screen.Filter.Should().BeSameAs(core);
+        screen.Filters.Where(f => f.IsSelected).Should().Equal(core);
+        screen.ShownPrograms.Select(p => p.Workout.Id).Should().Equal("core-stability", "core");
+
+        screen.SelectFilterCommand.Execute(screen.Filters[0]);
+
+        screen.ShownPrograms.Should().Equal(screen.Programs);
     }
 
     [Fact]
-    public async Task TheMarkOfAFinishedPlan_StandsWithTheOthers_NowThatPlansAreOnTheScreen()
+    public async Task EveryFilter_HoldsAWorkout_AndEveryShippedWorkoutStandsUnderOne()
     {
         var screen = await Loaded();
+        var seen = new List<string>();
 
-        screen.Marks.Should().Contain(m => m.Kind == WorkoutAchievementKind.PlanCompleted);
-        screen.Marks.Should().HaveCount(8).And.OnlyContain(m => !m.IsEarned);
-        screen.MarksText.Should().Be("0 з 8");
+        foreach (var filter in screen.Filters.Where(f => !f.IsAll))
+        {
+            screen.SelectFilterCommand.Execute(filter);
+            screen.ShownPrograms.Should().NotBeEmpty($"the filter '{filter.Name}' is offered");
+            seen.AddRange(screen.ShownPrograms.Select(p => p.Workout.Id));
+        }
+
+        seen.Should().BeEquivalentTo(screen.Programs.Select(p => p.Workout.Id), "each stands under one thing it is about");
     }
 
     [Fact]
-    public async Task TheHistory_IsByMonth_TheLatestFirst_WithWhatEachMonthCameTo()
+    public async Task ThePersonsOwn_HaveAFilterOfTheirs_WhileThereIsOne()
     {
-        await Session(12);                                                  // 25 November
-        await Session(10);                                                  // 27 November
-        await Session(0);                                                   // 7 December
-        await Session(1, WorkoutOutcome.Aborted, done: 2);                  // 6 December, does not count
-
         var screen = await Loaded();
+        screen.Filters.Should().NotContain(f => f.IsOwn);
 
-        screen.HasHistory.Should().BeTrue();
-        screen.History.Select(m => m.Title).Should().Equal("Грудень 2026", "Листопад 2026");
-        screen.History[0].Rows.Select(r => r.DateText).Should().Equal("7 грудня", "6 грудня");
-        screen.History[0].Summary.Should().Be("1 · 8 хв", "the one broken off is listed and not counted");
-        screen.History[1].Rows.Select(r => r.DateText).Should().Equal("27 листопада", "25 листопада");
-        screen.History[1].Summary.Should().Be("2 · 16 хв");
+        var built = await Built();
+        await screen.LoadAsync();
+
+        var own = screen.Filters.Should().ContainSingle(f => f.IsOwn).Subject;
+        own.Name.Should().Be("Свої");
+        screen.Filters[^1].Should().BeSameAs(own);
+        screen.ShownPrograms.Should().Contain(p => p.IsCustom, "under 'all' a built workout stands with the rest");
+
+        screen.SelectFilterCommand.Execute(own);
+        screen.ShownPrograms.Should().ContainSingle().Which.Name.Should().Be("Ранкове");
+
+        await _workouts.DeleteCustomWorkoutAsync(built.Id);
+        await screen.LoadAsync();
+
+        screen.Filters.Should().NotContain(f => f.IsOwn);
+        screen.Filter.IsAll.Should().BeTrue("standing on a filter that is gone would leave the leaf empty");
+        screen.Filters[0].IsSelected.Should().BeTrue();
+        screen.ShownPrograms.Should().Equal(screen.Programs);
     }
 
     [Fact]
-    public async Task AMonthWithNothingThatCounts_SaysNothingAboutItsTotal()
+    public async Task ABuiltWorkout_StandsUnderNoPartOfTheBody()
     {
-        await Session(0, WorkoutOutcome.Aborted, done: 1);
-
+        await Built();
         var screen = await Loaded();
 
-        screen.History.Should().ContainSingle().Which.Summary.Should().BeEmpty();
+        foreach (var filter in screen.Filters.Where(f => f.Focus is not null))
+        {
+            screen.SelectFilterCommand.Execute(filter);
+            screen.ShownPrograms.Should().NotContain(p => p.IsCustom);
+        }
+    }
+
+    [Fact]
+    public async Task TheFilterInForce_StaysWhenTheScreenIsReadAgain()
+    {
+        var screen = await Loaded();
+        var cardio = screen.Filters.Single(f => f.Focus == WorkoutFocus.Cardio);
+        screen.SelectFilterCommand.Execute(cardio);
+        var shown = screen.ShownPrograms.ToList();
+
+        await screen.LoadAsync();
+
+        screen.Filter.Should().BeSameAs(cardio);
+        screen.ShownPrograms.Should().Equal(shown);
+    }
+
+    [Fact]
+    public async Task APressOnAWorkout_TakesItInHand_AndBringsUpWhatItHolds()
+    {
+        var screen = await Loaded();
+        var cardio = screen.Programs.Single(p => p.Workout.Id == "cardio");
+
+        await screen.OpenProgramCommand.ExecuteAsync(cardio);
+
+        cardio.IsSelected.Should().BeTrue();
+        screen.WorkoutName.Should().Be(cardio.Name);
+        screen.IsPreviewOpen.Should().BeTrue();
+        screen.IsSessionPreview.Should().BeTrue();
+        screen.TodayName.Should().Be(cardio.Name, "with no plan the day's workout is the one in hand");
+
+        // The one already in hand: its list comes up all the same.
+        screen.ClosePreviewCommand.Execute(null);
+        await screen.OpenProgramCommand.ExecuteAsync(cardio);
+
+        screen.IsPreviewOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task InAReadOnlyDiary_APressOnAWorkout_ShowsWhy_AndNoList()
+    {
+        var screen = await Loaded();
+        _access.SetupGet(a => a.CanWrite).Returns(false);
+        using var paywall = new PaywallRequests();
+
+        await screen.OpenProgramCommand.ExecuteAsync(screen.Programs.Single(p => p.Workout.Id == "cardio"));
+
+        paywall.Reasons.Should().Equal(PaywallReason.WriteBlocked);
+        screen.IsPreviewOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ChangingABuiltWorkout_FromItsList_PutsTheListAway()
+    {
+        var built = await Built();
+        var screen = await Loaded();
+        await screen.OpenProgramCommand.ExecuteAsync(screen.Programs.Single(p => p.IsCustom));
+
+        await screen.EditWorkoutCommand.ExecuteAsync(null);
+
+        screen.IsPreviewOpen.Should().BeFalse("the builder is not opened over a sheet");
+        _builderParameters![WorkoutRoutes.CustomWorkoutParameter].Should().Be(built.Id.ToString());
     }
 }

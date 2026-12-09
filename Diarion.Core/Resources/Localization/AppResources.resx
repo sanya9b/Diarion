@@ -3412,4 +3412,28 @@
   <data name="WidgetWorkoutStreakNone" xml:space="preserve">
     <value>No streak yet</value>
   </data>
+  <data name="WorkoutsTabToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="WorkoutFilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="WorkoutFocusWholeBody" xml:space="preserve">
+    <value>Whole body</value>
+  </data>
+  <data name="WorkoutFilterOwn" xml:space="preserve">
+    <value>My own</value>
+  </data>
+  <data name="WorkoutsOpenHistory" xml:space="preserve">
+    <value>History and achievements</value>
+  </data>
+  <data name="WorkoutsOpenHistoryHint" xml:space="preserve">
+    <value>In Statistics, on the Workouts tab</value>
+  </data>
+  <data name="WorkoutTodayShowList" xml:space="preserve">
+    <value>Show the exercises of the workout</value>
+  </data>
+  <data name="StatsWorkoutHistoryShowAllFormat" xml:space="preserve">
+    <value>Show all ({0})</value>
+  </data>
 </root>

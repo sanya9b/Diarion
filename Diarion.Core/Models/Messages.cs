@@ -124,6 +124,14 @@ public sealed class StatisticsRangeRequestedMessage
 }
 
 /// <summary>
+/// Asks the statistics screen to open on its workouts tab. Sent by the workouts module after it
+/// navigates there: the history and the marks of the module live on that tab (spec 22).
+/// </summary>
+public sealed class WorkoutStatisticsRequestedMessage
+{
+}
+
+/// <summary>
 /// Asks the widget coordinator to republish the snapshot for a reason the saves do not announce: the
 /// widget privacy level or the language changed (spec 20).
 /// </summary>

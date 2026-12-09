@@ -31,6 +31,13 @@ public static class Motion
     /// <summary>How many breaths the chosen face plays before it rests: delight on the choice, then quiet.</summary>
     public const int GlyphLoops = 3;
 
+    /// <summary>
+    /// How long the figure of the workouts screen shows one exercise of the day's workout before
+    /// the next. Like the breath above, the rhythm of a living picture and not a UI transition:
+    /// the figure goes through the workout once and rests.
+    /// </summary>
+    public const int FigureTourStepMs = 3600;
+
     /// <summary>Entering, exiting, and the default when unsure: cubic-bezier(0.23, 1, 0.32, 1).</summary>
     public static readonly Easing EaseOut = new(t => CubicBezier.EaseOut.Solve(t));
 

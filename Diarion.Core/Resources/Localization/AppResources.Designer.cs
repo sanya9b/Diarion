@@ -4172,5 +4172,37 @@ public static string ClearAllDataSuccessMsg {
         public static string WidgetWorkoutStreakNone {
             get { return ResourceManager.GetString("WidgetWorkoutStreakNone", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutsTabToday {
+            get { return ResourceManager.GetString("WorkoutsTabToday", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutFilterAll {
+            get { return ResourceManager.GetString("WorkoutFilterAll", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutFocusWholeBody {
+            get { return ResourceManager.GetString("WorkoutFocusWholeBody", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutFilterOwn {
+            get { return ResourceManager.GetString("WorkoutFilterOwn", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsOpenHistory {
+            get { return ResourceManager.GetString("WorkoutsOpenHistory", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsOpenHistoryHint {
+            get { return ResourceManager.GetString("WorkoutsOpenHistoryHint", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutTodayShowList {
+            get { return ResourceManager.GetString("WorkoutTodayShowList", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StatsWorkoutHistoryShowAllFormat {
+            get { return ResourceManager.GetString("StatsWorkoutHistoryShowAllFormat", resourceCulture) ?? string.Empty; }
+        }
     }
 }

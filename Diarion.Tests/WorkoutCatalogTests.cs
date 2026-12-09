@@ -569,6 +569,60 @@ public class WorkoutCatalogTests
         Refused("not json at all").Should().Contain("not readable");
     }
 
+    // ---- What a workout is about (the owner's word of 2026-12-09: the programs are looked through by it) ----
+
+    [Fact]
+    public void EveryShippedWorkout_SaysWhatItIsAbout_InTheFileItself()
+    {
+        var root = JsonNode.Parse(WorkoutCatalog.ReadEmbeddedJson())!;
+
+        // A workout that does not say reads as one of the whole body, and a program for the legs
+        // would then stand under the wrong word without any check failing.
+        root["workouts"]!.AsArray().Where(w => w!["focus"] is null).Select(w => (string?)w!["id"])
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AWorkoutAboutOnePartOfTheBody_HasMoreOfItsExercisesThanOfAnyOther()
+    {
+        var groups = new Dictionary<WorkoutFocus, ExerciseGroup>
+        {
+            [WorkoutFocus.Core] = ExerciseGroup.Core,
+            [WorkoutFocus.Legs] = ExerciseGroup.Legs,
+            [WorkoutFocus.Upper] = ExerciseGroup.Upper,
+            [WorkoutFocus.Cardio] = ExerciseGroup.Cardio
+        };
+
+        foreach (var workout in Catalog.FeaturedWorkouts)
+        {
+            var counts = workout.Exercises.GroupBy(id => Catalog.Exercise(id).Group).ToDictionary(g => g.Key, g => g.Count());
+            if (workout.Focus == WorkoutFocus.WholeBody)
+            {
+                counts.Should().HaveCountGreaterThanOrEqualTo(3, $"'{workout.Id}' is said to go through the whole body");
+                continue;
+            }
+
+            var own = counts.GetValueOrDefault(groups[workout.Focus]);
+            counts.Where(pair => pair.Key != groups[workout.Focus]).Select(pair => pair.Value)
+                .Should().OnlyContain(count => count < own, $"'{workout.Id}' is said to be about {workout.Focus}");
+        }
+    }
+
+    [Fact]
+    public void AWorkoutThatDoesNotSay_IsOfTheWholeBody()
+    {
+        var catalog = WorkoutCatalog.Parse(Mutate(root => Workout(root, "core").Remove("focus")));
+
+        catalog.FindWorkout("core")!.Focus.Should().Be(WorkoutFocus.WholeBody);
+        Catalog.FindWorkout("core")!.Focus.Should().Be(WorkoutFocus.Core);
+    }
+
+    [Fact]
+    public void AFocusTheAppDoesNotKnow_IsRefused()
+    {
+        Refused(Mutate(root => Workout(root, "core")["focus"] = "Arms")).Should().Contain("not readable");
+    }
+
     private static string Mutate(Action<JsonNode> change)
     {
         var root = JsonNode.Parse(WorkoutCatalog.ReadEmbeddedJson())!;

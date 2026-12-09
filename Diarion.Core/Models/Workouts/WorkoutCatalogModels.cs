@@ -142,6 +142,21 @@ public sealed record WorkoutBlockLists
 }
 
 /// <summary>
+/// What a workout is mostly about: what the module's screen sorts the workouts on offer by (the
+/// owner's word of 2026-12-09: the row of programs grew past what one looks through). Named by the
+/// part of the body, like the groups of exercises; a workout that goes through all of them is of
+/// the whole body.
+/// </summary>
+public enum WorkoutFocus
+{
+    WholeBody,
+    Core,
+    Legs,
+    Upper,
+    Cardio
+}
+
+/// <summary>
 /// A workout: exercises in the order they are done, each of them once (owner, 2026-12-08: a
 /// session that went round its list again to fill the minutes "does not look like a logical
 /// sequence"). Most catalogue workouts have no durations of their own: the level gives them. A
@@ -172,6 +187,12 @@ public sealed record WorkoutDefinition
     /// what the session then leaves out.
     /// </summary>
     public string? Cover { get; init; }
+
+    /// <summary>
+    /// What the workout is mostly about. A file that does not say, and a workout a person built,
+    /// is of the whole body.
+    /// </summary>
+    public WorkoutFocus Focus { get; init; }
 
     /// <summary>True when the workout brings its own durations instead of taking them from the level.</summary>
     [JsonIgnore]

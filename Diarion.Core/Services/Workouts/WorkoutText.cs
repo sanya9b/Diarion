@@ -45,6 +45,19 @@ public static class WorkoutText
 
     public static string GroupName(ExerciseGroup group) => Lookup(GroupKeyPrefix, group.ToString());
 
+    /// <summary>
+    /// What a workout is mostly about, in the words the groups of exercises already go by: "Core",
+    /// "Legs". The whole body is no group of exercises and has a word of its own.
+    /// </summary>
+    public static string FocusName(WorkoutFocus focus) => focus switch
+    {
+        WorkoutFocus.Core => GroupName(ExerciseGroup.Core),
+        WorkoutFocus.Legs => GroupName(ExerciseGroup.Legs),
+        WorkoutFocus.Upper => GroupName(ExerciseGroup.Upper),
+        WorkoutFocus.Cardio => GroupName(ExerciseGroup.Cardio),
+        _ => AppResources.WorkoutFocusWholeBody
+    };
+
     /// <summary>The name of a category of exercises by how demanding they are: "Warm-up", "Easy", "Medium", "Hard".</summary>
     public static string DifficultyName(ExerciseDifficulty difficulty) => Lookup(DifficultyKeyPrefix, difficulty.ToString());
 

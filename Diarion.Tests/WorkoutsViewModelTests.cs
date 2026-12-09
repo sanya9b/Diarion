@@ -185,63 +185,37 @@ public class WorkoutsViewModelTests : IDisposable
     // ---- The streak and the past sessions ------------------------------------------
 
     [Fact]
-    public async Task Load_ShowsTheStreak_TheTotals_AndEverySessionNewestFirst()
+    public async Task Load_ShowsTheStreak_AndTheTotals()
     {
-        for (var day = 6; day >= 1; day--)
+        for (var day = 6; day >= 0; day--)
         {
-            var past = await Session(day);
-            await _workouts.SetRatingAsync(past.Id, WorkoutRating.JustRight);
+            await Session(day);
         }
-
-        var today = await Session(0);
-        await _workouts.SetRatingAsync(today.Id, WorkoutRating.Easy);
 
         var screen = await Loaded();
 
         screen.Streak.Should().Be(7);
         screen.BestStreak.Should().Be(7);
         screen.SessionsDone.Should().Be(7);
-        screen.HasHistory.Should().BeTrue();
-        var month = screen.History.Should().ContainSingle().Subject;
-        month.Title.Should().Be("Грудень 2026");
-        month.Rows.Should().HaveCount(7, "the history is all of it, not the last few");
-
-        var newest = month.Rows[0];
-        newest.Id.Should().Be(today.Id);
-        newest.Name.Should().Be("Класичне коло");
-        newest.DateText.Should().Be("7 грудня");
-        newest.Detail.Should().Be("7:50 · 12 з 12");
-        newest.Note.Should().Be("Легко");
-        newest.Rating.Should().Be(WorkoutRating.Easy);
-        month.Rows[1].DateText.Should().Be("6 грудня");
-        month.Rows[1].Note.Should().Be("Якраз");
     }
 
     [Fact]
-    public async Task ASessionThatDidNotRunToItsEnd_SaysHowItEnded()
+    public async Task ASessionBrokenOff_IsNotCounted()
     {
         await Session(2, WorkoutOutcome.Aborted, done: 2);
-        var early = await Session(1, WorkoutOutcome.EndedEarly, done: 8);
-        var rated = await Session(0, WorkoutOutcome.EndedEarly, done: 9);
-        await _workouts.SetRatingAsync(rated.Id, WorkoutRating.Hard);
+        await Session(1, WorkoutOutcome.EndedEarly, done: 8);
+        await Session(0, WorkoutOutcome.EndedEarly, done: 9);
 
         var screen = await Loaded();
 
-        var rows = screen.History.SelectMany(month => month.Rows).ToList();
-        rows.Select(h => h.Note).Should().Equal("Важко", "Завершено достроково", "Перервано");
-        rows[1].Id.Should().Be(early.Id);
-        rows[2].Detail.Should().Be("1:18 · 2 з 12");
-        rows.Select(h => h.Counts).Should().Equal(true, true, false);
         screen.SessionsDone.Should().Be(2, "a session broken off does not count");
     }
 
     [Fact]
-    public async Task WithNothingDoneYet_TheListIsEmpty_AndTheStreakIsZero()
+    public async Task WithNothingDoneYet_TheStreakIsZero()
     {
         var screen = await Loaded();
 
-        screen.HasHistory.Should().BeFalse();
-        screen.History.Should().BeEmpty();
         screen.Streak.Should().Be(0);
         screen.SessionsDone.Should().Be(0);
     }
@@ -1081,6 +1055,250 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     // ---- The widget names the workout in hand (R13) --------------------------------
+
+    // ---- The first leaf: the day's workout (the owner's word of 2026-12-09) ----------
+
+    [Fact]
+    public async Task TheScreen_OpensOnTheDay_WithTheWorkoutInHand()
+    {
+        var screen = await Loaded();
+        var level = (await _profiles.GetUserProfileAsync()).WorkoutLevel;
+
+        screen.Tab.Should().Be(WorkoutsTab.Today);
+        screen.TodayState.Should().Be(WorkoutTodayState.InHand);
+        screen.IsTodayDone.Should().BeFalse();
+        screen.TodayCaption.Should().Be("Обране тренування");
+        screen.TodayName.Should().Be("Класичне коло");
+        screen.TodayAbout.Should().Be(screen.WorkoutAbout).And.NotBeEmpty();
+        screen.TodayLengthText.Should().Be(screen.LengthText);
+        screen.TodayExercisesText.Should().Be("12 вправ");
+        screen.TodayPaceText.Should().Be(WorkoutText.LevelName(level) + " · " + screen.PaceText);
+    }
+
+    [Fact]
+    public async Task TheFigure_GoesThroughTheWorkoutItself_Once_AndRestsOnItsFirstExercise()
+    {
+        await Remember(p => p.IsWorkoutWarmupEnabled = true);
+        var screen = await Loaded();
+
+        screen.TodayRows.Should().HaveCount(12, "the warm-up is the same moves before every workout and is not shown");
+        screen.TodayRows.Select(r => r.ExerciseId).Should().Equal(
+            screen.Preview.Skip(screen.Preview.Count - 12).Select(r => r.ExerciseId),
+            "the exercises the session will hold at the level in hand");
+        screen.TodayRows.Select(r => r.Number).Should().Equal(Enumerable.Range(1, 12));
+
+        screen.TourRow.Should().BeSameAs(screen.TodayRows[0]);
+        screen.TourPositionText.Should().Be("1 з 12");
+
+        for (var i = 1; i < 12; i++)
+        {
+            screen.AdvanceTour().Should().BeTrue();
+            screen.TourRow.Should().BeSameAs(screen.TodayRows[i]);
+        }
+
+        screen.TourPositionText.Should().Be("12 з 12");
+        screen.TourExerciseId.Should().Be(screen.TodayRows[11].ExerciseId);
+
+        screen.AdvanceTour().Should().BeFalse("the last exercise has been shown");
+        screen.TourRow.Should().BeSameAs(screen.TodayRows[0], "the figure rests where the workout begins");
+
+        screen.AdvanceTour();
+        screen.RestartTour();
+        screen.TourRow.Should().BeSameAs(screen.TodayRows[0]);
+    }
+
+    [Fact]
+    public async Task AnAnswerToTheOfferOfAWarmup_LeavesTheFigureWhereItIs_AndTheLengthSaysIt()
+    {
+        var screen = await Loaded();
+        screen.AdvanceTour();
+        var shown = screen.TourRow;
+        var before = screen.TodayLengthText;
+
+        await screen.ToggleWarmupCommand.ExecuteAsync(null);
+
+        screen.TourRow.Should().BeSameAs(shown, "the workout itself is the same list of exercises");
+        screen.TodayLengthText.Should().Be(screen.LengthText).And.NotBe(before);
+    }
+
+    [Fact]
+    public async Task AnotherLevel_IsSaidOnTheLeaf_WithItsPace()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels.Single(l => l.Level == WorkoutLevel.Advanced));
+
+        screen.TodayPaceText.Should().Be("Просунутий · " + screen.PaceText);
+    }
+
+    [Fact]
+    public async Task AWorkoutWithAPaceOfItsOwn_SaysThePaceAlone()
+    {
+        var screen = await Loaded();
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs.Single(p => p.Workout.Id == "intervals-20-10"));
+
+        screen.TodayName.Should().Be(screen.WorkoutName);
+        screen.TodayPaceText.Should().Be(screen.PaceText, "no level shapes it");
+    }
+
+    [Fact]
+    public async Task OnADayOfThePlan_TheLeafShowsThePlansWorkout_WhateverIsInHand()
+    {
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = await Loaded();
+
+        screen.WorkoutName.Should().Be("Класичне коло", "nothing is taken in hand by looking");
+        screen.TodayState.Should().Be(WorkoutTodayState.PlanDue);
+        screen.TodayCaption.Should().Be("Сьогодні за планом");
+        screen.TodayName.Should().Be(PlanWorkout(0, 0));
+        screen.TodayRows.Select(r => r.Name).Should().NotBeEmpty().And.NotEqual(screen.Preview.Select(r => r.Name));
+
+        // Another workout picked in the second leaf is in hand; the leaf of the day still shows the plan's.
+        var other = screen.Programs.First(p => p.Workout.Id == "cardio");
+        await screen.OpenProgramCommand.ExecuteAsync(other);
+        screen.ClosePreviewCommand.Execute(null);
+
+        screen.WorkoutName.Should().Be(other.Name);
+        screen.TodayName.Should().Be(PlanWorkout(0, 0));
+
+        await screen.StartTodayCommand.ExecuteAsync(null);
+
+        screen.IsPreviewOpen.Should().BeTrue();
+        screen.WorkoutName.Should().Be(PlanWorkout(0, 0), "the leaf's button takes the plan's workout in hand");
+        screen.PlanNote.Should().Be("За планом: тренування 1 з 12");
+        screen.Preview.Select(r => r.ExerciseId).Should().Contain(screen.TodayRows.Select(r => r.ExerciseId));
+    }
+
+    [Fact]
+    public async Task AfterAWorkoutToday_TheLeafSaysSo_AndStillOffersTheOneInHand()
+    {
+        await Session(0);
+        var screen = await Loaded();
+
+        screen.TodayState.Should().Be(WorkoutTodayState.Done);
+        screen.IsTodayDone.Should().BeTrue();
+        screen.TodayCaption.Should().Be("Сьогодні зроблено");
+        screen.TodayName.Should().Be(screen.WorkoutName);
+
+        await screen.StartTodayCommand.ExecuteAsync(null);
+
+        screen.IsPreviewOpen.Should().BeTrue("a second workout in a day is the person's to decide");
+    }
+
+    [Fact]
+    public async Task BackFromAWorkoutThatCounts_TheScreenIsOnTheLeafOfTheDay()
+    {
+        var screen = await Loaded();
+        screen.SelectTabCommand.Execute(WorkoutsTab.Programs);
+
+        await Session(0, WorkoutOutcome.Aborted, done: 1);
+        await screen.LoadAsync();
+
+        screen.Tab.Should().Be(WorkoutsTab.Programs, "a session broken off has nothing to show for itself");
+
+        await Session(0);
+        await screen.LoadAsync();
+
+        screen.Tab.Should().Be(WorkoutsTab.Today, "the tick, the week and the streak are there");
+        screen.TodayState.Should().Be(WorkoutTodayState.Done);
+    }
+
+    [Fact]
+    public async Task ReadAgainWithNothingNew_TheScreenStaysOnItsLeaf()
+    {
+        await Session(0);
+        var screen = await Loaded();
+        screen.SelectTabCommand.Execute(WorkoutsTab.Exercises);
+
+        await screen.LoadAsync();
+
+        screen.Tab.Should().Be(WorkoutsTab.Exercises, "the workout was there before the screen was");
+    }
+
+    [Fact]
+    public async Task ASessionBrokenOffToday_IsNotAWorkoutDone()
+    {
+        await Session(0, WorkoutOutcome.Aborted, done: 1);
+
+        var screen = await Loaded();
+
+        screen.TodayState.Should().Be(WorkoutTodayState.InHand);
+    }
+
+    [Fact]
+    public async Task ThePlansRing_SaysHowManyOfItsDaysAreDone()
+    {
+        var plan = await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        (await Loaded()).PlanProgress.Should().Be(0);
+
+        var start = new DateTimeOffset(Now.AddMinutes(-10));
+        await _workouts.RecordSessionAsync(
+            new WorkoutSessionResult
+            {
+                WorkoutId = plan.Plan!.Weeks[0].Days[0].Workout,
+                Level = WorkoutLevel.Beginner,
+                StartedAt = start,
+                EndedAt = start.AddSeconds(400),
+                Completed = true,
+                EndedEarly = false,
+                PlannedSeconds = 400,
+                ActiveSeconds = 400,
+                ExercisesDone = 9,
+                ExercisesPlanned = 9
+            },
+            new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 0 });
+
+        var screen = await Loaded();
+
+        screen.PlanProgress.Should().BeApproximately(1.0 / 12, 1e-9);
+        screen.TodayState.Should().Be(WorkoutTodayState.Done, "the plan's workout of today is done, and the day says so");
+    }
+
+    [Fact]
+    public async Task WithNoPlan_TheRingIsEmpty()
+    {
+        (await Loaded()).PlanProgress.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ThePicturesOfTheDaysWorkout_ArriveWithTheRest()
+    {
+        var screen = await Loaded();
+        screen.TodayRows.Should().OnlyContain(r => !r.HasPicture);
+
+        await screen.KeepPicturesAsync(Drawn(screen.MissingPictures));
+
+        screen.TodayRows.Should().OnlyContain(r => r.HasPicture);
+    }
+
+    private sealed class StatisticsListener
+    {
+        public int Asked { get; private set; }
+
+        public StatisticsListener() =>
+            WeakReferenceMessenger.Default.Register<StatisticsListener, WorkoutStatisticsRequestedMessage>(this, static (self, _) => self.Asked++);
+
+        public void Leave() => WeakReferenceMessenger.Default.UnregisterAll(this);
+    }
+
+    [Fact]
+    public async Task TheWayToTheHistory_LeadsToTheStatistics_AndAsksForTheirWorkoutsTab()
+    {
+        var screen = await Loaded();
+        var listener = new StatisticsListener();
+        try
+        {
+            await screen.OpenHistoryCommand.ExecuteAsync(null);
+
+            _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Statistics, null), Times.Once);
+            listener.Asked.Should().Be(1);
+        }
+        finally
+        {
+            listener.Leave();
+        }
+    }
 
     private sealed class WidgetListener
     {

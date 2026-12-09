@@ -65,49 +65,49 @@
   },
   "workouts": [
     {
-      "id": "classic-circuit", "cover": "jumping-jacks", "trial": true, "quiet": false,
+      "id": "classic-circuit", "focus": "WholeBody", "cover": "jumping-jacks", "trial": true, "quiet": false,
       "exercises": ["jumping-jacks", "glute-bridge", "push-up", "crunches", "mountain-climbers", "squat", "floor-dips", "plank", "high-knees", "forward-lunges", "push-up-rotation", "side-plank"]
     },
     {
-      "id": "easy-start", "cover": "bird-dog", "trial": false, "quiet": true,
+      "id": "easy-start", "focus": "WholeBody", "cover": "bird-dog", "trial": false, "quiet": true,
       "exercises": ["squat", "knee-push-up", "glute-bridge", "bird-dog", "calf-raises", "dead-bug", "reverse-lunges", "superman", "plank"]
     },
     {
-      "id": "full-body-quiet", "cover": "side-lunges", "trial": false, "quiet": true,
+      "id": "full-body-quiet", "focus": "WholeBody", "cover": "side-lunges", "trial": false, "quiet": true,
       "exercises": ["squat", "push-up", "reverse-lunges", "plank", "glute-bridge", "floor-dips", "side-lunges", "bird-dog", "calf-raises", "superman", "dead-bug", "plank-shoulder-taps"]
     },
     {
-      "id": "core", "cover": "bicycle-crunches", "trial": false, "quiet": true,
+      "id": "core", "focus": "Core", "cover": "bicycle-crunches", "trial": false, "quiet": true,
       "exercises": ["plank", "crunches", "bicycle-crunches", "side-plank", "leg-raises", "russian-twists", "dead-bug", "bird-dog", "plank-shoulder-taps", "mountain-climbers"]
     },
     {
-      "id": "legs-glutes", "cover": "forward-lunges", "trial": false, "quiet": false,
+      "id": "legs-glutes", "focus": "Legs", "cover": "forward-lunges", "trial": false, "quiet": false,
       "exercises": ["squat", "forward-lunges", "glute-bridge", "side-lunges", "calf-raises", "reverse-lunges", "skater-jumps"]
     },
     {
-      "id": "upper-body", "cover": "push-up-rotation", "trial": false, "quiet": true,
+      "id": "upper-body", "focus": "Upper", "cover": "push-up-rotation", "trial": false, "quiet": true,
       "exercises": ["push-up", "floor-dips", "pike-push-up", "superman", "push-up-rotation", "plank-shoulder-taps", "plank"]
     },
     {
-      "id": "cardio", "cover": "skater-jumps", "trial": false, "quiet": false,
+      "id": "cardio", "focus": "Cardio", "cover": "skater-jumps", "trial": false, "quiet": false,
       "exercises": ["jumping-jacks", "high-knees", "mountain-climbers", "butt-kicks", "burpee", "skater-jumps", "jump-squat"]
     },
     {
-      "id": "intervals-20-10", "cover": "high-knees", "trial": false, "quiet": false,
+      "id": "intervals-20-10", "focus": "Cardio", "cover": "high-knees", "trial": false, "quiet": false,
       "workSeconds": 20, "restSeconds": 10,
       "exercises": ["jumping-jacks", "jump-squat", "high-knees", "forward-lunges", "mountain-climbers", "push-up", "plank", "crunches"]
     },
     {
-      "id": "core-stability", "cover": "side-plank", "trial": false, "quiet": true,
+      "id": "core-stability", "focus": "Core", "cover": "side-plank", "trial": false, "quiet": true,
       "exercises": ["crunches", "side-plank", "bird-dog", "glute-bridge", "leg-raises"]
     },
     {
-      "id": "eleven-minutes", "cover": "split-squat-jumps", "trial": false, "quiet": false,
+      "id": "eleven-minutes", "focus": "Cardio", "cover": "split-squat-jumps", "trial": false, "quiet": false,
       "workSeconds": 60, "restSeconds": 60,
       "exercises": ["jumping-jacks", "burpee-no-push-up", "high-knees", "split-squat-jumps", "butt-kicks", "jump-squat"]
     },
     {
-      "id": "daily-16", "cover": "dive-bomber-push-up", "trial": false, "quiet": false,
+      "id": "daily-16", "focus": "WholeBody", "cover": "dive-bomber-push-up", "trial": false, "quiet": false,
       "exercises": ["wide-push-up", "donkey-kicks", "crunches", "dive-bomber-push-up", "fire-hydrant", "side-crunch", "back-extension", "forward-lunges", "jumping-jacks"]
     }
   ],

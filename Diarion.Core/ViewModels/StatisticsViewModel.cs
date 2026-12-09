@@ -227,6 +227,9 @@ public partial class StatisticsViewModel : BaseViewModel
         // Lets another screen open this one on a given window.
         WeakReferenceMessenger.Default.Register<StatisticsRangeRequestedMessage>(
             this, (r, m) => ((StatisticsViewModel)r).ApplyRange(m.Range));
+        // Lets the workouts module send a person to their history, which lives on the workouts tab.
+        WeakReferenceMessenger.Default.Register<WorkoutStatisticsRequestedMessage>(
+            this, (r, _) => ((StatisticsViewModel)r).ShowWorkoutsTab());
         MoodStats = moodStats;
         SleepStats = sleepStats;
         ProductivityStats = productivityStats;
@@ -271,6 +274,13 @@ public partial class StatisticsViewModel : BaseViewModel
             // Standing on a tab that just disappeared would leave the page blank.
             if (existing.IsSelected) SelectTab(Tabs[0]);
         }
+    }
+
+    /// <summary>Opens the workouts tab, where the history and the marks of the workouts module are (spec 22).</summary>
+    private void ShowWorkoutsTab()
+    {
+        var tab = Tabs.FirstOrDefault(t => t.Option == StatisticsTabOption.Workouts);
+        if (tab is not null && !tab.IsSelected) SelectTab(tab);
     }
 
     private void InitializeTabs()

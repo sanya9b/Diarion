@@ -20,14 +20,27 @@ namespace Diarion.ViewModels.Workouts;
 /// <summary>The three leaves of the module's screen, switched like "Notes / Planner" on the home screen.</summary>
 public enum WorkoutsTab
 {
-    /// <summary>The workouts on offer and the person's own, and the way into a session.</summary>
+    /// <summary>The day's workout with the way into it, the week in hand and the plan.</summary>
+    Today,
+
+    /// <summary>The workouts on offer and the person's own, sorted by what they are about.</summary>
     Programs,
 
     /// <summary>The exercises the figure can show, by difficulty.</summary>
-    Exercises,
+    Exercises
+}
 
-    /// <summary>Every session done.</summary>
-    History
+/// <summary>What the first leaf says of the day's workout.</summary>
+public enum WorkoutTodayState
+{
+    /// <summary>No plan asks for a workout today and none was done: the workout in hand.</summary>
+    InHand,
+
+    /// <summary>A workout of the plan waits to be done today.</summary>
+    PlanDue,
+
+    /// <summary>A workout was done today, and no plan asks for another.</summary>
+    Done
 }
 
 /// <summary>
@@ -93,13 +106,66 @@ public partial class WorkoutLevelChoice : ObservableObject
 }
 
 /// <summary>
-/// The module's own screen (spec 22, R11), in three leaves (the owner's word of 2026-12-08: the list
-/// of exercises and the history of sessions apart, "like the notebook and the planner in the main
-/// menu"): the workouts with the way into a session, the library of exercises, the history.
+/// One way to look through the workouts on offer: all of them, those about one thing, or the ones
+/// the person built.
+/// </summary>
+public partial class WorkoutFilterChoice : ObservableObject
+{
+    private WorkoutFilterChoice(string name, WorkoutFocus? focus, bool own)
+    {
+        Name = name;
+        Focus = focus;
+        IsOwn = own;
+    }
+
+    public static WorkoutFilterChoice All() => new(AppResources.WorkoutFilterAll, null, false);
+
+    public static WorkoutFilterChoice Of(WorkoutFocus focus) => new(WorkoutText.FocusName(focus), focus, false);
+
+    public static WorkoutFilterChoice Own() => new(AppResources.WorkoutFilterOwn, null, true);
+
+    public string Name { get; }
+
+    /// <summary>What the shipped workouts it holds are about; null for "all" and for the person's own.</summary>
+    public WorkoutFocus? Focus { get; }
+
+    /// <summary>Holds the workouts the person built, and only those.</summary>
+    public bool IsOwn { get; }
+
+    public bool IsAll => Focus is null && !IsOwn;
+
+    /// <summary>
+    /// A built workout says nothing of what it is about, so it stands under "all" and under the
+    /// person's own, and under no part of the body.
+    /// </summary>
+    public bool Holds(WorkoutProgramChoice program)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+
+        if (IsAll) return true;
+
+        return IsOwn ? program.IsCustom : !program.IsCustom && program.Workout.Focus == Focus;
+    }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
+/// <summary>
+/// The module's own screen (spec 22, R11), in three leaves: the day, the programs, the exercises
+/// (the owner's words of 2026-12-08, leaves "like the notebook and the planner in the main menu",
+/// and of 2026-12-09: the screen was overloaded, so the day's workout comes first and the history
+/// goes to the workouts tab of the statistics).
 /// <para>
-/// The first leaf holds the week in hand and the streak, the workouts on offer (those the catalogue
-/// features, whose every exercise the figure can show, and the ones the person built) and the card
-/// of the workout in hand. Which one is in hand is remembered with the rest of the choice.
+/// The first leaf is the day: one workout with the way into it, the week in hand with the streak,
+/// and the plan. The workout is the plan's on a day the plan has one waiting, and otherwise the
+/// one in hand, which is remembered with the rest of the choice. The figure there goes through the
+/// exercises of that workout once, so the leaf shows what one is about to do before it says it.
+/// </para>
+/// <para>
+/// The second leaf holds the workouts on offer (those the catalogue features, whose every exercise
+/// the figure can show, and the ones the person built), looked through by what they are about. A
+/// press on one takes it in hand and brings up the list of its exercises.
 /// </para>
 /// <para>
 /// There is no length to choose (the owner's word of 2026-12-08): a workout is its exercises once,
@@ -113,7 +179,8 @@ public partial class WorkoutLevelChoice : ObservableObject
 /// the session begins from there (the owner's word of 2026-12-07: a circuit that only says
 /// "12 exercises" does not say what one is about to do). That list is also where the warm-up is
 /// offered (the owner's word of 2026-12-08): switched on, its moves stand first in the list, under
-/// their own heading, and the length says so.
+/// their own heading, and the length says so. The level is chosen there too, beside the other
+/// things that shape the session.
 /// </para>
 /// <para>
 /// Every exercise the screen lists has a small picture, and a press on one shows the figure doing
@@ -144,6 +211,11 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly List<WorkoutProgramChoice> _shipped = new();
     private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
     private WorkoutProgramChoice _program;
+    private WorkoutProgramChoice _todayProgram;
+    private WorkoutFilterChoice _filter;
+    private WorkoutLevel _level;
+    private bool _doneToday;
+    private bool _read;
     private ExerciseRow? _lastShown;
     private readonly HashSet<string> _answeredIntents = new(StringComparer.Ordinal);
     private WorkoutPlanStatus? _plan;
@@ -194,25 +266,95 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         // Until the profile says which: the first on offer.
         _program = _shipped[0];
+        _todayProgram = _program;
         ShowWorkout();
+
+        // The ways to look through them: all, then each thing some shipped workout is about. The
+        // person's own get theirs when there is one (see ShowPrograms).
+        _filter = WorkoutFilterChoice.All();
+        _filter.IsSelected = true;
+        Filters.Add(_filter);
+        foreach (var focus in Enum.GetValues<WorkoutFocus>())
+        {
+            if (_shipped.Any(p => p.Workout.Focus == focus)) Filters.Add(WorkoutFilterChoice.Of(focus));
+        }
+
+        ShowShownPrograms();
     }
 
     // ---- The leaves ----------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsProgramsTab), nameof(IsExercisesTab), nameof(IsHistoryTab))]
+    [NotifyPropertyChangedFor(nameof(IsTodayTab), nameof(IsProgramsTab), nameof(IsExercisesTab))]
     private WorkoutsTab _tab;
+
+    public bool IsTodayTab => Tab == WorkoutsTab.Today;
 
     public bool IsProgramsTab => Tab == WorkoutsTab.Programs;
 
     public bool IsExercisesTab => Tab == WorkoutsTab.Exercises;
 
-    public bool IsHistoryTab => Tab == WorkoutsTab.History;
-
     [RelayCommand]
     private void SelectTab(WorkoutsTab tab) => Tab = tab;
 
-    // ---- The first leaf: the week, the workouts, the one in hand -----------------
+    // ---- The first leaf: the day's workout, the week, the plan --------------------
+
+    /// <summary>What the leaf says of its workout: the plan's of today, one already done, or simply the one in hand.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTodayDone))]
+    private WorkoutTodayState _todayState;
+
+    /// <summary>A workout was done today: the caption wears a tick.</summary>
+    public bool IsTodayDone => TodayState == WorkoutTodayState.Done;
+
+    /// <summary>"By the plan today", "Done today" or "The workout in hand": the same words the widget says.</summary>
+    [ObservableProperty]
+    private string _todayCaption = AppResources.WidgetWorkoutIdle;
+
+    [ObservableProperty]
+    private string _todayName = string.Empty;
+
+    /// <summary>One line on what the day's workout is; empty when it has none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTodayAbout))]
+    private string _todayAbout = string.Empty;
+
+    public bool HasTodayAbout => TodayAbout.Length > 0;
+
+    /// <summary>The real length of a session of it as things are chosen now, "8:00".</summary>
+    [ObservableProperty]
+    private string _todayLengthText = string.Empty;
+
+    /// <summary>"12 exercises": how many a session of it lists as things are chosen now.</summary>
+    [ObservableProperty]
+    private string _todayExercisesText = string.Empty;
+
+    /// <summary>"Intermediate · 30 s exercise · 10 s rest"; without the level for a workout with a pace of its own.</summary>
+    [ObservableProperty]
+    private string _todayPaceText = string.Empty;
+
+    /// <summary>
+    /// The exercises of the day's workout in their order, at the level in hand: what the figure of
+    /// the leaf goes through. The workout itself, without a warm-up or a stretch: those are the
+    /// same four moves around every workout and say nothing of this one.
+    /// </summary>
+    public ObservableCollection<WorkoutPreviewRow> TodayRows { get; } = new();
+
+    /// <summary>The exercise the figure of the leaf is showing; null before the screen has read anything.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TourExerciseId), nameof(TourPositionText))]
+    private WorkoutPreviewRow? _tourRow;
+
+    public string? TourExerciseId => TourRow?.ExerciseId;
+
+    /// <summary>"3 of 9": where the exercise on show stands in the day's workout.</summary>
+    public string TourPositionText => TourRow is { } row
+        ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, row.Number, TodayRows.Count)
+        : string.Empty;
+
+    /// <summary>How far the plan being followed has got, from 0 to 1: its days done of all its days.</summary>
+    [ObservableProperty]
+    private double _planProgress;
 
     /// <summary>Days with a workout in a row, by the schedule (spec 22, D10).</summary>
     [ObservableProperty]
@@ -256,6 +398,15 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>The workouts on offer: the shipped ones, then the person's own in the order they were made.</summary>
     public ObservableCollection<WorkoutProgramChoice> Programs { get; } = new();
+
+    /// <summary>The ways to look through them: all, each thing a shipped workout is about, the person's own when there are any.</summary>
+    public ObservableCollection<WorkoutFilterChoice> Filters { get; } = new();
+
+    /// <summary>The way in force.</summary>
+    public WorkoutFilterChoice Filter => _filter;
+
+    /// <summary>The workouts the second leaf lists: those of <see cref="Programs"/> the filter in force holds.</summary>
+    public ObservableCollection<WorkoutProgramChoice> ShownPrograms { get; } = new();
 
     [ObservableProperty]
     private string _workoutName = string.Empty;
@@ -365,25 +516,10 @@ public partial class WorkoutsViewModel : BaseViewModel
         _ => string.Empty
     };
 
-    // ---- The second leaf: the library -----------------------------------------------
+    // ---- The third leaf: the library ------------------------------------------------
 
     /// <summary>The exercises the figure can show, by difficulty, the warm-up moves first.</summary>
     public ObservableCollection<ExerciseLibrarySection> Library { get; } = new();
-
-    // ---- The third leaf: the history --------------------------------------------------
-
-    /// <summary>Every session, by month, the latest first.</summary>
-    public ObservableCollection<WorkoutHistoryMonth> History { get; } = new();
-
-    [ObservableProperty]
-    private bool _hasHistory;
-
-    /// <summary>The marks (spec 22, "Досягнення"): the earned ones and how far the others are.</summary>
-    public ObservableCollection<WorkoutMarkRow> Marks { get; } = new();
-
-    /// <summary>"2 of 7": how many of the marks are earned.</summary>
-    [ObservableProperty]
-    private string _marksText = string.Empty;
 
     // ---- The figure and its pictures ------------------------------------------------------
 
@@ -438,42 +574,41 @@ public partial class WorkoutsViewModel : BaseViewModel
             _files[id] = file;
         }
 
+        // The plan and the last seven days first: which workout the first leaf shows depends on
+        // whether the plan has one waiting and whether one was done today. Seven days back hold
+        // the week in hand wherever a week begins.
+        var today = _time.GetLocalNow().Date;
+        var overview = await _workouts.GetOverviewAsync(today);
+        var recent = await _workouts.GetSessionsAsync(today.AddDays(-6), today);
+        _today = today;
+        _plan = overview.ActivePlan;
+        _doneToday = recent.Any(session => session.Counts && session.Date == today);
+
         ShowPrograms(await _workouts.GetCustomWorkoutsAsync());
         ShowChoice(profile);
 
-        var today = _time.GetLocalNow().Date;
-        var overview = await _workouts.GetOverviewAsync(today);
-        _today = today;
-        _plan = overview.ActivePlan;
-        ShowPlan();
+        // Back from a workout that counts: the leaf of the day is where it shows (the tick beside
+        // the day's words, the disc of the week, the streak), whichever leaf it was begun from.
+        var earned = _read && overview.SessionsDone > SessionsDone;
+        _read = true;
+
         Streak = overview.Streak.Length;
         BestStreak = overview.BestStreak;
         SessionsDone = overview.SessionsDone;
 
-        Marks.Clear();
-        foreach (var mark in WorkoutHistory.Marks(overview.Achievements))
+        // Made anew only when something changed: coming back from a session that was broken off
+        // finds the same seven discs, and they need not blink.
+        var week = WorkoutHistory.Week(recent, today);
+        if (!week.SequenceEqual(Week))
         {
-            Marks.Add(mark);
+            Week.Clear();
+            foreach (var day in week)
+            {
+                Week.Add(day);
+            }
         }
 
-        MarksText = string.Format(
-            AppResources.Culture ?? CultureInfo.CurrentCulture,
-            AppResources.WorkoutMarksProgressFormat, Marks.Count(mark => mark.IsEarned), Marks.Count);
-
-        var sessions = await _workouts.GetSessionsAsync();
-        Week.Clear();
-        foreach (var day in WorkoutHistory.Week(sessions, today))
-        {
-            Week.Add(day);
-        }
-
-        History.Clear();
-        foreach (var month in WorkoutHistory.Months(sessions))
-        {
-            History.Add(month);
-        }
-
-        HasHistory = History.Count > 0;
+        if (earned) Tab = WorkoutsTab.Today;
 
         await AnswerIntentAsync();
     }
@@ -511,6 +646,50 @@ public partial class WorkoutsViewModel : BaseViewModel
         // profile write announces nothing by itself.
         WeakReferenceMessenger.Default.Send(new WidgetRefreshRequestedMessage());
     }
+
+    /// <summary>
+    /// A press on a workout's card in the second leaf: takes it in hand and brings up what it
+    /// holds, with the way into it. One press, not a choice and then a button somewhere else.
+    /// </summary>
+    [RelayCommand]
+    private async Task OpenProgramAsync(WorkoutProgramChoice? choice)
+    {
+        if (choice is null) return;
+
+        await SelectProgramAsync(choice);
+        Start();
+    }
+
+    /// <summary>Another way to look through the workouts on offer.</summary>
+    [RelayCommand]
+    private void SelectFilter(WorkoutFilterChoice? choice)
+    {
+        if (choice is null || choice.IsSelected || !Filters.Contains(choice)) return;
+
+        TakeFilter(choice);
+    }
+
+    /// <summary>
+    /// The figure's next exercise of the day's workout. False when the last one has been shown:
+    /// the tour is over and the first exercise is on show again, for the figure to rest on.
+    /// </summary>
+    public bool AdvanceTour()
+    {
+        if (TodayRows.Count == 0) return false;
+
+        var next = (TourRow is null ? -1 : TodayRows.IndexOf(TourRow)) + 1;
+        if (next >= TodayRows.Count)
+        {
+            TourRow = TodayRows[0];
+            return false;
+        }
+
+        TourRow = TodayRows[next];
+        return true;
+    }
+
+    /// <summary>The tour from its beginning: the first exercise of the day's workout.</summary>
+    public void RestartTour() => TourRow = TodayRows.Count > 0 ? TodayRows[0] : null;
 
     [RelayCommand]
     private async Task SelectLevelAsync(WorkoutLevelChoice? choice)
@@ -561,11 +740,35 @@ public partial class WorkoutsViewModel : BaseViewModel
         IsPreviewOpen = true;
     }
 
+    /// <summary>
+    /// The button of the first leaf: the list of the day's workout. The plan's workout is taken
+    /// in hand on the way, as the plan's own start does; any other is in hand already.
+    /// </summary>
+    [RelayCommand]
+    private Task StartTodayAsync()
+    {
+        if (TodayState == WorkoutTodayState.PlanDue) return StartPlanDayAsync();
+
+        Start();
+        return Task.CompletedTask;
+    }
+
     [RelayCommand]
     private void ClosePreview()
     {
         IsPreviewOpen = false;
         ShownRow = null;
+    }
+
+    /// <summary>
+    /// To the history and the marks: they live on the workouts tab of the statistics (the owner's
+    /// word of 2026-12-09). The statistics screen is asked for that tab once it is there to hear.
+    /// </summary>
+    [RelayCommand]
+    private async Task OpenHistoryAsync()
+    {
+        await _navigation.NavigateToAsync(WorkoutRoutes.Statistics);
+        WeakReferenceMessenger.Default.Send(new WorkoutStatisticsRequestedMessage());
     }
 
     /// <summary>To the page of the plan: where one is chosen, or where the one being followed is looked at.</summary>
@@ -581,8 +784,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     [RelayCommand]
     private async Task StartPlanDayAsync()
     {
-        if (_plan is not { } plan || !plan.IsDueOn(_today) || plan.NextDay is not { } day) return;
-        if (Programs.FirstOrDefault(p => !p.IsCustom && p.Workout.Id == day.Workout) is not { } choice) return;
+        if (DueChoice() is not { } choice) return;
 
         if (_access.CanWrite && !choice.IsSelected)
         {
@@ -696,6 +898,10 @@ public partial class WorkoutsViewModel : BaseViewModel
     {
         if (_program.Custom is not { } custom || !CanWrite()) return Task.CompletedTask;
 
+        // The way to it is on the list before the start: the list makes way for the builder.
+        IsPreviewOpen = false;
+        ShownRow = null;
+
         return _navigation.NavigateToAsync(
             WorkoutRoutes.Builder,
             new Dictionary<string, object> { [WorkoutRoutes.CustomWorkoutParameter] = custom.Id.ToString() });
@@ -728,6 +934,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         {
             IsFollowingPlan = false;
             IsPlanDue = false;
+            PlanProgress = 0;
             PlanTitle = AppResources.WorkoutPlanTitle;
             PlanLine = AppResources.WorkoutPlanCardAbout;
             PlanNote = string.Empty;
@@ -738,6 +945,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         var due = plan.IsDueOn(_today);
         IsFollowingPlan = true;
         IsPlanDue = due;
+        PlanProgress = plan.TotalDays > 0 ? (double)index / plan.TotalDays : 0;
         PlanTitle = string.Format(
             culture, AppResources.WorkoutPlanCardProgressFormat, WorkoutText.PlanName(plan.Run.PlanId), index + 1, plan.TotalDays);
         PlanLine = due
@@ -746,6 +954,92 @@ public partial class WorkoutsViewModel : BaseViewModel
         PlanNote = due && !_program.IsCustom && _program.Workout.Id == day.Workout
             ? string.Format(culture, AppResources.WorkoutPlanNoteFormat, index + 1, plan.TotalDays)
             : string.Empty;
+    }
+
+    /// <summary>
+    /// The card of the plan's workout of today, when the plan has one waiting and the screen
+    /// offers it; null on every other day.
+    /// </summary>
+    private WorkoutProgramChoice? DueChoice() =>
+        _plan is { } plan && plan.IsDueOn(_today) && plan.NextDay is { } day
+            ? Programs.FirstOrDefault(p => !p.IsCustom && p.Workout.Id == day.Workout)
+            : null;
+
+    /// <summary>
+    /// The first leaf's workout: the plan's on a day the plan has one waiting, otherwise the one
+    /// in hand. The leaf is about the day, so a workout picked in the second leaf on a day of the
+    /// plan does not take the plan's place here; it is in hand, and the list it was picked for
+    /// came up at once.
+    /// </summary>
+    private void ShowToday()
+    {
+        var due = DueChoice();
+        _todayProgram = due ?? _program;
+        TodayState = due is not null ? WorkoutTodayState.PlanDue
+            : _doneToday ? WorkoutTodayState.Done
+            : WorkoutTodayState.InHand;
+        TodayCaption = TodayState switch
+        {
+            WorkoutTodayState.PlanDue => AppResources.WorkoutDayPlanCaption,
+            WorkoutTodayState.Done => AppResources.WidgetWorkoutDone,
+            _ => AppResources.WidgetWorkoutIdle
+        };
+
+        TodayName = _todayProgram.Name;
+        TodayAbout = _todayProgram.IsCustom ? string.Empty : WorkoutText.WorkoutAbout(_todayProgram.Workout.Id);
+        TodayLengthText = _todayProgram.LengthText;
+        TodayExercisesText = _todayProgram.ExercisesText;
+
+        var segments = _builder.Build(_todayProgram.Workout, _level, new WorkoutOptions()).Segments;
+        var work = segments.Where(s => s.Kind == WorkoutSegmentKind.Work).ToList();
+        var rest = segments.FirstOrDefault(s => s.Kind == WorkoutSegmentKind.Rest);
+        var pace = WorkoutText.Pace(work[0].DurationSeconds, rest?.DurationSeconds ?? 0);
+        TodayPaceText = _todayProgram.Workout.HasOwnDurations ? pace : WorkoutText.LevelName(_level) + " · " + pace;
+
+        // Made anew only for another list of exercises: the answer to the offer of a warm-up
+        // changes nothing here, and the figure need not start over for it.
+        if (TodayRows.Select(row => row.ExerciseId).SequenceEqual(work.Select(s => s.ExerciseId))) return;
+
+        TodayRows.Clear();
+        for (var i = 0; i < work.Count; i++)
+        {
+            TodayRows.Add(new WorkoutPreviewRow
+            {
+                ExerciseId = work[i].ExerciseId,
+                Number = i + 1,
+                Name = WorkoutText.ExerciseName(work[i].ExerciseId),
+                Note = string.Empty,
+                Picture = _files.GetValueOrDefault(work[i].ExerciseId)
+            });
+        }
+
+        RestartTour();
+    }
+
+    /// <summary>The filter in force, and the workouts it holds.</summary>
+    private void TakeFilter(WorkoutFilterChoice choice)
+    {
+        foreach (var filter in Filters)
+        {
+            filter.IsSelected = ReferenceEquals(filter, choice);
+        }
+
+        _filter = choice;
+        ShowShownPrograms();
+        OnPropertyChanged(nameof(Filter));
+    }
+
+    /// <summary>The second leaf's list, made anew only when it is another list: the cards need not blink for a screen read again.</summary>
+    private void ShowShownPrograms()
+    {
+        var shown = Programs.Where(_filter.Holds).ToList();
+        if (shown.SequenceEqual(ShownPrograms)) return;
+
+        ShownPrograms.Clear();
+        foreach (var program in shown)
+        {
+            ShownPrograms.Add(program);
+        }
     }
 
     /// <summary>"tomorrow", or the name of the day of the week.</summary>
@@ -797,6 +1091,22 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         // The cards were made anew: the one in hand is the one with the same workout, if it is still there.
         _program = Programs.FirstOrDefault(p => p.Workout.Id == chosen) ?? _shipped[0];
+
+        // The person's own have a filter of theirs while there is one of them. Standing on it
+        // when the last is removed would leave the leaf empty: back to all of them.
+        var own = Filters.FirstOrDefault(filter => filter.IsOwn);
+        var hasOwn = Programs.Any(p => p.IsCustom);
+        if (hasOwn && own is null)
+        {
+            Filters.Add(WorkoutFilterChoice.Own());
+        }
+        else if (!hasOwn && own is not null)
+        {
+            if (own.IsSelected) TakeFilter(Filters[0]);
+            Filters.Remove(own);
+        }
+
+        ShowShownPrograms();
     }
 
     /// <summary>The card of the workout in hand: its name, its line, and whether a level shapes it.</summary>
@@ -812,6 +1122,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     {
         // A remembered workout this build no longer offers, or a built one since removed, is the first on offer again.
         _program = Programs.FirstOrDefault(p => p.Workout.Id == profile.WorkoutId) ?? _shipped[0];
+        _level = profile.WorkoutLevel;
         ShowWorkout();
 
         var options = OptionsOf(profile);
@@ -844,6 +1155,7 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         // Whether the workout in hand is today's of the plan changes with the workout in hand.
         ShowPlan();
+        ShowToday();
     }
 
     /// <summary>How many exercises a session lists: every stretch of work, whichever part of the session it is in.</summary>
@@ -909,6 +1221,11 @@ public partial class WorkoutsViewModel : BaseViewModel
     {
         // A row whose picture is of another look loses it: the file is gone with that look.
         foreach (var row in Preview)
+        {
+            row.Picture = _files.GetValueOrDefault(row.ExerciseId);
+        }
+
+        foreach (var row in TodayRows)
         {
             row.Picture = _files.GetValueOrDefault(row.ExerciseId);
         }

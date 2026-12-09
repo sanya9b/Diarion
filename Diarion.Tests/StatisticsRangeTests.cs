@@ -254,7 +254,7 @@ public class StatisticsRangeTests
             new FinanceStatsViewModel(stats.Object, profile.Object),
             new HabitStatsViewModel(new Mock<IHabitService>().Object, profile.Object),
             new CycleStatsViewModel(new Mock<ICycleLogService>().Object, profile.Object),
-            new WorkoutStatsViewModel(WorkoutSessionDoubles.Service()),
+            new WorkoutStatsViewModel(WorkoutSessionDoubles.Service(), TimeProvider.System),
             new PeriodReviewViewModel(reviews ?? EmptyReviews(), profile.Object),
             new TourViewModel(profile.Object, new TourService()));
     }
@@ -427,6 +427,20 @@ public class StatisticsRangeTests
 
         vm.RangeStart.Should().Be(window.Start);
         vm.RangeEnd.Should().Be(window.End);
+    }
+
+    [Fact]
+    public void TheWorkoutsModule_SendsAPersonToTheWorkoutsTab()
+    {
+        // Spec 22: the history and the marks of the module live on this tab, and the module's own
+        // screen leads here.
+        var vm = BuildViewModel(out _, out _);
+        vm.IsWorkoutsTabVisible.Should().BeFalse();
+
+        WeakReferenceMessenger.Default.Send(new Diarion.Messages.WorkoutStatisticsRequestedMessage());
+
+        vm.IsWorkoutsTabVisible.Should().BeTrue();
+        vm.Tabs.Where(t => t.IsSelected).Select(t => t.Option).Should().Equal(StatisticsTabOption.Workouts);
     }
 
     [Fact]

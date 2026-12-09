@@ -263,6 +263,17 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.MarkName(WorkoutAchievementKind.FirstCustomWorkout).Should().Be("Власне тренування");
     }
 
+    [Theory]
+    [InlineData("uk", "Усе тіло", "Кор", "Ноги", "Верх тіла", "Кардіо")]
+    [InlineData("en", "Whole body", "Core", "Legs", "Upper body", "Cardio")]
+    public void FocusName_IsTheGroupsOwnWord_AndTheWholeBodyHasItsOwn(
+        string language, string whole, string core, string legs, string upper, string cardio)
+    {
+        AppResources.Culture = new CultureInfo(language);
+
+        Enum.GetValues<WorkoutFocus>().Select(WorkoutText.FocusName).Should().Equal(whole, core, legs, upper, cardio);
+    }
+
     [Fact]
     public void RatingName_IsTheWordOnTheButton_AndNothingForNoAnswer()
     {

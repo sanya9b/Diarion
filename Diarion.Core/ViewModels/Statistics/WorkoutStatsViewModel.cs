@@ -1,19 +1,27 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Diarion.Models;
 using Diarion.Models.Workouts;
 using Diarion.Resources.Localization;
 using Diarion.Services.Workouts;
+using Diarion.ViewModels.Workouts;
 
 namespace Diarion.ViewModels.Statistics;
 
 /// <summary>
 /// The workouts tab of the statistics screen (spec 22, D9, R12): how many workouts the window holds
 /// and how many minutes, both drawn across the window, and how the sessions felt.
+/// <para>
+/// Under the charts stand the marks and the history (the owner's word of 2026-12-09: the history
+/// leaves the module's own screen, which was overloaded, for this tab). The marks are of all time,
+/// whatever the window; the history is the sessions of the window, by month, the latest first.
+/// </para>
 /// </summary>
 public partial class WorkoutStatsViewModel : ObservableObject
 {
@@ -30,7 +38,15 @@ public partial class WorkoutStatsViewModel : ObservableObject
     /// <summary>A weekly average over less than two weeks is one week's number said twice.</summary>
     private const int MinDaysForWeeklyAverage = 14;
 
+    /// <summary>
+    /// How many sessions the history lists before it asks: a year's window of a person who trains
+    /// every other day is two hundred rows on a screen that is opened for its charts.
+    /// </summary>
+    public const int HistoryRowsAtFirst = 20;
+
     private readonly IWorkoutService _workouts;
+    private readonly TimeProvider _time;
+    private IReadOnlyList<WorkoutHistoryMonth> _months = [];
 
     [ObservableProperty]
     private bool _isBusy;
@@ -93,9 +109,36 @@ public partial class WorkoutStatsViewModel : ObservableObject
 
     public bool HasUnratedText => UnratedText.Length > 0;
 
-    public WorkoutStatsViewModel(IWorkoutService workouts)
+    /// <summary>The marks (spec 22, "Досягнення"): the earned ones and how far the others are. Of all time, not of the window.</summary>
+    [ObservableProperty]
+    private ObservableCollection<WorkoutMarkRow> _marks = new();
+
+    /// <summary>"2 of 8": how many of the marks are earned.</summary>
+    [ObservableProperty]
+    private string _marksText = string.Empty;
+
+    /// <summary>The marks are shown to a person who has done a workout: before the first one they are a row of empty rings.</summary>
+    [ObservableProperty]
+    private bool _hasMarks;
+
+    /// <summary>The sessions of the window, by month, the latest first; at first the latest months only (see <see cref="HistoryRowsAtFirst"/>).</summary>
+    [ObservableProperty]
+    private ObservableCollection<WorkoutHistoryMonth> _history = new();
+
+    [ObservableProperty]
+    private bool _hasHistory;
+
+    /// <summary>"Show all (64)" while some months of the window are not listed; empty otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMoreHistory))]
+    private string _moreHistoryText = string.Empty;
+
+    public bool HasMoreHistory => MoreHistoryText.Length > 0;
+
+    public WorkoutStatsViewModel(IWorkoutService workouts, TimeProvider time)
     {
         _workouts = workouts;
+        _time = time;
     }
 
     public async Task LoadDataAsync(StatsRange range)
@@ -106,12 +149,21 @@ public partial class WorkoutStatsViewModel : ObservableObject
             range = range.Normalized();
             var sessions = await _workouts.GetSessionsAsync(range.Start, range.End) ?? new();
             Show(WorkoutStatisticsCalculator.Of(sessions, range));
+
+            _months = WorkoutHistory.Months(sessions);
+            ShowHistory(all: false);
+
+            ShowMarks(await _workouts.GetOverviewAsync(_time.GetLocalNow().Date));
         }
         finally
         {
             IsBusy = false;
         }
     }
+
+    /// <summary>The whole history of the window, at the person's asking.</summary>
+    [RelayCommand]
+    private void ShowAllHistory() => ShowHistory(all: true);
 
     private void Show(WorkoutStatistics stats)
     {
@@ -192,6 +244,41 @@ public partial class WorkoutStatsViewModel : ObservableObject
         UnratedText = rated > 0 && unrated > 0
             ? string.Format(culture, AppResources.StatsWorkoutUnratedFormat, unrated)
             : string.Empty;
+    }
+
+    /// <summary>
+    /// The history of the window. At first whole months from the latest back, until the rows listed
+    /// reach <see cref="HistoryRowsAtFirst"/>: a month cut in the middle would say "3 · 24 min"
+    /// over two rows. The rest comes at the person's asking.
+    /// </summary>
+    private void ShowHistory(bool all)
+    {
+        var total = _months.Sum(month => month.Rows.Count);
+        var shown = new ObservableCollection<WorkoutHistoryMonth>();
+        var rows = 0;
+        foreach (var month in _months)
+        {
+            if (!all && rows >= HistoryRowsAtFirst) break;
+
+            shown.Add(month);
+            rows += month.Rows.Count;
+        }
+
+        History = shown;
+        HasHistory = shown.Count > 0;
+        MoreHistoryText = rows < total
+            ? string.Format(AppResources.Culture ?? CultureInfo.CurrentCulture, AppResources.StatsWorkoutHistoryShowAllFormat, total)
+            : string.Empty;
+    }
+
+    private void ShowMarks(WorkoutOverview? overview)
+    {
+        var marks = WorkoutHistory.Marks(overview?.Achievements ?? []);
+        Marks = new ObservableCollection<WorkoutMarkRow>(marks);
+        MarksText = string.Format(
+            AppResources.Culture ?? CultureInfo.CurrentCulture,
+            AppResources.WorkoutMarksProgressFormat, marks.Count(mark => mark.IsEarned), marks.Count);
+        HasMarks = marks.Count > 0 && (overview?.SessionsDone ?? 0) > 0;
     }
 
     private static WorkoutRatingChartItem Slice(WorkoutRating rating, int count, int rated, string colorHex) => new()
