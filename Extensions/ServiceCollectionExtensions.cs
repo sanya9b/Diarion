@@ -148,6 +148,9 @@ public static class ServiceCollectionExtensions
         // Session records, built workouts and runs of plans, with the streak, the marks and the
         // offer about the level worked out from them.
         services.AddSingleton<IWorkoutService, WorkoutService>();
+        // Who may start which workout (R10). The tier is not asked about until phase F.
+        services.AddSingleton(WorkoutAccessPolicy.Current);
+        services.AddSingleton<IWorkoutAccess, WorkoutAccess>();
         services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
         services.AddSingleton<IWorkoutWidgetSource, WorkoutWidgetSource>();
         // What the session screen needs from the device: a timer that ticks on the UI thread, a

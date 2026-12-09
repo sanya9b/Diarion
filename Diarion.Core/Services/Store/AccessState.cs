@@ -42,6 +42,10 @@ public sealed record AccessState(
     /// <summary>AI is a Plus feature for everyone, legacy users included (spec 15, decision 4).</summary>
     public bool HasAi => Tier == AccessTier.Plus;
 
+    /// <summary>Workouts are a Plus feature too (spec 22, D14, R10). What a tier below Plus may
+    /// still start, the one trial workout, is the answer of <c>WorkoutAccess</c>.</summary>
+    public bool HasWorkouts => Tier == AccessTier.Plus;
+
     public static AccessState ReadOnly { get; } = new(false, AccessTier.None, AccessSource.None, null, false);
 
     /// <summary>A 1.0 user inside their free months; <paramref name="until"/> is when the paywall starts to apply.</summary>
