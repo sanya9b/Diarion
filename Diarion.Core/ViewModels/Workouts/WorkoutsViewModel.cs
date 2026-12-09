@@ -138,6 +138,8 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
     private WorkoutProgramChoice _program;
     private ExerciseRow? _lastShown;
+    private WorkoutPlanStatus? _plan;
+    private DateTime _today;
 
     public WorkoutsViewModel(
         IWorkoutCatalog catalog,
@@ -217,6 +219,32 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>The seven days of the week in hand: which of them had a workout.</summary>
     public ObservableCollection<WorkoutWeekDay> Week { get; } = new();
+
+    /// <summary>True while a plan is being followed (spec 22, phase D).</summary>
+    [ObservableProperty]
+    private bool _isFollowingPlan;
+
+    /// <summary>The first line of the plan's card: what the card is for, or the plan and how far it has got.</summary>
+    [ObservableProperty]
+    private string _planTitle = AppResources.WorkoutPlanTitle;
+
+    /// <summary>Its second line: what a plan is, today's workout of the plan, or when the next one falls.</summary>
+    [ObservableProperty]
+    private string _planLine = AppResources.WorkoutPlanCardAbout;
+
+    /// <summary>True when a workout of the plan waits to be done today: the card offers to start it.</summary>
+    [ObservableProperty]
+    private bool _isPlanDue;
+
+    /// <summary>
+    /// On the list a session begins from: "By the plan: workout 5 of 12", when the session about
+    /// to begin is the plan's; empty otherwise.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPlanNote))]
+    private string _planNote = string.Empty;
+
+    public bool HasPlanNote => PlanNote.Length > 0;
 
     /// <summary>The workouts on offer: the shipped ones, then the person's own in the order they were made.</summary>
     public ObservableCollection<WorkoutProgramChoice> Programs { get; } = new();
@@ -404,6 +432,9 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         var today = _time.GetLocalNow().Date;
         var overview = await _workouts.GetOverviewAsync(today);
+        _today = today;
+        _plan = overview.ActivePlan;
+        ShowPlan();
         Streak = overview.Streak.Length;
         BestStreak = overview.BestStreak;
         SessionsDone = overview.SessionsDone;
@@ -501,6 +532,30 @@ public partial class WorkoutsViewModel : BaseViewModel
         ShownRow = null;
     }
 
+    /// <summary>To the page of the plan: where one is chosen, or where the one being followed is looked at.</summary>
+    [RelayCommand]
+    private Task OpenPlanAsync() => _navigation.NavigateToAsync(WorkoutRoutes.Plan);
+
+    /// <summary>
+    /// Today's workout of the plan: takes it in hand and opens the list a session begins from, as
+    /// "Start" does for any workout. Nothing here marks the session as the plan's: it is the
+    /// plan's because it is the plan's workout on a day the plan has one waiting, however the
+    /// person came to it (see <see cref="PlanContextAsync"/>).
+    /// </summary>
+    [RelayCommand]
+    private async Task StartPlanDayAsync()
+    {
+        if (_plan is not { } plan || !plan.IsDueOn(_today) || plan.NextDay is not { } day) return;
+        if (Programs.FirstOrDefault(p => !p.IsCustom && p.Workout.Id == day.Workout) is not { } choice) return;
+
+        if (_access.CanWrite && !choice.IsSelected)
+        {
+            await SelectProgramAsync(choice);
+        }
+
+        Start();
+    }
+
     /// <summary>A press on a row of the list before the start: the figure shows that exercise, in place of the list.</summary>
     [RelayCommand]
     private void ShowExercise(WorkoutPreviewRow? row)
@@ -585,7 +640,9 @@ public partial class WorkoutsViewModel : BaseViewModel
             Workout = _program.Workout,
             Level = profile.WorkoutLevel,
             Options = OptionsOf(profile),
-            Context = _program.Custom is { } custom ? new WorkoutSessionContext { CustomWorkout = custom } : null
+            Context = _program.Custom is { } custom
+                ? new WorkoutSessionContext { CustomWorkout = custom }
+                : await PlanContextAsync()
         };
 
         await _navigation.NavigateToAsync(
@@ -610,6 +667,56 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     [RelayCommand]
     private Task OpenSettingsAsync() => _navigation.NavigateToAsync(WorkoutRoutes.Settings);
+
+    /// <summary>
+    /// The day of the plan the session about to begin does, or null. A session is the plan's when
+    /// a day of the plan waits to be done today and the workout in hand is that day's workout,
+    /// whether the person pressed the plan's card or picked the same workout from the row: a
+    /// workout of the plan done on its day must not be lost to the plan for the way it was begun.
+    /// </summary>
+    private async Task<WorkoutSessionContext?> PlanContextAsync()
+    {
+        var plan = await _workouts.GetActivePlanAsync();
+        var today = _time.GetLocalNow().Date;
+        return plan is not null && plan.IsDueOn(today) && plan.NextDayIndex is { } index
+            && plan.NextDay?.Workout == _program.Workout.Id
+            ? new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = index }
+            : null;
+    }
+
+    /// <summary>The plan's card, and the note on the list a session begins from.</summary>
+    private void ShowPlan()
+    {
+        var culture = AppResources.Culture ?? CultureInfo.CurrentCulture;
+        if (_plan is not { Plan: not null } plan || plan.NextDay is not { } day || plan.NextDayIndex is not { } index)
+        {
+            IsFollowingPlan = false;
+            IsPlanDue = false;
+            PlanTitle = AppResources.WorkoutPlanTitle;
+            PlanLine = AppResources.WorkoutPlanCardAbout;
+            PlanNote = string.Empty;
+            return;
+        }
+
+        var workout = WorkoutText.WorkoutName(day.Workout);
+        var due = plan.IsDueOn(_today);
+        IsFollowingPlan = true;
+        IsPlanDue = due;
+        PlanTitle = string.Format(
+            culture, AppResources.WorkoutPlanCardProgressFormat, WorkoutText.PlanName(plan.Run.PlanId), index + 1, plan.TotalDays);
+        PlanLine = due
+            ? string.Format(culture, AppResources.WorkoutPlanCardTodayFormat, workout)
+            : string.Format(culture, AppResources.WorkoutPlanCardNextFormat, DayInWords(plan.NextTrainingDate(_today), culture), workout);
+        PlanNote = due && !_program.IsCustom && _program.Workout.Id == day.Workout
+            ? string.Format(culture, AppResources.WorkoutPlanNoteFormat, index + 1, plan.TotalDays)
+            : string.Empty;
+    }
+
+    /// <summary>"tomorrow", or the name of the day of the week.</summary>
+    private string DayInWords(DateTime? day, CultureInfo culture) =>
+        day is null ? string.Empty
+        : day.Value == _today.AddDays(1) ? AppResources.WorkoutPlanTomorrow
+        : culture.DateTimeFormat.GetDayName(day.Value.DayOfWeek);
 
     /// <summary>A read-only diary changes nothing and is shown why (AC7).</summary>
     private bool CanWrite()
@@ -698,6 +805,9 @@ public partial class WorkoutsViewModel : BaseViewModel
         LengthText = WorkoutText.Clock(timeline.TotalSeconds);
         ExercisesText = WorkoutText.ExerciseCount(Listed(timeline));
         ShowPreview(timeline);
+
+        // Whether the workout in hand is today's of the plan changes with the workout in hand.
+        ShowPlan();
     }
 
     /// <summary>How many exercises a session lists: every stretch of work, whichever part of the session it is in.</summary>

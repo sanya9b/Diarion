@@ -572,21 +572,21 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.Marks.Select(m => m.Name).Should().Equal(
             "Перше тренування", "10 тренувань", "50 тренувань", "100 тренувань",
-            "Серія 7 днів", "Серія 30 днів", "Власне тренування");
+            "Серія 7 днів", "Серія 30 днів", "Пройдений план", "Власне тренування");
         screen.Marks.Where(m => m.IsEarned).Select(m => m.Kind).Should().Equal(WorkoutAchievementKind.FirstWorkout);
         screen.Marks.Select(m => m.Progress).Should().Equal(
-            "", "2 з 10", "2 з 50", "2 з 100", "2 з 7", "2 з 30", "");
-        screen.MarksText.Should().Be("1 з 7");
+            "", "2 з 10", "2 з 50", "2 з 100", "2 з 7", "2 з 30", "", "");
+        screen.MarksText.Should().Be("1 з 8");
     }
 
     [Fact]
-    public async Task TheMarkOfAFinishedPlan_IsNotShown_WhileNoScreenOffersAPlan()
+    public async Task TheMarkOfAFinishedPlan_StandsWithTheOthers_NowThatPlansAreOnTheScreen()
     {
         var screen = await Loaded();
 
-        screen.Marks.Should().NotContain(m => m.Kind == WorkoutAchievementKind.PlanCompleted);
-        screen.Marks.Should().HaveCount(7).And.OnlyContain(m => !m.IsEarned);
-        screen.MarksText.Should().Be("0 з 7");
+        screen.Marks.Should().Contain(m => m.Kind == WorkoutAchievementKind.PlanCompleted);
+        screen.Marks.Should().HaveCount(8).And.OnlyContain(m => !m.IsEarned);
+        screen.MarksText.Should().Be("0 з 8");
     }
 
     [Fact]

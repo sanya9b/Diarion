@@ -3313,4 +3313,64 @@
   <data name="WorkoutMarksProgressFormat" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
+  <data name="WorkoutPlanTitle" xml:space="preserve">
+    <value>План тренувань</value>
+  </data>
+  <data name="WorkoutPlanCardAbout" xml:space="preserve">
+    <value>Розклад на місяць, два чи три: яка програма в який день</value>
+  </data>
+  <data name="WorkoutPlanCardProgressFormat" xml:space="preserve">
+    <value>{0} · тренування {1} з {2}</value>
+  </data>
+  <data name="WorkoutPlanCardTodayFormat" xml:space="preserve">
+    <value>Сьогодні за планом: {0}</value>
+  </data>
+  <data name="WorkoutPlanCardNextFormat" xml:space="preserve">
+    <value>Далі: {0} · {1}</value>
+  </data>
+  <data name="WorkoutPlanTomorrow" xml:space="preserve">
+    <value>завтра</value>
+  </data>
+  <data name="WorkoutPlanNoteFormat" xml:space="preserve">
+    <value>За планом: тренування {0} з {1}</value>
+  </data>
+  <data name="WorkoutPlanIntro" xml:space="preserve">
+    <value>План — це розклад: яка програма в який день. Темп лишається за вашим рівнем.</value>
+  </data>
+  <data name="WorkoutPlanDaysTitle" xml:space="preserve">
+    <value>Дні тренувань</value>
+  </data>
+  <data name="WorkoutPlanDaysHint" xml:space="preserve">
+    <value>Від двох до п'яти днів на тиждень</value>
+  </data>
+  <data name="WorkoutPlanSummaryFormat" xml:space="preserve">
+    <value>Тижнів: {0} · тренувань: {1}</value>
+  </data>
+  <data name="WorkoutPlanWeekFormat" xml:space="preserve">
+    <value>Тиждень {0}</value>
+  </data>
+  <data name="WorkoutPlanStartButton" xml:space="preserve">
+    <value>Почати план</value>
+  </data>
+  <data name="WorkoutPlanDoneFormat" xml:space="preserve">
+    <value>Зроблено {0} з {1}</value>
+  </data>
+  <data name="WorkoutPlanLeaveButton" xml:space="preserve">
+    <value>Покинути план</value>
+  </data>
+  <data name="WorkoutPlanLeaveTitle" xml:space="preserve">
+    <value>Покинути план?</value>
+  </data>
+  <data name="WorkoutPlanLeaveText" xml:space="preserve">
+    <value>Зроблені тренування лишаться в історії. План можна почати знову, з першого дня.</value>
+  </data>
+  <data name="WorkoutPlanLeaveAccept" xml:space="preserve">
+    <value>Покинути</value>
+  </data>
+  <data name="WorkoutPlanDayDone" xml:space="preserve">
+    <value>зроблено</value>
+  </data>
+  <data name="WorkoutPlanDayNext" xml:space="preserve">
+    <value>далі</value>
+  </data>
 </root>

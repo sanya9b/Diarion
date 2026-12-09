@@ -3313,4 +3313,64 @@
   <data name="WorkoutMarksProgressFormat" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
+  <data name="WorkoutPlanTitle" xml:space="preserve">
+    <value>Training plan</value>
+  </data>
+  <data name="WorkoutPlanCardAbout" xml:space="preserve">
+    <value>A schedule for one, two or three months: which program on which day</value>
+  </data>
+  <data name="WorkoutPlanCardProgressFormat" xml:space="preserve">
+    <value>{0} · workout {1} of {2}</value>
+  </data>
+  <data name="WorkoutPlanCardTodayFormat" xml:space="preserve">
+    <value>Today by the plan: {0}</value>
+  </data>
+  <data name="WorkoutPlanCardNextFormat" xml:space="preserve">
+    <value>Next: {0} · {1}</value>
+  </data>
+  <data name="WorkoutPlanTomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+  </data>
+  <data name="WorkoutPlanNoteFormat" xml:space="preserve">
+    <value>By the plan: workout {0} of {1}</value>
+  </data>
+  <data name="WorkoutPlanIntro" xml:space="preserve">
+    <value>A plan is a schedule: which program on which day. The pace stays with your level.</value>
+  </data>
+  <data name="WorkoutPlanDaysTitle" xml:space="preserve">
+    <value>Training days</value>
+  </data>
+  <data name="WorkoutPlanDaysHint" xml:space="preserve">
+    <value>From two to five days a week</value>
+  </data>
+  <data name="WorkoutPlanSummaryFormat" xml:space="preserve">
+    <value>Weeks: {0} · workouts: {1}</value>
+  </data>
+  <data name="WorkoutPlanWeekFormat" xml:space="preserve">
+    <value>Week {0}</value>
+  </data>
+  <data name="WorkoutPlanStartButton" xml:space="preserve">
+    <value>Start the plan</value>
+  </data>
+  <data name="WorkoutPlanDoneFormat" xml:space="preserve">
+    <value>{0} of {1} done</value>
+  </data>
+  <data name="WorkoutPlanLeaveButton" xml:space="preserve">
+    <value>Leave the plan</value>
+  </data>
+  <data name="WorkoutPlanLeaveTitle" xml:space="preserve">
+    <value>Leave the plan?</value>
+  </data>
+  <data name="WorkoutPlanLeaveText" xml:space="preserve">
+    <value>The workouts you have done stay in the history. The plan can be started again, from its first day.</value>
+  </data>
+  <data name="WorkoutPlanLeaveAccept" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="WorkoutPlanDayDone" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="WorkoutPlanDayNext" xml:space="preserve">
+    <value>next</value>
+  </data>
 </root>

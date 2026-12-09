@@ -151,7 +151,7 @@ public static class WorkoutHistory
     {
         ArgumentNullException.ThrowIfNull(achievements);
 
-        return achievements.Where(mark => IsOnScreen(mark.Kind)).Select(Mark).ToList();
+        return achievements.Select(Mark).ToList();
     }
 
     /// <summary>The marks a session has just earned, as the screen after it names them.</summary>
@@ -159,7 +159,7 @@ public static class WorkoutHistory
     {
         ArgumentNullException.ThrowIfNull(kinds);
 
-        return kinds.Where(IsOnScreen).Select(kind => Mark(new WorkoutAchievement(kind, 1, 1))).ToList();
+        return kinds.Select(kind => Mark(new WorkoutAchievement(kind, 1, 1))).ToList();
     }
 
     public static WorkoutMarkRow Mark(WorkoutAchievement achievement)
@@ -178,12 +178,6 @@ public static class WorkoutHistory
             IsEarned = achievement.IsEarned
         };
     }
-
-    /// <summary>
-    /// The mark of a plan done to its end is not shown: no screen offers a plan yet (spec 22,
-    /// phase D), and a mark nobody can earn reads as a broken one. It comes with the plans.
-    /// </summary>
-    private static bool IsOnScreen(WorkoutAchievementKind kind) => kind != WorkoutAchievementKind.PlanCompleted;
 
     /// <summary>"December 2026", with a capital: a month named on its own is a heading.</summary>
     private static string MonthTitle(DateTime month, CultureInfo culture)

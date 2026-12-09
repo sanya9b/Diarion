@@ -4040,5 +4040,85 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutMarksProgressFormat {
             get { return ResourceManager.GetString("WorkoutMarksProgressFormat", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutPlanTitle {
+            get { return ResourceManager.GetString("WorkoutPlanTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanCardAbout {
+            get { return ResourceManager.GetString("WorkoutPlanCardAbout", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanCardProgressFormat {
+            get { return ResourceManager.GetString("WorkoutPlanCardProgressFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanCardTodayFormat {
+            get { return ResourceManager.GetString("WorkoutPlanCardTodayFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanCardNextFormat {
+            get { return ResourceManager.GetString("WorkoutPlanCardNextFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanTomorrow {
+            get { return ResourceManager.GetString("WorkoutPlanTomorrow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanNoteFormat {
+            get { return ResourceManager.GetString("WorkoutPlanNoteFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanIntro {
+            get { return ResourceManager.GetString("WorkoutPlanIntro", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanDaysTitle {
+            get { return ResourceManager.GetString("WorkoutPlanDaysTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanDaysHint {
+            get { return ResourceManager.GetString("WorkoutPlanDaysHint", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanSummaryFormat {
+            get { return ResourceManager.GetString("WorkoutPlanSummaryFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanWeekFormat {
+            get { return ResourceManager.GetString("WorkoutPlanWeekFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanStartButton {
+            get { return ResourceManager.GetString("WorkoutPlanStartButton", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanDoneFormat {
+            get { return ResourceManager.GetString("WorkoutPlanDoneFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanLeaveButton {
+            get { return ResourceManager.GetString("WorkoutPlanLeaveButton", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanLeaveTitle {
+            get { return ResourceManager.GetString("WorkoutPlanLeaveTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanLeaveText {
+            get { return ResourceManager.GetString("WorkoutPlanLeaveText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanLeaveAccept {
+            get { return ResourceManager.GetString("WorkoutPlanLeaveAccept", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanDayDone {
+            get { return ResourceManager.GetString("WorkoutPlanDayDone", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlanDayNext {
+            get { return ResourceManager.GetString("WorkoutPlanDayNext", resourceCulture) ?? string.Empty; }
+        }
     }
 }

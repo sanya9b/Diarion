@@ -779,4 +779,171 @@ public class WorkoutsViewModelTests : IDisposable
         screen.MissingPictures.Should().BeEmpty();
         screen.Preview.Should().OnlyContain(r => r.HasPicture);
     }
+
+    // ---- The plan (phase D) -------------------------------------------------------
+    // "Now" is Monday the 7th of December 2026.
+
+    private static readonly DateTime Today = new(2026, 12, 7);
+    private static readonly DayOfWeek[] MonWedFri = [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday];
+
+    private static string PlanWorkout(int week, int day) =>
+        WorkoutText.WorkoutName(Catalog.FindPlan("month")!.Weeks[week].Days[day].Workout);
+
+    [Fact]
+    public async Task WithNoPlan_TheCardSaysWhatAPlanIs_AndLeadsToThePlansPage()
+    {
+        var screen = await Loaded();
+
+        screen.IsFollowingPlan.Should().BeFalse();
+        screen.IsPlanDue.Should().BeFalse();
+        screen.PlanTitle.Should().Be("План тренувань");
+        screen.PlanLine.Should().Be("Розклад на місяць, два чи три: яка програма в який день");
+        screen.HasPlanNote.Should().BeFalse();
+
+        await screen.OpenPlanCommand.ExecuteAsync(null);
+        _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Plan, null), Times.Once);
+
+        // Nothing of a plan is waiting: the card's start does nothing.
+        await screen.StartPlanDayCommand.ExecuteAsync(null);
+        screen.IsPreviewOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task OnATrainingDay_TheCardNamesTodaysWorkout_AndItsSessionIsThePlans()
+    {
+        TheNoticeIsAnsweredWith(true);
+        var plan = await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = await Loaded();
+
+        screen.IsFollowingPlan.Should().BeTrue();
+        screen.IsPlanDue.Should().BeTrue();
+        screen.PlanTitle.Should().Be("Місяць · тренування 1 з 12");
+        screen.PlanLine.Should().Be("Сьогодні за планом: " + PlanWorkout(0, 0));
+        screen.HasPlanNote.Should().BeFalse("the workout in hand is not the plan's yet");
+
+        await screen.StartPlanDayCommand.ExecuteAsync(null);
+
+        screen.IsPreviewOpen.Should().BeTrue("the plan's start opens the same list any start does");
+        screen.WorkoutName.Should().Be(PlanWorkout(0, 0));
+        screen.PlanNote.Should().Be("За планом: тренування 1 з 12");
+
+        await screen.BeginCommand.ExecuteAsync(null);
+
+        _launched!.Workout.Id.Should().Be(plan.Plan!.Weeks[0].Days[0].Workout);
+        _launched.Context!.PlanRunId.Should().Be(plan.Run.Id);
+        _launched.Context.PlanDayIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheSameWorkoutPickedFromTheRow_OnItsDay_IsThePlansToo()
+    {
+        // A workout of the plan done on its day must not be lost to the plan for the way it was begun.
+        TheNoticeIsAnsweredWith(true);
+        var plan = await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = await Loaded();
+        var todays = plan.Plan!.Weeks[0].Days[0].Workout;
+
+        await screen.SelectProgramCommand.ExecuteAsync(screen.Programs.Single(p => p.Workout.Id == todays));
+        screen.PlanNote.Should().Be("За планом: тренування 1 з 12");
+        await Begin(screen);
+
+        _launched!.Context!.PlanRunId.Should().Be(plan.Run.Id);
+        _launched.Context.PlanDayIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnotherWorkoutOnThePlansDay_IsNotThePlans()
+    {
+        TheNoticeIsAnsweredWith(true);
+        var plan = await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var screen = await Loaded();
+        var other = screen.Programs.First(p => p.Workout.Id != plan.Plan!.Weeks[0].Days[0].Workout);
+
+        await screen.SelectProgramCommand.ExecuteAsync(other);
+        screen.HasPlanNote.Should().BeFalse();
+        await Begin(screen);
+
+        _launched!.Workout.Id.Should().Be(other.Workout.Id);
+        _launched.Context.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(DayOfWeek.Tuesday, DayOfWeek.Thursday, "завтра")]
+    [InlineData(DayOfWeek.Wednesday, DayOfWeek.Friday, "середа")]
+    public async Task OnADayOfRest_TheCardSaysWhenTheNextWorkoutFalls_AndOffersNoStart(
+        DayOfWeek first, DayOfWeek second, string when)
+    {
+        TheNoticeIsAnsweredWith(true);
+        var plan = await _workouts.StartPlanAsync("month", [first, second], Today);
+        var screen = await Loaded();
+
+        screen.IsFollowingPlan.Should().BeTrue();
+        screen.IsPlanDue.Should().BeFalse();
+        screen.PlanTitle.Should().Be("Місяць · тренування 1 з 8");
+        screen.PlanLine.Should().Be($"Далі: {when} · {PlanWorkout(0, 0)}");
+
+        await screen.StartPlanDayCommand.ExecuteAsync(null);
+        screen.IsPreviewOpen.Should().BeFalse();
+
+        // Done today all the same, the plan's workout is a workout like any other: the day waits for its day.
+        await screen.SelectProgramCommand.ExecuteAsync(
+            screen.Programs.Single(p => p.Workout.Id == plan.Plan!.Weeks[0].Days[0].Workout));
+        screen.HasPlanNote.Should().BeFalse();
+        await Begin(screen);
+        _launched!.Context.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task OnceTodaysWorkoutIsDone_TheCardMovesToTheNextDayOfThePlan()
+    {
+        var plan = await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        var start = new DateTimeOffset(Now.AddMinutes(-10));
+        await _workouts.RecordSessionAsync(
+            new WorkoutSessionResult
+            {
+                WorkoutId = plan.Plan!.Weeks[0].Days[0].Workout,
+                Level = WorkoutLevel.Beginner,
+                StartedAt = start,
+                EndedAt = start.AddSeconds(400),
+                Completed = true,
+                EndedEarly = false,
+                PlannedSeconds = 400,
+                ActiveSeconds = 400,
+                ExercisesDone = 9,
+                ExercisesPlanned = 9
+            },
+            new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 0 });
+
+        var screen = await Loaded();
+
+        screen.IsPlanDue.Should().BeFalse();
+        screen.PlanTitle.Should().Be("Місяць · тренування 2 з 12");
+        screen.PlanLine.Should().Be($"Далі: середа · {PlanWorkout(0, 1)}");
+    }
+
+    [Fact]
+    public async Task AMissedDayOfThePlan_WaitsOnTheCard_UntilItIsDone()
+    {
+        // Begun last Friday and not done then: today, Monday, the first day still waits.
+        await _workouts.StartPlanAsync("month", [DayOfWeek.Wednesday, DayOfWeek.Friday], Today.AddDays(-3));
+
+        var screen = await Loaded();
+
+        screen.IsPlanDue.Should().BeTrue();
+        screen.PlanLine.Should().Be("Сьогодні за планом: " + PlanWorkout(0, 0));
+    }
+
+    [Fact]
+    public async Task InADiaryThatIsOnlyRead_ThePlansStartOpensNothing_AndTakesNothingInHand()
+    {
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        _access.SetupGet(a => a.CanWrite).Returns(false);
+        var screen = await Loaded();
+        var inHand = screen.WorkoutName;
+
+        await screen.StartPlanDayCommand.ExecuteAsync(null);
+
+        screen.IsPreviewOpen.Should().BeFalse();
+        screen.WorkoutName.Should().Be(inHand);
+    }
 }
