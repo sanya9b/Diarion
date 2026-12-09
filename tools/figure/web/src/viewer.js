@@ -117,6 +117,9 @@ const VIEWS = {
   'sumo-squat': { yaw: 20, pitch: 10 },             // how wide the feet stand shows from the front
   'straight-leg-kickback': FLOOR,
   'standing-knee-to-elbow': { yaw: 20, pitch: 10 }, // the elbow crosses over to the knee: that shows from the front
+  'sit-up': FLOOR,
+  'side-plank-hip-raise': { yaw: 20, pitch: 13 },   // lying across the view, as the side plank
+  'plank-leg-raise': FLOOR,
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -179,6 +182,11 @@ const POSTERS = {
   'straight-leg-kickback': 0.46, // the straight leg up behind
   'march-high-knees': 0.25,   // a knee up, the thigh level
   'standing-knee-to-elbow': 0.25, // the elbow at the opposite knee
+  'sit-up': 0.48,             // up: sitting, the hands behind the head
+  'side-plank-hip-raise': 0.45, // the hips down by the floor: at the top it is the side plank
+  'plank-leg-raise': 0.24,    // a straight leg up behind
+  'jog-in-place': 0.25,       // one foot up behind
+  hops: 0.75,                 // the top of a hop: on the floor it is a person standing
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

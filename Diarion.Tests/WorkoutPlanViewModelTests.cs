@@ -142,7 +142,7 @@ public class WorkoutPlanViewModelTests : IDisposable
 
         page.Goals.Where(g => g.IsSelected).Select(g => g.Goal).Should().Equal(WorkoutPlanGoal.Abs);
         page.GoalAbout.Should().StartWith("Більше програм для преса й кора");
-        page.Plans.Select(p => p.Name).Should().Equal("Місяць");
+        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці");
         page.Plans.Single(p => p.IsSelected).Plan.Should().Be(abs);
         page.PlanId.Should().Be("abs-month");
         page.PlanName.Should().Be("Прес", "a plan with a goal goes by the goal's name");
@@ -161,23 +161,29 @@ public class WorkoutPlanViewModelTests : IDisposable
         page.ToggleWeekdayCommand.Execute(Day(page, DayOfWeek.Saturday));
         page.PlanId.Should().Be("two-months");
 
-        // The glutes come as a month only: the month it is.
+        // The glutes come in two months as well: the length in hand stays.
         page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Glutes));
 
-        page.PlanId.Should().Be("glutes-month");
+        page.PlanId.Should().Be("glutes-two-months");
+        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці");
         page.Weekdays.Count(d => d.IsSelected).Should().Be(4, "the days are the person's, whatever the plan");
-        page.SummaryText.Should().Be("Тижнів: 4 · тренувань: 16");
+        page.SummaryText.Should().Be("Тижнів: 8 · тренувань: 32");
 
-        // Back to the general plan with a month in hand: its month, and all three lengths on offer.
+        // Back to the general plan: its two months, and all three lengths on offer.
         page.SelectGoalCommand.Execute(page.Goals[0]);
 
         page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці", "Три місяці");
-        page.PlanId.Should().Be("month");
+        page.PlanId.Should().Be("two-months");
+
+        // Three months in hand, and a goal that does not come in three: the shortest it has.
+        page.SelectPlanCommand.Execute(page.Plans[2]);
+        page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Glutes));
+        page.PlanId.Should().Be("glutes-month");
 
         // The goal already in hand, pressed again, changes nothing.
-        page.SelectPlanCommand.Execute(page.Plans[2]);
-        page.SelectGoalCommand.Execute(page.Goals[0]);
-        page.PlanId.Should().Be("three-months");
+        page.SelectPlanCommand.Execute(page.Plans[1]);
+        page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Glutes));
+        page.PlanId.Should().Be("glutes-two-months");
     }
 
     [Fact]

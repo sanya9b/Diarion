@@ -102,15 +102,28 @@ public class WorkoutTextTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("uk")]
-    public void NoTwoExercisesWorkoutsOrPlans_ShareAName(string culture)
+    public void NoTwoExercisesOrWorkouts_ShareAName_AndAPlanNameIsOfOneGoal(string culture)
     {
         var strings = Strings(culture);
 
         // Within a kind only: the workout «Кор» and the group «Кор» are the same word on purpose.
-        foreach (var keys in new[] { ExerciseKeys, WorkoutKeys, PlanKeys })
+        foreach (var keys in new[] { ExerciseKeys, WorkoutKeys })
         {
             keys.Select(key => strings[key]).Should().OnlyHaveUniqueItems();
         }
+
+        // A plan with a goal goes by the goal's name whatever its length: the page of the plan
+        // tells the lengths apart in a row of their own, and elsewhere the count of its workouts
+        // stands beside the name. So a name belongs to one goal, every plan of a goal has it, and
+        // the general plans, which are named by their length, have one each.
+        var named = Catalog.Plans
+            .Select(p => (p.Goal, Name: strings[WorkoutText.ResourceKey(WorkoutText.PlanKeyPrefix, p.Id)]))
+            .ToList();
+
+        named.Where(p => p.Goal == WorkoutPlanGoal.General).Select(p => p.Name).Should().OnlyHaveUniqueItems();
+        named.GroupBy(p => p.Name).Should().OnlyContain(sameName => sameName.Select(p => p.Goal).Distinct().Count() == 1);
+        named.Where(p => p.Goal != WorkoutPlanGoal.General).GroupBy(p => p.Goal)
+            .Should().OnlyContain(ofGoal => ofGoal.Select(p => p.Name).Distinct().Count() == 1);
     }
 
     [Fact]

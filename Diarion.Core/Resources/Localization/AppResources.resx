@@ -3373,6 +3373,42 @@
   <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
     <value>More programs for the glutes and thighs: squats, bridges, leg raises</value>
   </data>
+  <data name="WorkoutCatalogExerciseSitUp" xml:space="preserve">
+    <value>Sit-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlankHipRaise" xml:space="preserve">
+    <value>Side plank hip raises</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankLegRaise" xml:space="preserve">
+    <value>Plank leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseJogInPlace" xml:space="preserve">
+    <value>Jogging in place</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHops" xml:space="preserve">
+    <value>Hops in place</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsPlanks" xml:space="preserve">
+    <value>Abs and planks</value>
+  </data>
+  <data name="WorkoutAboutAbsPlanks" xml:space="preserve">
+    <value>Nine exercises: sit-ups, leg raises, moving planks</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardioCircuit" xml:space="preserve">
+    <value>Long cardio circuit</value>
+  </data>
+  <data name="WorkoutAboutCardioCircuit" xml:space="preserve">
+    <value>Fourteen exercises: running and jumps take turns with strength</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnTwoMonths" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsTwoMonths" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesTwoMonths" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>First workout</value>
   </data>

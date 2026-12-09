@@ -225,6 +225,24 @@
       "voice": "Sulafat",
       "words": "Kneeling hip flexor stretch"
     },
+    "exercise-hops": {
+      "fingerprint": "a3e043832f4631d9",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Hops in place",
+      "seconds": 1.07,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Hops in place"
+    },
+    "exercise-jog-in-place": {
+      "fingerprint": "3a8fb6fb6ab09c2c",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Jogging in place",
+      "seconds": 1.17,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Jogging in place"
+    },
     "exercise-jump-squat": {
       "fingerprint": "aa29f81a11fa5dd7",
       "model": "gemini-3.8-flash-tts",
@@ -305,6 +323,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Plank"
+    },
+    "exercise-plank-leg-raise": {
+      "fingerprint": "4da4244445bf0d1e",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Plank leg raises",
+      "seconds": 1.75,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Plank leg raises"
     },
     "exercise-plank-shoulder-taps": {
       "fingerprint": "0e0a69666c050b0f",
@@ -405,6 +432,15 @@
       "voice": "Sulafat",
       "words": "Side plank"
     },
+    "exercise-side-plank-hip-raise": {
+      "fingerprint": "b8b9f57f743f6912",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Side plank hip raises",
+      "seconds": 1.79,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Side plank hip raises"
+    },
     "exercise-single-leg-glute-bridge": {
       "fingerprint": "97f682ce0903cf21",
       "model": "gemini-3.8-flash-tts",
@@ -413,6 +449,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Single-leg glute bridge"
+    },
+    "exercise-sit-up": {
+      "fingerprint": "f85e9067a844fefa",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Sit-ups",
+      "seconds": 1.04,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Sit-ups"
     },
     "exercise-skater-jumps": {
       "fingerprint": "c8681a2e75c3bde8",
@@ -803,6 +848,24 @@
       "voice": "Sulafat",
       "words": "Розтягування згиначів стегна"
     },
+    "exercise-hops": {
+      "fingerprint": "f046ca8e22e8d484",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Стрибки́ на мі́сці на обо́х нога́х",
+      "seconds": 2.1,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Стрибки на місці на обох ногах"
+    },
+    "exercise-jog-in-place": {
+      "fingerprint": "24514b8b49a79ac6",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Біг на мі́сці",
+      "seconds": 1.11,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Біг на місці"
+    },
     "exercise-jump-squat": {
       "fingerprint": "250deaa8deea8725",
       "model": "gemini-3.8-flash-tts",
@@ -883,6 +946,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Планка на передпліччях"
+    },
+    "exercise-plank-leg-raise": {
+      "fingerprint": "db593b40db6de4a4",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Пла́нка з підйо́мом ноги́",
+      "seconds": 1.62,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Планка з підйомом ноги"
     },
     "exercise-plank-shoulder-taps": {
       "fingerprint": "8ac19d035878f27f",
@@ -983,6 +1055,15 @@
       "voice": "Sulafat",
       "words": "Бічна планка"
     },
+    "exercise-side-plank-hip-raise": {
+      "fingerprint": "1c9ffc84e8a255ca",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Бічна́ пла́нка з підніма́нням і опуска́нням та́за",
+      "seconds": 3.55,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Бічна планка з підніманням і опусканням таза"
+    },
     "exercise-single-leg-glute-bridge": {
       "fingerprint": "53902089f56dd114",
       "model": "gemini-3.8-flash-tts",
@@ -991,6 +1072,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Сідничний місток на одній нозі"
+    },
+    "exercise-sit-up": {
+      "fingerprint": "a632da8ee2c15f1f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Підніма́ння ту́луба в сід",
+      "seconds": 1.62,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Піднімання тулуба в сід"
     },
     "exercise-skater-jumps": {
       "fingerprint": "e4fc00344d9ff378",

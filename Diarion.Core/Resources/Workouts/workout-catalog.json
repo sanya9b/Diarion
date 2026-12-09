@@ -66,7 +66,12 @@
     { "id": "sumo-squat", "number": 52, "group": "Legs", "difficulty": "Easy", "sides": "None", "clip": "sumo-squat", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "straight-leg-kickback", "number": 53, "group": "Legs", "difficulty": "Medium", "sides": "Each", "clip": "straight-leg-kickback", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "march-high-knees", "number": 54, "group": "Cardio", "difficulty": "Easy", "sides": "Alternating", "clip": "march-high-knees", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
-    { "id": "standing-knee-to-elbow", "number": 55, "group": "Cardio", "difficulty": "Easy", "sides": "Alternating", "clip": "standing-knee-to-elbow", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true }
+    { "id": "standing-knee-to-elbow", "number": 55, "group": "Cardio", "difficulty": "Easy", "sides": "Alternating", "clip": "standing-knee-to-elbow", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "sit-up", "number": 56, "group": "Core", "difficulty": "Medium", "sides": "None", "clip": "sit-up", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "side-plank-hip-raise", "number": 57, "group": "Core", "difficulty": "Medium", "sides": "Each", "clip": "side-plank-hip-raise", "camera": { "yaw": 20, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "plank-leg-raise", "number": 58, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "clip": "plank-leg-raise", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "jog-in-place", "number": 59, "group": "Cardio", "difficulty": "Easy", "sides": "None", "clip": "jog-in-place", "camera": { "yaw": 30, "pitch": 10 }, "quiet": false, "animated": true },
+    { "id": "hops", "number": 60, "group": "Cardio", "difficulty": "Easy", "sides": "None", "clip": "hops", "camera": { "yaw": 30, "pitch": 10 }, "quiet": false, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],
@@ -138,11 +143,20 @@
     {
       "id": "cardio-quiet", "focus": "Cardio", "cover": "mountain-climbers", "trial": false, "quiet": true,
       "exercises": ["march-high-knees", "squat", "standing-knee-to-elbow", "reverse-lunges", "mountain-climbers", "knee-push-up", "side-lunges", "burpee-no-jump", "plank-shoulder-taps", "bicycle-crunches"]
+    },
+    {
+      "id": "abs-planks", "focus": "Core", "cover": "russian-twists", "trial": false, "quiet": true,
+      "exercises": ["sit-up", "leg-raises", "russian-twists", "side-plank-hip-raise", "plank-leg-raise", "bicycle-crunches", "plank-shoulder-taps", "mountain-climbers", "back-extension"]
+    },
+    {
+      "id": "cardio-circuit", "focus": "Cardio", "cover": "butt-kicks", "trial": false, "quiet": false,
+      "exercises": ["jog-in-place", "squat", "jumping-jacks", "push-up", "high-knees", "reverse-lunges", "skater-jumps", "plank-shoulder-taps", "hops", "side-lunges", "mountain-climbers", "floor-dips", "butt-kicks", "burpee"]
     }
   ],
   "featured": ["classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
-               "easy-start", "full-body-quiet", "core", "abs-floor", "legs-glutes", "glutes-start",
-               "glutes-thighs", "glutes-power", "upper-body", "cardio", "cardio-quiet"],
+               "easy-start", "full-body-quiet", "core", "abs-floor", "abs-planks", "legs-glutes",
+               "glutes-start", "glutes-thighs", "glutes-power", "upper-body", "cardio", "cardio-quiet",
+               "cardio-circuit"],
   "plans": [
     {
       "id": "month",
@@ -211,6 +225,48 @@
         { "days": [ { "workout": "glutes-start" }, { "workout": "easy-start" }, { "workout": "legs-glutes" }, { "workout": "core" }, { "workout": "full-body-quiet" } ] },
         { "days": [ { "workout": "glutes-thighs" }, { "workout": "easy-start" }, { "workout": "glutes-start" }, { "workout": "core" }, { "workout": "legs-glutes" } ] },
         { "days": [ { "workout": "glutes-thighs" }, { "workout": "full-body-quiet" }, { "workout": "legs-glutes" }, { "workout": "core" }, { "workout": "glutes-start" } ] }
+      ]
+    },
+    {
+      "id": "burn-two-months",
+      "goal": "FatBurn",
+      "weeks": [
+        { "days": [ { "workout": "cardio-quiet" }, { "workout": "easy-start" }, { "workout": "full-body-quiet" }, { "workout": "legs-glutes" }, { "workout": "core-stability" } ] },
+        { "days": [ { "workout": "cardio-quiet" }, { "workout": "full-body-quiet" }, { "workout": "easy-start" }, { "workout": "legs-glutes" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "cardio-quiet" }, { "workout": "full-body-quiet" }, { "workout": "classic-circuit" }, { "workout": "core" }, { "workout": "legs-glutes" } ] },
+        { "days": [ { "workout": "classic-circuit" }, { "workout": "cardio-quiet" }, { "workout": "full-body-quiet" }, { "workout": "intervals-20-10" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "cardio-circuit" }, { "workout": "classic-circuit" }, { "workout": "cardio-quiet" }, { "workout": "intervals-20-10" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "cardio-circuit" }, { "workout": "classic-circuit" }, { "workout": "cardio-quiet" }, { "workout": "intervals-20-10" }, { "workout": "cardio" } ] },
+        { "days": [ { "workout": "cardio-circuit" }, { "workout": "classic-circuit" }, { "workout": "cardio-quiet" }, { "workout": "cardio" }, { "workout": "intervals-20-10" } ] },
+        { "days": [ { "workout": "cardio-circuit" }, { "workout": "classic-circuit" }, { "workout": "eleven-minutes" }, { "workout": "cardio" }, { "workout": "intervals-20-10" } ] }
+      ]
+    },
+    {
+      "id": "abs-two-months",
+      "goal": "Abs",
+      "weeks": [
+        { "days": [ { "workout": "core-stability" }, { "workout": "easy-start" }, { "workout": "abs-floor" }, { "workout": "legs-glutes" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "abs-floor" }, { "workout": "easy-start" }, { "workout": "core-stability" }, { "workout": "legs-glutes" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "abs-floor" }, { "workout": "full-body-quiet" }, { "workout": "core" }, { "workout": "legs-glutes" }, { "workout": "core-stability" } ] },
+        { "days": [ { "workout": "core" }, { "workout": "full-body-quiet" }, { "workout": "abs-floor" }, { "workout": "daily-16" }, { "workout": "core-stability" } ] },
+        { "days": [ { "workout": "abs-planks" }, { "workout": "full-body-quiet" }, { "workout": "core" }, { "workout": "daily-16" }, { "workout": "abs-floor" } ] },
+        { "days": [ { "workout": "abs-planks" }, { "workout": "full-body-quiet" }, { "workout": "core" }, { "workout": "classic-circuit" }, { "workout": "abs-floor" } ] },
+        { "days": [ { "workout": "abs-planks" }, { "workout": "classic-circuit" }, { "workout": "core" }, { "workout": "cardio" }, { "workout": "abs-floor" } ] },
+        { "days": [ { "workout": "abs-planks" }, { "workout": "classic-circuit" }, { "workout": "core" }, { "workout": "upper-body" }, { "workout": "cardio" } ] }
+      ]
+    },
+    {
+      "id": "glutes-two-months",
+      "goal": "Glutes",
+      "weeks": [
+        { "days": [ { "workout": "glutes-start" }, { "workout": "easy-start" }, { "workout": "legs-glutes" }, { "workout": "core-stability" }, { "workout": "full-body-quiet" } ] },
+        { "days": [ { "workout": "glutes-start" }, { "workout": "easy-start" }, { "workout": "legs-glutes" }, { "workout": "core" }, { "workout": "full-body-quiet" } ] },
+        { "days": [ { "workout": "glutes-thighs" }, { "workout": "easy-start" }, { "workout": "glutes-start" }, { "workout": "core" }, { "workout": "legs-glutes" } ] },
+        { "days": [ { "workout": "glutes-thighs" }, { "workout": "full-body-quiet" }, { "workout": "legs-glutes" }, { "workout": "core" }, { "workout": "glutes-start" } ] },
+        { "days": [ { "workout": "glutes-thighs" }, { "workout": "full-body-quiet" }, { "workout": "legs-glutes" }, { "workout": "core" }, { "workout": "daily-16" } ] },
+        { "days": [ { "workout": "glutes-thighs" }, { "workout": "full-body-quiet" }, { "workout": "legs-glutes" }, { "workout": "daily-16" }, { "workout": "core" } ] },
+        { "days": [ { "workout": "glutes-thighs" }, { "workout": "classic-circuit" }, { "workout": "legs-glutes" }, { "workout": "core" }, { "workout": "daily-16" } ] },
+        { "days": [ { "workout": "glutes-power" }, { "workout": "classic-circuit" }, { "workout": "glutes-thighs" }, { "workout": "core" }, { "workout": "legs-glutes" } ] }
       ]
     }
   ]

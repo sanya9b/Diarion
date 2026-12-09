@@ -4121,6 +4121,54 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutPlanGoalAboutGlutes", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutCatalogExerciseSitUp {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseSitUp", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseSidePlankHipRaise {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseSidePlankHipRaise", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExercisePlankLegRaise {
+            get { return ResourceManager.GetString("WorkoutCatalogExercisePlankLegRaise", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseJogInPlace {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseJogInPlace", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseHops {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseHops", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutAbsPlanks {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutAbsPlanks", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutAbsPlanks {
+            get { return ResourceManager.GetString("WorkoutAboutAbsPlanks", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutCardioCircuit {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutCardioCircuit", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutCardioCircuit {
+            get { return ResourceManager.GetString("WorkoutAboutCardioCircuit", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogPlanBurnTwoMonths {
+            get { return ResourceManager.GetString("WorkoutCatalogPlanBurnTwoMonths", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogPlanAbsTwoMonths {
+            get { return ResourceManager.GetString("WorkoutCatalogPlanAbsTwoMonths", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogPlanGlutesTwoMonths {
+            get { return ResourceManager.GetString("WorkoutCatalogPlanGlutesTwoMonths", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutMarkFirstWorkout {
             get { return ResourceManager.GetString("WorkoutMarkFirstWorkout", resourceCulture) ?? string.Empty; }
         }

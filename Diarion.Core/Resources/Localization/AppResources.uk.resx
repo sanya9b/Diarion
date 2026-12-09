@@ -3373,6 +3373,42 @@
   <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
     <value>Більше програм для сідниць і стегон: присідання, містки, махи</value>
   </data>
+  <data name="WorkoutCatalogExerciseSitUp" xml:space="preserve">
+    <value>Піднімання тулуба в сід</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlankHipRaise" xml:space="preserve">
+    <value>Бічна планка з підніманням і опусканням таза</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankLegRaise" xml:space="preserve">
+    <value>Планка з підйомом ноги</value>
+  </data>
+  <data name="WorkoutCatalogExerciseJogInPlace" xml:space="preserve">
+    <value>Біг на місці</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHops" xml:space="preserve">
+    <value>Стрибки на місці на обох ногах</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsPlanks" xml:space="preserve">
+    <value>Прес і планки</value>
+  </data>
+  <data name="WorkoutAboutAbsPlanks" xml:space="preserve">
+    <value>Дев'ять вправ: піднімання тулуба, підйоми ніг, планки з рухом</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardioCircuit" xml:space="preserve">
+    <value>Довге кардіо-коло</value>
+  </data>
+  <data name="WorkoutAboutCardioCircuit" xml:space="preserve">
+    <value>Чотирнадцять вправ: біг і стрибки чергуються із силовими</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnTwoMonths" xml:space="preserve">
+    <value>Спалювання жиру</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsTwoMonths" xml:space="preserve">
+    <value>Прес</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesTwoMonths" xml:space="preserve">
+    <value>Пружні сідниці</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>Перше тренування</value>
   </data>

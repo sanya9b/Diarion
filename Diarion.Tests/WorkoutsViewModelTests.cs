@@ -572,9 +572,9 @@ public class WorkoutsViewModelTests : IDisposable
 
         screen.Programs.Select(p => p.Name).Should().Equal(
             "Класичне коло", "Інтервали 20/10", "Сила кора", "11 хвилин", "Дев'ять на все тіло",
-            "Легкий старт", "Усе тіло без стрибків", "Кор", "Прес на підлозі", "Ноги й сідниці",
+            "Легкий старт", "Усе тіло без стрибків", "Кор", "Прес на підлозі", "Прес і планки", "Ноги й сідниці",
             "Сідниці: легкі вправи", "Сідниці й стегна", "Сідниці зі стрибками", "Верх тіла", "Кардіо",
-            "Кардіо без стрибків");
+            "Кардіо без стрибків", "Довге кардіо-коло");
         screen.Programs.Single(p => p.IsSelected).Workout.Id.Should().Be("classic-circuit");
         screen.WorkoutAbout.Should().NotBeEmpty();
         screen.IsLevelChoiceShown.Should().BeTrue();

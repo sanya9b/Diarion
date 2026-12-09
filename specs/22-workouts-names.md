@@ -460,3 +460,40 @@ Limits of this round:
 - **alternatives:** «Піднімання коліна до протилежного ліктя стоячи» (the research's working name, descriptive, 46 characters), «Діагональні (косі) скручування стоячи» (APOLLO NEXT lists the standing form among the variants of diagonal crunches), «Велосипедне скручування» (another OBOZ.UA routine, same movement). «Косі скручування стоячи» and «Скручування боків стоячи» name the same-side version (right knee to right elbow) in the pages that use them.
 - **sources:** https://healthnews.obozrevatel.com/ukr/5-hvilin-na-trenuvannya-yak-vpravi-u-polozhenni-stoyachi-dopomozhut-zmitsniti-pres.htm (opened: «Скручування стоячи», "підніміть праве коліно до лівого ліктя"); https://apollo.online/blog/how-to-do-oblique-crunches/ (answered 429; known from the search summary).
 - **confidence:** low – Ukrainian pages have no one name for this movement, and the chosen one is the shortest of those met, from one media article. It does not say which crunch; the picture and the figure do. For the owner to confirm or replace.
+
+## Added 2026-12-09: the five exercises of the goal plans, wave 2
+
+Research date: 2026-12-09. Five more exercises came into the catalogue (numbers 56–60) with the two programs the two-month goal plans need. The research behind the plans marked three of their Ukrainian names as confirmed and left two as descriptions; only those two were looked up here, and a shorter name was sought for the longest of the confirmed ones.
+
+Limits of this round: as in the round above, the search tool's summaries were read; one page was opened (ipopokids.ua), one answered 429 (povarfitty.com.ua). The sources are fitness blogs and general media. Stress marks for the recorded voice were set by rule and by analogy with names already recorded; nobody has listened to the five clips by ear, and a listening model wrote all of them down as written.
+
+### sit-up
+- **english:** Sit-ups.
+- **ukrainian:** Піднімання тулуба в сід
+- **confidence:** as the research marked it (confirmed); not re-checked.
+
+### side-plank-hip-raise
+- **english:** Side plank hip raises (also met: "side plank hip dips").
+- **ukrainian:** Бічна планка з підніманням і опусканням таза
+- **alternatives:** «динамічні опускання тазу (hip dips)» (Hot Visti, as a progression of the side plank), «Бічна планка з підйомом стегна та витягуванням руки» (zet.in.ua, with a reach of the free arm added).
+- **sources:** https://www.hotvisti.com.ua/vpravy-dlya-bokiv-yak-zmicznyty-kosi-myazy-i-pidtyagnuty-taliyu/ ; https://zet.in.ua/vpravy-dlya-bokiv-kompleks-dlya-kosyh-myaziv-i-strunkoyi-taliyi/ . Read through the search tool's summary; the pages were not opened.
+- **confidence:** as the research marked it (confirmed); a search for a shorter settled name found none. 44 characters: it wraps to two lines wherever the longest name of the round above does.
+
+### plank-leg-raise
+- **english:** Plank leg raises.
+- **ukrainian:** Планка з підйомом ноги
+- **alternatives:** «Почерговий підйом ноги в планці на передпліччях» (the research's description, 47 characters).
+- **sources:** https://ipopokids.ua/yak-pravylno-robyty-planku-vycherpnyj-posibnyk-dlya-vsih/ (opened: a row of its table of plank kinds, «Планка з підйомом ноги — Класична планка, але одна нога піднята», the classic one there being on the forearms); general plank articles on povarfitty.com.ua, izum.ua and timeout.od.ua mention the same variation (search summary).
+- **confidence:** medium – one page opened, several more by summary. The page describes a leg held up; the figure raises each leg in turn, as the research's sources do.
+
+### jog-in-place
+- **english:** Jogging in place.
+- **ukrainian:** Біг на місці
+- **sources:** https://runners.com.ua/big-na-misczi/ (a guide under that title); https://kurs.if.ua/kardio-trenuvannya-vpravy-dlya-vytryvalosti/ . Search summary; the pages were not opened.
+- **confidence:** high – the everyday name of the movement.
+
+### hops
+- **english:** Hops in place.
+- **ukrainian:** Стрибки на місці на обох ногах
+- **alternatives:** «Стрибки на місці» (the shorter everyday form, met on several pages; one of them means a jumping jack by it).
+- **confidence:** as the research marked it (confirmed); not re-checked.
