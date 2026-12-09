@@ -42,6 +42,20 @@
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Today's habits, ticked and not." } },
         "uk" : { "stringUnit" : { "state" : "translated", "value" : "Сьогоднішні звички: зроблені й ні." } }
       }
+    },
+    "workout.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Workouts" } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Тренування" } }
+      }
+    },
+    "workout.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Today's workout and your streak." } },
+        "uk" : { "stringUnit" : { "state" : "translated", "value" : "Сьогоднішнє тренування і серія." } }
+      }
     }
   },
   "version" : "1.0"

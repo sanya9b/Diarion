@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
+using Diarion.Messages;
 using Diarion.Models.Workouts;
 using Diarion.Services;
 using Diarion.Services.Database;
@@ -673,5 +675,76 @@ public class WorkoutServiceTests : IDisposable
 
         (await _service.GetMarksEarnedByAsync(session.Id, Day(1, Mon))).Should().Equal(
             WorkoutAchievementKind.FirstWorkout, WorkoutAchievementKind.FirstCustomWorkout);
+    }
+
+    // ---- The word that the records changed (spec 22, R13) --------------------------------------
+
+    private sealed class Listener
+    {
+        public int Heard { get; private set; }
+
+        public Listener() =>
+            WeakReferenceMessenger.Default.Register<Listener, WorkoutStoreChangedMessage>(this, static (self, _) => self.Heard++);
+
+        public void Leave() => WeakReferenceMessenger.Default.UnregisterAll(this);
+    }
+
+    [Fact]
+    public async Task EveryWrite_SaysTheRecordsChanged_AndAReadSaysNothing()
+    {
+        var listener = new Listener();
+        try
+        {
+            var session = await Train(Day(1, Mon));
+            listener.Heard.Should().Be(1, "a session kept");
+
+            await _service.SetRatingAsync(session.Id, WorkoutRating.Hard);
+            listener.Heard.Should().Be(2, "a session rated");
+
+            await _service.SaveSessionAsync(session);
+            listener.Heard.Should().Be(3, "a session from elsewhere");
+
+            var custom = await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = ["squat", "plank"] });
+            listener.Heard.Should().Be(4, "a workout built");
+
+            await _service.DeleteCustomWorkoutAsync(custom.Id);
+            listener.Heard.Should().Be(5, "a built workout removed");
+
+            await _service.StartPlanAsync("month", MonWedFri, Day(1, Mon));
+            listener.Heard.Should().Be(6, "a plan begun");
+
+            await _service.StopPlanAsync(Day(1, Tue));
+            listener.Heard.Should().Be(7, "a plan left");
+
+            await _service.DeleteSessionAsync(session.Id);
+            listener.Heard.Should().Be(8, "a session removed");
+
+            await _service.GetSessionsAsync();
+            await _service.GetActivePlanAsync();
+            await _service.GetOverviewAsync(Day(1, Tue));
+            await _service.GetCustomWorkoutsAsync();
+            listener.Heard.Should().Be(8, "reading changes nothing");
+        }
+        finally
+        {
+            listener.Leave();
+        }
+    }
+
+    [Fact]
+    public async Task AWriteThatIsRefused_SaysNothing()
+    {
+        var listener = new Listener();
+        try
+        {
+            var save = async () => await _service.SaveCustomWorkoutAsync(new CustomWorkout { Name = " ", Exercises = ["squat"] });
+            await save.Should().ThrowAsync<ArgumentException>();
+
+            listener.Heard.Should().Be(0);
+        }
+        finally
+        {
+            listener.Leave();
+        }
     }
 }

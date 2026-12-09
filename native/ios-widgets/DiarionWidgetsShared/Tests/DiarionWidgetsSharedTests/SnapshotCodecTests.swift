@@ -93,6 +93,44 @@ final class SnapshotCodecTests: XCTestCase {
         XCTAssertEqual(PreviewData.sample(locale: "uk").labels.open, "Відкрити щоденник")
         XCTAssertEqual(PreviewData.sample(locale: "en-GB").labels.open, "Open diary")
         XCTAssertEqual(PreviewData.sample(locale: "uk").tasks?.items?.count, 5)
+        XCTAssertEqual(PreviewData.sample(locale: "uk").workout?.title, "Легкий старт")
+        XCTAssertEqual(PreviewData.sample(locale: "en").workout?.title, "Easy start")
         XCTAssertTrue(PreviewData.sample().isFor(day: Date()))
+    }
+
+    // The workout section (spec 22, R13), in the shape the C# writer gives it.
+    func testWorkoutSectionDecodesAndIsOptional() throws {
+        let json = """
+        {"schemaVersion":1,"date":"2026-12-09","generatedAt":"x","locale":"uk","privacyLevel":"WithText",\
+        "labels":{"appName":"Diarion","open":"Відкрити щоденник","dateShort":"ср, 9 груд.","updated":"Оновлено 14:02"},\
+        "workout":{"state":"Done","caption":"Сьогодні зроблено","title":"Моє коло","ownTitle":true,\
+        "hint":"5:50 · Якраз","streakDays":3,"streakLabel":"3 дні поспіль"}}
+        """
+        let snapshot = try XCTUnwrap(SnapshotCodec.decode(Data(json.utf8)))
+        let workout = try XCTUnwrap(snapshot.workout)
+        XCTAssertEqual(workout.state, "Done")
+        XCTAssertEqual(workout.caption, "Сьогодні зроблено")
+        XCTAssertEqual(workout.title, "Моє коло")
+        XCTAssertEqual(workout.hint, "5:50 · Якраз")
+        XCTAssertEqual(workout.streakDays, 3)
+        XCTAssertEqual(workout.streakLabel, "3 дні поспіль")
+        XCTAssertTrue(workout.isOwnTitle, "a name the person gave is hidden on a locked screen")
+        XCTAssertTrue(workout.isDone)
+        XCTAssertNil(try XCTUnwrap(SnapshotCodec.decode(Data(countsFixture.utf8))).workout,
+                     "a file from before the workout widget still decodes, and the widget draws its button")
+    }
+
+    func testWorkoutStatesTellWhetherTodayHasAWorkout() {
+        func workout(_ state: String) -> WidgetSnapshot.Workout {
+            WidgetSnapshot.Workout(state: state, caption: "c", title: "t", hint: "", streakDays: 0, streakLabel: "s")
+        }
+        XCTAssertTrue(workout("Done").isDone)
+        XCTAssertTrue(workout("Done").isExpectedToday)
+        XCTAssertFalse(workout("Due").isDone)
+        XCTAssertTrue(workout("Due").isExpectedToday)
+        XCTAssertFalse(workout("Rest").isExpectedToday)
+        XCTAssertFalse(workout("Idle").isExpectedToday)
+        XCTAssertFalse(workout("A state of a later build").isExpectedToday, "an unknown state draws no mark")
+        XCTAssertFalse(workout("Idle").isOwnTitle, "without the flag the title is the app's")
     }
 }

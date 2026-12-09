@@ -98,6 +98,7 @@ public class WidgetContractTests
     [InlineData("diarion://today", WidgetDestination.Today)]
     [InlineData("diarion://tasks", WidgetDestination.Tasks)]
     [InlineData("diarion://habits", WidgetDestination.Habits)]
+    [InlineData("diarion://workout", WidgetDestination.Workout)]
     [InlineData("DIARION://Habits/", WidgetDestination.Habits)]
     [InlineData("  diarion://tasks  ", WidgetDestination.Tasks)]
     public void Deep_links_parse(string link, WidgetDestination expected)
@@ -122,9 +123,52 @@ public class WidgetContractTests
     [InlineData(WidgetDestination.Today)]
     [InlineData(WidgetDestination.Tasks)]
     [InlineData(WidgetDestination.Habits)]
+    [InlineData(WidgetDestination.Workout)]
     public void Deep_links_round_trip(WidgetDestination destination)
     {
         WidgetDeepLink.TryParse(WidgetDeepLink.For(destination), out var back).Should().BeTrue();
         back.Should().Be(destination);
+    }
+
+    [Fact]
+    public void Json_carries_the_workout_section_in_camel_case_and_reads_it_back()
+    {
+        var snapshot = new WidgetSnapshot
+        {
+            Date = "2026-12-09",
+            GeneratedAt = DateTimeOffset.Now,
+            Locale = "uk",
+            PrivacyLevel = WidgetPrivacyLevel.Counts,
+            Labels = new WidgetLabels { AppName = "Diarion", Open = "Відкрити", DateShort = "ср, 9 груд.", Updated = "Оновлено 14:02" },
+            Workout = new WidgetWorkout
+            {
+                State = WidgetWorkoutStates.Due, Caption = "Сьогодні за планом", Title = "Легкий старт",
+                OwnTitle = true, Hint = "Почати", StreakDays = 3, StreakLabel = "3 дні поспіль"
+            }
+        };
+
+        var json = WidgetSnapshotJson.Serialize(snapshot);
+
+        json.Should().Contain("\"workout\":{\"state\":\"Due\"");
+        json.Should().Contain("\"streakDays\":3");
+        json.Should().Contain("\"ownTitle\":true");
+        json.Should().Contain("\"streakLabel\":");
+        json.Should().Contain("\"schemaVersion\":1", "the section is an addition: a reader that does not know it ignores it");
+
+        var back = WidgetSnapshotJson.Deserialize(json);
+        back!.Workout.Should().Be(snapshot.Workout);
+    }
+
+    [Fact]
+    public void A_file_written_before_the_workout_section_still_reads()
+    {
+        const string old = "{\"schemaVersion\":1,\"date\":\"2026-11-05\",\"generatedAt\":\"2026-11-05T14:02:00+02:00\","
+            + "\"locale\":\"uk\",\"privacyLevel\":\"Counts\","
+            + "\"labels\":{\"appName\":\"Diarion\",\"open\":\"o\",\"dateShort\":\"d\",\"updated\":\"u\"}}";
+
+        var snapshot = WidgetSnapshotJson.Deserialize(old);
+
+        snapshot.Should().NotBeNull();
+        snapshot!.Workout.Should().BeNull("the workout widget then draws its button");
     }
 }

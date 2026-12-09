@@ -112,13 +112,10 @@ public partial class WorkoutDayViewModel : ObservableObject
         Sessions.Clear();
         foreach (var session in sessions)
         {
-            var felt = WorkoutText.RatingName(session.Rating);
             Sessions.Add(new WorkoutDaySession
             {
                 Name = WorkoutText.SessionName(session),
-                Detail = felt.Length > 0
-                    ? WorkoutText.Clock(session.ActiveSeconds) + " · " + felt
-                    : WorkoutText.Clock(session.ActiveSeconds),
+                Detail = WorkoutText.SessionDetail(session),
                 Rating = session.Rating
             });
         }

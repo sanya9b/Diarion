@@ -209,4 +209,18 @@ public class WidgetSnapshotCoordinatorTests : IDisposable
 
         _published.Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task A_write_of_the_workout_module_republishes()
+    {
+        var coordinator = Create();
+        coordinator.Start();
+        await Task.Delay(200);
+        _published.Clear();
+
+        WeakReferenceMessenger.Default.Send(new WorkoutStoreChangedMessage());
+        await Task.Delay(300);
+
+        _published.Should().ContainSingle("a workout done or a plan begun changes what the workout widget says");
+    }
 }

@@ -22,10 +22,12 @@ public struct WidgetSnapshot: Codable, Equatable {
     public let mood: Mood?
     public let tasks: Tasks?
     public let habits: Habits?
+    /// The workout the "Workouts" widget speaks of (spec 22, R13); nil in a file from before it.
+    public let workout: Workout?
 
     public init(schemaVersion: Int = WidgetSnapshot.currentSchemaVersion, date: String, generatedAt: String,
                 locale: String, privacyLevel: String, labels: Labels, theme: Theme? = nil, streak: Streak? = nil,
-                mood: Mood? = nil, tasks: Tasks? = nil, habits: Habits? = nil) {
+                mood: Mood? = nil, tasks: Tasks? = nil, habits: Habits? = nil, workout: Workout? = nil) {
         self.schemaVersion = schemaVersion
         self.date = date
         self.generatedAt = generatedAt
@@ -37,6 +39,7 @@ public struct WidgetSnapshot: Codable, Equatable {
         self.mood = mood
         self.tasks = tasks
         self.habits = habits
+        self.workout = workout
     }
 
     /// The active app theme (spec 20, D7): Light, Dark or Pink, chosen in the app, not by the system.
@@ -152,6 +155,43 @@ public struct WidgetSnapshot: Codable, Equatable {
             self.name = name
             self.done = done
         }
+    }
+
+    /// One workout and the run of days, already worded by the app (spec 22, R13).
+    public struct Workout: Codable, Equatable {
+        /// "Due" (the plan's workout waits today), "Done" (one was done today), "Rest" (a day of rest
+        /// of the plan) or "Idle" (no plan, nothing done: the workout in hand).
+        public let state: String
+        /// The small line over the name: "Today by the plan", "Done today", "Next: Friday", "Selected workout".
+        public let caption: String
+        public let title: String
+        /// True when the title is a name the person gave a workout they built; nil in a sample.
+        public let ownTitle: Bool?
+        /// "Start", or the time and the feel of the workout done; empty on a day of rest.
+        public let hint: String
+        public let streakDays: Int
+        public let streakLabel: String
+
+        public init(state: String, caption: String, title: String, ownTitle: Bool? = nil, hint: String,
+                    streakDays: Int, streakLabel: String) {
+            self.state = state
+            self.caption = caption
+            self.title = title
+            self.ownTitle = ownTitle
+            self.hint = hint
+            self.streakDays = streakDays
+            self.streakLabel = streakLabel
+        }
+
+        /// A workout that counts was done today.
+        public var isDone: Bool { state == "Done" }
+
+        /// Today has a workout to speak of: one done, or the plan's that waits. The widget draws its
+        /// mark then, and none on a day of rest, without a plan, or for a state it does not know.
+        public var isExpectedToday: Bool { state == "Done" || state == "Due" }
+
+        /// The title is the person's own text: hidden on a locked screen, as a task's title is.
+        public var isOwnTitle: Bool { ownTitle ?? false }
     }
 
     /// The button-only level: a logo and the open label, nothing else is drawn.

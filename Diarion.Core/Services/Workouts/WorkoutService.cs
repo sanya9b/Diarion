@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
+using Diarion.Messages;
 using Diarion.Models;
 using Diarion.Models.Workouts;
 using Diarion.Services.Database;
@@ -38,6 +40,23 @@ public class WorkoutService : IWorkoutService
     private ILiteCollection<WorkoutPlanProgress> PlanRuns =>
         _dbContext.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection);
 
+    /// <summary>
+    /// Says, once a write is done, that the module's records changed (<see cref="WorkoutStoreChangedMessage"/>):
+    /// the widget's snapshot is rebuilt on that word. A write that failed says nothing.
+    /// </summary>
+    private static async Task<T> Announcing<T>(Task<T> write)
+    {
+        var result = await write;
+        WeakReferenceMessenger.Default.Send(new WorkoutStoreChangedMessage());
+        return result;
+    }
+
+    private static async Task Announcing(Task write)
+    {
+        await write;
+        WeakReferenceMessenger.Default.Send(new WorkoutStoreChangedMessage());
+    }
+
     // ---- Sessions ------------------------------------------------------------
 
     public Task<WorkoutSessionRecord> RecordSessionAsync(WorkoutSessionResult result, WorkoutSessionContext? context = null)
@@ -53,37 +72,37 @@ public class WorkoutService : IWorkoutService
         record.PlanRunId = context?.PlanRunId;
         record.PlanDayIndex = context?.PlanDayIndex;
 
-        return Task.Run(() =>
+        return Announcing(Task.Run(() =>
         {
             Sessions.Upsert(record);
             return record;
-        });
+        }));
     }
 
     public Task SaveSessionAsync(WorkoutSessionRecord record)
     {
         _accessGuard.EnsureWritable();
         ArgumentNullException.ThrowIfNull(record);
-        return Task.Run(() => Sessions.Upsert(record));
+        return Announcing(Task.Run(() => Sessions.Upsert(record)));
     }
 
     public Task<bool> SetRatingAsync(Guid sessionId, WorkoutRating rating)
     {
         _accessGuard.EnsureWritable();
-        return Task.Run(() =>
+        return Announcing(Task.Run(() =>
         {
             var record = Sessions.FindById(sessionId);
             if (record is null) return false;
 
             record.Rating = rating;
             return Sessions.Update(record);
-        });
+        }));
     }
 
     public Task<bool> DeleteSessionAsync(Guid sessionId)
     {
         _accessGuard.EnsureWritable();
-        return Task.Run(() => Sessions.Delete(sessionId));
+        return Announcing(Task.Run(() => Sessions.Delete(sessionId)));
     }
 
     public Task<List<WorkoutSessionRecord>> GetSessionsAsync() => Task.Run(AllSessions);
@@ -127,17 +146,17 @@ public class WorkoutService : IWorkoutService
         workout.RestSeconds = Math.Clamp(workout.RestSeconds, 0, CustomWorkout.MaxRestSeconds);
         workout.UpdatedAt = DateTime.UtcNow;
 
-        return Task.Run(() =>
+        return Announcing(Task.Run(() =>
         {
             CustomWorkouts.Upsert(workout);
             return workout;
-        });
+        }));
     }
 
     public Task<bool> DeleteCustomWorkoutAsync(Guid id)
     {
         _accessGuard.EnsureWritable();
-        return Task.Run(() => CustomWorkouts.Delete(id));
+        return Announcing(Task.Run(() => CustomWorkouts.Delete(id)));
     }
 
     // ---- Plans ---------------------------------------------------------------
@@ -162,7 +181,7 @@ public class WorkoutService : IWorkoutService
         }
 
         var start = startDate.Date;
-        return Task.Run(() =>
+        return Announcing(Task.Run(() =>
         {
             var sessions = AllSessions();
             // One plan at a time: the one being followed ends where the new one begins.
@@ -185,21 +204,21 @@ public class WorkoutService : IWorkoutService
             };
             PlanRuns.Insert(run);
             return WorkoutPlanStatus.From(run, plan, sessions);
-        });
+        }));
     }
 
     public Task StopPlanAsync(DateTime today)
     {
         _accessGuard.EnsureWritable();
         var day = today.Date;
-        return Task.Run(() =>
+        return Announcing(Task.Run(() =>
         {
             foreach (var active in PlanStatuses(AllSessions()).Where(s => s.IsActive))
             {
                 active.Run.StoppedOn = day;
                 PlanRuns.Update(active.Run);
             }
-        });
+        }));
     }
 
     // ---- What is worked out --------------------------------------------------

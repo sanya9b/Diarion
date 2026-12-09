@@ -149,6 +149,7 @@ public static class ServiceCollectionExtensions
         // offer about the level worked out from them.
         services.AddSingleton<IWorkoutService, WorkoutService>();
         services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
+        services.AddSingleton<IWorkoutWidgetSource, WorkoutWidgetSource>();
         // What the session screen needs from the device: a timer that ticks on the UI thread, a
         // display that stays on, and the voice with its four signals (R6).
         services.AddSingleton<IUiTimer, MauiUiTimer>();

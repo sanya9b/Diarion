@@ -132,6 +132,15 @@ public sealed class WidgetRefreshRequestedMessage
 }
 
 /// <summary>
+/// The workout module's records changed: a session was kept, rated or removed, a workout was built,
+/// changed or removed, a plan was begun or left. Sent by the service that writes them, after the
+/// write; the widget coordinator answers by republishing the snapshot (spec 22, R13).
+/// </summary>
+public sealed class WorkoutStoreChangedMessage
+{
+}
+
+/// <summary>
 /// The app lock was switched on or off. Sent by the PIN screens; the widget coordinator answers to
 /// "on" at once by dropping the chosen widget level and clearing the snapshot (spec 20, R9).
 /// </summary>

@@ -125,7 +125,8 @@ public partial class WorkoutLevelChoice : ObservableObject
 /// <para>
 /// The screen can be opened with an intent (<see cref="WorkoutRoutes.IntentParameter"/>): the
 /// day's block opens it for today's workout of the plan, and then the list of that workout is up
-/// as soon as the screen has read what it shows.
+/// as soon as the screen has read what it shows. The widget's link asks the same, and when the
+/// screen is already in front the asking is handed to it where it stands (R13).
 /// </para>
 /// </summary>
 [QueryProperty(nameof(Intent), WorkoutRoutes.IntentParameter)]
@@ -144,7 +145,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
     private WorkoutProgramChoice _program;
     private ExerciseRow? _lastShown;
-    private string? _answeredIntent;
+    private readonly HashSet<string> _answeredIntents = new(StringComparer.Ordinal);
     private WorkoutPlanStatus? _plan;
     private DateTime _today;
 
@@ -481,12 +482,18 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// Does what the screen was opened for, once. The screen is read again each time it appears,
     /// and the session it led to brings the person back here: the same asking is not answered a
     /// second time.
+    /// <para>
+    /// Every asking answered is remembered, not only the last. The navigation hands the screen the
+    /// asking it was opened with again on each return from a page above it; were only the last one
+    /// remembered, an asking handed over since (the widget tapped while the screen was up) would
+    /// make that first one look new, and the list would come up unasked: it did, after "Start the
+    /// plan" (emulator, 2026-12-09).
+    /// </para>
     /// </summary>
     private async Task AnswerIntentAsync()
     {
-        if (Intent is not { } intent || intent == _answeredIntent) return;
+        if (Intent is not { } intent || !_answeredIntents.Add(intent)) return;
 
-        _answeredIntent = intent;
         if (WorkoutRoutes.IsPlanDayIntent(intent)) await StartPlanDayAsync();
     }
 
@@ -499,6 +506,10 @@ public partial class WorkoutsViewModel : BaseViewModel
         profile.WorkoutId = choice.Workout.Id;
         await _profiles.SaveUserProfileAsync(profile);
         ShowChoice(profile);
+
+        // The widget names the workout in hand when no plan says otherwise (spec 22, R13), and a
+        // profile write announces nothing by itself.
+        WeakReferenceMessenger.Default.Send(new WidgetRefreshRequestedMessage());
     }
 
     [RelayCommand]

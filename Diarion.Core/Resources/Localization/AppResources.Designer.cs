@@ -4152,5 +4152,25 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutDayOpen {
             get { return ResourceManager.GetString("WorkoutDayOpen", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WidgetWorkoutDone {
+            get { return ResourceManager.GetString("WidgetWorkoutDone", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WidgetWorkoutNextFormat {
+            get { return ResourceManager.GetString("WidgetWorkoutNextFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WidgetWorkoutIdle {
+            get { return ResourceManager.GetString("WidgetWorkoutIdle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WidgetWorkoutOwn {
+            get { return ResourceManager.GetString("WidgetWorkoutOwn", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WidgetWorkoutStreakNone {
+            get { return ResourceManager.GetString("WidgetWorkoutStreakNone", resourceCulture) ?? string.Empty; }
+        }
     }
 }

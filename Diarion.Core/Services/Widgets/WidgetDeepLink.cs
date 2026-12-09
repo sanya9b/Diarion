@@ -12,7 +12,13 @@ public enum WidgetDestination
     Tasks,
 
     /// <summary>The home screen on today's entry, where the day's habits are ticked.</summary>
-    Habits
+    Habits,
+
+    /// <summary>
+    /// The workout module's screen with a workout ready to begin (spec 22, R13): today's workout of
+    /// the plan with its list open when one waits, otherwise the screen as it is. Nothing is started.
+    /// </summary>
+    Workout
 }
 
 /// <summary>
@@ -28,6 +34,7 @@ public static class WidgetDeepLink
     {
         WidgetDestination.Tasks => $"{Scheme}://tasks",
         WidgetDestination.Habits => $"{Scheme}://habits",
+        WidgetDestination.Workout => $"{Scheme}://workout",
         _ => $"{Scheme}://today"
     };
 
@@ -53,6 +60,9 @@ public static class WidgetDeepLink
                 return true;
             case "habits":
                 destination = WidgetDestination.Habits;
+                return true;
+            case "workout":
+                destination = WidgetDestination.Workout;
                 return true;
             default:
                 return false;

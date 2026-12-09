@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Messages;
 using Diarion.Models.Workouts;
 using Diarion.Resources.Localization;
@@ -1001,6 +1002,27 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAskingAnsweredBefore_IsNotAnsweredAgain_WhenItComesBackAfterALaterOne()
+    {
+        // What the widget's link does to a screen opened from the day's block: a second asking is
+        // handed over, and then the navigation brings the first one back on a return to the screen.
+        var first = WorkoutRoutes.NewPlanDayIntent();
+        var screen = Screen();
+        screen.Intent = first;
+        await screen.LoadAsync();
+        screen.Intent = WorkoutRoutes.NewPlanDayIntent();
+        await screen.LoadAsync();
+        screen.IsPreviewOpen.Should().BeFalse("no plan yet: there is nothing to open");
+
+        await _workouts.StartPlanAsync("month", MonWedFri, Today);
+        screen.Intent = first;
+        await screen.LoadAsync();
+
+        screen.IsPreviewOpen.Should().BeFalse("a plan just begun does not open its workout's list by itself");
+        screen.IsFollowingPlan.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task OpenedForThePlansWorkout_WithNoneWaiting_TheScreenIsItsUsualSelf()
     {
         // A day of rest: the plan was begun today, Monday, on Wednesdays and Fridays.
@@ -1056,5 +1078,36 @@ public class WorkoutsViewModelTests : IDisposable
 
         WorkoutRoutes.IsPlanDayIntent(first).Should().BeTrue();
         second.Should().NotBe(first);
+    }
+
+    // ---- The widget names the workout in hand (R13) --------------------------------
+
+    private sealed class WidgetListener
+    {
+        public int Asked { get; private set; }
+
+        public WidgetListener() =>
+            WeakReferenceMessenger.Default.Register<WidgetListener, WidgetRefreshRequestedMessage>(this, static (self, _) => self.Asked++);
+
+        public void Leave() => WeakReferenceMessenger.Default.UnregisterAll(this);
+    }
+
+    [Fact]
+    public async Task TakingAnotherWorkoutInHand_AsksForTheWidgetToBeDrawnAnew()
+    {
+        var screen = await Loaded();
+        var listener = new WidgetListener();
+        try
+        {
+            await screen.SelectProgramCommand.ExecuteAsync(screen.Programs.First(p => !p.IsSelected));
+            listener.Asked.Should().Be(1, "without a plan the widget names the workout in hand");
+
+            await screen.SelectProgramCommand.ExecuteAsync(screen.Programs.First(p => p.IsSelected));
+            listener.Asked.Should().Be(1, "the one already in hand changes nothing");
+        }
+        finally
+        {
+            listener.Leave();
+        }
     }
 }

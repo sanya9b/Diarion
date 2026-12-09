@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Diarion.Models;
 using Diarion.Models.Widgets;
 using Diarion.Resources.Localization;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services.Widgets;
 
@@ -27,19 +28,22 @@ public sealed class WidgetSnapshotService : IWidgetSnapshotService
     private readonly IHabitService _habitService;
     private readonly IWidgetThemeProvider _themes;
     private readonly TimeProvider _clock;
+    private readonly IWorkoutWidgetSource? _workouts;
 
     public WidgetSnapshotService(
         IDiaryService diaryService,
         ITodoService todoService,
         IHabitService habitService,
         IWidgetThemeProvider? themes = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        IWorkoutWidgetSource? workouts = null)
     {
         _diaryService = diaryService;
         _todoService = todoService;
         _habitService = habitService;
         _themes = themes ?? new NullWidgetThemeProvider();
         _clock = clock ?? TimeProvider.System;
+        _workouts = workouts;
     }
 
     public async Task<WidgetSnapshot> BuildAsync(DateTime today, WidgetPrivacyLevel level)
@@ -79,8 +83,28 @@ public sealed class WidgetSnapshotService : IWidgetSnapshotService
             Streak = BuildStreak(streak, culture),
             Mood = BuildMood(entry),
             Tasks = BuildTasks(todos, withText, culture),
-            Habits = BuildHabits(habits, entry, withText, culture)
+            Habits = BuildHabits(habits, entry, withText, culture),
+            Workout = await BuildWorkoutAsync(day, withText)
         };
+    }
+
+    /// <summary>
+    /// The workout section belongs to another module (spec 22, R13). Its failing, or a build without
+    /// its source, costs the snapshot that section and nothing else: the other widgets draw as before.
+    /// </summary>
+    private async Task<WidgetWorkout?> BuildWorkoutAsync(DateTime day, bool withText)
+    {
+        if (_workouts is null) return null;
+
+        try
+        {
+            return await _workouts.BuildAsync(day, withText);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"The workout section of the widget snapshot was not built: {ex}");
+            return null;
+        }
     }
 
     private static WidgetStreak BuildStreak(StreakResult streak, CultureInfo culture)
@@ -162,7 +186,7 @@ public sealed class WidgetSnapshotService : IWidgetSnapshotService
     }
 
     /// <summary>Ukrainian needs three forms (1 день, 3 дні, 14 днів); English carries the same three keys.</summary>
-    private static string PluralDays(int n)
+    internal static string PluralDays(int n)
     {
         var mod10 = n % 10;
         var mod100 = n % 100;

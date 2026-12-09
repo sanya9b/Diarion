@@ -1,6 +1,7 @@
 # DiarionWidgets: розширення WidgetKit
 
-Три віджети домашнього екрана й три грані екрана блокування (спека 20, W1–W3). Розширення — тонкий
+Три віджети домашнього екрана й три грані екрана блокування (спека 20, W1–W3) і віджет «Тренування»
+з власною гранню екрана блокування (спека 22, R13). Розширення — тонкий
 презентер: читає `widget-snapshot.json` з App Group `group.org.diarion.app`, який пише застосунок
 (`Platforms/iOS/IosWidgetSnapshotPublisher.cs`), і нічого не рахує саме. Усі підписи приходять у
 зліпку вже локалізованими (D4); власні рядки розширення — лише назви й описи для галереї.
@@ -11,7 +12,7 @@
 |---|---|
 | `project.yml` | специфікація XcodeGen; `.xcodeproj`, `Info.plist` і `.entitlements` генеруються на CI й не комітяться |
 | `DiarionWidgetsShared/` | Swift-пакет без WidgetKit: модель зліпка (дзеркало `WidgetSnapshot.cs`), читач App Group, правило «чи це сьогодні», зразки для галереї; тести `swift test` на macOS-хості |
-| `DiarionWidgets/` | таргет розширення: `DiarionWidgetsBundle`, `SnapshotProvider`, `Views/` (три віджети, тема, спільні частини, картка сесії тренування зі спеки 22, R14), `WorkoutActivityAttributes.swift` (опис даних картки: побайтна копія файла з `native/ios-storekit`), `Resources/Localizable.xcstrings`, `PrivacyInfo.xcprivacy` |
+| `DiarionWidgets/` | таргет розширення: `DiarionWidgetsBundle`, `SnapshotProvider`, `Views/` (чотири віджети, тема, спільні частини, картка сесії тренування зі спеки 22, R14), `WorkoutActivityAttributes.swift` (опис даних картки: побайтна копія файла з `native/ios-storekit`), `Resources/Localizable.xcstrings`, `PrivacyInfo.xcprivacy` |
 | `scripts/build-appex.sh` | збирає `.appex` у `build/Release-<sdk>`, звідки його бере `AdditionalAppExtensions` у `Diarion.csproj` |
 
 ## Як це збирається

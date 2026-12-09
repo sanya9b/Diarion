@@ -70,6 +70,14 @@ public static class WorkoutText
         _ => string.Empty
     };
 
+    /// <summary>"5:50 · Just right": the time a session took and how it felt; the time alone when nobody said.</summary>
+    public static string SessionDetail(WorkoutSessionRecord session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var felt = RatingName(session.Rating);
+        return felt.Length > 0 ? Clock(session.ActiveSeconds) + " · " + felt : Clock(session.ActiveSeconds);
+    }
+
     /// <summary>
     /// "12 exercises" with the noun in the right form. Ukrainian has three (1 вправа, 3 вправи,
     /// 12 вправ) and picks by the last digits; any other language gets the singular for one only.

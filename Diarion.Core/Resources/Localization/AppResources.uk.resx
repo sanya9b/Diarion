@@ -3397,4 +3397,19 @@
   <data name="WorkoutDayOpen" xml:space="preserve">
     <value>Відкрити тренування</value>
   </data>
+  <data name="WidgetWorkoutDone" xml:space="preserve">
+    <value>Сьогодні зроблено</value>
+  </data>
+  <data name="WidgetWorkoutNextFormat" xml:space="preserve">
+    <value>Далі: {0}</value>
+  </data>
+  <data name="WidgetWorkoutIdle" xml:space="preserve">
+    <value>Обране тренування</value>
+  </data>
+  <data name="WidgetWorkoutOwn" xml:space="preserve">
+    <value>Власне тренування</value>
+  </data>
+  <data name="WidgetWorkoutStreakNone" xml:space="preserve">
+    <value>Серії ще нема</value>
+  </data>
 </root>

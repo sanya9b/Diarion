@@ -31,7 +31,14 @@ public enum PreviewData {
                 WidgetSnapshot.HabitItem(name: uk ? "Прогулянка" : "Walk", done: true),
                 WidgetSnapshot.HabitItem(name: uk ? "Читання" : "Reading", done: true),
                 WidgetSnapshot.HabitItem(name: uk ? "Вітаміни" : "Vitamins", done: false)
-            ]))
+            ]),
+            workout: WidgetSnapshot.Workout(
+                state: "Due",
+                caption: uk ? "Сьогодні за планом" : "Today by the plan",
+                title: uk ? "Легкий старт" : "Easy start",
+                hint: uk ? "Почати" : "Start",
+                streakDays: 3,
+                streakLabel: uk ? "3 дні поспіль" : "3 days in a row"))
     }
 
     /// Two-letter language of the device, the best guess before the app has said which one it uses.

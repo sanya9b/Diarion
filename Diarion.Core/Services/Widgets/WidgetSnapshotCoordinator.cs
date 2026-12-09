@@ -11,8 +11,8 @@ namespace Diarion.Services.Widgets;
 
 /// <summary>
 /// Keeps the widget snapshot in step with the diary (spec 20, R4). Listens for the saves that change
-/// what a widget shows — a diary entry (mood, habits), a task write in the store, the widget settings,
-/// the app lock —
+/// what a widget shows — a diary entry (mood, habits), a task write in the store, a write of the
+/// workout module, the widget settings, the app lock —
 /// and republishes a couple of seconds after the last one, so a burst of habit ticks costs one write.
 /// <para>
 /// Switching the app lock on is the one event handled at once and without the debounce: the user's
@@ -65,6 +65,7 @@ public sealed class WidgetSnapshotCoordinator
             if (m.SourceKind == DocumentKind.Diary) self.RequestRefresh();
         });
         messenger.Register<WidgetSnapshotCoordinator, TodoStoreChangedMessage>(this, static (self, _) => self.RequestRefresh());
+        messenger.Register<WidgetSnapshotCoordinator, WorkoutStoreChangedMessage>(this, static (self, _) => self.RequestRefresh());
         messenger.Register<WidgetSnapshotCoordinator, WidgetRefreshRequestedMessage>(this, static (self, _) => self.RequestRefresh());
         messenger.Register<WidgetSnapshotCoordinator, AppLockChangedMessage>(this, static (self, m) =>
         {
