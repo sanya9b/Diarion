@@ -3409,6 +3409,48 @@
   <data name="WorkoutCatalogPlanGlutesTwoMonths" xml:space="preserve">
     <value>Пружні сідниці</value>
   </data>
+  <data name="WorkoutCatalogExerciseLegWipers" xml:space="preserve">
+    <value>Двірники</value>
+  </data>
+  <data name="WorkoutCatalogExerciseVUp" xml:space="preserve">
+    <value>Складка</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSkiJumps" xml:space="preserve">
+    <value>Стрибки з боку в бік</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCrossCountrySkier" xml:space="preserve">
+    <value>Лижник</value>
+  </data>
+  <data name="WorkoutCatalogExerciseTuckJumps" xml:space="preserve">
+    <value>Стрибки з підтягуванням колін до грудей</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsHard" xml:space="preserve">
+    <value>Прес: складні вправи</value>
+  </data>
+  <data name="WorkoutAboutAbsHard" xml:space="preserve">
+    <value>Десять вправ, серед них дві найскладніші на прес</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals3030" xml:space="preserve">
+    <value>Інтервали 30/30</value>
+  </data>
+  <data name="WorkoutAboutIntervals3030" xml:space="preserve">
+    <value>Десять різних вправ: 30 секунд роботи, 30 відпочинку</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals4020" xml:space="preserve">
+    <value>Інтервали 40/20</value>
+  </data>
+  <data name="WorkoutAboutIntervals4020" xml:space="preserve">
+    <value>Дванадцять різних вправ: 40 секунд роботи, 20 відпочинку</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnThreeMonths" xml:space="preserve">
+    <value>Спалювання жиру</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsThreeMonths" xml:space="preserve">
+    <value>Прес</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesThreeMonths" xml:space="preserve">
+    <value>Пружні сідниці</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>Перше тренування</value>
   </data>

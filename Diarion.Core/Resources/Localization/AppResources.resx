@@ -3409,6 +3409,48 @@
   <data name="WorkoutCatalogPlanGlutesTwoMonths" xml:space="preserve">
     <value>Firm glutes</value>
   </data>
+  <data name="WorkoutCatalogExerciseLegWipers" xml:space="preserve">
+    <value>Windshield wipers</value>
+  </data>
+  <data name="WorkoutCatalogExerciseVUp" xml:space="preserve">
+    <value>V-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSkiJumps" xml:space="preserve">
+    <value>Side-to-side jumps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCrossCountrySkier" xml:space="preserve">
+    <value>Cross-country skier</value>
+  </data>
+  <data name="WorkoutCatalogExerciseTuckJumps" xml:space="preserve">
+    <value>Tuck jumps</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsHard" xml:space="preserve">
+    <value>Abs: hard exercises</value>
+  </data>
+  <data name="WorkoutAboutAbsHard" xml:space="preserve">
+    <value>Ten exercises, with the two hardest for the abs</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals3030" xml:space="preserve">
+    <value>Intervals 30/30</value>
+  </data>
+  <data name="WorkoutAboutIntervals3030" xml:space="preserve">
+    <value>Ten different exercises: 30 seconds of work, 30 of rest</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals4020" xml:space="preserve">
+    <value>Intervals 40/20</value>
+  </data>
+  <data name="WorkoutAboutIntervals4020" xml:space="preserve">
+    <value>Twelve different exercises: 40 seconds of work, 20 of rest</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnThreeMonths" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsThreeMonths" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesThreeMonths" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
   <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
     <value>First workout</value>
   </data>

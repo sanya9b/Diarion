@@ -497,3 +497,44 @@ Limits of this round: as in the round above, the search tool's summaries were re
 - **ukrainian:** Стрибки на місці на обох ногах
 - **alternatives:** «Стрибки на місці» (the shorter everyday form, met on several pages; one of them means a jumping jack by it).
 - **confidence:** as the research marked it (confirmed); not re-checked.
+
+## Added 2026-12-09: the five exercises of the goal plans, wave 3
+
+Research date: 2026-12-09. The last five exercises of the goal plans (numbers 61–65). The research behind the plans left all five Ukrainian names unconfirmed and gave descriptions instead, with two hints to search by («двірники», «складка»). All five names below are therefore ours.
+
+Limits of this round: two pages were opened (blog.comfy.ua on tabata, sportlife.ua on the obliques); two answered with an error (fitcurves.org: 429; w2w.com.ua: TLS refused); everything else is the search tool's summary. The sources are fitness blogs, a retailer's blog, a gym chain's blog and school lesson notes. Stress marks for the recorded voice were set by rule; nobody has listened to the five clips by ear, and a listening model wrote all of them down as written.
+
+### leg-wipers
+- **english:** Windshield wipers (the research: "Leg wipers").
+- **ukrainian:** Двірники
+- **alternatives:** «Годинник лежачи» (Sport Life); «Опускання прямих ніг убік лежачи на спині» (the research's description, 41 characters).
+- **sources:** https://sportlife.ua/uk/blog/news/kosie-mishtsi/ (opened: describes exactly this on the floor, arms out with the palms down, legs at a right angle, «починайте повільно переміщати їх з боку в бік, майже торкаючись підлоги, але не опускаючи повністю», and calls it «Годинник» лежачи; the word «двірники» is not on the page); https://fitcurves.org/ua/blog/kak-nakachat-press/ (search summary: «Двірники» is the ninth of its fourteen basic abs exercises; the page answered 429); https://ukrpublic.com/aktualne/efektivni-vpravi-na-pres-na-turniku-dlya-cholovikiv-i-zhinok.html and https://goncharyk.com.ua/archives/26748 (search summary: «двірники» hanging from a bar).
+- **confidence:** low to medium – «двірники» is the common name of this movement of the legs, but most pages mean the hanging form by it, and the one page opened that describes the floor form uses another name. For the owner to confirm or replace.
+
+### v-up
+- **english:** V-ups.
+- **ukrainian:** Складка
+- **alternatives:** «Підйом тулуба й ніг, руки на підлозі» (the research's description).
+- **sources:** https://apollo.online/blog-post/vprava-skladka-na-pres-tehnika-vykonannya/ (an article under the title «Вправа складка на прес: техніка виконання»); https://nastanova.com/zdorovya/yak-sxudnuti/vprava-na-pres-skladka-variaci-na-pidlozi-i-na-skme.html . Search summary; the pages were not opened.
+- **confidence:** high for the name. The classic form reaches for the feet with the hands; ours keeps the palms on the floor, which the first source names as the form for beginners and which is what the research describes.
+
+### ski-jumps
+- **english:** Side-to-side jumps.
+- **ukrainian:** Стрибки з боку в бік
+- **alternatives:** «Стрибки в сторону» (Comfy); «Стрибки двома ногами з боку в бік» (the research's description).
+- **sources:** https://blog.comfy.ua/ua/trenuvannya-tabata-dlya-skhudnennya_a0-174/ (opened: «Стрибки в сторону. Ноги разом, руки на стегна.», the upper body stays in place while the legs jump sideways); https://riara.com.ua/strybky-na-skakaltsi-dlya-shudnennya/ and http://luxtopfit.com/ua/trening/printsipy-trenirovki/razrushaj-granitsy-9-uprazhnenij-dlya-letnih-trenirovok-na-svezhem-vozduhe/ (search summary: «з боку в бік» for the same jump with a rope and over a line).
+- **confidence:** medium – the movement is described on an opened page under a nearby name; ours is the plain Ukrainian wording. The hands on the hips are from that page.
+
+### cross-country-skier
+- **english:** Cross-country skier.
+- **ukrainian:** Лижник
+- **alternatives:** «Зміна ніг стрибком із махом протилежної руки» (the research's description, 44 characters).
+- **sources:** https://blog.comfy.ua/ua/trenuvannya-tabata-dlya-skhudnennya_a0-174/ (opened: «Лижник», «Уявіть, що у вас на ногах лижі, а в руках лижні палиці.», the forward arm and leg change on every count).
+- **confidence:** medium – one opened page describes exactly this. Another site (eab.com.ua, search summary) gives the same name to a jump with a twist of the hips.
+
+### tuck-jumps
+- **english:** Tuck jumps.
+- **ukrainian:** Стрибки з підтягуванням колін до грудей
+- **alternatives:** «Стрибок угору з колінами до грудей» (the research's description); «Кенгуру» (a school lesson's name for it).
+- **sources:** https://w2w.com.ua/stribkovi-vpravi-zagalnozmicnuuchi-i-specialni-kompleksi-programi/ (TLS refused when opened), https://naurok.com.ua/prezentaciya-stribkovi-vpravi-308903.html and https://vseosvita.ua/lesson/kompleks-spetsialnykh-strybkovykh-vprav-3-243104.html (search summary: a jump with the knees pulled to the chest, one line in lists of jumping exercises).
+- **confidence:** low to medium – a description more than a name, and no page was opened. 39 characters. For the owner to confirm or replace.

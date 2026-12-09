@@ -25,21 +25,21 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Library_HasTheSixtyExercisesOfTheSpec_NumberedInOrder()
+    public void Library_HasTheSixtyFiveExercisesOfTheSpec_NumberedInOrder()
     {
         var library = Catalog.Exercises.Where(e => !e.VariantOnly).ToList();
 
-        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 60));
+        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 65));
         library.Select(e => e.Id).Should().OnlyHaveUniqueItems();
         Catalog.Exercises.Where(e => e.VariantOnly).Select(e => e.Id).Should().Equal("burpee-no-jump");
         Catalog.Exercises.Where(e => e.VariantOnly).Should().OnlyContain(e => e.Number == 0);
     }
 
     [Theory]
-    [InlineData(ExerciseGroup.Cardio, 11)]
+    [InlineData(ExerciseGroup.Cardio, 14)]
     [InlineData(ExerciseGroup.Legs, 15)]
     [InlineData(ExerciseGroup.Upper, 9)]
-    [InlineData(ExerciseGroup.Core, 15)]
+    [InlineData(ExerciseGroup.Core, 17)]
     [InlineData(ExerciseGroup.Warmup, 4)]
     [InlineData(ExerciseGroup.Stretch, 6)]
     public void Library_GroupsAreTheSizesOfTheSpecTable(ExerciseGroup group, int expected)
@@ -59,24 +59,27 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Workouts_AreTheSevenOfTheSpec_TheFourPublicPrograms_AndTheSevenOfTheGoalPlans()
+    public void Workouts_AreTheSevenOfTheSpec_TheFourPublicPrograms_AndTheTenOfTheGoalPlans()
     {
         Catalog.Workouts.Select(w => w.Id).Should().Equal(
             "classic-circuit", "easy-start", "full-body-quiet", "core", "legs-glutes", "upper-body", "cardio",
             "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
             "abs-floor", "glutes-start", "glutes-thighs", "glutes-power", "cardio-quiet",
-            "abs-planks", "cardio-circuit");
+            "abs-planks", "cardio-circuit",
+            "abs-hard", "intervals-30-30", "intervals-40-20");
     }
 
     [Fact]
     public void Featured_AreTheWorkoutsTheScreenOffers_InItsOrder()
     {
         // A program of the goal plans stands beside the one it is akin to: the abs after the
-        // core, the glutes after the legs, the quiet cardio after the cardio.
+        // core, the glutes after the legs, the quiet cardio after the cardio. The two long interval
+        // programs close the cardio, and with it the list: they are the hardest there is.
         Catalog.FeaturedWorkouts.Select(w => w.Id).Should().Equal(
             "classic-circuit", "intervals-20-10", "core-stability", "eleven-minutes", "daily-16",
-            "easy-start", "full-body-quiet", "core", "abs-floor", "abs-planks", "legs-glutes", "glutes-start",
-            "glutes-thighs", "glutes-power", "upper-body", "cardio", "cardio-quiet", "cardio-circuit");
+            "easy-start", "full-body-quiet", "core", "abs-floor", "abs-planks", "abs-hard", "legs-glutes",
+            "glutes-start", "glutes-thighs", "glutes-power", "upper-body", "cardio", "cardio-quiet", "cardio-circuit",
+            "intervals-30-30", "intervals-40-20");
     }
 
     [Fact]
@@ -101,15 +104,37 @@ public class WorkoutCatalogTests
         Exercises("cardio-circuit").Should().Equal(
             "jog-in-place", "squat", "jumping-jacks", "push-up", "high-knees", "reverse-lunges", "skater-jumps",
             "plank-shoulder-taps", "hops", "side-lunges", "mountain-climbers", "floor-dips", "butt-kicks", "burpee");
+        Exercises("abs-hard").Should().Equal(
+            "sit-up", "flutter-kicks", "leg-wipers", "plank-leg-raise", "v-up", "side-plank-hip-raise", "reverse-crunch",
+            "plank-shoulder-taps", "russian-twists", "mountain-climbers");
+        Exercises("intervals-30-30").Should().Equal(
+            "jumping-jacks", "jump-squat", "mountain-climbers", "push-up", "high-knees", "ski-jumps",
+            "plank-shoulder-taps", "burpee-no-push-up", "cross-country-skier", "split-squat-jumps");
+        Exercises("intervals-40-20").Should().Equal(
+            "hops", "jump-squat", "push-up-rotation", "high-knees", "split-squat-jumps", "plank-shoulder-taps",
+            "ski-jumps", "side-lunges", "floor-dips", "tuck-jumps", "mountain-climbers", "burpee");
 
-        // Five of the seven are for a flat with neighbours below. Of the two with jumps one says so
-        // in its name and the other is the long cardio circuit.
-        Catalog.Workouts.Where(w => !w.Quiet).Select(w => w.Id).Should().Contain(new[] { "glutes-power", "cardio-circuit" })
-            .And.NotContain(new[] { "abs-floor", "glutes-start", "glutes-thighs", "cardio-quiet", "abs-planks" });
+        // Six of the ten are for a flat with neighbours below. Of the four with jumps one says so
+        // in its name, one is the long cardio circuit and two are the interval programs.
+        Catalog.Workouts.Where(w => !w.Quiet).Select(w => w.Id)
+            .Should().Contain(new[] { "glutes-power", "cardio-circuit", "intervals-30-30", "intervals-40-20" })
+            .And.NotContain(new[] { "abs-floor", "glutes-start", "glutes-thighs", "cardio-quiet", "abs-planks", "abs-hard" });
 
-        // All seven are paced by the level, like most of the catalogue.
-        new[] { "abs-floor", "glutes-start", "glutes-thighs", "glutes-power", "cardio-quiet", "abs-planks", "cardio-circuit" }
+        // Eight are paced by the level, like most of the catalogue.
+        new[] { "abs-floor", "glutes-start", "glutes-thighs", "glutes-power", "cardio-quiet", "abs-planks", "cardio-circuit", "abs-hard" }
             .Select(id => Catalog.FindWorkout(id)!).Should().OnlyContain(w => !w.HasOwnDurations && !w.Trial);
+
+        // The two interval programs keep their own seconds whatever the level, as their names say.
+        foreach (var (id, work, rest) in new[] { ("intervals-30-30", 30, 30), ("intervals-40-20", 40, 20) })
+        {
+            var intervals = Catalog.FindWorkout(id)!;
+            intervals.WorkSeconds.Should().Be(work, id);
+            intervals.RestSeconds.Should().Be(rest, id);
+            intervals.Trial.Should().BeFalse(id);
+        }
+
+        // And in every program of the catalogue an exercise comes once (the owner's word of 2026-12-08).
+        Catalog.Workouts.Should().OnlyContain(w => w.Exercises.Distinct().Count() == w.Exercises.Count);
 
         static IReadOnlyList<string> Exercises(string id) => Catalog.FindWorkout(id)!.Exercises;
     }
@@ -206,6 +231,9 @@ public class WorkoutCatalogTests
     [InlineData("burn-two-months", 8)]
     [InlineData("abs-two-months", 8)]
     [InlineData("glutes-two-months", 8)]
+    [InlineData("burn-three-months", 12)]
+    [InlineData("abs-three-months", 12)]
+    [InlineData("glutes-three-months", 12)]
     public void Plans_AreForOneTwoAndThreeMonths_WithFiveDaysToTakeFromInEveryWeek(string id, int weeks)
     {
         var plan = Catalog.FindPlan(id);
@@ -214,14 +242,14 @@ public class WorkoutCatalogTests
         plan!.Weeks.Should().HaveCount(weeks);
         plan.Weeks.Should().OnlyContain(w => w.Days.Count == 5);
         plan.MaxDaysPerWeek.Should().Be(5);
-        Catalog.Plans.Should().HaveCount(9);
+        Catalog.Plans.Should().HaveCount(12);
     }
 
     [Fact]
-    public void ThePlans_AreTheGeneralOnes_AndOneAndTwoMonthsForEachGoal()
+    public void ThePlans_AreTheGeneralOnes_AndOneTwoAndThreeMonthsForEachGoal()
     {
-        // The owner's word of 2026-12-09: plans for a goal. The longer ones come with the programs
-        // they need: the two months are here, the three months are still to come.
+        // The owner's word of 2026-12-09: plans for a goal. The longer ones came with the programs
+        // they need, a wave at a time; every goal now has all three lengths.
         Catalog.Plans.Select(p => (p.Id, p.Goal)).Should().Equal(
             ("month", WorkoutPlanGoal.General),
             ("two-months", WorkoutPlanGoal.General),
@@ -231,7 +259,10 @@ public class WorkoutCatalogTests
             ("glutes-month", WorkoutPlanGoal.Glutes),
             ("burn-two-months", WorkoutPlanGoal.FatBurn),
             ("abs-two-months", WorkoutPlanGoal.Abs),
-            ("glutes-two-months", WorkoutPlanGoal.Glutes));
+            ("glutes-two-months", WorkoutPlanGoal.Glutes),
+            ("burn-three-months", WorkoutPlanGoal.FatBurn),
+            ("abs-three-months", WorkoutPlanGoal.Abs),
+            ("glutes-three-months", WorkoutPlanGoal.Glutes));
 
         // The page tells the plans of a goal apart by their length, and says a length in months.
         Catalog.Plans.Select(p => (p.Goal, p.Weeks.Count)).Should().OnlyHaveUniqueItems();
@@ -293,10 +324,11 @@ public class WorkoutCatalogTests
         Weeks("month").Should().Equal(longest.Take(4));
         Weeks("two-months").Should().Equal(longest.Take(8));
 
-        // So do the plans of a goal: its two months begin as its month.
+        // So do the plans of a goal: its two months begin as its month, its three as its two.
         foreach (var goal in new[] { "burn", "abs", "glutes" })
         {
             Weeks($"{goal}-month").Should().Equal(Weeks($"{goal}-two-months").Take(4), goal);
+            Weeks($"{goal}-two-months").Should().Equal(Weeks($"{goal}-three-months").Take(8), goal);
         }
 
         static List<string> Weeks(string id) =>
@@ -465,7 +497,7 @@ public class WorkoutCatalogTests
                 "knee-push-up", "superman", "plank", "side-plank", "crunches", "bicycle-crunches", "dead-bug", "bird-dog",
                 "donkey-kicks", "fire-hydrant", "side-crunch", "back-extension",
                 "side-lying-leg-raise", "split-squat", "sumo-squat", "march-high-knees", "standing-knee-to-elbow",
-                "jog-in-place", "hops"
+                "jog-in-place", "hops", "cross-country-skier"
             ]),
             (ExerciseDifficulty.Medium,
             [
@@ -473,10 +505,13 @@ public class WorkoutCatalogTests
                 "push-up", "pike-push-up", "floor-dips", "leg-raises", "russian-twists", "plank-shoulder-taps",
                 "wide-push-up",
                 "reverse-crunch", "flutter-kicks", "single-leg-glute-bridge", "straight-leg-kickback",
-                "sit-up", "side-plank-hip-raise", "plank-leg-raise"
+                "sit-up", "side-plank-hip-raise", "plank-leg-raise", "ski-jumps"
             ]),
             (ExerciseDifficulty.Hard,
-                ["burpee", "push-up-rotation", "burpee-no-push-up", "split-squat-jumps", "dive-bomber-push-up"])
+            [
+                "burpee", "push-up-rotation", "burpee-no-push-up", "split-squat-jumps", "dive-bomber-push-up",
+                "leg-wipers", "v-up", "tuck-jumps"
+            ])
         ];
 
         foreach (var (difficulty, exercises) in expected)

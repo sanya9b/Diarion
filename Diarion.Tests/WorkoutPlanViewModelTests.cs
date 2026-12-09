@@ -142,7 +142,7 @@ public class WorkoutPlanViewModelTests : IDisposable
 
         page.Goals.Where(g => g.IsSelected).Select(g => g.Goal).Should().Equal(WorkoutPlanGoal.Abs);
         page.GoalAbout.Should().StartWith("Більше програм для преса й кора");
-        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці");
+        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці", "Три місяці");
         page.Plans.Single(p => p.IsSelected).Plan.Should().Be(abs);
         page.PlanId.Should().Be("abs-month");
         page.PlanName.Should().Be("Прес", "a plan with a goal goes by the goal's name");
@@ -165,7 +165,7 @@ public class WorkoutPlanViewModelTests : IDisposable
         page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Glutes));
 
         page.PlanId.Should().Be("glutes-two-months");
-        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці");
+        page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці", "Три місяці");
         page.Weekdays.Count(d => d.IsSelected).Should().Be(4, "the days are the person's, whatever the plan");
         page.SummaryText.Should().Be("Тижнів: 8 · тренувань: 32");
 
@@ -175,10 +175,12 @@ public class WorkoutPlanViewModelTests : IDisposable
         page.Plans.Select(p => p.Name).Should().Equal("Місяць", "Два місяці", "Три місяці");
         page.PlanId.Should().Be("two-months");
 
-        // Three months in hand, and a goal that does not come in three: the shortest it has.
+        // Three months in hand: since the third wave every goal comes in three as well. (A goal
+        // without the length in hand would get the shortest it has; no shipped goal is like that now.)
         page.SelectPlanCommand.Execute(page.Plans[2]);
         page.SelectGoalCommand.Execute(page.Goals.Single(g => g.Goal == WorkoutPlanGoal.Glutes));
-        page.PlanId.Should().Be("glutes-month");
+        page.PlanId.Should().Be("glutes-three-months");
+        page.SummaryText.Should().Be("Тижнів: 12 · тренувань: 48");
 
         // The goal already in hand, pressed again, changes nothing.
         page.SelectPlanCommand.Execute(page.Plans[1]);

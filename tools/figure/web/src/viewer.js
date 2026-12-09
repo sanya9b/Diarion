@@ -120,6 +120,11 @@ const VIEWS = {
   'sit-up': FLOOR,
   'side-plank-hip-raise': { yaw: 20, pitch: 13 },   // lying across the view, as the side plank
   'plank-leg-raise': FLOOR,
+  'leg-wipers': { yaw: 35, pitch: 18 },             // more from the head and from above: the legs go to both sides
+  'v-up': FLOOR,
+  'ski-jumps': { yaw: 20, pitch: 10 },              // from the front: the jump goes from side to side
+  'cross-country-skier': { yaw: 58, pitch: 10 },    // from the side: the feet change places front to back
+  'tuck-jumps': { yaw: 40, pitch: 10 },
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -187,6 +192,11 @@ const POSTERS = {
   'plank-leg-raise': 0.24,    // a straight leg up behind
   'jog-in-place': 0.25,       // one foot up behind
   hops: 0.75,                 // the top of a hop: on the floor it is a person standing
+  'leg-wipers': 0.25,         // both legs down at one side
+  'v-up': 0.45,               // folded: the trunk and the legs up
+  'ski-jumps': 0.33,          // in the air, on the way to one side: on the floor it is a person standing
+  'cross-country-skier': 0,   // landed: one foot in front, the arm of the other side forward
+  'tuck-jumps': 0.52,         // the knees up at the top of the jump
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of

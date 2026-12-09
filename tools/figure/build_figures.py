@@ -867,6 +867,79 @@ def jump_squat(rig):
     return 66, pose
 
 
+def tuck_jumps(rig):
+    """Tuck jumps: a short dip, a jump straight up, and in the air both knees come up towards
+    the chest; then the legs reach down again and the landing is soft, on both feet.
+
+    The hips fly as in the jump squat. The knees come up a moment after the feet let go and
+    are down again well before the landing, so the legs have the last of the flight to bend
+    for it at the speed of the fall. The arms and the trunk go with the whole flight: with the
+    knees they made everything start and stop at once."""
+    fig = rig.fig
+    leg = fig["hip_z"]
+    stance, toes_out = 0.13 * leg, 6.0
+    arm_out = fig["arm_angle"]
+    depth = 0.30 * leg            # how far the hips come down in the dip
+    height = 0.22 * leg           # how high the hips fly above where they stand
+    tuck = 0.40 * leg             # how much nearer the hips the feet are at the top
+    ahead = 0.22 * leg            # ... and how far in front of where they stand
+    down, hold, off, land = 0.25, 0.28, 0.40, 0.67     # where in the cycle each stretch ends
+    air = land - off
+    knees = 0.06, 0.82            # the stretch of the flight in which the knees come up and go down
+    bent = 0.25                   # the share of the dip in the legs as the feet let go and as they land
+    give = 0.60                   # the share of it the landing sinks to
+    slack = depth * bent
+    speed = 4.0 * (height + slack) / air
+    pull = 2.0 * speed / air
+    unbend = 3.0 * slack / speed
+
+    def moment(t):
+        """(how deep the dip is, how high the feet of straight legs are, how far through the flight: 0 to 1)"""
+        if t < down:
+            return ease(t / down), 0.0, 0.0
+        if t < hold:
+            return 1.0, 0.0, 0.0
+        if t < off:
+            return hermite((t - hold) / (off - hold), 1.0, bent, 0.0, -speed / depth * (off - hold)), 0.0, 0.0
+        if t < land:
+            since = t - off
+            hips = -slack + speed * since - 0.5 * pull * since * since
+            edge = min(since, land - t)
+            d = bent * (1.0 - edge / unbend) ** 3 if edge < unbend else 0.0
+            return d, max(0.0, hips + depth * d), since / air
+        w = (t - land) / (1.0 - land)      # the landing gives quickly and comes back slowly
+        if w < 0.3:
+            return hermite(w / 0.3, bent, give, speed / depth * 0.3 * (1.0 - land), 0.0), 0.0, 1.0
+        return give * (1.0 - ease((w - 0.3) / 0.7)), 0.0, 1.0
+
+    def pose(t):
+        d, h, through = moment(t)
+        flight = 0.5 - 0.5 * math.cos(2.0 * math.pi * through)
+        fold = 0.5 - 0.5 * math.cos(2.0 * math.pi * max(0.0, min(1.0, (through - knees[0]) / (knees[1] - knees[0]))))
+        lean = 30.0 * d + 14.0 * flight
+        rot = {
+            "hips": W(rx(0.36 * lean)),
+            "spine": L(rx(0.32 * lean)),
+            "chest": L(rx(0.32 * lean)),
+            "neck": L(rx(-0.26 * lean)),
+            "head": L(rx(-0.30 * lean)),
+        }
+        legs = {}
+        point = 34.0 * sstep(0.0, 0.25, h)                 # at the speed of this jump 10 cm go by in two keys
+        for side, sx in SIDES:
+            hang = ry(sx * (arm_out - 7.0))
+            back = rx(22.0) @ ry(sx * (arm_out - 4.0))       # the arms go back in the dip ...
+            rot[f"upper_arm_{side}"] = W(rx(-22.0 * flight) @ slerp(hang, back, d))     # ... and forward in the air
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -(16.0 + 26.0 * flight)))
+            rot[f"foot_{side}"] = W(rz(sx * toes_out) @ rx(point))
+            hint = Vector((math.sin(math.radians(toes_out + 6.0)) * sx, -1.0, 0.0))
+            legs[side] = (rig.ankle(sx, x=stance) + Vector((0.0, -ahead * fold, h + tuck * fold)), hint)
+        return {"rot": rot, "legs": legs,
+                "root_loc": Vector((0.0, 0.50 * depth * d, h - 0.006 - depth * d))}
+
+    return 76, pose
+
+
 def hands_on_hips(rig, pose):
     """Gives a pose that says nothing about the arms both hands on the hips."""
     fig = rig.fig
@@ -1200,6 +1273,105 @@ def hops(rig):
         return {"rot": rot, "legs": legs, "root_loc": Vector((0.0, over, rise - lerp(bent, straight, w)))}
 
     return 16, pose
+
+
+def in_the_air(u):
+    """How far through its way a foot is that goes from one place to another during a hop whose
+    wave is 0.5 - 0.5 cos(2 pi u): its speed goes as the square of the wave, as its height does,
+    so it travels while it is up and stands still while it is down."""
+    a = 2.0 * math.pi * u
+    return (0.375 * u - math.sin(a) / (4.0 * math.pi) + math.sin(2.0 * a) / (32.0 * math.pi)) / 0.375
+
+
+def ski_jumps(rig):
+    """Side-to-side jumps: the feet together and the hands on the hips; a jump on both feet to
+    one side and a jump back, as over a line on the floor. The hips go less far than the feet,
+    so the legs lean in towards the line at every landing and the trunk stays near upright.
+
+    One wave carries a jump, as in the hops: the heels, the knees and the hips are at their
+    lowest together and at their highest together. The feet go sideways as its square, like
+    their height, so they cross the line in the air and do not slide while they are down."""
+    fig = rig.fig
+    heel_low, heel_high = 6.0, 38.0     # how far the heels are up, degrees: at the lowest, and at the top of the jump
+    clear = 0.10                        # the balls of the feet above the floor at the top
+    bent, straight = 0.075, 0.015       # how much shorter than straight the legs are: at the lowest, and at the top
+    close = 0.42 * fig["hip_x"]         # each foot this far in from under its hip
+    reach = 0.20                        # the feet land this far to the side of the line
+    follow = 0.60                       # the share of that the hips go
+    lean = 5.0                          # degrees the pelvis leans with the legs
+
+    def tiptoe(degrees):
+        """The ankle of a foot on its ball with the heel up by so many degrees, from where it stands flat."""
+        return on_ball(rig, 1.0, degrees) - rig.ankle(1.0)
+
+    over = 0.5 * (tiptoe(heel_low) + tiptoe(heel_high)).y      # the hips stay over the balls of the feet
+
+    def one(u, way):
+        w = 0.5 - 0.5 * math.cos(2.0 * math.pi * u)        # 0 on the floor, 1 at the top
+        aside = way * (2.0 * in_the_air(u) - 1.0)          # -1 where the jump leaves from, 1 where it lands
+        point = lerp(heel_low, heel_high, w)
+        up = clear * w * w
+        rise = tiptoe(point).z + up
+        rot = {"hips": W(rx(7.0 - 4.0 * w) @ ry(-lean * aside)), "spine": L(ry(lean * aside)), "chest": L(rx(2.0)),
+               "neck": L(rx(-3.0)), "head": L(rx(-5.0 + 3.0 * w))}
+        legs = {}
+        for side, sx in SIDES:
+            legs[side] = (on_ball(rig, sx, point) + Vector((reach * aside - sx * close, 0.0, up)),
+                          Vector((sx * 0.1, -1.0, 0.0)))
+            rot[f"foot_{side}"] = W(rx(point))
+            rot[f"toe_{side}"] = B(Matrix.Identity(3), 1.0 - 0.6 * w * w)
+        return hands_on_hips(rig, {"rot": rot, "legs": legs,
+                                   "root_loc": Vector((follow * reach * aside, over, rise - lerp(bent, straight, w)))})
+
+    def pose(t):
+        return one(2.0 * t, 1.0) if t < 0.5 else one(2.0 * t - 1.0, -1.0)
+
+    return 36, pose
+
+
+def cross_country_skier(rig):
+    """Cross-country skier: small jumps in place with one foot in front and the other behind.
+    In the air the feet change places, and the arms go the other way round, each forward with
+    the leg of the other side, as with ski poles. Both knees give a little on every landing.
+
+    One wave carries a jump, as in the hops; the feet change places as its square, so they pass
+    each other in the air and stand still while they are down."""
+    fig = rig.fig
+    arm_out = fig["arm_angle"]
+    stride = 0.20                                         # each foot this far in front of, or behind, where it stands at rest
+    heel_front, heel_back, heel_high = 5.0, 26.0, 36.0    # how far a heel is up, degrees: in front, behind, at the top
+    clear = 0.05                                          # the balls of the feet above the floor at the top
+    bent, straight = 0.045, 0.015                         # how much shorter than straight the longer leg is
+    long_leg = fig["hip_z"] - fig["ankle_z"]
+
+    def one(u, front):
+        w = 0.5 - 0.5 * math.cos(2.0 * math.pi * u)       # 0 on the floor, 1 at the top
+        swap = in_the_air(u)                              # how far the feet have changed places
+        up = clear * w * w
+        short = lerp(bent, straight, w)
+        rot = {"hips": W(rx(5.0 - 2.0 * w)), "chest": L(rx(2.0)), "neck": L(rx(-3.0)), "head": L(rx(-3.0 + 2.0 * w))}
+        legs, places = {}, {}
+        for side, sx in SIDES:
+            ahead = 1.0 - swap if side == front else swap
+            point = lerp(lerp(heel_back, heel_front, ahead), heel_high, w)
+            places[side] = on_ball(rig, sx, point) + Vector((0.0, stride * (1.0 - 2.0 * ahead), up))
+            legs[side] = (places[side], Vector((sx * 0.08, -1.0, 0.0)))
+            rot[f"foot_{side}"] = W(rx(point))
+            rot[f"toe_{side}"] = B(Matrix.Identity(3), 1.0 - 0.6 * w * w)
+            # the arm is back while the leg of its own side is in front
+            own = 2.0 * ahead - 1.0
+            rot[f"upper_arm_{side}"] = W(rx(30.0 * own) @ ry(sx * (arm_out - 7.0)))
+            rot[f"forearm_{side}"] = L(about(arm_side_axis(fig, sx), -(55.0 - 22.0 * own)))
+        # the hips stand over the middle of the two feet, as high as the leg that has further to reach allows
+        over = 0.5 * (places["l"].y + places["r"].y)
+        high = min(place.z - fig["ankle_z"] - long_leg + math.sqrt((long_leg - short) ** 2 - (place.y - over) ** 2)
+                   for place in places.values())
+        return {"rot": rot, "legs": legs, "root_loc": Vector((0.0, over, high))}
+
+    def pose(t):
+        return one(2.0 * t, "l") if t < 0.5 else one(2.0 * t - 1.0, "r")
+
+    return 32, pose
 
 
 def march_high_knees(rig):
@@ -1690,6 +1862,133 @@ def flutter_kicks(rig):
         return made
 
     return 30, pose
+
+
+def leg_wipers(rig):
+    """Windshield wipers: on the back, the arms out to the sides with the palms on the floor,
+    the straight legs together and upright. Both legs go down to one side until they are just
+    above the floor, come back up and go down to the other side. The pelvis rolls with them and
+    the lower back takes the twist: the shoulder blades, the arms and the head stay where they
+    lie.
+
+    A pelvis that rolls onto its side stands higher than one that lies flat, as anything wider
+    than it is deep does. The seat comes off the floor by that much; without it the hip
+    underneath would go into the floor."""
+    fig = rig.fig
+    blades, _, tilt = lying(rig)
+    blades_at = Vector((0.0, -0.20, 0.0))
+    centre = Vector((0.0, 0.0, fig["hip_z"]))
+    upright = 88.0                    # the legs at the top, degrees above the floor
+    hover = 0.14                      # the ankle joint of the leg underneath above the floor, at the side
+    share = 0.62                      # of the legs' way to the side, how much the pelvis rolls: the hips do the rest
+    together = 3.5                    # each leg this far inwards, so the feet meet
+    wide = fig["hip_x"] + 0.075       # half the width of the pelvis, with what covers it
+    flat = rx(tilt) @ SUPINE          # the chest stays down: the twist is all below it
+
+    def body(angle, curl):
+        """The legs `angle` degrees off upright to one side, the pelvis turned up off the floor by `curl`."""
+        rot = {"hips": W(ry(share * angle) @ rx(tilt + curl) @ SUPINE), "spine": B(flat, 0.5), "chest": W(flat),
+               "neck": W(rx(0.5 * tilt) @ SUPINE), "head": W(SUPINE)}
+        for side, sx in SIDES:
+            rot[f"thigh_{side}"] = W(ry(angle) @ rx(upright) @ SUPINE @ ry(sx * together))
+            rot[f"shin_{side}"] = L(rx(3.0))       # a knee that is straight, not locked
+            rot[f"foot_{side}"] = L(rx(14.0))      # the toes point a little
+        return {"rot": rot, "plant": ("chest", blades, blades_at)}
+
+    deep = rig.at(body(0.0, 0.0), "hips", centre).z      # the hip joints above the floor, lying flat
+
+    def rolled(angle):
+        turn = math.radians(share * angle)
+        want = math.sqrt((wide * math.sin(turn)) ** 2 + (deep * math.cos(turn)) ** 2)
+        curl = bisect(lambda c: rig.at(body(angle, c), "hips", centre).z - want, 0.0, 30.0, steps=18)
+        return body(angle, curl)
+
+    def underneath(angle):
+        made = rolled(angle)
+        return min(rig.at(made, f"shin_{side}", rig.head[f"foot_{side}"]).z for side, _ in SIDES)
+
+    far = bisect(lambda a: underneath(a) - hover, 40.0, 100.0, steps=18)
+
+    # the arms lie out to the sides, a little towards the feet, the palms flat on the floor
+    _, lain = rig.solve(body(0.0, 0.0))
+    wrists = {}
+    for side, _ in SIDES:
+        shoulder = lain[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"]
+        way = math.copysign(1.0, shoulder.x)
+        along = math.sqrt((0.97 * rig.arm_len) ** 2 - (shoulder.z - PALM) ** 2)
+        spread = math.radians(12.0)
+        wrists[side] = (Vector((shoulder.x + way * along * math.cos(spread), shoulder.y + along * math.sin(spread), PALM)),
+                        Vector((0.0, 0.06, 0.03)), way)
+
+    def pose(t):
+        swing = math.sin(2.0 * math.pi * t)
+        made = rolled(far * swing * (1.5 - 0.5 * swing * swing))      # lingering at both sides
+        made["arms"] = {}
+        for side, sx in SIDES:
+            wrist, hint, way = wrists[side]
+            made["arms"][side] = (wrist, hint)
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, (way, 0.0, 0.0), DOWN))
+        return made
+
+    return 120, pose
+
+
+def v_up(rig):
+    """V-up: on the back with the legs straight and the palms on the floor beside the hips. The
+    trunk and the straight legs come up together until the body is folded in a V and rests on
+    the seat alone; then both go down again, slowly, and the legs stop just above the floor.
+    The hands stay on the floor all the way and help to keep the balance."""
+    fig = rig.fig
+    _, seat, tilt = lying(rig)
+    seat_at = Vector((0.0, 0.0, 0.0))
+    centre = Vector((0.0, 0.0, fig["hip_z"]))
+    rise = 38.0            # degrees the pelvis turns up from lying
+    legs_up = 46.0         # the legs at the top, degrees above the floor
+    hover = 0.12           # the ankle joints above the floor, lying: the heels do not touch
+    sitting = 0.080        # the hip joints above the floor at the top
+    together = 3.5         # each leg this far inwards, so the feet meet
+    out = 0.09             # the wrists this far outside the shoulders
+    lain = rig.at({"rot": {"hips": W(rx(tilt) @ SUPINE)}, "plant": ("hips", seat, seat_at)}, "hips", centre)
+
+    def body(up, low):
+        curl = ease(up / 0.5)                  # the shoulders lead a little ...
+        nod = ease(up / 0.3)                   # ... and the head is off the floor before them
+        rot = {
+            "hips": W(rx(tilt - rise * up) @ SUPINE),
+            "spine": L(rx(6.0 * curl)),
+            "chest": L(rx(10.0 * curl)),
+            "neck": L(rx(lerp(0.5 * tilt, 6.0, nod))),
+            "head": L(rx(lerp(0.5 * tilt, 4.0, nod))),
+        }
+        for side, sx in SIDES:
+            rot[f"thigh_{side}"] = W(rx(lerp(low, legs_up, up)) @ SUPINE @ ry(sx * together))
+            rot[f"shin_{side}"] = L(rx(3.0))       # a knee that is straight, not locked
+            rot[f"foot_{side}"] = L(rx(14.0))      # the toes point a little
+        # folded, the body rests on less of the seat than lying: the hip joints come down a little
+        return {"rot": rot, "plant": ("hips", centre, lain + Vector((0.0, 0.0, (sitting - lain.z) * up)))}
+
+    low = bisect(lambda a: rig.at(body(0.0, a), "shin_l", rig.head["foot_l"]).z - hover, -15.0, 45.0)
+
+    # the palms lie beside the hips, as far towards the feet as the arms reach both lying and folded
+    _, flat = rig.solve(body(0.0, low))
+    _, folded = rig.solve(body(1.0, low))
+    reach = 0.97 * rig.arm_len
+    wrists = {}
+    for side, _ in SIDES:
+        joints = [made[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"] for made in (flat, folded)]
+        way = math.copysign(1.0, joints[0].x)
+        furthest = min(joint.y + math.sqrt(reach * reach - out * out - (joint.z - PALM) ** 2) for joint in joints)
+        wrists[side] = (Vector((joints[0].x + way * out, furthest, PALM)), Vector((way * 0.07, 0.0, 0.03)))
+
+    def pose(t):
+        made = body(there_and_back(t, 0.05, 0.40, 0.50, 0.93), low)      # down takes a little longer than up
+        made["arms"] = {}
+        for side, sx in SIDES:
+            made["arms"][side] = wrists[side]
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, BACK, DOWN))
+        return made
+
+    return 96, pose
 
 
 def floor_dips(rig):
@@ -3694,91 +3993,25 @@ EXERCISES = {
     "plank-leg-raise": plank_leg_raise,
     "jog-in-place": jog_in_place,
     "hops": hops,
+    "leg-wipers": leg_wipers,
+    "v-up": v_up,
+    "ski-jumps": ski_jumps,
+    "cross-country-skier": cross_country_skier,
+    "tuck-jumps": tuck_jumps,
 }
 
 # what the preview renders show: (exercise, t, camera yaw in degrees; 0 is the front, 90 the figure's left side)
 PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squat", 0.2, 60),
-            ("plank", 0.0, 90), ("plank", 0.0, 40),
-            ("jumping-jacks", 0.0, 20), ("jumping-jacks", 0.33, 20), ("jumping-jacks", 0.5, 20),
-            ("high-knees", 0.0, 40), ("high-knees", 0.25, 40), ("high-knees", 0.75, 90),
-            ("jump-squat", 0.38, 30), ("jump-squat", 0.61, 30), ("jump-squat", 0.8, 30),
-            ("forward-lunges", 0.12, 70), ("forward-lunges", 0.25, 70), ("forward-lunges", 0.75, 30),
-            ("glute-bridge", 0.0, 60), ("glute-bridge", 0.46, 60), ("glute-bridge", 0.46, 90),
-            ("crunches", 0.0, 60), ("crunches", 0.45, 60), ("crunches", 0.45, 90),
-            ("floor-dips", 0.0, 60), ("floor-dips", 0.43, 60), ("floor-dips", 0.43, 120),
-            ("push-up", 0.0, 60), ("push-up", 0.44, 60), ("push-up", 0.44, 15),
-            ("knee-push-up", 0.0, 60), ("knee-push-up", 0.44, 60),
-            ("mountain-climbers", 0.0, 60), ("mountain-climbers", 0.25, 60), ("mountain-climbers", 0.5, 90),
-            ("push-up-rotation", 0.27, 60), ("push-up-rotation", 0.35, 60), ("push-up-rotation", 0.35, 0),
-            ("push-up-rotation", 0.85, 60),
-            ("side-plank", 0.0, 20), ("side-plank", 0.0, 70),
-            ("bird-dog", 0.0, 60), ("bird-dog", 0.26, 60), ("bird-dog", 0.26, 90), ("bird-dog", 0.76, 60),
-            ("bird-dog", 0.09, 90),
-            ("leg-raises", 0.0, 60), ("leg-raises", 0.2, 60), ("leg-raises", 0.4, 60), ("leg-raises", 0.4, 90),
-            ("march-arm-swings", 0.0, 30), ("march-arm-swings", 0.25, 30), ("march-arm-swings", 0.25, 90),
-            ("march-arm-swings", 0.75, 30),
-            ("arm-circles", 0.0, 20), ("arm-circles", 0.06, 20), ("arm-circles", 0.06, 90), ("arm-circles", 0.12, 20),
-            ("torso-twists", 0.0, 20), ("torso-twists", 0.25, 20), ("torso-twists", 0.25, 110), ("torso-twists", 0.75, 20),
-            ("hip-circles", 0.0, 20), ("hip-circles", 0.0, 90), ("hip-circles", 0.08, 20), ("hip-circles", 0.15, 20),
-            ("butt-kicks", 0.0, 90), ("butt-kicks", 0.25, 30), ("butt-kicks", 0.25, 90), ("butt-kicks", 0.75, 90),
-            ("calf-raises", 0.0, 58), ("calf-raises", 0.42, 58), ("calf-raises", 0.42, 90),
-            ("reverse-lunges", 0.12, 70), ("reverse-lunges", 0.25, 70), ("reverse-lunges", 0.25, 90),
-            ("reverse-lunges", 0.75, 30),
-            ("side-lunges", 0.12, 20), ("side-lunges", 0.25, 20), ("side-lunges", 0.25, 70), ("side-lunges", 0.75, 20),
-            ("superman", 0.0, 60), ("superman", 0.45, 60), ("superman", 0.45, 90), ("superman", 0.45, 20),
-            ("plank-shoulder-taps", 0.0, 30), ("plank-shoulder-taps", 0.12, 30), ("plank-shoulder-taps", 0.24, 30),
-            ("plank-shoulder-taps", 0.24, 90), ("plank-shoulder-taps", 0.74, 30),
-            ("dead-bug", 0.0, 60), ("dead-bug", 0.12, 60), ("dead-bug", 0.24, 60), ("dead-bug", 0.24, 90),
-            ("dead-bug", 0.74, 60),
-            ("bicycle-crunches", 0.0, 60), ("bicycle-crunches", 0.25, 60), ("bicycle-crunches", 0.5, 60),
-            ("bicycle-crunches", 0.5, 90), ("bicycle-crunches", 0.5, 150), ("bicycle-crunches", 0.5, 0),
-            ("burpee-no-push-up", 0.19, 58), ("burpee-no-push-up", 0.36, 58), ("burpee-no-push-up", 0.36, 90),
-            ("burpee-no-push-up", 0.6, 58), ("burpee-no-push-up", 0.7, 58),
-            ("split-squat-jumps", 0.0, 58), ("split-squat-jumps", 0.0, 90), ("split-squat-jumps", 0.25, 58),
-            ("split-squat-jumps", 0.5, 58),
-            ("wide-push-up", 0.0, 32), ("wide-push-up", 0.44, 32), ("wide-push-up", 0.44, 0),
-            ("dive-bomber-push-up", 0.0, 58), ("dive-bomber-push-up", 0.19, 58), ("dive-bomber-push-up", 0.25, 90),
-            ("dive-bomber-push-up", 0.48, 58), ("dive-bomber-push-up", 0.48, 90),
-            ("donkey-kicks", 0.0, 58), ("donkey-kicks", 0.24, 90), ("donkey-kicks", 0.48, 58), ("donkey-kicks", 0.48, 90),
-            ("fire-hydrant", 0.47, 45), ("fire-hydrant", 0.47, 0),
-            ("side-crunch", 0.0, 20), ("side-crunch", 0.44, 20), ("side-crunch", 0.44, 180),
-            ("back-extension", 0.0, 58), ("back-extension", 0.44, 58), ("back-extension", 0.44, 90),
-            ("burpee", 0.16, 58), ("burpee", 0.21, 58), ("burpee", 0.37, 58), ("burpee", 0.37, 90), ("burpee", 0.55, 58),
-            ("burpee", 0.75, 58),
-            ("burpee-no-jump", 0.22, 58), ("burpee-no-jump", 0.28, 58), ("burpee-no-jump", 0.43, 58),
-            ("burpee-no-jump", 0.62, 58), ("burpee-no-jump", 0.88, 30),
-            ("skater-jumps", 0.25, 20), ("skater-jumps", 0.25, 110), ("skater-jumps", 0.5, 20), ("skater-jumps", 0.75, 20),
-            ("pike-push-up", 0.0, 58), ("pike-push-up", 0.44, 58), ("pike-push-up", 0.44, 90), ("pike-push-up", 0.44, 20),
-            ("russian-twists", 0.0, 30), ("russian-twists", 0.25, 30), ("russian-twists", 0.25, 90),
-            ("russian-twists", 0.75, 30),
-            ("childs-pose", 0.0, 58), ("childs-pose", 0.0, 90), ("childs-pose", 0.25, 20),
-            ("cat-cow", 0.25, 58), ("cat-cow", 0.25, 90), ("cat-cow", 0.75, 58), ("cat-cow", 0.75, 90),
-            ("cobra", 0.0, 58), ("cobra", 0.5, 58), ("cobra", 0.5, 90),
-            ("seated-forward-fold", 0.0, 58), ("seated-forward-fold", 0.25, 90), ("seated-forward-fold", 0.5, 58),
-            ("seated-forward-fold", 0.5, 90),
-            ("hip-flexor-stretch", 0.0, 58), ("hip-flexor-stretch", 0.5, 58), ("hip-flexor-stretch", 0.5, 90),
-            ("hip-flexor-stretch", 0.5, 0),
-            ("downward-dog", 0.0, 58), ("downward-dog", 0.5, 58), ("downward-dog", 0.5, 90),
-            ("reverse-crunch", 0.0, 60), ("reverse-crunch", 0.45, 60), ("reverse-crunch", 0.45, 90),
-            ("flutter-kicks", 0.0, 60), ("flutter-kicks", 0.25, 60), ("flutter-kicks", 0.25, 90),
-            ("side-lying-leg-raise", 0.0, 20), ("side-lying-leg-raise", 0.45, 20), ("side-lying-leg-raise", 0.45, 180),
-            ("single-leg-glute-bridge", 0.0, 60), ("single-leg-glute-bridge", 0.46, 60),
-            ("single-leg-glute-bridge", 0.46, 90),
-            ("split-squat", 0.0, 70), ("split-squat", 0.46, 70), ("split-squat", 0.46, 20),
-            ("sumo-squat", 0.0, 20), ("sumo-squat", 0.44, 20), ("sumo-squat", 0.44, 90),
-            ("straight-leg-kickback", 0.0, 58), ("straight-leg-kickback", 0.46, 58), ("straight-leg-kickback", 0.46, 90),
-            ("march-high-knees", 0.0, 40), ("march-high-knees", 0.25, 40), ("march-high-knees", 0.25, 90),
-            ("march-high-knees", 0.75, 40),
-            ("standing-knee-to-elbow", 0.0, 30), ("standing-knee-to-elbow", 0.24, 30),
-            ("standing-knee-to-elbow", 0.24, 90), ("standing-knee-to-elbow", 0.24, 0),
-            ("standing-knee-to-elbow", 0.74, 30),
-            ("sit-up", 0.0, 60), ("sit-up", 0.2, 60), ("sit-up", 0.48, 60), ("sit-up", 0.48, 90),
-            ("side-plank-hip-raise", 0.0, 20), ("side-plank-hip-raise", 0.45, 20), ("side-plank-hip-raise", 0.45, 70),
-            ("plank-leg-raise", 0.0, 60), ("plank-leg-raise", 0.24, 60), ("plank-leg-raise", 0.24, 90),
-            ("plank-leg-raise", 0.74, 60),
-            ("jog-in-place", 0.0, 40), ("jog-in-place", 0.25, 40), ("jog-in-place", 0.25, 90),
-            ("jog-in-place", 0.75, 40),
-            ("hops", 0.0, 30), ("hops", 0.25, 30), ("hops", 0.25, 90), ("hops", 0.75, 30), ("hops", 0.75, 90)]
+            ("leg-wipers", 0.0, 60), ("leg-wipers", 0.125, 60), ("leg-wipers", 0.25, 60), ("leg-wipers", 0.25, 0),
+            ("leg-wipers", 0.75, 60), ("leg-wipers", 0.75, 0),
+            ("v-up", 0.0, 60), ("v-up", 0.2, 60), ("v-up", 0.45, 60), ("v-up", 0.45, 90), ("v-up", 0.45, 20),
+            ("ski-jumps", 0.0, 20), ("ski-jumps", 0.25, 20), ("ski-jumps", 0.4, 20), ("ski-jumps", 0.5, 20),
+            ("ski-jumps", 0.25, 90),
+            ("cross-country-skier", 0.0, 60), ("cross-country-skier", 0.12, 60), ("cross-country-skier", 0.25, 60),
+            ("cross-country-skier", 0.5, 60), ("cross-country-skier", 0.0, 20),
+            ("tuck-jumps", 0.0, 40), ("tuck-jumps", 0.26, 40), ("tuck-jumps", 0.4, 40), ("tuck-jumps", 0.46, 40),
+            ("tuck-jumps", 0.52, 40), ("tuck-jumps", 0.52, 90), ("tuck-jumps", 0.6, 40), ("tuck-jumps", 0.67, 40),
+            ("tuck-jumps", 0.74, 40)]
 
 
 # --------------------------------------------------------------------------------------------
