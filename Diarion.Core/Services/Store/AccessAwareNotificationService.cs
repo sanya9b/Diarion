@@ -1,8 +1,8 @@
 namespace Diarion.Services.Store;
 
 /// <summary>
-/// Wraps the platform notification service so that no daily or habit reminder is scheduled while
-/// the diary is read-only (spec 15, R1.6) — the settings toggle still saves, and
+/// Wraps the platform notification service so that no daily, habit or workout reminder is scheduled
+/// while the diary is read-only (spec 15, R1.6) — the settings toggle still saves, and
 /// <see cref="ReminderAccessCoordinator"/> schedules it the moment access returns. Cancelling,
 /// task reminders and permission requests pass straight through.
 /// </summary>
@@ -27,6 +27,14 @@ public sealed class AccessAwareNotificationService : INotificationService
         if (_guard.CanWrite) _inner.ScheduleHabitReminder(habitId, habitName, timeOfDay, weekdays);
     }
 
+    /// <summary>A read-only diary starts no workout (spec 22, AC7), so it is not reminded of one.</summary>
+    public void ScheduleWorkoutReminders(string title, string text, IReadOnlyList<DateTime> moments)
+    {
+        if (_guard.CanWrite) _inner.ScheduleWorkoutReminders(title, text, moments);
+        else _inner.CancelWorkoutReminders();
+    }
+
+    public void CancelWorkoutReminders() => _inner.CancelWorkoutReminders();
     public void CancelDailyJournalReminder() => _inner.CancelDailyJournalReminder();
     public void CancelHabitReminder(Guid habitId) => _inner.CancelHabitReminder(habitId);
 

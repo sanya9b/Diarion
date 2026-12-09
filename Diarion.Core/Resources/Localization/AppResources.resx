@@ -3373,4 +3373,19 @@
   <data name="WorkoutPlanDayNext" xml:space="preserve">
     <value>next</value>
   </data>
+  <data name="WorkoutReminderTitle" xml:space="preserve">
+    <value>Time to work out</value>
+  </data>
+  <data name="WorkoutSettingsReminders" xml:space="preserve">
+    <value>Reminder</value>
+  </data>
+  <data name="WorkoutSettingsReminder" xml:space="preserve">
+    <value>On the training days of the plan</value>
+  </data>
+  <data name="WorkoutSettingsReminderNote" xml:space="preserve">
+    <value>Once a day, while a plan is on.</value>
+  </data>
+  <data name="WorkoutSettingsReminderDenied" xml:space="preserve">
+    <value>Notifications for Diarion are turned off in the phone's settings.</value>
+  </data>
 </root>

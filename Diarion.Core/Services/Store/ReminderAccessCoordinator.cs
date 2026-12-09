@@ -1,12 +1,14 @@
 using Diarion.Models;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services.Store;
 
 /// <summary>
 /// Spec 15, R1.6: a nudge to write is spam while writing is closed. When the diary turns read-only
-/// the daily journal reminder and every habit and tracker reminder are cancelled; when access
-/// returns they are scheduled again from the same settings, which never changed. Task reminders
-/// are left alone — they are about the user's own errands, not a prompt to use the app.
+/// the daily journal reminder, every habit and tracker reminder and the reminders of the training
+/// plan are cancelled; when access returns they are scheduled again from the same settings, which
+/// never changed. Task reminders are left alone — they are about the user's own errands, not a
+/// prompt to use the app.
 /// </summary>
 public sealed class ReminderAccessCoordinator : IDisposable
 {
@@ -17,6 +19,7 @@ public sealed class ReminderAccessCoordinator : IDisposable
     private readonly IProfileService _profiles;
     private readonly IHabitService _habits;
     private readonly IEntitlementStore _store;
+    private readonly IWorkoutReminderService? _workoutReminders;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     public ReminderAccessCoordinator(
@@ -24,13 +27,15 @@ public sealed class ReminderAccessCoordinator : IDisposable
         INotificationService notifications,
         IProfileService profiles,
         IHabitService habits,
-        IEntitlementStore store)
+        IEntitlementStore store,
+        IWorkoutReminderService? workoutReminders = null)
     {
         _entitlements = entitlements;
         _notifications = notifications;
         _profiles = profiles;
         _habits = habits;
         _store = store;
+        _workoutReminders = workoutReminders;
     }
 
     /// <summary>
@@ -84,6 +89,7 @@ public sealed class ReminderAccessCoordinator : IDisposable
     private async Task PauseAsync()
     {
         _notifications.CancelDailyJournalReminder();
+        _notifications.CancelWorkoutReminders();
         foreach (var habit in await _habits.GetLiveHabitDefinitionsAsync().ConfigureAwait(false))
             _notifications.CancelHabitReminder(habit.Id);
         foreach (var tracker in await _habits.GetHarmfulHabitTrackersAsync().ConfigureAwait(false))
@@ -109,5 +115,8 @@ public sealed class ReminderAccessCoordinator : IDisposable
             if (tracker.ReminderTime is { } time)
                 _notifications.ScheduleHabitReminder(tracker.Id, tracker.HarmfulHabitName, time, null);
         }
+
+        // The reminders of the training plan: placed from the plan and the settings as they are now.
+        if (_workoutReminders is not null) await _workoutReminders.RefreshAsync().ConfigureAwait(false);
     }
 }

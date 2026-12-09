@@ -49,8 +49,9 @@ public partial class FigureColorOption : ObservableObject
 
 /// <summary>
 /// The settings of the module (spec 22, D17, R11): which figure shows the exercises, the tone of
-/// its skin, the colours of its hair, T-shirt and shorts, and whether the voice and the signals
-/// are heard. The figure on the page wears every choice the moment it is made.
+/// its skin, the colours of its hair, T-shirt and shorts, whether the voice and the signals are
+/// heard, and the reminder on the training days of a plan (D8). The figure on the page wears
+/// every choice the moment it is made.
 /// <para>
 /// Nothing here follows the theme (the owner's word, 2026-12-06: "персонаж не має залежати від
 /// теми"), and the colours are the lists the owner kept as they were. A choice is kept in the
@@ -67,13 +68,22 @@ public partial class WorkoutSettingsViewModel : BaseViewModel
 {
     private readonly IProfileService _profiles;
     private readonly INavigationService _navigation;
+    private readonly INotificationService? _notifications;
+    private readonly IWorkoutReminderService? _reminders;
     private Task _writes = Task.CompletedTask;
     private bool _isLoaded;
 
-    public WorkoutSettingsViewModel(IWorkoutCatalog catalog, IProfileService profiles, INavigationService navigation)
+    public WorkoutSettingsViewModel(
+        IWorkoutCatalog catalog,
+        IProfileService profiles,
+        INavigationService navigation,
+        INotificationService? notifications = null,
+        IWorkoutReminderService? reminders = null)
     {
         _profiles = profiles;
         _navigation = navigation;
+        _notifications = notifications;
+        _reminders = reminders;
 
         Title = AppResources.WorkoutSettingsTitle;
 
@@ -140,12 +150,29 @@ public partial class WorkoutSettingsViewModel : BaseViewModel
     [ObservableProperty]
     private bool _isSoundsEnabled = true;
 
+    /// <summary>True when a reminder is asked for on the training days of a plan (D8).</summary>
+    [ObservableProperty]
+    private bool _isReminderEnabled;
+
+    /// <summary>The time of day the reminder comes at.</summary>
+    [ObservableProperty]
+    private TimeSpan _reminderTime = new(18, 0, 0);
+
+    /// <summary>The line under the reminder's name: when it comes, or why it cannot.</summary>
+    [ObservableProperty]
+    private string _reminderNote = AppResources.WorkoutSettingsReminderNote;
+
     /// <summary>Reads what the profile holds. Called each time the page appears.</summary>
     public async Task LoadAsync()
     {
         await Task.WhenAny(_writes);
 
         var profile = await _profiles.GetUserProfileAsync();
+
+        // What is read is not a choice: nothing is written back while the page takes it in.
+        _isLoaded = false;
+        IsReminderEnabled = profile.IsWorkoutReminderEnabled;
+        ReminderTime = profile.WorkoutReminderTime;
         Figure = profile.GetWorkoutFigure();
         SkinColor = profile.WorkoutSkinColor;
         HairColor = profile.WorkoutHairColor;
@@ -217,6 +244,45 @@ public partial class WorkoutSettingsViewModel : BaseViewModel
         var on = IsSoundsEnabled = !IsSoundsEnabled;
         return Keep(profile => profile.IsWorkoutSoundsEnabled = on);
     }
+
+    /// <summary>
+    /// The reminder on the training days of a plan (D8). Turned on, it asks the phone for leave to
+    /// notify; refused, the switch stays off and the line under it says why. Kept in a read-only
+    /// diary too: nothing is placed there until writing is open again.
+    /// </summary>
+    [RelayCommand]
+    private async Task ToggleReminderAsync()
+    {
+        if (!_isLoaded) return;
+
+        var on = !IsReminderEnabled;
+        if (on && _notifications is not null && !await _notifications.RequestPermissionsAsync())
+        {
+            ReminderNote = AppResources.WorkoutSettingsReminderDenied;
+            return;
+        }
+
+        ReminderNote = AppResources.WorkoutSettingsReminderNote;
+        IsReminderEnabled = on;
+        await Keep(profile => profile.IsWorkoutReminderEnabled = on);
+        await RemindAsync();
+    }
+
+    /// <summary>Another time of day, chosen on the page: kept, and the reminders moved to it.</summary>
+    partial void OnReminderTimeChanged(TimeSpan value)
+    {
+        if (!_isLoaded) return;
+
+        _writes = KeepTimeAsync(_writes, value);
+    }
+
+    private async Task KeepTimeAsync(Task before, TimeSpan time)
+    {
+        await WriteAsync(before, profile => profile.WorkoutReminderTime = time);
+        await RemindAsync();
+    }
+
+    private Task RemindAsync() => _reminders?.RefreshAsync() ?? Task.CompletedTask;
 
     /// <summary>Back to the module, once what was chosen is in the profile.</summary>
     [RelayCommand]

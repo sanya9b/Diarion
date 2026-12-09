@@ -3373,4 +3373,19 @@
   <data name="WorkoutPlanDayNext" xml:space="preserve">
     <value>далі</value>
   </data>
+  <data name="WorkoutReminderTitle" xml:space="preserve">
+    <value>Час тренування</value>
+  </data>
+  <data name="WorkoutSettingsReminders" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="WorkoutSettingsReminder" xml:space="preserve">
+    <value>У дні тренувань за планом</value>
+  </data>
+  <data name="WorkoutSettingsReminderNote" xml:space="preserve">
+    <value>Раз на день, поки триває план.</value>
+  </data>
+  <data name="WorkoutSettingsReminderDenied" xml:space="preserve">
+    <value>Сповіщення для Diarion вимкнено в налаштуваннях телефона.</value>
+  </data>
 </root>

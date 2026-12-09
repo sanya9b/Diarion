@@ -790,6 +790,51 @@ public class WorkoutSessionViewModelTests : IDisposable
         (await _workouts.GetSessionsAsync()).Should().ContainSingle();
     }
 
+    // ---- The reminders of the plan (D8) --------------------------------------------
+
+    private WorkoutSessionViewModel ScreenWith(Mock<IWorkoutReminderService> reminders, IWorkoutService? workouts = null)
+    {
+        reminders.Setup(r => r.RefreshAsync()).Returns(Task.CompletedTask);
+        return new WorkoutSessionViewModel(
+            new WorkoutTimelineBuilder(Catalog), workouts ?? _workouts, _profiles, _cues, _timer, _screen.Object,
+            _navigation.Object, _dialogs.Object, _clock, reminders: reminders.Object)
+        {
+            Launch = Classic()
+        };
+    }
+
+    [Fact]
+    public async Task ASessionWritten_HasTheRemindersOfThePlanPlacedAnew()
+    {
+        var reminders = new Mock<IWorkoutReminderService>();
+        var screen = ScreenWith(reminders);
+        await screen.StartAsync();
+        Walk(100);
+        reminders.Verify(r => r.RefreshAsync(), Times.Never);
+
+        Walk(380);
+        await screen.Closed;
+
+        (await _workouts.GetSessionsAsync()).Should().ContainSingle();
+        reminders.Verify(r => r.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task ASessionThatCouldNotBeWritten_LeavesTheRemindersAsTheyWere()
+    {
+        var broken = new Mock<IWorkoutService>();
+        broken.Setup(w => w.RecordSessionAsync(It.IsAny<WorkoutSessionResult>(), It.IsAny<WorkoutSessionContext?>()))
+            .ThrowsAsync(new InvalidOperationException("disk full"));
+        var reminders = new Mock<IWorkoutReminderService>();
+        var screen = ScreenWith(reminders, broken.Object);
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        reminders.Verify(r => r.RefreshAsync(), Times.Never);
+    }
+
     // ---- Doubles -------------------------------------------------------------------
 
     /// <summary>A timer that fires only when the test says so.</summary>

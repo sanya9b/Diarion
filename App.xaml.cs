@@ -74,6 +74,7 @@ public partial class App : Application
         var entitlements = services?.GetService<IEntitlementService>();
         services?.GetService<PaywallPresenter>()?.Start();
         StartReminderCoordinator(services);
+        RefreshWorkoutReminders(services);
         // Widgets (spec 20): subscribes to the saves and publishes the first snapshot of this launch.
         services?.GetService<WidgetSnapshotCoordinator>()?.Start();
         // iCloud recovery (spec 21): follows the saves so the background copy knows there is something new.
@@ -217,6 +218,16 @@ public partial class App : Application
         var coordinator = services?.GetService<ReminderAccessCoordinator>();
         if (coordinator is null) return;
         _ = Task.Run(coordinator.StartAsync);
+    }
+
+    /// <summary>The reminders of the training plan (spec 22, D8) are placed a few ahead, one by
+    /// one; each start of the app places them anew from the plan as it stands. Off the first
+    /// frame's path: it reads the profile and the plan from the database.</summary>
+    private static void RefreshWorkoutReminders(IServiceProvider? services)
+    {
+        var reminders = services?.GetService<Diarion.Services.Workouts.IWorkoutReminderService>();
+        if (reminders is null) return;
+        _ = Task.Run(reminders.RefreshAsync);
     }
 
     private static void RefreshEntitlements(IEntitlementService? entitlements)

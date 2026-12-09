@@ -18,7 +18,8 @@ namespace Diarion.Tests;
 
 /// <summary>
 /// The settings of the module (spec 22, D17): the figure, its four colours, the voice and the
-/// signals. Each choice is worn at once and kept in the profile, which is real and in memory.
+/// signals, and the reminder on the training days of a plan (D8). Each choice is worn at once and
+/// kept in the profile, which is real and in memory.
 /// </summary>
 public class WorkoutSettingsViewModelTests : IDisposable
 {
@@ -27,11 +28,15 @@ public class WorkoutSettingsViewModelTests : IDisposable
     private readonly CultureInfo? _previousCulture = AppResources.Culture;
     private readonly DatabaseContext _db = new(useInMemory: true);
     private readonly Mock<INavigationService> _navigation = new();
+    private readonly Mock<INotificationService> _notifications = new();
+    private readonly Mock<IWorkoutReminderService> _reminders = new();
 
     public WorkoutSettingsViewModelTests()
     {
         AppResources.Culture = new CultureInfo("uk");
         _navigation.Setup(n => n.NavigateBackAsync()).Returns(Task.CompletedTask);
+        _notifications.Setup(n => n.RequestPermissionsAsync()).ReturnsAsync(true);
+        _reminders.Setup(r => r.RefreshAsync()).Returns(Task.CompletedTask);
     }
 
     public void Dispose()
@@ -43,7 +48,8 @@ public class WorkoutSettingsViewModelTests : IDisposable
     /// <summary>The page as it comes up: over the diary, with a profile service of its own.</summary>
     private async Task<WorkoutSettingsViewModel> Settings()
     {
-        var settings = new WorkoutSettingsViewModel(Catalog, new ProfileService(_db), _navigation.Object);
+        var settings = new WorkoutSettingsViewModel(
+            Catalog, new ProfileService(_db), _navigation.Object, _notifications.Object, _reminders.Object);
         await settings.LoadAsync();
         return settings;
     }
@@ -245,6 +251,121 @@ public class WorkoutSettingsViewModelTests : IDisposable
         kept = await Kept();
         kept.IsWorkoutVoiceEnabled.Should().BeTrue();
         kept.IsWorkoutSoundsEnabled.Should().BeFalse();
+    }
+
+    // ---- The reminder on the training days of a plan (D8) ---------------------------------------
+
+    [Fact]
+    public async Task TheReminder_IsOff_AndSetForSixInTheEvening_UntilItIsAskedFor()
+    {
+        var settings = await Settings();
+
+        settings.IsReminderEnabled.Should().BeFalse();
+        settings.ReminderTime.Should().Be(new TimeSpan(18, 0, 0));
+        settings.ReminderNote.Should().Be("Раз на день, поки триває план.");
+        _notifications.Verify(n => n.RequestPermissionsAsync(), Times.Never);
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task TurnedOn_TheReminderAsksThePhone_IsKept_AndPlaced()
+    {
+        var settings = await Settings();
+
+        await settings.ToggleReminderCommand.ExecuteAsync(null);
+
+        settings.IsReminderEnabled.Should().BeTrue();
+        (await Kept()).IsWorkoutReminderEnabled.Should().BeTrue();
+        _notifications.Verify(n => n.RequestPermissionsAsync(), Times.Once);
+        _reminders.Verify(r => r.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task RefusedByThePhone_TheReminderStaysOff_AndThePageSaysWhy()
+    {
+        _notifications.Setup(n => n.RequestPermissionsAsync()).ReturnsAsync(false);
+        var settings = await Settings();
+
+        await settings.ToggleReminderCommand.ExecuteAsync(null);
+
+        settings.IsReminderEnabled.Should().BeFalse();
+        settings.ReminderNote.Should().Be("Сповіщення для Diarion вимкнено в налаштуваннях телефона.");
+        (await Kept()).IsWorkoutReminderEnabled.Should().BeFalse();
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
+
+        // Allowed in the phone's settings since: the next press turns it on, and the line says the usual.
+        _notifications.Setup(n => n.RequestPermissionsAsync()).ReturnsAsync(true);
+        await settings.ToggleReminderCommand.ExecuteAsync(null);
+
+        settings.IsReminderEnabled.Should().BeTrue();
+        settings.ReminderNote.Should().Be("Раз на день, поки триває план.");
+    }
+
+    [Fact]
+    public async Task TurnedOff_TheReminderAsksNothingOfThePhone_AndIsTakenAway()
+    {
+        await Given(p => p.IsWorkoutReminderEnabled = true);
+        var settings = await Settings();
+        settings.IsReminderEnabled.Should().BeTrue();
+
+        await settings.ToggleReminderCommand.ExecuteAsync(null);
+
+        settings.IsReminderEnabled.Should().BeFalse();
+        (await Kept()).IsWorkoutReminderEnabled.Should().BeFalse();
+        _notifications.Verify(n => n.RequestPermissionsAsync(), Times.Never);
+        _reminders.Verify(r => r.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task AnotherTimeOfDay_IsKept_AndTheRemindersMoveToIt()
+    {
+        var settings = await Settings();
+
+        settings.ReminderTime = new TimeSpan(7, 30, 0);
+        await settings.CloseCommand.ExecuteAsync(null);
+
+        (await Kept()).WorkoutReminderTime.Should().Be(new TimeSpan(7, 30, 0));
+        (await Kept()).IsWorkoutReminderEnabled.Should().BeFalse("a time is not a wish to be reminded");
+        _reminders.Verify(r => r.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task WhatTheProfileHolds_IsShown_AndNotWrittenBack()
+    {
+        var profile = new UserProfile { IsWorkoutReminderEnabled = true, WorkoutReminderTime = new TimeSpan(7, 30, 0) };
+        var profiles = new Mock<IProfileService>();
+        profiles.Setup(p => p.GetUserProfileAsync()).ReturnsAsync(profile);
+        var settings = new WorkoutSettingsViewModel(
+            Catalog, profiles.Object, _navigation.Object, _notifications.Object, _reminders.Object);
+
+        await settings.LoadAsync();
+
+        // The page is seen again after another time was kept elsewhere: it takes that in as well.
+        profile.WorkoutReminderTime = new TimeSpan(21, 15, 0);
+        await settings.LoadAsync();
+        await settings.CloseCommand.ExecuteAsync(null);
+
+        settings.IsReminderEnabled.Should().BeTrue();
+        settings.ReminderTime.Should().Be(new TimeSpan(21, 15, 0));
+        profiles.Verify(p => p.SaveUserProfileAsync(It.IsAny<UserProfile>()), Times.Never);
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task BeforeTheProfileIsRead_TheReminderIsNotSwitched_NorItsTimeKept()
+    {
+        var settings = new WorkoutSettingsViewModel(
+            Catalog, new ProfileService(_db), _navigation.Object, _notifications.Object, _reminders.Object);
+
+        await settings.ToggleReminderCommand.ExecuteAsync(null);
+        settings.ReminderTime = new TimeSpan(7, 30, 0);
+        await settings.CloseCommand.ExecuteAsync(null);
+
+        var kept = await Kept();
+        kept.IsWorkoutReminderEnabled.Should().BeFalse();
+        kept.WorkoutReminderTime.Should().Be(new TimeSpan(18, 0, 0));
+        _notifications.Verify(n => n.RequestPermissionsAsync(), Times.Never);
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
     }
 
     [Fact]

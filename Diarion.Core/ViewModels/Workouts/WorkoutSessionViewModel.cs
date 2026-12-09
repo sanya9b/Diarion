@@ -46,6 +46,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private readonly TimeProvider _time;
     private readonly ICrashReporter? _crashReporter;
     private readonly IWorkoutLiveActivity? _liveActivity;
+    private readonly IWorkoutReminderService? _reminders;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private WorkoutLaunch? _launch;
@@ -68,7 +69,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         IDialogService dialogs,
         TimeProvider time,
         ICrashReporter? crashReporter = null,
-        IWorkoutLiveActivity? liveActivity = null)
+        IWorkoutLiveActivity? liveActivity = null,
+        IWorkoutReminderService? reminders = null)
     {
         _builder = builder;
         _workouts = workouts;
@@ -81,6 +83,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _time = time;
         _crashReporter = crashReporter;
         _liveActivity = liveActivity;
+        _reminders = reminders;
     }
 
     /// <summary>Completes once the session is over, its record written and the screen left.</summary>
@@ -574,7 +577,12 @@ public partial class WorkoutSessionViewModel : BaseViewModel
 
         try
         {
-            return await _workouts.RecordSessionAsync(result, _launch?.Context);
+            var record = await _workouts.RecordSessionAsync(result, _launch?.Context);
+
+            // The plan may have moved on by a day: today's reminder has nothing left to say, and
+            // the ones after it name another workout (D8).
+            if (_reminders is not null) await _reminders.RefreshAsync();
+            return record;
         }
         catch (ReadOnlyAccessException)
         {

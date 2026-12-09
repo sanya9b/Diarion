@@ -87,6 +87,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
     private readonly TimeProvider _time;
+    private readonly IWorkoutReminderService? _reminders;
     private WorkoutPlanStatus? _following;
 
     public WorkoutPlanViewModel(
@@ -95,7 +96,8 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         IAccessGuard access,
         INavigationService navigation,
         IDialogService dialogs,
-        TimeProvider time)
+        TimeProvider time,
+        IWorkoutReminderService? reminders = null)
     {
         _catalog = catalog;
         _workouts = workouts;
@@ -103,6 +105,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         _navigation = navigation;
         _dialogs = dialogs;
         _time = time;
+        _reminders = reminders;
 
         Title = AppResources.WorkoutPlanTitle;
 
@@ -224,6 +227,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
 
         var days = Weekdays.Where(d => d.IsSelected).Select(d => d.Day).ToList();
         await _workouts.StartPlanAsync(plan.Id, days, _time.GetLocalNow().Date);
+        await RemindAsync();
         await _navigation.NavigateBackAsync();
     }
 
@@ -241,8 +245,12 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         if (!agreed) return;
 
         await _workouts.StopPlanAsync(_time.GetLocalNow().Date);
+        await RemindAsync();
         await LoadAsync();
     }
+
+    /// <summary>A plan begun or left changes which days are reminded of (D8), or whether any are.</summary>
+    private Task RemindAsync() => _reminders?.RefreshAsync() ?? Task.CompletedTask;
 
     /// <summary>Back to the module's screen. Nothing is kept on the way: a plan begins with its button.</summary>
     [RelayCommand]

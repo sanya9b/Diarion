@@ -33,6 +33,7 @@ public class WorkoutPlanViewModelTests : IDisposable
     private readonly Mock<IAccessGuard> _access = new();
     private readonly Mock<INavigationService> _navigation = new();
     private readonly Mock<IDialogService> _dialogs = new();
+    private readonly Mock<IWorkoutReminderService> _reminders = new();
 
     public WorkoutPlanViewModelTests()
     {
@@ -40,6 +41,7 @@ public class WorkoutPlanViewModelTests : IDisposable
         _workouts = new WorkoutService(_db, Catalog, new ProfileService(_db));
         _access.SetupGet(a => a.CanWrite).Returns(true);
         _navigation.Setup(n => n.NavigateBackAsync()).Returns(Task.CompletedTask);
+        _reminders.Setup(r => r.RefreshAsync()).Returns(Task.CompletedTask);
     }
 
     public void Dispose()
@@ -49,7 +51,7 @@ public class WorkoutPlanViewModelTests : IDisposable
     }
 
     private WorkoutPlanViewModel Page() =>
-        new(Catalog, _workouts, _access.Object, _navigation.Object, _dialogs.Object, _clock);
+        new(Catalog, _workouts, _access.Object, _navigation.Object, _dialogs.Object, _clock, _reminders.Object);
 
     private async Task<WorkoutPlanViewModel> Loaded()
     {
@@ -190,6 +192,18 @@ public class WorkoutPlanViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task APlanBegun_HasItsRemindersPlaced_AndLookingAtThePagePlacesNone()
+    {
+        var page = await Loaded();
+        page.ToggleWeekdayCommand.Execute(Day(page, DayOfWeek.Sunday));
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
+
+        await page.StartCommand.ExecuteAsync(null);
+
+        _reminders.Verify(r => r.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task InADiaryThatIsOnlyRead_NoPlanBegins()
     {
         _access.SetupGet(a => a.CanWrite).Returns(false);
@@ -199,6 +213,7 @@ public class WorkoutPlanViewModelTests : IDisposable
 
         (await _workouts.GetActivePlanAsync()).Should().BeNull();
         _navigation.Verify(n => n.NavigateBackAsync(), Times.Never);
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
     }
 
     // ---- Following ----------------------------------------------------------------------------
@@ -254,10 +269,12 @@ public class WorkoutPlanViewModelTests : IDisposable
         TheQuestionIsAnsweredWith(false);
         await page.LeaveCommand.ExecuteAsync(null);
         page.IsFollowing.Should().BeTrue("the person changed their mind");
+        _reminders.Verify(r => r.RefreshAsync(), Times.Never);
 
         TheQuestionIsAnsweredWith(true);
         await page.LeaveCommand.ExecuteAsync(null);
 
+        _reminders.Verify(r => r.RefreshAsync(), Times.Once, "a plan left takes its reminders with it");
         page.IsFollowing.Should().BeFalse();
         page.IsChoosing.Should().BeTrue();
         page.ProgressText.Should().BeEmpty();
