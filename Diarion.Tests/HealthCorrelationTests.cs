@@ -55,6 +55,11 @@ public class HealthCorrelationTests
         public Task ReplaceAsync(HealthMetric metric, DateTime firstDay, DateTime lastDay, IReadOnlyDictionary<DateTime, double> values) =>
             throw new NotSupportedException();
 
+        public Task ReplaceSleepAsync(DateTime firstDay, DateTime lastDay, IReadOnlyDictionary<DateTime, SleepNight> nights) =>
+            throw new NotSupportedException();
+
+        public Task<bool> HasSleepWithoutTimesAsync(DateTime sinceDay) => throw new NotSupportedException();
+
         public Task ClearAsync(HealthMetric metric) => throw new NotSupportedException();
 
         public Task<DateTime?> LatestDayAsync(HealthMetric metric) => throw new NotSupportedException();

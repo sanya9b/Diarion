@@ -148,6 +148,10 @@ public partial class MainViewModel : BaseViewModel
         WorkoutDay = workoutDay;
         HealthDay = healthDay;
 
+        // The night Health measured is shown in the entry's own fields where nothing is typed
+        // (spec 23, D17). Both live as long as the app does.
+        HealthDay.Loaded += (_, _) => ShowMeasuredSleep(CurrentEntry);
+
         Title = Diarion.Resources.Localization.AppResources.MyEntriesTitle;
 
         WeakReferenceMessenger.Default.Register<DateSelectedMessage>(this, (r, m) =>
@@ -276,6 +280,24 @@ public partial class MainViewModel : BaseViewModel
         }
 
         HabitsSection.Entry = newValue;
+
+        // An entry made again for the day already read keeps the night that was shown in it.
+        ShowMeasuredSleep(newValue);
+    }
+
+    /// <summary>The day the entry on screen was read for.</summary>
+    private DateTime? _entryDay;
+
+    /// <summary>
+    /// Hands the entry the night Apple Health measured, when what was read is of the entry's day.
+    /// It is shown, not written: see <see cref="DiaryEntryViewModel.ShowMeasuredSleep"/>.
+    /// </summary>
+    private void ShowMeasuredSleep(DiaryEntryViewModel? entry)
+    {
+        if (entry is not null && _entryDay is { } day && HealthDay?.Day == day)
+        {
+            entry.ShowMeasuredSleep(HealthDay.SleepStart, HealthDay.SleepEnd, HealthDay.SleepHours);
+        }
     }
 
     private void OnHabitsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -300,8 +322,8 @@ public partial class MainViewModel : BaseViewModel
     /// Saving on these would persist a blank row just because the user expanded a panel or highlighted
     /// an hour — the same way browsing a day used to create entries.
     /// </summary>
-    private static readonly HashSet<string> NonPersistedProperties = new()
-    {
+    private static readonly HashSet<string> NonPersistedProperties =
+    [
         nameof(IsBusy),
         nameof(DiaryEntryViewModel.SelectedHour),
         nameof(DiaryEntryViewModel.IsHourSelected),
@@ -332,7 +354,11 @@ public partial class MainViewModel : BaseViewModel
         nameof(DiaryEntryViewModel.HasHourChipBadge),
         nameof(DiaryEntryViewModel.IsHourChipFilled),
         nameof(DiaryEntryViewModel.HourChipFillColorKey),
-    };
+
+        // What the sleep fields show of a night Apple Health measured (spec 23, D17). A time that
+        // is typed changes SleepStart or SleepEnd too, and those save the day.
+        .. DiaryEntryViewModel.MeasuredSleepProperties,
+    ];
 
     private void OnEntryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -418,7 +444,9 @@ public partial class MainViewModel : BaseViewModel
         using var _ = StartupTrace.Measure("MainViewModel.LoadEntriesForDateAsync");
         var entry = await _diaryService.GetEntryForDateAsync(date.Date);
         await _diaryHabitSyncService.SyncHabitsForEntryAsync(entry);
-        CurrentEntry = new DiaryEntryViewModel(entry, await EnsurePromptLibraryAsync())
+        var library = await EnsurePromptLibraryAsync();
+        _entryDay = date.Date;
+        CurrentEntry = new DiaryEntryViewModel(entry, library)
         {
             IconSet = _moodIconSets.Current
         };

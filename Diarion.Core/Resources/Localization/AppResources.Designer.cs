@@ -3745,6 +3745,10 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("HealthStepsLabel", resourceCulture) ?? string.Empty; }
         }
 
+        public static string HealthDayStepsLabel {
+            get { return ResourceManager.GetString("HealthDayStepsLabel", resourceCulture) ?? string.Empty; }
+        }
+
         public static string HealthStepsDetail {
             get { return ResourceManager.GetString("HealthStepsDetail", resourceCulture) ?? string.Empty; }
         }
@@ -3799,14 +3803,6 @@ public static string ClearAllDataSuccessMsg {
 
         public static string HealthStatsOpen {
             get { return ResourceManager.GetString("HealthStatsOpen", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string HealthDaySleepFormat {
-            get { return ResourceManager.GetString("HealthDaySleepFormat", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string HealthDayStepsFormat {
-            get { return ResourceManager.GetString("HealthDayStepsFormat", resourceCulture) ?? string.Empty; }
         }
 
         public static string StatsKpiWorkouts {

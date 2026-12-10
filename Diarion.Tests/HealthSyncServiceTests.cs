@@ -173,6 +173,46 @@ public class HealthSyncServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ANight_IsKeptWithTheTimesItBeganAndEndedAt()
+    {
+        // Eleven in the evening to seven in the morning, by Kyiv's clock.
+        Night(Today);
+        await _service.SetEnabledAsync(HealthMetric.Sleep, true);
+
+        var row = (await Rows()).Should().ContainSingle().Subject;
+        row.SleepHours.Should().Be(8);
+        row.SleepStartMinute.Should().Be(23 * 60);
+        row.SleepEndMinute.Should().Be(7 * 60);
+    }
+
+    [Fact]
+    public async Task NightsAnEarlierBuildKeptWithoutTheirTimes_AreReadAgainOnce_AllOfThem()
+    {
+        // Builds 65 and 66 kept the hours alone. One such night is far older than the fortnight.
+        Night(Today.AddDays(-1), hours: 7);
+        Night(Today.AddDays(-200), hours: 6);
+        _consent.SetEnabled(HealthMetric.Sleep, true);
+        await _store.ReplaceAsync(HealthMetric.Sleep, Today.AddDays(-200), Today.AddDays(-1), new Dictionary<DateTime, double>
+        {
+            [Today.AddDays(-200)] = 6,
+            [Today.AddDays(-1)] = 7,
+        });
+
+        (await _service.SyncAsync(force: true)).Should().BeTrue();
+
+        var read = _source.SleepReads.Should().ContainSingle().Subject;
+        read.From.Should().Be(HealthTestClock.Moment(Today.AddDays(-401).AddHours(18)), "the whole history, not the fortnight");
+        (await Rows()).Should().OnlyContain(r => r.SleepStartMinute == 23 * 60 && r.SleepEndMinute != null);
+
+        // Nothing is left to fill: the next reading is the fortnight again.
+        _source.SleepReads.Clear();
+        await _service.SyncAsync(force: true);
+
+        _source.SleepReads.Should().ContainSingle()
+            .Which.From.Should().Be(HealthTestClock.Moment(Today.AddDays(-16).AddHours(18)));
+    }
+
+    [Fact]
     public async Task ANightHealthCorrects_IsCorrectedHere_AndOneItDropsIsDropped()
     {
         Night(Today.AddDays(-1), hours: 6);

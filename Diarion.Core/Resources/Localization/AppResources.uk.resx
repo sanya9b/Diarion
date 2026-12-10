@@ -3086,10 +3086,13 @@
     <value>Сон</value>
   </data>
   <data name="HealthSleepDetail" xml:space="preserve">
-    <value>Скільки ви спали щоночі. День, де час сну ви вписали самі, рахується за вписаним.</value>
+    <value>Скільки ви спали щоночі, коли заснули й коли прокинулися. День, де час сну ви вписали самі, рахується за вписаним.</value>
   </data>
   <data name="HealthStepsLabel" xml:space="preserve">
     <value>Кроки</value>
+  </data>
+  <data name="HealthDayStepsLabel" xml:space="preserve">
+    <value>Кроки:</value>
   </data>
   <data name="HealthStepsDetail" xml:space="preserve">
     <value>Скільки кроків ви пройшли за день, iPhone і годинник разом.</value>
@@ -3098,7 +3101,7 @@
     <value>Сон з Apple Health</value>
   </data>
   <data name="HealthConsentSleepText" xml:space="preserve">
-    <value>Diarion читатиме лише те, скільки ви спали щоночі, щоб показувати це в записі дня та шукати, як сон пов'язаний із вашим настроєм та енергією. Числа зберігаються у вашому щоденнику на цьому iPhone; Diarion нікуди їх не надсилає, і копія в iCloud робиться без них. Далі iOS сама запитає про дозвіл.</value>
+    <value>Diarion читатиме лише те, скільки ви спали щоночі, коли заснули й коли прокинулися, щоб показувати це в записі дня та шукати, як сон пов'язаний із вашим настроєм та енергією. Числа зберігаються у вашому щоденнику на цьому iPhone; Diarion нікуди їх не надсилає, і копія в iCloud робиться без них. Далі iOS сама запитає про дозвіл.</value>
   </data>
   <data name="HealthConsentStepsTitle" xml:space="preserve">
     <value>Кроки з Apple Health</value>
@@ -3132,12 +3135,6 @@
   </data>
   <data name="HealthStatsOpen" xml:space="preserve">
     <value>Увімкнути в Налаштуваннях ›</value>
-  </data>
-  <data name="HealthDaySleepFormat" xml:space="preserve">
-    <value>Apple Health: {0}</value>
-  </data>
-  <data name="HealthDayStepsFormat" xml:space="preserve">
-    <value>{0} · Apple Health</value>
   </data>
   <data name="StatsKpiWorkouts" xml:space="preserve">
     <value>Тренувань</value>

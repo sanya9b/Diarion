@@ -17,12 +17,9 @@
                 </HorizontalStackLayout>
             </Grid>
 
-            <!-- What Apple Health measured for the night (spec 23, D16): a ready line handed in by the
-                 page, and no line at all when there is none. Read-only: what is typed below stays the
-                 person's own, beside it. -->
-            <Label x:Name="MeasuredSleepLabel" IsVisible="False" FontSize="12" FontAttributes="Bold"
-                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
-            
+            <!-- The two fields show what is typed and, where nothing is, the night Apple Health
+                 measured (spec 23, D17): the entry's view model answers for both, and a time picked
+                 here is typed. -->
             <Grid ColumnDefinitions="Auto, *, Auto, *" ColumnSpacing="8" VerticalOptions="Center">
                 <Label Grid.Column="0" Text="{x:Static localization:AppResources.SleepStartLabel}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" VerticalOptions="Center" />
                 
@@ -31,11 +28,11 @@
                         <Grid ColumnDefinitions="Auto, *">
                             <Path Grid.Column="0" Data="M 12 2 A 10 10 0 1 0 12 22 A 10 10 0 1 0 12 2 M 12 6 V 12 L 16 16" Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeLineJoin="Round" WidthRequest="14" HeightRequest="14" Aspect="Uniform" VerticalOptions="Center" Margin="0,0,6,0" />
                             <Grid Grid.Column="1">
-                                <Label Text="{Binding SleepStart, StringFormat='{0:hh\\:mm}'}" 
-                                       IsVisible="{Binding HasSleepStart}"
+                                <Label Text="{Binding ShownSleepStart, StringFormat='{0:hh\\:mm}'}" 
+                                       IsVisible="{Binding HasShownSleepStart}"
                                        TextColor="{DynamicResource Theme_Midnight_Snow}" FontSize="12" HorizontalOptions="Center" VerticalOptions="Center" />
                                 <Label Text="--:--" 
-                                       IsVisible="{Binding IsSleepStartEmpty}"
+                                       IsVisible="{Binding IsShownSleepStartEmpty}"
                                        TextColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" HorizontalOptions="Center" VerticalOptions="Center" />
                             </Grid>
                         </Grid>
@@ -50,11 +47,11 @@
                         <Grid ColumnDefinitions="Auto, *">
                             <Path Grid.Column="0" Data="M 12 2 A 10 10 0 1 0 12 22 A 10 10 0 1 0 12 2 M 12 6 V 12 L 16 16" Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeLineJoin="Round" WidthRequest="14" HeightRequest="14" Aspect="Uniform" VerticalOptions="Center" Margin="0,0,6,0" />
                             <Grid Grid.Column="1">
-                                <Label Text="{Binding SleepEnd, StringFormat='{0:hh\\:mm}'}" 
-                                       IsVisible="{Binding HasSleepEnd}"
+                                <Label Text="{Binding ShownSleepEnd, StringFormat='{0:hh\\:mm}'}" 
+                                       IsVisible="{Binding HasShownSleepEnd}"
                                        TextColor="{DynamicResource Theme_Midnight_Snow}" FontSize="12" HorizontalOptions="Center" VerticalOptions="Center" />
                                 <Label Text="--:--" 
-                                       IsVisible="{Binding IsSleepEndEmpty}"
+                                       IsVisible="{Binding IsShownSleepEndEmpty}"
                                        TextColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" HorizontalOptions="Center" VerticalOptions="Center" />
                             </Grid>
                         </Grid>

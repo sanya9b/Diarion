@@ -477,8 +477,9 @@ and nowhere else:
 1. iPhone: Settings > Data > "Apple Health" card with two switches, Sleep and Steps, both off by
 default. Turning one on shows a short explanation with a single Continue button and then the
 system permission sheet for that one data type, read only. The app reads sleep analysis and step
-count, keeps one row per day in its encrypted local database, shows it on the day screen (the
-night's sleep in the Sleep block, the steps in the Health block) and uses it in the Statistics tab
+count, keeps one row per day in its encrypted local database (hours asleep, the times the night
+began and ended, the step count), shows it on the day screen (the night's start, end and length in
+the Sleep block's own fields, the steps as a row in the Health block) and uses it in the Statistics tab
 to look for a link between sleep, steps and mood. Turning a switch off deletes those rows.
 The iPhone app writes nothing to Health.
 
@@ -495,7 +496,8 @@ removes it from that copy before the copy goes to iCloud). The app has no server
 network requests of its own.
 
 To test on iPhone: Settings > Data > "Apple Health" > turn on Sleep > Continue > allow in the
-system sheet; the first screen then shows the night's sleep in its Sleep block. To test on Apple
+system sheet; the first screen then shows when the night began and ended, and its length, in its
+Sleep block. To test on Apple
 Watch: open Diarion on the watch, pick a workout, allow Health when
 asked, start; the heart rate appears on the session screen and the workout appears in the Fitness
 app afterwards.

@@ -3086,10 +3086,13 @@
     <value>Sleep</value>
   </data>
   <data name="HealthSleepDetail" xml:space="preserve">
-    <value>How long you slept each night. A day where you entered the times yourself counts by what you entered.</value>
+    <value>How long you slept each night, when you fell asleep and when you woke up. A day where you entered the times yourself counts by what you entered.</value>
   </data>
   <data name="HealthStepsLabel" xml:space="preserve">
     <value>Steps</value>
+  </data>
+  <data name="HealthDayStepsLabel" xml:space="preserve">
+    <value>Steps:</value>
   </data>
   <data name="HealthStepsDetail" xml:space="preserve">
     <value>How many steps you took each day, iPhone and watch together.</value>
@@ -3098,7 +3101,7 @@
     <value>Sleep from Apple Health</value>
   </data>
   <data name="HealthConsentSleepText" xml:space="preserve">
-    <value>Diarion will read only how long you slept each night, to show it in the day's entry and to look for how sleep goes with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
+    <value>Diarion will read only how long you slept each night and when you fell asleep and woke up, to show it in the day's entry and to look for how sleep goes with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
   </data>
   <data name="HealthConsentStepsTitle" xml:space="preserve">
     <value>Steps from Apple Health</value>
@@ -3132,12 +3135,6 @@
   </data>
   <data name="HealthStatsOpen" xml:space="preserve">
     <value>Switch on in Settings ›</value>
-  </data>
-  <data name="HealthDaySleepFormat" xml:space="preserve">
-    <value>Apple Health: {0}</value>
-  </data>
-  <data name="HealthDayStepsFormat" xml:space="preserve">
-    <value>{0} · Apple Health</value>
   </data>
   <data name="StatsKpiWorkouts" xml:space="preserve">
     <value>Workouts</value>

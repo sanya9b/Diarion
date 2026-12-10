@@ -87,7 +87,8 @@ Diarion не має акаунтів, серверів і синхронізац
 
 - **Сон і кроки (iPhone).** У Налаштуваннях → Дані є картка «Apple Health» із двома перемикачами,
   і обидва вимкнені, доки ви їх не ввімкнете. «Сон» дозволяє застосунку прочитати зі «Здоров'я»
-  тривалість ваших ночей, «Кроки» — кількість кроків за день. Застосунок записує їх у свою
+  тривалість ваших ночей і час, коли ви заснули й прокинулися, «Кроки» — кількість кроків за
+  день. Застосунок записує їх у свою
   зашифровану базу на телефоні, один рядок на день, показує в записі дня й шукає в статистиці
   зв'язок між сном, рухом і настроєм; більше ні для чого. Вимкнули перемикач — застосунок стирає з бази
   все, що прочитав за ним. На iPhone застосунок у «Здоров'я» нічого не записує
@@ -238,7 +239,7 @@ for each kind of data, and you can take it back in the same place you gave it.
 
 - **Sleep and steps (iPhone).** In Settings → Data there is an "Apple Health" card with two
   switches, both off until you turn them on. "Sleep" lets the app read the length of your nights
-  from Health, "Steps" the number of steps in a day. The app writes them into its encrypted
+  and the times you fell asleep and woke up from Health, "Steps" the number of steps in a day. The app writes them into its encrypted
   database on the phone, one row per day, shows them in the day's entry and looks in Statistics
   for a link between sleep, movement and mood, and nothing else. Turn a switch off and the app deletes everything it
   read under it. On iPhone the app writes nothing to Health.

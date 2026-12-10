@@ -37,8 +37,8 @@ public partial class HealthSection : ContentView
     }
 
     /// <summary>
-    /// The day's steps from Apple Health as a ready line ("8,432 · Apple Health"); empty when there
-    /// is nothing to show, and then the row is not there. Set by the page, like the flags above.
+    /// The day's steps from Apple Health as a ready number ("8,432"); empty when there is nothing
+    /// to show, and then the row is not there. Set by the page, like the flags above.
     /// </summary>
     public static readonly BindableProperty StepsProperty = BindableProperty.Create(
         nameof(Steps), typeof(string), typeof(HealthSection), string.Empty,

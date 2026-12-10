@@ -108,6 +108,95 @@ public class HealthDayStoreTests : IDisposable
         _db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection).Count().Should().Be(0);
     }
 
+    // ---- the times of a night (spec 23, D17) ------------------------------------
+
+    private static SleepNight NightOf(double hours, int fromHour, int fromMinute, int toHour, int toMinute) =>
+        new(hours, new TimeSpan(fromHour, fromMinute, 0), new TimeSpan(toHour, toMinute, 0));
+
+    [Fact]
+    public async Task ANight_IsKeptWithTheTimesItBeganAndEndedAt_InMinutesFromMidnight()
+    {
+        await _store.ReplaceSleepAsync(Day, Day.AddDays(1), new Dictionary<DateTime, SleepNight>
+        {
+            [Day] = NightOf(7.5, 23, 15, 6, 50),
+            [Day.AddDays(1)] = NightOf(6, 0, 40, 6, 40),
+        });
+
+        var rows = await All();
+        rows.Select(r => r.SleepHours).Should().Equal(7.5, 6);
+        rows.Select(r => r.SleepStartMinute).Should().Equal(23 * 60 + 15, 40);
+        rows.Select(r => r.SleepEndMinute).Should().Equal(6 * 60 + 50, 6 * 60 + 40);
+    }
+
+    [Fact]
+    public async Task ANightWhoseTimesHealthCorrects_IsWrittenAgain_ThoughItsHoursAreTheSame()
+    {
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight> { [Day] = NightOf(7, 23, 0, 6, 30) });
+
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight> { [Day] = NightOf(7, 23, 20, 6, 50) });
+
+        var row = (await All()).Should().ContainSingle().Subject;
+        row.SleepStartMinute.Should().Be(23 * 60 + 20);
+        row.SleepEndMinute.Should().Be(6 * 60 + 50);
+    }
+
+    [Fact]
+    public async Task ANightHealthNoLongerHas_LosesItsTimesWithItsHours_AndTheStepsStay()
+    {
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight> { [Day] = NightOf(7, 23, 0, 6, 30) });
+        await _store.ReplaceAsync(HealthMetric.Steps, Day, Day, Values((0, 5000)));
+
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight>());
+
+        var row = (await All()).Should().ContainSingle().Subject;
+        row.SleepHours.Should().BeNull();
+        row.SleepStartMinute.Should().BeNull();
+        row.SleepEndMinute.Should().BeNull();
+        row.Steps.Should().Be(5000);
+    }
+
+    [Fact]
+    public async Task ClearingSleep_TakesTheTimesToo()
+    {
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight> { [Day] = NightOf(7, 23, 0, 6, 30) });
+        await _store.ReplaceAsync(HealthMetric.Steps, Day, Day, Values((0, 5000)));
+
+        await _store.ClearAsync(HealthMetric.Sleep);
+
+        var row = (await All()).Should().ContainSingle().Subject;
+        row.SleepStartMinute.Should().BeNull();
+        row.SleepEndMinute.Should().BeNull();
+        row.Steps.Should().Be(5000);
+    }
+
+    [Fact]
+    public async Task ANightGivenAsItsHoursAlone_HasNoTimes_AndIsFoundAsOneToFill()
+    {
+        (await _store.HasSleepWithoutTimesAsync(Day.AddDays(-400))).Should().BeFalse("nothing is kept yet");
+
+        // What a build before the times wrote.
+        await _store.ReplaceAsync(HealthMetric.Sleep, Day, Day, Values((0, 7)));
+        await _store.ReplaceAsync(HealthMetric.Steps, Day.AddDays(1), Day.AddDays(1), Values((1, 4000)));
+
+        (await _store.HasSleepWithoutTimesAsync(Day.AddDays(-400))).Should().BeTrue();
+        (await _store.HasSleepWithoutTimesAsync(Day.AddDays(1))).Should().BeFalse("the night is older than the day asked from, and a day of steps is not a night");
+
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight> { [Day] = NightOf(7, 23, 0, 6, 30) });
+
+        (await _store.HasSleepWithoutTimesAsync(Day.AddDays(-400))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheJsonExport_CarriesTheTimesOfTheNight()
+    {
+        await _store.ReplaceSleepAsync(Day, Day, new Dictionary<DateTime, SleepNight> { [Day] = NightOf(7.5, 23, 15, 6, 50) });
+        var export = new ExportService(_db, new Mock<IFileSystemService>().Object, new Mock<IShareService>().Object);
+
+        var json = await export.BuildAsync(ExportFormat.Json);
+
+        json.Should().Contain("SleepStartMinute").And.Contain("1395").And.Contain("SleepEndMinute").And.Contain("410");
+    }
+
     [Fact]
     public async Task TheNewestDay_IsAskedPerMetric()
     {

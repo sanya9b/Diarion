@@ -408,6 +408,9 @@ public partial class DiaryEntryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSleepStartEmpty))]
     [NotifyPropertyChangedFor(nameof(SleepDurationText))]
     [NotifyPropertyChangedFor(nameof(SleepStartTime))]
+    [NotifyPropertyChangedFor(nameof(ShownSleepStart))]
+    [NotifyPropertyChangedFor(nameof(HasShownSleepStart))]
+    [NotifyPropertyChangedFor(nameof(IsShownSleepStartEmpty))]
     private TimeSpan? _sleepStart;
 
     partial void OnSleepStartChanged(TimeSpan? value) => Model.SleepStart = value;
@@ -415,10 +418,23 @@ public partial class DiaryEntryViewModel : ObservableObject
     public bool HasSleepStart => SleepStart.HasValue;
     public bool IsSleepStartEmpty => !SleepStart.HasValue;
 
+    /// <summary>
+    /// The picker's value: it opens at what the field shows, and a time picked in it is typed. A
+    /// two-way binding hands the value it was just given straight back, and the picker itself does
+    /// so on Windows: that is not a person typing. Seen in a sandbox run on 2026-12-10, where the
+    /// night Health measured came back as typed and the day saved itself. So the time the field
+    /// already shows is never taken as typed.
+    /// </summary>
     public TimeSpan SleepStartTime
     {
-        get => SleepStart ?? TimeSpan.Zero;
-        set => SleepStart = value;
+        get => ShownSleepStart ?? TimeSpan.Zero;
+        set
+        {
+            if (value != SleepStartTime)
+            {
+                SleepStart = value;
+            }
+        }
     }
 
     [ObservableProperty]
@@ -426,6 +442,9 @@ public partial class DiaryEntryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSleepEndEmpty))]
     [NotifyPropertyChangedFor(nameof(SleepDurationText))]
     [NotifyPropertyChangedFor(nameof(SleepEndTime))]
+    [NotifyPropertyChangedFor(nameof(ShownSleepEnd))]
+    [NotifyPropertyChangedFor(nameof(HasShownSleepEnd))]
+    [NotifyPropertyChangedFor(nameof(IsShownSleepEndEmpty))]
     private TimeSpan? _sleepEnd;
 
     partial void OnSleepEndChanged(TimeSpan? value) => Model.SleepEnd = value;
@@ -433,28 +452,95 @@ public partial class DiaryEntryViewModel : ObservableObject
     public bool HasSleepEnd => SleepEnd.HasValue;
     public bool IsSleepEndEmpty => !SleepEnd.HasValue;
 
+    /// <summary>The same for the end of the night; see <see cref="SleepStartTime"/>.</summary>
     public TimeSpan SleepEndTime
     {
-        get => SleepEnd ?? TimeSpan.Zero;
-        set => SleepEnd = value;
+        get => ShownSleepEnd ?? TimeSpan.Zero;
+        set
+        {
+            if (value != SleepEndTime)
+            {
+                SleepEnd = value;
+            }
+        }
     }
 
+    /// <summary>
+    /// The length of the night in the block's header: from the two times the fields show, typed or
+    /// measured. A measured night kept without its times shows the hours Health counted.
+    /// </summary>
     public string SleepDurationText
     {
         get
         {
-            if (SleepStart.HasValue && SleepEnd.HasValue)
+            if (ShownSleepStart is { } start && ShownSleepEnd is { } end)
             {
-                var duration = SleepEnd.Value - SleepStart.Value;
+                var duration = end - start;
                 if (duration.TotalHours < 0)
                 {
                     duration = duration.Add(TimeSpan.FromHours(24));
                 }
                 return $"{duration.Hours:00} {Diarion.Resources.Localization.AppResources.HoursShort} {duration.Minutes:00} {Diarion.Resources.Localization.AppResources.MinutesShort}";
             }
+
+            if (!SleepStart.HasValue && !SleepEnd.HasValue && _measuredSleepHours is > 0)
+            {
+                var minutes = (int)Math.Round(_measuredSleepHours.Value * 60, MidpointRounding.AwayFromZero);
+                return $"{minutes / 60:00} {Diarion.Resources.Localization.AppResources.HoursShort} {minutes % 60:00} {Diarion.Resources.Localization.AppResources.MinutesShort}";
+            }
+
             return string.Empty;
         }
     }
+
+    // What Apple Health measured for the night (spec 23, D17). Not the entry's: never in the model.
+    private TimeSpan? _measuredSleepStart;
+    private TimeSpan? _measuredSleepEnd;
+    private double? _measuredSleepHours;
+
+    /// <summary>
+    /// The properties a measured night changes. None of them is the entry's own, so the day screen
+    /// does not save an untouched day because Health had a night for it: a typed time changes
+    /// <see cref="SleepStart"/> or <see cref="SleepEnd"/> as well, and those are saved.
+    /// </summary>
+    public static IReadOnlyList<string> MeasuredSleepProperties { get; } =
+    [
+        nameof(ShownSleepStart), nameof(HasShownSleepStart), nameof(IsShownSleepStartEmpty), nameof(SleepStartTime),
+        nameof(ShownSleepEnd), nameof(HasShownSleepEnd), nameof(IsShownSleepEndEmpty), nameof(SleepEndTime),
+        nameof(SleepDurationText),
+    ];
+
+    /// <summary>
+    /// The night Apple Health measured for this day (the owner's word, 2026-12-10: the beginning and
+    /// the end fill in by themselves, and the length stands where it always does). Shown where
+    /// nothing is typed and never written into the entry: it is kept with Health's days, which the
+    /// copy in iCloud leaves out, and a time the person types takes its place. Nulls take it away.
+    /// </summary>
+    public void ShowMeasuredSleep(TimeSpan? start, TimeSpan? end, double? hours)
+    {
+        if (_measuredSleepStart == start && _measuredSleepEnd == end && Nullable.Equals(_measuredSleepHours, hours))
+        {
+            return;
+        }
+
+        _measuredSleepStart = start;
+        _measuredSleepEnd = end;
+        _measuredSleepHours = hours;
+        foreach (var name in MeasuredSleepProperties)
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    /// <summary>What the "fell asleep" field shows: the typed time, else the measured one.</summary>
+    public TimeSpan? ShownSleepStart => SleepStart ?? _measuredSleepStart;
+    public bool HasShownSleepStart => ShownSleepStart.HasValue;
+    public bool IsShownSleepStartEmpty => !ShownSleepStart.HasValue;
+
+    /// <summary>What the "woke up" field shows, the same way.</summary>
+    public TimeSpan? ShownSleepEnd => SleepEnd ?? _measuredSleepEnd;
+    public bool HasShownSleepEnd => ShownSleepEnd.HasValue;
+    public bool IsShownSleepEndEmpty => !ShownSleepEnd.HasValue;
 
     [ObservableProperty]
     private int _sleepQuality;

@@ -10,15 +10,17 @@ using Diarion.Services.Health;
 namespace Diarion.ViewModels;
 
 /// <summary>
-/// What Apple Health measured for the day being looked at, as the day screen shows it (spec 23, D16;
-/// the owner's word of 2026-12-10: switches on, permission given, and nothing to be seen in the
-/// day's blocks). The night's sleep stands in the "Sleep" block and the steps in the "Health" block,
-/// each named as coming from Apple Health.
+/// What Apple Health measured for the day being looked at, as the day screen shows it (spec 23, D16
+/// and D17). The owner's word after build 66 (2026-12-10): no "Apple Health" written beside the
+/// numbers; the night stands in the "Sleep" block the way a typed one does, its beginning and end
+/// filled in by themselves and its length in the block's header; the steps are a row under the
+/// health rating.
 /// <para>
 /// Nothing is shown for a metric whose switch is off. A past day shows what the database keeps;
 /// today shows the steps walked so far, asked of Health at that moment and kept nowhere, because a
-/// day that is not over is not stored (spec 23, D7). Nothing here is typed and nothing is written
-/// into the day's entry: what a person typed about their sleep stays theirs, beside it.
+/// day that is not over is not stored (spec 23, D7). Nothing here is written into the day's entry:
+/// the night is handed to the entry's view model to show where nothing is typed
+/// (<see cref="DiaryEntryViewModel.ShowMeasuredSleep"/>), and what a person typed stays theirs.
 /// </para>
 /// </summary>
 public partial class HealthDayViewModel : ObservableObject
@@ -32,7 +34,6 @@ public partial class HealthDayViewModel : ObservableObject
 
     // The thread the screen lives on: Health says "changed" from wherever its reading ended.
     private readonly SynchronizationContext? _screen;
-    private DateTime? _day;
     private int _load;
 
     public HealthDayViewModel(IHealthSyncService health, IHealthDayStore days, TimeProvider time)
@@ -46,28 +47,44 @@ public partial class HealthDayViewModel : ObservableObject
         _health.Changed += OnHealthChanged;
     }
 
-    /// <summary>"Apple Health: 07 h 25 min" for the night that ended on the day; empty when there is nothing to show.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSleep))]
-    private string _sleep = string.Empty;
+    /// <summary>The day the numbers below are of; null before the first day was asked for.</summary>
+    public DateTime? Day { get; private set; }
 
-    /// <summary>"8,432 · Apple Health" for the day; empty when there is nothing to show.</summary>
+    /// <summary>When the night that ended on the day began, by the clock; null when there is none to show.</summary>
+    public TimeSpan? SleepStart { get; private set; }
+
+    /// <summary>When that night ended.</summary>
+    public TimeSpan? SleepEnd { get; private set; }
+
+    /// <summary>
+    /// Hours asleep in that night. Shown only for a night kept without its times, which is one an
+    /// earlier build stored and Health has not been read again for.
+    /// </summary>
+    public double? SleepHours { get; private set; }
+
+    /// <summary>"8,432" for the day, in the app's language; empty when there is nothing to show.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSteps))]
     private string _steps = string.Empty;
 
-    public bool HasSleep => Sleep.Length > 0;
-
     public bool HasSteps => Steps.Length > 0;
+
+    /// <summary>
+    /// The day has been read, here or again after Health changed: the night above is the one to
+    /// show. Raised on the thread the read ended on, which is the screen's.
+    /// </summary>
+    public event EventHandler? Loaded;
 
     /// <summary>Reads what there is for the day. Never throws: a day is shown without Health's numbers rather than not at all.</summary>
     public async Task LoadAsync(DateTime date)
     {
         var day = date.Date;
-        _day = day;
+        Day = day;
         var load = Interlocked.Increment(ref _load);
 
-        var sleep = string.Empty;
+        TimeSpan? sleepStart = null;
+        TimeSpan? sleepEnd = null;
+        double? sleepHours = null;
         var steps = string.Empty;
         try
         {
@@ -79,7 +96,12 @@ public partial class HealthDayViewModel : ObservableObject
 
                 if (sleepOn && row?.SleepHours is { } hours && hours > 0)
                 {
-                    sleep = SleepText(hours);
+                    sleepHours = hours;
+                    if (row.SleepStartMinute is { } from && row.SleepEndMinute is { } to)
+                    {
+                        sleepStart = TimeSpan.FromMinutes(from);
+                        sleepEnd = TimeSpan.FromMinutes(to);
+                    }
                 }
 
                 if (stepsOn)
@@ -87,7 +109,7 @@ public partial class HealthDayViewModel : ObservableObject
                     var count = day == _time.GetLocalNow().Date ? await StepsTodayAsync() : row?.Steps;
                     if (count is > 0)
                     {
-                        steps = StepsText(count.Value);
+                        steps = count.Value.ToString("N0", Culture);
                     }
                 }
             }
@@ -104,8 +126,11 @@ public partial class HealthDayViewModel : ObservableObject
             return;
         }
 
-        Sleep = sleep;
+        SleepStart = sleepStart;
+        SleepEnd = sleepEnd;
+        SleepHours = sleepHours;
         Steps = steps;
+        Loaded?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Today's steps as Health has them now. The day screen waits for Health this long and no longer.</summary>
@@ -117,7 +142,7 @@ public partial class HealthDayViewModel : ObservableObject
 
     private void OnHealthChanged(object? sender, EventArgs e)
     {
-        if (_day is not { } day)
+        if (Day is not { } day)
         {
             return;
         }
@@ -131,17 +156,6 @@ public partial class HealthDayViewModel : ObservableObject
             _screen.Post(_ => _ = LoadAsync(day), null);
         }
     }
-
-    /// <summary>The same shape as the typed duration in the block's header, so that the two read alike.</summary>
-    private static string SleepText(double hours)
-    {
-        var minutes = (int)Math.Round(hours * 60, MidpointRounding.AwayFromZero);
-        var duration = $"{minutes / 60:00} {AppResources.HoursShort} {minutes % 60:00} {AppResources.MinutesShort}";
-        return string.Format(Culture, AppResources.HealthDaySleepFormat, duration);
-    }
-
-    private static string StepsText(int count) =>
-        string.Format(Culture, AppResources.HealthDayStepsFormat, count.ToString("N0", Culture));
 
     private static CultureInfo Culture => AppResources.Culture ?? CultureInfo.CurrentCulture;
 }

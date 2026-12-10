@@ -257,13 +257,20 @@ public sealed class HealthSyncService : IHealthSyncService
 
         if (metric == HealthMetric.Sleep)
         {
+            // A night an earlier build kept as its hours alone gets its times (spec 23, D17): the
+            // whole history is read once more, and after that no such night is left.
+            if (first > oldest && await _store.HasSleepWithoutTimesAsync(oldest).ConfigureAwait(false))
+            {
+                first = oldest;
+            }
+
             // Today's night is taken: the person is awake and looking at the app.
             var zone = _clock.LocalTimeZone;
             var spans = await _source
                 .GetSleepAsync(SleepNights.WindowStart(first, zone), SleepNights.WindowEnd(today, zone), cancellationToken)
                 .ConfigureAwait(false);
-            var hours = SleepNights.HoursByDay(spans, first, today, zone);
-            await _store.ReplaceAsync(HealthMetric.Sleep, first, today, hours).ConfigureAwait(false);
+            var nights = SleepNights.NightsByDay(spans, first, today, zone);
+            await _store.ReplaceSleepAsync(first, today, nights).ConfigureAwait(false);
             return;
         }
 

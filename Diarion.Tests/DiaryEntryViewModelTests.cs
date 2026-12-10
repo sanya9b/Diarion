@@ -38,6 +38,143 @@ public class DiaryEntryViewModelTests
         model.DinnerFood.Should().Be("Chicken");
     }
 
+    // ---- the night Apple Health measured, in the sleep block's own fields (spec 23, D17) ----
+
+    private static readonly TimeSpan MeasuredStart = new(23, 15, 0);
+    private static readonly TimeSpan MeasuredEnd = new(6, 50, 0);
+
+    [Fact]
+    public void AMeasuredNight_FillsTheFieldsAndTheLength_AndIsNotWrittenIntoTheEntry()
+    {
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+
+        viewModel.ShownSleepStart.Should().Be(MeasuredStart);
+        viewModel.ShownSleepEnd.Should().Be(MeasuredEnd);
+        viewModel.HasShownSleepStart.Should().BeTrue();
+        viewModel.IsShownSleepEndEmpty.Should().BeFalse();
+        viewModel.SleepStartTime.Should().Be(MeasuredStart, "the picker opens at what the field shows");
+        viewModel.SleepEndTime.Should().Be(MeasuredEnd);
+        viewModel.SleepDurationText.Should().StartWith("07 ").And.Contain(" 35 ", "from 23:15 to 06:50, the way a typed night is counted");
+
+        viewModel.SleepStart.Should().BeNull();
+        viewModel.SleepEnd.Should().BeNull();
+        viewModel.HasSleepStart.Should().BeFalse("nothing is typed");
+        viewModel.SyncToModel();
+        model.SleepStart.Should().BeNull();
+        model.SleepEnd.Should().BeNull();
+    }
+
+    [Fact]
+    public void ATypedTime_TakesThePlaceOfTheMeasuredOne_EachFieldByItself()
+    {
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+
+        viewModel.SleepStartTime = new TimeSpan(23, 50, 0);
+
+        viewModel.ShownSleepStart.Should().Be(new TimeSpan(23, 50, 0));
+        model.SleepStart.Should().Be(new TimeSpan(23, 50, 0), "what is picked in the field is typed");
+        viewModel.ShownSleepEnd.Should().Be(MeasuredEnd, "the other field still shows what Health measured");
+        model.SleepEnd.Should().BeNull();
+        viewModel.SleepDurationText.Should().StartWith("07 ").And.Contain(" 00 ");
+    }
+
+    [Fact]
+    public void ThePickerHandingBackTheTimeItShows_TypesNothing()
+    {
+        // A two-way binding gives back the value it was just given; on Windows the picker does too.
+        // In a sandbox run that turned the measured night into a typed one and saved the day.
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+
+        viewModel.SleepStartTime = MeasuredStart;
+        viewModel.SleepEndTime = MeasuredEnd;
+
+        viewModel.SleepStart.Should().BeNull();
+        viewModel.SleepEnd.Should().BeNull();
+        model.SleepStart.Should().BeNull();
+        model.SleepEnd.Should().BeNull();
+    }
+
+    [Fact]
+    public void ThePickerHandingBackMidnight_ToAnEmptyField_TypesNothing()
+    {
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+
+        viewModel.SleepStartTime = TimeSpan.Zero;
+        viewModel.SleepEndTime = TimeSpan.Zero;
+
+        viewModel.HasSleepStart.Should().BeFalse();
+        viewModel.HasSleepEnd.Should().BeFalse();
+        model.SleepStart.Should().BeNull();
+    }
+
+    [Fact]
+    public void ATypedNight_IsNotChangedByAMeasuredOne()
+    {
+        var viewModel = new DiaryEntryViewModel(new DiaryEntry
+        {
+            SleepStart = new TimeSpan(22, 0, 0),
+            SleepEnd = new TimeSpan(6, 0, 0),
+        });
+
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+
+        viewModel.ShownSleepStart.Should().Be(new TimeSpan(22, 0, 0));
+        viewModel.ShownSleepEnd.Should().Be(new TimeSpan(6, 0, 0));
+        viewModel.SleepDurationText.Should().StartWith("08 ");
+    }
+
+    [Fact]
+    public void AMeasuredNightKeptWithoutItsTimes_ShowsItsHours_AndEmptyFields()
+    {
+        var viewModel = new DiaryEntryViewModel(new DiaryEntry());
+
+        viewModel.ShowMeasuredSleep(null, null, 7.42);
+
+        viewModel.SleepDurationText.Should().StartWith("07 ").And.Contain(" 25 ");
+        viewModel.IsShownSleepStartEmpty.Should().BeTrue();
+        viewModel.IsShownSleepEndEmpty.Should().BeTrue();
+        viewModel.SleepStartTime.Should().Be(TimeSpan.Zero);
+    }
+
+    [Fact]
+    public void TakingTheMeasuredNightAway_EmptiesTheFieldsAgain()
+    {
+        var viewModel = new DiaryEntryViewModel(new DiaryEntry());
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+
+        viewModel.ShowMeasuredSleep(null, null, null);
+
+        viewModel.HasShownSleepStart.Should().BeFalse();
+        viewModel.HasShownSleepEnd.Should().BeFalse();
+        viewModel.SleepDurationText.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AMeasuredNight_AnnouncesOnlyWhatIsNotTheEntrysOwn()
+    {
+        var viewModel = new DiaryEntryViewModel(new DiaryEntry());
+        var raised = new System.Collections.Generic.List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+
+        raised.Should().BeEquivalentTo(DiaryEntryViewModel.MeasuredSleepProperties);
+        raised.Should().NotContain(nameof(DiaryEntryViewModel.SleepStart)).And.NotContain(nameof(DiaryEntryViewModel.SleepEnd));
+
+        // The same night again changes nothing and announces nothing.
+        raised.Clear();
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2);
+        raised.Should().BeEmpty();
+    }
+
     [Fact]
     public void SleepTrackerProperties_ShouldUpdateModelCorrectly()
     {

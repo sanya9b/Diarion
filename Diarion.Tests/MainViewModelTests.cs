@@ -31,6 +31,8 @@ public class MainViewModelTests
     private readonly Mock<IMenuConfigurationService> _menuConfigServiceMock;
     private readonly Mock<IMoodIconSetService> _moodIconSetsMock = new();
     private readonly Mock<IWorkoutService> _workoutServiceMock = new();
+    private readonly Mock<Diarion.Services.Health.IHealthSyncService> _healthMock = new();
+    private readonly Mock<Diarion.Services.Health.IHealthDayStore> _healthDaysMock = new();
 
     private readonly CalendarSectionViewModel _calendarSection;
     private readonly PlannerSectionViewModel _plannerSection;
@@ -128,10 +130,76 @@ public class MainViewModelTests
             _moodIconSetsMock.Object,
             new QuickNoteViewModel(new Mock<INoteService>().Object),
             new WorkoutDayViewModel(_workoutServiceMock.Object, _navigationServiceMock.Object, TimeProvider.System),
-            new HealthDayViewModel(
-                new Mock<Diarion.Services.Health.IHealthSyncService>().Object,
-                new Mock<Diarion.Services.Health.IHealthDayStore>().Object,
-                TimeProvider.System));
+            new HealthDayViewModel(_healthMock.Object, _healthDaysMock.Object, TimeProvider.System));
+    }
+
+    /// <summary>Apple Health is on and has, for every day asked, a night from 23:15 to 06:50 and 8,432 steps.</summary>
+    private void HealthHasANightForEveryDay()
+    {
+        _healthMock.Setup(h => h.IsEnabled(It.IsAny<Diarion.Services.Health.HealthMetric>())).Returns(true);
+        _healthMock.Setup(h => h.GetStepsTodayAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(3210);
+        _healthDaysMock
+            .Setup(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime first, DateTime _) => new[]
+            {
+                new HealthDay
+                {
+                    Id = HealthDay.KeyOf(first), SleepHours = 7.2,
+                    SleepStartMinute = 23 * 60 + 15, SleepEndMinute = 6 * 60 + 50, Steps = 8432,
+                },
+            });
+    }
+
+    [Fact]
+    public async Task LoadEntries_ShowsTheNightHealthMeasured_InTheEntrysOwnFields_WithoutSavingTheDay()
+    {
+        // The owner's word after build 66: the beginning and the end fill in by themselves. They are
+        // shown, not typed: a day that was only looked at must not become an entry (spec 23, D17).
+        HealthHasANightForEveryDay();
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        var entry = viewModel.CurrentEntry!;
+        entry.ShownSleepStart.Should().Be(new TimeSpan(23, 15, 0));
+        entry.ShownSleepEnd.Should().Be(new TimeSpan(6, 50, 0));
+        entry.SleepDurationText.Should().StartWith("07 ");
+        entry.SleepStart.Should().BeNull();
+        entry.Model.SleepStart.Should().BeNull();
+        viewModel.HealthDay.Steps.Should().NotBeEmpty();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task WhenHealthIsReadLater_TheDayOnScreenGetsItsNight_WithoutBeingSaved()
+    {
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        viewModel.CurrentEntry!.HasShownSleepStart.Should().BeFalse("Health is off");
+
+        // The switch has just gone on and the first reading ended.
+        HealthHasANightForEveryDay();
+        _healthMock.Raise(h => h.Changed += null, EventArgs.Empty);
+        await viewModel.FlushAutoSaveAsync();
+
+        viewModel.CurrentEntry.ShownSleepStart.Should().Be(new TimeSpan(23, 15, 0));
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ATimeTypedOverTheMeasuredOne_IsSaved()
+    {
+        HealthHasANightForEveryDay();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.CurrentEntry!.SleepStartTime = new TimeSpan(23, 40, 0);
+        await viewModel.FlushAutoSaveAsync();
+
+        _diaryServiceMock.Verify(
+            s => s.SaveEntryAsync(It.Is<DiaryEntry>(e => e.SleepStart == new TimeSpan(23, 40, 0) && e.SleepEnd == null)),
+            Times.Once);
     }
 
     [Fact]

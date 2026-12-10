@@ -22,6 +22,12 @@ public class SleepNightsTests
     private static Dictionary<DateTime, double> Hours(DateTime first, DateTime last, params SleepSpan[] spans) =>
         SleepNights.HoursByDay(spans, first, last, HealthTestClock.Kyiv);
 
+    /// <summary>The night of <see cref="Day"/>.</summary>
+    private static SleepNight Night(params SleepSpan[] spans) =>
+        SleepNights.NightsByDay(spans, Day, Day, HealthTestClock.Kyiv)[Day];
+
+    private static TimeSpan At(int hour, int minute) => new(hour, minute, 0);
+
     [Fact]
     public void ANightAcrossMidnight_BelongsToTheDayOfWaking()
     {
@@ -135,6 +141,126 @@ public class SleepNightsTests
         var hours = Hours(Day, Day, Asleep(start, start.AddHours(length)));
 
         hours.Should().BeEmpty();
+    }
+
+    // ---- when the night began and ended (spec 23, D17) --------------------------
+
+    [Fact]
+    public void ANight_KeepsTheTimesItBeganAndEndedAt()
+    {
+        var night = Night(Asleep(Day.AddDays(-1).AddHours(23.5), Day.AddHours(7)));
+
+        night.Hours.Should().BeApproximately(7.5, 1e-9);
+        night.Start.Should().Be(At(23, 30));
+        night.End.Should().Be(At(7, 0));
+    }
+
+    [Fact]
+    public void TheStagesOfANight_AreOneNight_FromTheFirstToTheLast()
+    {
+        // Core, deep, a quarter of an hour awake, REM: what a watch hands over.
+        var night = Night(
+            Asleep(Day.AddHours(-0.75), Day.AddHours(2)),
+            Asleep(Day.AddHours(2), Day.AddHours(3.5)),
+            Asleep(Day.AddHours(3.75), Day.AddHours(6.5)));
+
+        night.Start.Should().Be(At(23, 15));
+        night.End.Should().Be(At(6, 30));
+        night.Hours.Should().BeApproximately(7, 1e-9, "the quarter of an hour awake is inside the night and is not sleep");
+    }
+
+    [Fact]
+    public void APhoneAndAWatchOnTheSameNight_GiveOneBeginningAndOneEnd()
+    {
+        var night = Night(
+            Asleep(Day.AddHours(-1), Day.AddHours(6)),
+            Asleep(Day, Day.AddHours(7)));
+
+        night.Start.Should().Be(At(23, 0));
+        night.End.Should().Be(At(7, 0));
+    }
+
+    [Fact]
+    public void TwoHoursAwakeBeforeDawn_AreStillOneNight()
+    {
+        var night = Night(
+            Asleep(Day.AddHours(-1), Day.AddHours(4)),
+            Asleep(Day.AddHours(6), Day.AddHours(8)));
+
+        night.Start.Should().Be(At(23, 0));
+        night.End.Should().Be(At(8, 0));
+        night.Hours.Should().BeApproximately(7, 1e-9);
+    }
+
+    [Fact]
+    public void AnAfternoonNap_IsNotTheNightsEnd_ThoughItsHoursCount()
+    {
+        var night = Night(
+            Asleep(Day, Day.AddHours(6)),
+            Asleep(Day.AddHours(14), Day.AddHours(15)));
+
+        night.Start.Should().Be(At(0, 0));
+        night.End.Should().Be(At(6, 0));
+        night.Hours.Should().BeApproximately(7, 1e-9);
+    }
+
+    [Fact]
+    public void AnEveningNap_IsNotTheNightsBeginning()
+    {
+        var night = Night(
+            Asleep(Day.AddDays(-1).AddHours(19), Day.AddDays(-1).AddHours(19.5)),
+            Asleep(Day.AddDays(-1).AddHours(23.5), Day.AddHours(7)));
+
+        night.Start.Should().Be(At(23, 30));
+        night.End.Should().Be(At(7, 0));
+    }
+
+    [Fact]
+    public void InBedAlone_GivesTheTimesOfBed()
+    {
+        var night = Night(InBed(Day.AddHours(-1.5), Day.AddHours(6.25)));
+
+        night.Start.Should().Be(At(22, 30));
+        night.End.Should().Be(At(6, 15));
+    }
+
+    [Fact]
+    public void TheTimes_AreToTheNearestMinute_AndMidnightIsNought()
+    {
+        var night = Night(Asleep(
+            Day.AddDays(-1).AddHours(23).AddMinutes(59).AddSeconds(40),
+            Day.AddHours(6).AddMinutes(44).AddSeconds(20)));
+
+        night.Start.Should().Be(At(0, 0), "twenty seconds to midnight is midnight, not twenty-four o'clock");
+        night.End.Should().Be(At(6, 44));
+    }
+
+    [Fact]
+    public void TheTimes_AreByTheClockOfThePlace_NotOfTheMomentsOwnOffset()
+    {
+        // Health hands moments over in UTC: eleven in the evening in Kyiv is nine there in winter.
+        var start = HealthTestClock.Moment(Day.AddHours(-1)).ToUniversalTime();
+        var end = HealthTestClock.Moment(Day.AddHours(7)).ToUniversalTime();
+
+        var night = Night(new SleepSpan(start, end, Asleep: true));
+
+        night.Start.Should().Be(At(23, 0));
+        night.End.Should().Be(At(7, 0));
+    }
+
+    [Fact]
+    public void EveryDayWithHours_HasItsTimes()
+    {
+        var nights = SleepNights.NightsByDay(
+            new[]
+            {
+                Asleep(Day.AddHours(-1), Day.AddHours(6)),
+                InBed(Day.AddDays(1).AddHours(-2), Day.AddDays(1).AddHours(5)),
+            },
+            Day.AddDays(-1), Day.AddDays(2), HealthTestClock.Kyiv);
+
+        nights.Keys.Should().Equal(Day, Day.AddDays(1));
+        nights.Values.Should().OnlyContain(night => night.Start != null && night.End != null);
     }
 
     [Fact]

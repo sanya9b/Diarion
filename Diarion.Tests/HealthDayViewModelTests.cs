@@ -14,9 +14,10 @@ using Xunit;
 namespace Diarion.Tests;
 
 /// <summary>
-/// What Apple Health measured for the day, on the day screen (spec 23, D16): the night in the sleep
-/// block, the steps in the health block, only for a metric that is switched on; a past day from the
-/// database, today's steps from Health itself.
+/// What Apple Health measured for the day, on the day screen (spec 23, D16 and D17): the night's
+/// beginning, end and hours for the sleep block, the steps as a plain number for the health block,
+/// only for a metric that is switched on; a past day from the database, today's steps from Health
+/// itself.
 /// </summary>
 public class HealthDayViewModelTests : IDisposable
 {
@@ -66,8 +67,16 @@ public class HealthDayViewModelTests : IDisposable
         }
     }
 
-    private void Row(DateTime day, double? sleepHours = null, int? steps = null) =>
-        _rows[day] = new HealthDay { Id = HealthDay.KeyOf(day), SleepHours = sleepHours, Steps = steps };
+    /// <summary>A row with a night from 23:15 to 06:50 unless told otherwise; the times in minutes from midnight.</summary>
+    private void Row(DateTime day, double? sleepHours = null, int? steps = null, int? from = 23 * 60 + 15, int? to = 6 * 60 + 50) =>
+        _rows[day] = new HealthDay
+        {
+            Id = HealthDay.KeyOf(day),
+            SleepHours = sleepHours,
+            SleepStartMinute = sleepHours is null ? null : from,
+            SleepEndMinute = sleepHours is null ? null : to,
+            Steps = steps,
+        };
 
     [Fact]
     public async Task APastDay_ShowsTheNightAndTheSteps_FromTheDatabase()
@@ -77,9 +86,11 @@ public class HealthDayViewModelTests : IDisposable
 
         await day.LoadAsync(Today.AddDays(-2));
 
-        day.Sleep.Should().Be("Apple Health: 07 h 25 m");
-        day.Steps.Should().Be("8,432 · Apple Health");
-        day.HasSleep.Should().BeTrue();
+        day.Day.Should().Be(Today.AddDays(-2));
+        day.SleepStart.Should().Be(new TimeSpan(23, 15, 0));
+        day.SleepEnd.Should().Be(new TimeSpan(6, 50, 0));
+        day.SleepHours.Should().Be(7.42);
+        day.Steps.Should().Be("8,432", "a plain number: the owner asked for no \"Apple Health\" beside it");
         day.HasSteps.Should().BeTrue();
         _health.Verify(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>()), Times.Never,
             "a day that is over is read from the database");
@@ -88,14 +99,29 @@ public class HealthDayViewModelTests : IDisposable
     [Fact]
     public async Task Today_ShowsLastNight_AndTheStepsWalkedSoFar_AskedOfHealthNow()
     {
-        Row(Today, sleepHours: 6.5);
+        Row(Today, sleepHours: 6.5, from: 30, to: 7 * 60 + 5);
         _stepsToday = 3210;
         var day = Create();
 
         await day.LoadAsync(Today.AddHours(9));
 
-        day.Sleep.Should().Be("Apple Health: 06 h 30 m");
-        day.Steps.Should().Be("3,210 · Apple Health");
+        day.SleepStart.Should().Be(new TimeSpan(0, 30, 0));
+        day.SleepEnd.Should().Be(new TimeSpan(7, 5, 0));
+        day.Steps.Should().Be("3,210");
+    }
+
+    [Fact]
+    public async Task ANightKeptWithoutItsTimes_GivesItsHoursAlone()
+    {
+        // A row a build before the times wrote, until Health is read again.
+        Row(Today.AddDays(-2), sleepHours: 7.5, from: null, to: null);
+        var day = Create();
+
+        await day.LoadAsync(Today.AddDays(-2));
+
+        day.SleepHours.Should().Be(7.5);
+        day.SleepStart.Should().BeNull();
+        day.SleepEnd.Should().BeNull();
     }
 
     [Fact]
@@ -105,10 +131,27 @@ public class HealthDayViewModelTests : IDisposable
 
         await day.LoadAsync(Today.AddDays(-1));
 
-        day.Sleep.Should().BeEmpty();
+        day.SleepStart.Should().BeNull();
+        day.SleepEnd.Should().BeNull();
+        day.SleepHours.Should().BeNull();
         day.Steps.Should().BeEmpty();
-        day.HasSleep.Should().BeFalse();
         day.HasSteps.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task EveryRead_IsAnnounced_WithTheDayItIsOf()
+    {
+        Row(Today.AddDays(-2), sleepHours: 7, steps: 5000);
+        var day = Create();
+        var announced = new List<(DateTime? Day, TimeSpan? Start)>();
+        day.Loaded += (_, _) => announced.Add((day.Day, day.SleepStart));
+
+        await day.LoadAsync(Today.AddDays(-2));
+        await day.LoadAsync(Today.AddDays(-3));
+
+        announced.Should().Equal(
+            (Today.AddDays(-2), new TimeSpan(23, 15, 0)),
+            (Today.AddDays(-3), (TimeSpan?)null));
     }
 
     [Fact]
@@ -121,8 +164,9 @@ public class HealthDayViewModelTests : IDisposable
 
         await day.LoadAsync(Today.AddDays(-1));
 
-        day.Sleep.Should().BeEmpty();
-        day.Steps.Should().Be("9,000 · Apple Health");
+        day.SleepHours.Should().BeNull();
+        day.SleepStart.Should().BeNull();
+        day.Steps.Should().Be("9,000");
     }
 
     [Fact]
@@ -134,7 +178,7 @@ public class HealthDayViewModelTests : IDisposable
 
         await day.LoadAsync(Today);
 
-        day.Sleep.Should().BeEmpty();
+        day.SleepHours.Should().BeNull();
         day.Steps.Should().BeEmpty();
         _days.Verify(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()), Times.Never);
         _health.Verify(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -149,7 +193,8 @@ public class HealthDayViewModelTests : IDisposable
 
         await day.LoadAsync(Today.AddDays(-3));
 
-        day.Sleep.Should().BeEmpty("the other day has nothing");
+        day.SleepStart.Should().BeNull("the other day has nothing");
+        day.SleepHours.Should().BeNull();
         day.Steps.Should().BeEmpty();
     }
 
@@ -164,8 +209,9 @@ public class HealthDayViewModelTests : IDisposable
         Row(Today.AddDays(-1), sleepHours: 7.5, steps: 10250);
         _health.Raise(h => h.Changed += null, EventArgs.Empty);
 
-        day.Sleep.Should().Be("Apple Health: 07 h 30 m");
-        day.Steps.Should().Be("10,250 · Apple Health");
+        day.SleepHours.Should().Be(7.5);
+        day.SleepEnd.Should().Be(new TimeSpan(6, 50, 0));
+        day.Steps.Should().Be("10,250");
     }
 
     [Fact]
@@ -190,6 +236,7 @@ public class HealthDayViewModelTests : IDisposable
 
         await load.Should().NotThrowAsync();
         day.Steps.Should().BeEmpty();
+        day.SleepHours.Should().Be(7, "the night was read before Health failed");
     }
 
     [Fact]
@@ -206,12 +253,12 @@ public class HealthDayViewModelTests : IDisposable
         slow.SetResult(new[] { _rows[Today.AddDays(-5)] });
         await first;
 
-        day.Steps.Should().Be("2,222 · Apple Health", "the answer for the day left behind is dropped");
-        day.Sleep.Should().Be("Apple Health: 09 h 00 m");
+        day.Steps.Should().Be("2,222", "the answer for the day left behind is dropped");
+        day.SleepHours.Should().Be(9);
     }
 
     [Fact]
-    public async Task Ukrainian_SaysItInUkrainian()
+    public async Task Ukrainian_GroupsTheThousandsItsOwnWay()
     {
         AppResources.Culture = new CultureInfo("uk");
         Row(Today.AddDays(-2), sleepHours: 7.42, steps: 8432);
@@ -219,7 +266,6 @@ public class HealthDayViewModelTests : IDisposable
 
         await day.LoadAsync(Today.AddDays(-2));
 
-        day.Sleep.Should().Be("Apple Health: 07 год 25 хв");
-        day.Steps.Should().EndWith(" · Apple Health").And.StartWith("8").And.Contain("432");
+        day.Steps.Should().StartWith("8").And.EndWith("432").And.NotContain(",").And.NotContain("Health");
     }
 }
