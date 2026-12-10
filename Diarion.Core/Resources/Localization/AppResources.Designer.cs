@@ -3641,6 +3641,14 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WatchCaloriesFormat", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WatchNeedsPlus {
+            get { return ResourceManager.GetString("WatchNeedsPlus", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchReadOnly {
+            get { return ResourceManager.GetString("WatchReadOnly", resourceCulture) ?? string.Empty; }
+        }
+
         public static string HealthShareUsage {
             get { return ResourceManager.GetString("HealthShareUsage", resourceCulture) ?? string.Empty; }
         }

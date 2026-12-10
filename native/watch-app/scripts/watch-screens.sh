@@ -77,7 +77,15 @@ for language in uk en; do
   shoot "$language-9-health" "${locale[@]}" -screen consent
   shoot "$language-10-heart-rate" "${locale[@]}" -screen vitals -skips 16
   shoot "$language-11-measured" "${locale[@]}" -screen vitals-summary -skips 4
+  # What the phone's access rule looks like on the wrist: a list where only the trial workout
+  # starts, a workout that needs Plus, and a diary that is read-only.
+  shoot "$language-12-plus-list" "${locale[@]}" -phoneAccess TrialOnly
+  shoot "$language-13-needs-plus" "${locale[@]}" -phoneAccess TrialOnly -screen start -program 1
+  shoot "$language-14-read-only" "${locale[@]}" -phoneAccess ReadOnly -screen start
 done
+
+# A watch in English whose phone app speaks Ukrainian: the watch app follows the phone app.
+shoot "en-15-phone-language" -AppleLanguages "(en)" -phoneLanguage uk -screen start
 
 xcrun simctl shutdown "$udid" || true
 ls -la "$out"

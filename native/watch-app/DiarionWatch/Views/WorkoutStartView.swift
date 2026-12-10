@@ -3,7 +3,8 @@ import DiarionWatchCore
 
 /// One program before its start: what it is, the level, the switch of Health, and the button that
 /// begins the session. The first start asks about Health on a screen of the app's own, before the
-/// system is asked anything (spec 22, R16).
+/// system is asked anything (spec 22, R16). Where the phone's access rule does not let the workout
+/// start, a note stands in the button's place and says where the subscription is (D14).
 struct WorkoutStartView: View {
     @EnvironmentObject private var app: AppModel
     let library: WorkoutLibrary
@@ -39,6 +40,42 @@ struct WorkoutStartView: View {
             }
             .pickerStyle(.navigationLink)
 
+            switch app.access.start(of: workout) {
+            case .allowed:
+                startRows
+            case .needsPlus:
+                note("WatchNeedsPlus")
+            case .readOnly:
+                note("WatchReadOnly")
+            }
+        }
+        .sheet(isPresented: $askingAboutHealth) {
+            HealthConsentView(
+                onAllow: {
+                    app.allowHealth {
+                        askingAboutHealth = false
+                        app.start(workout)
+                    }
+                },
+                onNotNow: {
+                    app.health = .declined
+                    askingAboutHealth = false
+                    app.start(workout)
+                })
+        }
+    }
+
+    private func note(_ key: String) -> some View {
+        Text(WatchText.string(key))
+            .font(.footnote)
+            .foregroundStyle(Brand.earth)
+            .listRowBackground(Color.clear)
+    }
+
+    /// The button and, below it, what the person said about Health.
+    @ViewBuilder
+    private var startRows: some View {
+        Group {
             Button {
                 if app.asksAboutHealth {
                     askingAboutHealth = true
@@ -65,20 +102,6 @@ struct WorkoutStartView: View {
                     .foregroundStyle(Brand.ocean)
                     .listRowBackground(Color.clear)
             }
-        }
-        .sheet(isPresented: $askingAboutHealth) {
-            HealthConsentView(
-                onAllow: {
-                    app.allowHealth {
-                        askingAboutHealth = false
-                        app.start(workout)
-                    }
-                },
-                onNotNow: {
-                    app.health = .declined
-                    askingAboutHealth = false
-                    app.start(workout)
-                })
         }
     }
 

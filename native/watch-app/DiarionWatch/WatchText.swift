@@ -2,12 +2,33 @@ import Foundation
 import DiarionWatchCore
 
 /// The words on the watch's screens. All of them come from the phone app's dictionary: the build
-/// writes them into Localizable.strings (scripts/gen-watch-resources.py), in English and Ukrainian,
-/// and the watch shows the one its own language asks for, English for any other.
+/// writes them into Localizable.strings (scripts/gen-watch-resources.py), in English and Ukrainian.
+/// The watch speaks the language chosen in the phone app once the phone has said which; until then
+/// the one its own language asks for, English for any other.
 enum WatchText {
+    /// The language of the phone app, "uk" or "en"; nil for the watch's own. Set from the main thread.
+    static var language: String? = nil {
+        didSet {
+            words = WatchText.bundle(of: language)
+        }
+    }
+
+    /// Where the words are looked up: the folder of one language, or the app's own choice.
+    private static var words = Bundle.main
+
+    private static func bundle(of language: String?) -> Bundle {
+        guard let language = language,
+              let folder = Bundle.main.path(forResource: language, ofType: "lproj"),
+              let found = Bundle(path: folder) else {
+            return Bundle.main
+        }
+
+        return found
+    }
+
     /// A string of the watch's own screens, by its name in the dictionary.
     static func string(_ key: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+        words.localizedString(forKey: key, value: nil, table: nil)
     }
 
     /// A string with places for arguments, filled.
@@ -17,12 +38,12 @@ enum WatchText {
 
     /// The name of an exercise; its id when the dictionary has none, as on the phone.
     static func exercise(_ id: String) -> String {
-        Bundle.main.localizedString(forKey: "exercise." + id, value: id, table: nil)
+        words.localizedString(forKey: "exercise." + id, value: id, table: nil)
     }
 
     /// The name of a workout the app ships with.
     static func workout(_ id: String) -> String {
-        Bundle.main.localizedString(forKey: "workout." + id, value: id, table: nil)
+        words.localizedString(forKey: "workout." + id, value: id, table: nil)
     }
 
     static func level(_ level: WorkoutLevel) -> String {
@@ -46,6 +67,6 @@ enum WatchText {
     }
 
     private static var isUkrainian: Bool {
-        Bundle.main.preferredLocalizations.first == "uk"
+        (language ?? Bundle.main.preferredLocalizations.first) == "uk"
     }
 }

@@ -2,7 +2,8 @@ import SwiftUI
 import DiarionWatchCore
 
 /// The ready programs, in the order of the phone app's screen: the name, how long the session takes
-/// at the person's level and how many exercises are in it.
+/// at the person's level and how many exercises are in it. A program that only Plus starts carries
+/// the phone app's mark; it is seen and opened like the others (spec 22, D14: the showcase).
 struct ProgramListView: View {
     @EnvironmentObject private var app: AppModel
     let library: WorkoutLibrary
@@ -16,6 +17,11 @@ struct ProgramListView: View {
                     Text(detail(of: workout))
                         .font(.footnote)
                         .foregroundStyle(Brand.ocean)
+                    if app.access.start(of: workout) == .needsPlus {
+                        Text(WatchText.string("WorkoutPlusBadge"))
+                            .font(.caption2)
+                            .foregroundStyle(Brand.earth)
+                    }
                 }
             }
         }

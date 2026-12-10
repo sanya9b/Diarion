@@ -3013,6 +3013,12 @@
   <data name="WatchCaloriesFormat" xml:space="preserve">
     <value>{0} ккал</value>
   </data>
+  <data name="WatchNeedsPlus" xml:space="preserve">
+    <value>Відкривається з Plus. Оформити підписку можна в застосунку на iPhone.</value>
+  </data>
+  <data name="WatchReadOnly" xml:space="preserve">
+    <value>Щоб тренуватися, потрібна підписка. Оформити її можна в застосунку на iPhone.</value>
+  </data>
   <data name="HealthShareUsage" xml:space="preserve">
     <value>Diarion читає пульс і калорії тренувань, які ви робите з ним, щоб показати їх під час тренування й у щоденнику.</value>
   </data>

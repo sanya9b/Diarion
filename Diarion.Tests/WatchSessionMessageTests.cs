@@ -34,7 +34,7 @@ public class WatchSessionMessageTests
     public void Examples_AreInTheTestOutput()
     {
         Directory.GetFiles(Folder, "*.json").Select(Path.GetFileName)
-            .Should().BeEquivalentTo("session-v1.json", "session-v1-bare.json");
+            .Should().BeEquivalentTo("session-v1.json", "session-v1-bare.json", "state-v1.json");
     }
 
     [Fact]

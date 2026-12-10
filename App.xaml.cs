@@ -83,6 +83,8 @@ public partial class App : Application
         // The Apple Watch app (spec 22, R15): sessions done on the wrist since the last launch come in now.
         services?.GetService<Diarion.Services.Workouts.IosWatchLink>()?.Start();
 #endif
+        // What the watch follows the phone in: the level, the language, which workouts may start.
+        services?.GetService<Diarion.Services.Workouts.WatchStateCoordinator>()?.Start();
         var deepLinks = services?.GetService<IDeepLinkService>();
 
         var window = new Window();
@@ -293,6 +295,9 @@ public partial class App : Application
         // The home screen is about to be looked at: a snapshot still waiting on its debounce goes out now.
         var coordinator = IPlatformApplication.Current?.Services.GetService<WidgetSnapshotCoordinator>();
         if (coordinator is not null) _ = coordinator.FlushAsync();
+        // The watch may be what is picked up next: it gets the level and the rest as they are now (spec 22, R15).
+        var watch = IPlatformApplication.Current?.Services.GetService<Diarion.Services.Workouts.WatchStateCoordinator>();
+        if (watch is not null) _ = watch.RefreshAsync();
         // Likewise the iCloud copy, if something was written and an hour has passed (spec 21, D3).
         var recovery = IPlatformApplication.Current?.Services.GetService<Diarion.Services.Recovery.ICloudRecoveryService>();
         if (recovery is not null) _ = Task.Run(() => recovery.FlushOnBackgroundAsync());

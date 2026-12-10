@@ -38,6 +38,11 @@ WatchHealthNotNow
 WatchHealthOffNote
 WatchHeartRateFormat
 WatchCaloriesFormat
+# What the phone's access rule means on the wrist (spec 22, D14): the mark of a workout only Plus
+# starts, and the note that stands where the start button would.
+WorkoutPlusBadge
+WatchNeedsPlus
+WatchReadOnly
 # What the system's own Health sheet says the app wants; the build also writes these two into
 # InfoPlist.strings as NSHealthShareUsageDescription and NSHealthUpdateUsageDescription.
 HealthShareUsage
