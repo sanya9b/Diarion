@@ -2,10 +2,11 @@ import Combine
 import Foundation
 import DiarionWatchCore
 
-/// What the watch app keeps between its screens: the catalogue, the level the person trains at and
-/// the session being done. Used from the main thread only.
+/// What the watch app keeps between its screens: the catalogue, the level the person trains at,
+/// what they said about Health and the session being done. Used from the main thread only.
 final class AppModel: ObservableObject {
     private static let levelKey = "workout.level"
+    private static let healthKey = "workout.health"
 
     /// Nil when the catalogue could not be read. The build checks that the file is in the bundle.
     let library: WorkoutLibrary?
@@ -15,6 +16,14 @@ final class AppModel: ObservableObject {
     @Published var level: WorkoutLevel = AppModel.keptLevel() {
         didSet {
             UserDefaults.standard.set(level.rawValue, forKey: AppModel.levelKey)
+        }
+    }
+
+    /// What the person said about Health (spec 22, R16). Until they say yes on the app's own screen
+    /// the system is not asked and nothing is written (AC10).
+    @Published var health: HealthConsent = AppModel.keptHealth() {
+        didSet {
+            UserDefaults.standard.set(health.rawValue, forKey: AppModel.healthKey)
         }
     }
 
@@ -35,10 +44,27 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.string(forKey: levelKey).flatMap { WorkoutLevel(rawValue: $0) } ?? .beginner
     }
 
+    private static func keptHealth() -> HealthConsent {
+        UserDefaults.standard.string(forKey: healthKey).flatMap { HealthConsent(rawValue: $0) } ?? .notAsked
+    }
+
+    /// True when the app's own screen about Health has to come before a start.
+    var asksAboutHealth: Bool {
+        WorkoutHealthRules.asksBeforeStart(consent: health, healthAvailable: HealthSession.isAvailable)
+    }
+
+    /// The person said yes on the app's screen: the system's own sheet follows, and then `done`.
+    func allowHealth(then done: @escaping () -> Void) {
+        health = .allowed
+        HealthSession.askForAccess(done)
+    }
+
     func start(_ workout: WorkoutDefinition) {
         guard session == nil,
               let timeline = library?.timeline(of: workout, level: level),
-              let started = try? SessionModel(timeline: timeline) else {
+              let started = try? SessionModel(
+                  timeline: timeline,
+                  withHealth: WorkoutHealthRules.usesHealth(consent: health, healthAvailable: HealthSession.isAvailable)) else {
             return
         }
 
@@ -66,18 +92,21 @@ extension AppModel {
         }
 
         switch screen {
-        case "start":
+        case "start", "consent":
             path = [workout.id]
-        case "session", "paused", "controls", "summary":
+        case "session", "paused", "controls", "summary", "vitals", "vitals-summary":
             start(workout)
             // Past the "get ready", then as far as asked.
             for _ in 0...max(0, UserDefaults.standard.integer(forKey: "skips")) {
                 session?.skip()
             }
+            if screen.hasPrefix("vitals") {
+                session?.showVitals(WorkoutVitals(heartRate: 128, averageHeartRate: 121, activeCalories: 54))
+            }
             if screen == "paused" {
                 session?.togglePause()
             }
-            if screen == "summary" {
+            if screen.hasSuffix("summary") {
                 session?.finish()
             }
         default:

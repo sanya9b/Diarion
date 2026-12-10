@@ -94,7 +94,8 @@ esac
 
 # The catalogue and the words: without the first the watch has no list of workouts, without the
 # second it shows keys where words belong.
-for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Localizable.strings; do
+for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Localizable.strings \
+                en.lproj/InfoPlist.strings uk.lproj/InfoPlist.strings; do
   if [ ! -s "$app/$resource" ]; then
     echo "$resource is missing from the bundle"
     failed=1
@@ -115,6 +116,21 @@ for language in en uk; do
     fi
   fi
 done
+
+# HealthKit: without the two purposes the app is killed the moment it asks, and without the
+# background mode a workout session does not keep it running with the wrist down.
+for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription; do
+  if [ -z "$(print "$key")" ]; then
+    echo "$key is missing from $plist"
+    failed=1
+  fi
+done
+echo "WKBackgroundModes: $(print WKBackgroundModes | tr -d '\n ')"
+echo "UIBackgroundModes: $(print UIBackgroundModes | tr -d '\n ')"
+case "$(print WKBackgroundModes)" in
+  *workout-processing*) ;;
+  *) echo "WKBackgroundModes does not name workout-processing"; failed=1 ;;
+esac
 
 # The icon: App Store Connect refuses a watch app without one.
 if [ ! -f "$app/Assets.car" ]; then
@@ -145,6 +161,10 @@ if [ -f "$app/embedded.mobileprovision" ]; then
   plutil -lint "$entitlements"
   echo "Entitlements the app is signed with:"
   /usr/libexec/PlistBuddy -c 'Print' "$entitlements"
+  if [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' "$entitlements" 2>/dev/null || true)" != "true" ]; then
+    echo "The signed app is not entitled to HealthKit: a workout session would be refused on the watch"
+    failed=1
+  fi
   codesign --verify --strict -vv "$app"
 else
   echo "Unsigned build (no embedded provisioning profile)"

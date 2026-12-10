@@ -2992,6 +2992,33 @@
   <data name="WorkoutSessionEnd" xml:space="preserve">
     <value>End</value>
   </data>
+  <data name="WatchHealthTitle" xml:space="preserve">
+    <value>Health</value>
+  </data>
+  <data name="WatchHealthAbout" xml:space="preserve">
+    <value>With access to Health the workout keeps running when your wrist is down, shows your heart rate and is saved to Health with its calories.</value>
+  </data>
+  <data name="WatchHealthAllow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="WatchHealthNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="WatchHealthOffNote" xml:space="preserve">
+    <value>Without it the watch puts the workout to sleep when the screen goes dark.</value>
+  </data>
+  <data name="WatchHeartRateFormat" xml:space="preserve">
+    <value>{0} BPM</value>
+  </data>
+  <data name="WatchCaloriesFormat" xml:space="preserve">
+    <value>{0} kcal</value>
+  </data>
+  <data name="HealthShareUsage" xml:space="preserve">
+    <value>Diarion reads the heart rate and the calories of the workouts you do with it, to show them during a workout and in your diary.</value>
+  </data>
+  <data name="HealthUpdateUsage" xml:space="preserve">
+    <value>Diarion saves the workouts you do with it to Health, so that they count towards your Activity rings.</value>
+  </data>
   <data name="WorkoutSessionVoice" xml:space="preserve">
     <value>Voice</value>
   </data>

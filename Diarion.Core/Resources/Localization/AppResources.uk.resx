@@ -2992,6 +2992,33 @@
   <data name="WorkoutSessionEnd" xml:space="preserve">
     <value>Закінчити</value>
   </data>
+  <data name="WatchHealthTitle" xml:space="preserve">
+    <value>Здоров'я</value>
+  </data>
+  <data name="WatchHealthAbout" xml:space="preserve">
+    <value>З доступом до «Здоров'я» тренування триває, коли рука опущена, показує пульс і записується у «Здоров'я» разом із калоріями.</value>
+  </data>
+  <data name="WatchHealthAllow" xml:space="preserve">
+    <value>Дозволити</value>
+  </data>
+  <data name="WatchHealthNotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="WatchHealthOffNote" xml:space="preserve">
+    <value>Без нього годинник присипляє тренування, коли екран гасне.</value>
+  </data>
+  <data name="WatchHeartRateFormat" xml:space="preserve">
+    <value>{0} уд/хв</value>
+  </data>
+  <data name="WatchCaloriesFormat" xml:space="preserve">
+    <value>{0} ккал</value>
+  </data>
+  <data name="HealthShareUsage" xml:space="preserve">
+    <value>Diarion читає пульс і калорії тренувань, які ви робите з ним, щоб показати їх під час тренування й у щоденнику.</value>
+  </data>
+  <data name="HealthUpdateUsage" xml:space="preserve">
+    <value>Diarion записує у «Здоров'я» тренування, які ви робите з ним, щоб вони рахувались у кільцях Активності.</value>
+  </data>
   <data name="WorkoutSessionVoice" xml:space="preserve">
     <value>Голос</value>
   </data>

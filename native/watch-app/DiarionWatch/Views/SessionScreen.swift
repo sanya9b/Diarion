@@ -9,6 +9,7 @@ struct SessionScreen: View {
     private static let progressPage = 1
 
     @EnvironmentObject private var app: AppModel
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var session: SessionModel
 
     @State private var page = SessionScreen.firstPage
@@ -30,14 +31,14 @@ struct SessionScreen: View {
     var body: some View {
         content
             .onReceive(ticks) { _ in
-                session.tick()
+                session.tick(visible: scenePhase == .active)
             }
     }
 
     @ViewBuilder
     private var content: some View {
         if let result = session.result {
-            SessionSummaryView(workoutId: session.timeline.workoutId, result: result) {
+            SessionSummaryView(workoutId: session.timeline.workoutId, result: result, vitals: session.vitals) {
                 app.close()
             }
         } else {
@@ -57,7 +58,7 @@ struct SessionScreen: View {
                     })
                     .tag(SessionScreen.controlsPage)
 
-                SessionProgressView(timeline: session.timeline, state: session.state)
+                SessionProgressView(timeline: session.timeline, state: session.state, heartRate: session.vitals.heartRate)
                     .tag(SessionScreen.progressPage)
             }
             .confirmationDialog(
@@ -79,6 +80,8 @@ struct SessionScreen: View {
 struct SessionProgressView: View {
     let timeline: WorkoutTimeline
     let state: WorkoutSessionState
+    /// Beats a minute, when Health measures them.
+    let heartRate: Double?
 
     var body: some View {
         VStack(spacing: 2) {
@@ -107,6 +110,21 @@ struct SessionProgressView: View {
                 .foregroundStyle(Brand.ocean)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topLeading) {
+            // In the corner the ring leaves free, opposite the system's clock.
+            if let heartRate {
+                HStack(spacing: 2) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 11))
+                    Text(String(Int(heartRate.rounded())))
+                        .font(.footnote)
+                        .monospacedDigit()
+                }
+                .foregroundStyle(Brand.ocean)
+                .padding(.leading, 4)
+            }
         }
     }
 
@@ -189,10 +207,12 @@ struct SessionControlsView: View {
     }
 }
 
-/// What a session left behind: that it is done, how long it took and how much of it was done.
+/// What a session left behind: that it is done, how long it took, how much of it was done and,
+/// with Health, the heart rate and the calories.
 struct SessionSummaryView: View {
     let workoutId: String
     let result: WorkoutSessionResult
+    let vitals: WorkoutVitals
     let onDone: () -> Void
 
     var body: some View {
@@ -211,6 +231,13 @@ struct SessionSummaryView: View {
                 Text(WorkoutWording.clock(Double(result.activeSeconds)) + " · " + done)
                     .font(.body)
                     .monospacedDigit()
+                if !measured.isEmpty {
+                    Text(measured)
+                        .font(.footnote)
+                        .foregroundStyle(Brand.ocean)
+                        .monospacedDigit()
+                        .multilineTextAlignment(.center)
+                }
                 Button(action: onDone) {
                     Text(WatchText.string("WorkoutSummaryDone"))
                         .frame(maxWidth: .infinity)
@@ -221,5 +248,17 @@ struct SessionSummaryView: View {
 
     private var done: String {
         WatchText.format("WorkoutExercisesDoneFormat", String(result.exercisesDone), String(result.exercisesPlanned))
+    }
+
+    /// "121 BPM · 54 kcal": what Health measured, as much of it as there is.
+    private var measured: String {
+        var parts: [String] = []
+        if let pulse = vitals.averageHeartRate {
+            parts.append(WatchText.format("WatchHeartRateFormat", String(Int(pulse.rounded()))))
+        }
+        if let energy = vitals.activeCalories {
+            parts.append(WatchText.format("WatchCaloriesFormat", String(Int(energy.rounded()))))
+        }
+        return parts.joined(separator: " · ")
     }
 }

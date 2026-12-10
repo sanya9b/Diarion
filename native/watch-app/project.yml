@@ -58,9 +58,30 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: org.diarion.app
+        # HealthKit (spec 22, D13, R16). A session on the watch runs as a workout of Health once the
+        # person has said yes: that is what keeps the app going with the wrist down. These two say
+        # why on the system's own sheet. They are the English strings HealthShareUsage and
+        # HealthUpdateUsage of the phone app's dictionary, word for word
+        # (Diarion.Tests/WatchStringsTests.cs holds them together); the build writes both languages
+        # into InfoPlist.strings.
+        NSHealthShareUsageDescription: "Diarion reads the heart rate and the calories of the workouts you do with it, to show them during a workout and in your diary."
+        NSHealthUpdateUsageDescription: "Diarion saves the workouts you do with it to Health, so that they count towards your Activity rings."
+        # "Workout sessions require the Workout processing background mode. If your app plays audio
+        # or provides haptic feedback during the workout session, you must also add the Audio
+        # background mode" (Apple, "Running workout sessions"). The taps on the wrist are that.
+        WKBackgroundModes:
+          - workout-processing
+        UIBackgroundModes:
+          - audio
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
+    # Generated beside Info.plist, never committed. The provisioning profile of the watch app has
+    # carried HealthKit since it was made (2026-12-10).
+    entitlements:
+      path: DiarionWatch/DiarionWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.diarion.app.watchkitapp

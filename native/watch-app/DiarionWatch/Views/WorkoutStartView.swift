@@ -1,11 +1,24 @@
 import SwiftUI
 import DiarionWatchCore
 
-/// One program before its start: what it is, the level, and the button that begins the session.
+/// One program before its start: what it is, the level, the switch of Health, and the button that
+/// begins the session. The first start asks about Health on a screen of the app's own, before the
+/// system is asked anything (spec 22, R16).
 struct WorkoutStartView: View {
     @EnvironmentObject private var app: AppModel
     let library: WorkoutLibrary
     let workout: WorkoutDefinition
+
+    @State private var askingAboutHealth = WorkoutStartView.opensAsking
+
+    private static var opensAsking: Bool {
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots on a simulator; see AppModel.openScreenAskedFor().
+        return UserDefaults.standard.string(forKey: "screen") == "consent"
+        #else
+        return false
+        #endif
+    }
 
     var body: some View {
         List {
@@ -26,8 +39,17 @@ struct WorkoutStartView: View {
             }
             .pickerStyle(.navigationLink)
 
+            if HealthSession.isAvailable {
+                Toggle(WatchText.string("WatchHealthTitle"), isOn: healthIsOn)
+                    .tint(Brand.sage)
+            }
+
             Button {
-                app.start(workout)
+                if app.asksAboutHealth {
+                    askingAboutHealth = true
+                } else {
+                    app.start(workout)
+                }
             } label: {
                 Text(WatchText.string("WorkoutStartButton"))
                     .font(.headline)
@@ -35,10 +57,78 @@ struct WorkoutStartView: View {
                     .frame(maxWidth: .infinity)
             }
             .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(Brand.earth))
+
+            if HealthSession.isAvailable && app.health != .allowed {
+                Text(WatchText.string("WatchHealthOffNote"))
+                    .font(.footnote)
+                    .foregroundStyle(Brand.ocean)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .sheet(isPresented: $askingAboutHealth) {
+            HealthConsentView(
+                onAllow: {
+                    app.allowHealth {
+                        askingAboutHealth = false
+                        app.start(workout)
+                    }
+                },
+                onNotNow: {
+                    app.health = .declined
+                    askingAboutHealth = false
+                    app.start(workout)
+                })
         }
     }
 
     private var detail: String {
         library.timeline(of: workout, level: app.level).map { WatchText.detail(of: $0) } ?? ""
+    }
+
+    /// The switch says what the person answered; turning it on is the same yes as on the first
+    /// start, and the system's own sheet follows it once.
+    private var healthIsOn: Binding<Bool> {
+        Binding(
+            get: {
+                app.health == .allowed
+            },
+            set: { isOn in
+                if isOn {
+                    app.allowHealth {
+                    }
+                } else {
+                    app.health = .declined
+                }
+            })
+    }
+}
+
+/// The app's own word about Health, before the system's sheet: what the person gets for a yes, in
+/// one sentence, and a "not now" that costs nothing but that.
+struct HealthConsentView: View {
+    let onAllow: () -> Void
+    let onNotNow: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(WatchText.string("WatchHealthTitle"))
+                    .font(.headline)
+                Text(WatchText.string("WatchHealthAbout"))
+                    .font(.footnote)
+                Button(action: onAllow) {
+                    Text(WatchText.string("WatchHealthAllow"))
+                        .font(.headline)
+                        .foregroundStyle(Brand.midnight)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.earth)
+                Button(action: onNotNow) {
+                    Text(WatchText.string("WatchHealthNotNow"))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
     }
 }

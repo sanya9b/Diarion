@@ -3613,6 +3613,42 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutSessionEnd", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WatchHealthTitle {
+            get { return ResourceManager.GetString("WatchHealthTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchHealthAbout {
+            get { return ResourceManager.GetString("WatchHealthAbout", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchHealthAllow {
+            get { return ResourceManager.GetString("WatchHealthAllow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchHealthNotNow {
+            get { return ResourceManager.GetString("WatchHealthNotNow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchHealthOffNote {
+            get { return ResourceManager.GetString("WatchHealthOffNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchHeartRateFormat {
+            get { return ResourceManager.GetString("WatchHeartRateFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WatchCaloriesFormat {
+            get { return ResourceManager.GetString("WatchCaloriesFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthShareUsage {
+            get { return ResourceManager.GetString("HealthShareUsage", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthUpdateUsage {
+            get { return ResourceManager.GetString("HealthUpdateUsage", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutSessionVoice {
             get { return ResourceManager.GetString("WorkoutSessionVoice", resourceCulture) ?? string.Empty; }
         }

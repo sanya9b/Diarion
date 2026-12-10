@@ -92,6 +92,21 @@ public class WatchStringsTests
         }
     }
 
+    [Theory]
+    [InlineData("NSHealthShareUsageDescription", "HealthShareUsage")]
+    [InlineData("NSHealthUpdateUsageDescription", "HealthUpdateUsage")]
+    public void WhatTheWatchSaysItWantsFromHealth_IsTheDictionarysEnglish(string plistKey, string key)
+    {
+        // The Info.plist of the watch app must carry the purpose itself (the build writes both
+        // languages beside it), so project.yml repeats the English string. Reworded in one place
+        // only, the system's sheet would say one thing in English and another in Ukrainian.
+        var project = File.ReadAllText(Path.Combine(Root, "native", "watch-app", "project.yml"));
+        var english = Words(English)[key];
+
+        english.Should().NotContain("\"", "the string goes into project.yml between double quotes");
+        project.Should().Contain(plistKey + ": \"" + english + "\"");
+    }
+
     private static string FindRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)

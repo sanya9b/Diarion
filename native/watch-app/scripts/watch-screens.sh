@@ -73,6 +73,10 @@ for language in uk en; do
   shoot "$language-6-paused" "${locale[@]}" -screen paused
   shoot "$language-7-controls" "${locale[@]}" -screen controls
   shoot "$language-8-summary" "${locale[@]}" -screen summary
+  # Health: the app's own question, and a session with a heart rate the simulator does not have.
+  shoot "$language-9-health" "${locale[@]}" -screen consent
+  shoot "$language-10-heart-rate" "${locale[@]}" -screen vitals -skips 16
+  shoot "$language-11-measured" "${locale[@]}" -screen vitals-summary -skips 4
 done
 
 xcrun simctl shutdown "$udid" || true
