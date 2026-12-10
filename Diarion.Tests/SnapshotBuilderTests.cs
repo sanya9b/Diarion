@@ -50,6 +50,7 @@ public class SnapshotBuilderTests
         _statistics.Setup(s => s.GetFinanceStatisticsAsync(It.IsAny<StatsRange>(), It.IsAny<Guid?>()))
             .ReturnsAsync(() => _finance);
 
+        _correlations.Setup(c => c.DiaryOnly).Returns(() => _correlations.Object);
         _correlations.Setup(c => c.GetMoodCorrelationsAsync(It.IsAny<StatsRange>(), 0))
             .ReturnsAsync(() => _sameDay);
         _correlations.Setup(c => c.GetMoodCorrelationsAsync(It.IsAny<StatsRange>(), 1))

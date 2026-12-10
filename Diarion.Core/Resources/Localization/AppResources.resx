@@ -3076,6 +3076,9 @@
   <data name="FactorWorkoutMinutes" xml:space="preserve">
     <value>Workout length</value>
   </data>
+  <data name="FactorSteps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
   <data name="StatsKpiWorkouts" xml:space="preserve">
     <value>Workouts</value>
   </data>

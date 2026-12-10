@@ -75,6 +75,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICycleLogService, CycleLogService>();
         services.AddSingleton<ICalendarService, CalendarService>();
         services.AddSingleton<IStatisticsService, StatisticsService>();
+        // Spec 23: what Apple Health measured, a row per day. The correlations read it from here.
+        services.AddSingleton<Diarion.Services.Health.IHealthDayStore, Diarion.Services.Health.HealthDayStore>();
         services.AddSingleton<ICorrelationService, CorrelationService>();
         services.AddSingleton<IMenuConfigurationService, MenuConfigurationService>();
         services.AddSingleton<IOnboardingModuleService, OnboardingModuleService>();

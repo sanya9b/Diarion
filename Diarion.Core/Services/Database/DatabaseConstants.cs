@@ -23,4 +23,7 @@ public static class DatabaseConstants
     public const string WorkoutSessionsCollection = "workout_sessions";
     public const string CustomWorkoutsCollection = "custom_workouts";
     public const string WorkoutPlanProgressCollection = "workout_plan_progress";
+
+    /// <summary>What Apple Health measured, a row per day (spec 23). Not in the copy in iCloud.</summary>
+    public const string HealthDaysCollection = "health_days";
 }

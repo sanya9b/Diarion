@@ -31,6 +31,13 @@ public interface IDatabaseContext
     void ExportTo(string destinationPath, string password);
 
     /// <summary>
+    /// The same copy without what may not be kept in iCloud (<see cref="CloudCopyRules"/>): what
+    /// Apple Health gave. For the recovery copy only; a copy the person makes themselves is
+    /// <see cref="ExportTo"/> and carries everything.
+    /// </summary>
+    void ExportForCloudTo(string destinationPath, string password);
+
+    /// <summary>
     /// Swaps the file at <see cref="DatabasePath"/> for <paramref name="candidatePath"/> and reopens,
     /// as one step during which every <see cref="GetCollection{T}"/> waits. The previous file is put
     /// back if the candidate cannot be opened. The candidate is consumed on success.

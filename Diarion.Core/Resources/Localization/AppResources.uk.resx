@@ -3076,6 +3076,9 @@
   <data name="FactorWorkoutMinutes" xml:space="preserve">
     <value>Тривалість тренування</value>
   </data>
+  <data name="FactorSteps" xml:space="preserve">
+    <value>Кроки</value>
+  </data>
   <data name="StatsKpiWorkouts" xml:space="preserve">
     <value>Тренувань</value>
   </data>

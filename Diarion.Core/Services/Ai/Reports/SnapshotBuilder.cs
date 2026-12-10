@@ -54,7 +54,9 @@ public sealed class SnapshotBuilder : ISnapshotBuilder
         IGuidedPromptService prompts)
     {
         _statistics = statistics;
-        _correlations = correlations;
+        // The snapshot is what a cloud report is written from, so it is built as if Apple Health
+        // had given nothing (spec 23, D8).
+        _correlations = correlations.DiaryOnly;
         _diary = diary;
         _habits = habits;
         _cycle = cycle;

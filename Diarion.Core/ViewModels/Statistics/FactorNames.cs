@@ -22,6 +22,7 @@ public static class FactorNames
             CorrelationService.Factors.DailySpend => AppResources.FactorDailySpend,
             CorrelationService.Factors.WorkoutDone => AppResources.FactorWorkoutDone,
             CorrelationService.Factors.WorkoutMinutes => AppResources.FactorWorkoutMinutes,
+            CorrelationService.Factors.Steps => AppResources.FactorSteps,
             _ => key
         };
     }

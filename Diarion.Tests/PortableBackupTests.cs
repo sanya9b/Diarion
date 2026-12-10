@@ -110,6 +110,8 @@ public class PortableBackupTests : IDisposable
                 _db ?? throw new InvalidOperationException("closed"), destination);
         }
 
+        public void ExportForCloudTo(string destinationPath, string password) => throw new NotSupportedException();
+
         public void ReplaceDatabaseFile(string candidatePath)
         {
             Close();

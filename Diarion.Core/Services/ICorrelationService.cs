@@ -48,4 +48,11 @@ public interface ICorrelationService
     /// the fortnight during which people decide whether the app is worth keeping.
     /// </summary>
     Task<CorrelationReadiness> GetReadinessAsync(StatsRange range, int lagDays = 0);
+
+    /// <summary>
+    /// The same engine seeing the diary alone, as if Apple Health had given nothing (spec 23, D8).
+    /// What is built to leave the device, the snapshot of a period, asks this one: neither the
+    /// measured days nor a coefficient counted on them may go to a third party.
+    /// </summary>
+    ICorrelationService DiaryOnly { get; }
 }

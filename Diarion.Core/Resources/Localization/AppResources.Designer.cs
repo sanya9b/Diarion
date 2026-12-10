@@ -3725,6 +3725,10 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("FactorWorkoutMinutes", resourceCulture) ?? string.Empty; }
         }
 
+        public static string FactorSteps {
+            get { return ResourceManager.GetString("FactorSteps", resourceCulture) ?? string.Empty; }
+        }
+
         public static string StatsKpiWorkouts {
             get { return ResourceManager.GetString("StatsKpiWorkouts", resourceCulture) ?? string.Empty; }
         }

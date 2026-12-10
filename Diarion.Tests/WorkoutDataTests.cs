@@ -345,7 +345,8 @@ public class WorkoutDataTests : IDisposable
             await service.SaveSessionAsync(session);
             await service.SaveCustomWorkoutAsync(new CustomWorkout { Name = "Коло", Exercises = ["squat", "plank"] });
 
-            // The same call the backup, the scheduled copy and the iCloud copy make.
+            // The same call the backup and the scheduled copy make. (The copy for iCloud leaves out
+            // what Apple Health gave: CloudCopyTests.)
             db.ExportTo(copy, "backup-key");
         }
 

@@ -215,7 +215,8 @@ public sealed class CloudRecoveryService : ICloudRecoveryService
             {
                 // The same key as the live database: the copy is for this phone, or for one that
                 // shares its keychain. Through the live connection, so nothing closes meanwhile.
-                _database.ExportTo(temp, _keys.GetOrCreateKey());
+                // Without what Apple Health gave: that may not be kept in iCloud (spec 23, D2).
+                _database.ExportForCloudTo(temp, _keys.GetOrCreateKey());
                 cancellationToken.ThrowIfCancellationRequested();
                 await _store.WriteAsync(temp, cancellationToken).ConfigureAwait(false);
             }

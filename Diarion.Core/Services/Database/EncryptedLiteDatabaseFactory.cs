@@ -169,12 +169,34 @@ public static class EncryptedLiteDatabaseFactory
     /// Copies documents and the schema version. <c>UserVersion</c> has to travel with the data: the
     /// migration runner reads it to decide what still needs applying, and a copy that lost it would be
     /// re-migrated from zero on restore.
+    /// <para>
+    /// <paramref name="forCloud"/> leaves out what <see cref="CloudCopyRules"/> names: the copy that
+    /// goes to iCloud may not hold what Apple Health gave (spec 23).
+    /// </para>
     /// </summary>
-    public static void CopyAllCollections(LiteDatabase source, LiteDatabase destination)
+    public static void CopyAllCollections(LiteDatabase source, LiteDatabase destination, bool forCloud = false)
     {
         foreach (var name in source.GetCollectionNames())
         {
+            if (forCloud && CloudCopyRules.LeftOutCollections.Contains(name))
+            {
+                continue;
+            }
+
             var docs = source.GetCollection<BsonDocument>(name).FindAll().ToList();
+            if (forCloud && CloudCopyRules.LeftOutFields.TryGetValue(name, out var fields))
+            {
+                // The documents are this query's own, so taking fields out of them changes
+                // nothing in the source.
+                foreach (var doc in docs)
+                {
+                    foreach (var field in fields)
+                    {
+                        doc.Remove(field);
+                    }
+                }
+            }
+
             if (docs.Count > 0)
             {
                 destination.GetCollection<BsonDocument>(name).InsertBulk(docs);

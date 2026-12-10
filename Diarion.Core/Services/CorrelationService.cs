@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Services.Health;
 using Diarion.Services.Workouts;
 
 namespace Diarion.Services;
@@ -43,6 +44,9 @@ public class CorrelationService : ICorrelationService
 
         /// <summary>How long the day's workouts were, on the days that had one.</summary>
         public const string WorkoutMinutes = "WorkoutMinutes";
+
+        /// <summary>Steps of the day, as Apple Health counted them (spec 23, D7).</summary>
+        public const string Steps = "Steps";
     }
 
     private readonly IDiaryService _diaryService;
@@ -51,15 +55,23 @@ public class CorrelationService : ICorrelationService
     private readonly ITodoService _todoService;
     private readonly IFinanceService _financeService;
     private readonly IWorkoutService _workoutService;
+    private readonly IHealthDayStore? _healthDays;
+    private CorrelationService? _diaryOnly;
 
+    /// <param name="healthDays">
+    /// The days Apple Health gave (spec 23). Without it the engine sees the diary alone, which is
+    /// how it worked before that spec and how <see cref="DiaryOnly"/> works still.
+    /// </param>
     public CorrelationService(
         IDiaryService diaryService,
         ICycleLogService cycleLogService,
         IProfileService profileService,
         ITodoService todoService,
         IFinanceService financeService,
-        IWorkoutService workoutService)
+        IWorkoutService workoutService,
+        IHealthDayStore? healthDays = null)
     {
+        _healthDays = healthDays;
         _diaryService = diaryService;
         _cycleLogService = cycleLogService;
         _profileService = profileService;
@@ -67,6 +79,11 @@ public class CorrelationService : ICorrelationService
         _financeService = financeService;
         _workoutService = workoutService;
     }
+
+    public ICorrelationService DiaryOnly => _healthDays is null
+        ? this
+        : _diaryOnly ??= new CorrelationService(
+            _diaryService, _cycleLogService, _profileService, _todoService, _financeService, _workoutService);
 
     /// <summary>
     /// Loads the mood series and every factor series for the window. Shared by the correlation pass
@@ -102,6 +119,7 @@ public class CorrelationService : ICorrelationService
         factors.AddRange(await BuildTaskFactorAsync(start, range.End));
         factors.AddRange(await BuildSpendFactorAsync(start, range.End));
         factors.AddRange(await BuildWorkoutFactorsAsync(start, range.End));
+        await AddHealthAsync(factors, start, range.End);
 
         return (moodByDate, factors);
     }
@@ -365,6 +383,54 @@ public class CorrelationService : ICorrelationService
             (Factors.WorkoutDone, done),
             (Factors.WorkoutMinutes, minutes),
         };
+    }
+
+    /// <summary>
+    /// What Apple Health measured (spec 23), read from the database and never from Health itself.
+    ///
+    /// Sleep joins the series that is already there (D5): a day whose sleep the person typed keeps
+    /// the typed hours, and only the other days take the measured ones. One factor, so there are
+    /// not two hypotheses about the same thing, and its fourteen days fill up sooner.
+    ///
+    /// Steps are a series of their own, of the days that have a count (D7): a day without one is a
+    /// day the phone stayed at home, not a day of standing still.
+    /// </summary>
+    private async Task AddHealthAsync(
+        List<(string Key, Dictionary<DateTime, double> Values)> factors, DateTime start, DateTime end)
+    {
+        if (_healthDays is null)
+        {
+            return;
+        }
+
+        var days = await _healthDays.GetRangeAsync(start, end);
+        if (days is not { Count: > 0 })
+        {
+            return;
+        }
+
+        var sleep = factors.First(f => f.Key == Factors.SleepDuration).Values;
+        var steps = new Dictionary<DateTime, double>();
+
+        foreach (var day in days)
+        {
+            var d = day.Date;
+
+            if (day.SleepHours is { } hours && !sleep.ContainsKey(d))
+            {
+                sleep[d] = hours;
+            }
+
+            if (day.Steps is { } count)
+            {
+                steps[d] = count;
+            }
+        }
+
+        if (steps.Count > 0)
+        {
+            factors.Add((Factors.Steps, steps));
+        }
     }
 
     /// <summary>
