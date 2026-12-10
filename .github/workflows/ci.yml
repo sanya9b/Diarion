@@ -255,6 +255,12 @@ jobs:
               errors.append(
                   "com.apple.developer.healthkit is claimed with no NSHealthShareUsageDescription. "
                   "iOS terminates the app the moment it asks, and App Review rejects it before that.")
+          # Proven by an upload (build 65, 2026-12-10): with the entitlement, App Store Connect
+          # wants the write string too, even from an app that only reads.
+          if health_entitlement and "NSHealthUpdateUsageDescription" not in info:
+              errors.append(
+                  "com.apple.developer.healthkit is claimed with no NSHealthUpdateUsageDescription. "
+                  "App Store Connect refuses the upload (ITMS-90683), whether or not the app writes.")
           if health_compiled and not (health_string and health_entitlement):
               errors.append(
                   "The HEALTHKIT symbol is defined, so IosHealthMetricsSource links HKHealthStore, but "

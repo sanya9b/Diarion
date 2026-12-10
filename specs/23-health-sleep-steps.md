@@ -192,9 +192,12 @@
   повертається на передній план. Згода — у `Preferences` (`PreferencesHealthConsentStore`).
 - **Збірка (R11).** Символ `HEALTHKIT` у `Diarion.csproj`, право `com.apple.developer.healthkit`
   у всіх трьох файлах прав телефона, `NSHealthShareUsageDescription` в `Info.plist` і обох
-  `.lproj`. Перевірка в `ci.yml` вимагає всі три разом або жодного. `NSHealthUpdateUsageDescription`
-  навмисно немає: застосунок на телефоні лише читає; чи вимагає його Apple, покаже перше
-  вивантаження. Файл прав симулятора не чіпано.
+  `.lproj`. Перевірка в `ci.yml` вимагає всі три разом або жодного. Перше вивантаження (запуск
+  48607969379) App Store Connect відхилив: із правом HealthKit він вимагає й
+  `NSHealthUpdateUsageDescription`, хоч застосунок на телефоні лише читає (ITMS-90683). Рядок
+  додано з правдивим текстом: тренування у «Здоров'я» записує застосунок годинника, телефон
+  нічого туди не пише; людині його не показують, бо запису телефон не просить. `ci.yml` тепер
+  вимагає і його. Файл прав симулятора не чіпано.
 - **Сплячий код (R10).** `IHealthDataService`, `HealthDataService`, `ImportSleepDataAsync` і
   рядок `HealthSyncUnsupported` прибрано.
 - **Картка (R9).** «Apple Health» у Налаштуваннях, група «Дані», після автокопій та iCloud: опис,
