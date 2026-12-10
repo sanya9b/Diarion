@@ -460,12 +460,12 @@ One diary for everything — and now easier to share:
 
 ```
 APPLE HEALTH І APPLE WATCH
-За вашим дозволом Diarion читає сон і кроки з Apple Health, щоб показати, як вони пов'язані з настроєм. Тренування, зроблене на Apple Watch, записується у «Здоров'я» й рахується в кільцях Активності. Кожен дозвіл окремий, і без нього застосунок до «Здоров'я» не звертається. Ці дані лишаються на вашому пристрої.
+За вашим дозволом Diarion читає сон і кроки з Apple Health, показує їх у записі дня й шукає, як вони пов'язані з настроєм. Тренування, зроблене на Apple Watch, записується у «Здоров'я» й рахується в кільцях Активності. Кожен дозвіл окремий, і без нього застосунок до «Здоров'я» не звертається. Ці дані лишаються на вашому пристрої.
 ```
 
 English:
 
 ```
 APPLE HEALTH AND APPLE WATCH
-With your permission Diarion reads sleep and steps from Apple Health to show how they relate to your mood. A workout you do on Apple Watch is saved to Health and counts in your Activity rings. Each permission is separate, and without it the app does not touch Health. This data stays on your device.
+With your permission Diarion reads sleep and steps from Apple Health, shows them in your day and looks for how they relate to your mood. A workout you do on Apple Watch is saved to Health and counts in your Activity rings. Each permission is separate, and without it the app does not touch Health. This data stays on your device.
 ```

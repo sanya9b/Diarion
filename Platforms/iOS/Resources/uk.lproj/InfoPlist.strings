@@ -5,6 +5,6 @@
 NSFaceIDUsageDescription = "Дозволяє безпечно розблокувати ваш щоденник.";
 
 /* Spec 23: sleep and steps from Apple Health, read only. */
-NSHealthShareUsageDescription = "Diarion читає сон і кроки, які ви ввімкнули, щоб шукати, як вони пов'язані з вашим настроєм. Вони зберігаються у вашому щоденнику; Diarion нікуди їх не надсилає.";
+NSHealthShareUsageDescription = "Diarion читає сон і кроки, які ви ввімкнули, щоб показувати їх у записі дня та шукати, як вони пов'язані з вашим настроєм. Вони зберігаються у вашому щоденнику; Diarion нікуди їх не надсилає.";
 /* Never shown (the phone only reads); App Store Connect wants it beside the HealthKit entitlement. */
 NSHealthUpdateUsageDescription = "Тренування, які ви робите з Diarion на Apple Watch, записуються у «Здоров'я», щоб рахуватись у кільцях Активності. На iPhone Diarion лише читає «Здоров'я» й нічого туди не записує.";

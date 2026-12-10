@@ -292,6 +292,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ScheduledBackupViewModel>();
         services.AddTransient<CloudRecoveryViewModel>();
         services.AddTransient<HealthAccessViewModel>();
+        services.AddTransient<HealthDayViewModel>();
         services.AddTransient<RecoveryViewModel>();
         services.AddTransient<WorkoutsViewModel>();
         services.AddTransient<WorkoutBuilderViewModel>();

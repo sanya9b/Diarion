@@ -56,7 +56,7 @@
 	     Health card of Profile. Goes together with the entitlement and the HEALTHKIT symbol
 	     (ci.yml). -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>Diarion reads the sleep and the steps you switch on, to find how they go with your mood. They are kept in your diary; Diarion does not send them anywhere.</string>
+	<string>Diarion reads the sleep and the steps you switch on, to show them in your day and to find how they go with your mood. They are kept in your diary; Diarion does not send them anywhere.</string>
 	<!-- The phone only reads: every request passes an empty share set, and this string is never
 	     shown. It is here because App Store Connect refuses an upload with the HealthKit
 	     entitlement and without it (ITMS-90683, build 65, 2026-12-10), so it says what is true:

@@ -127,7 +127,11 @@ public class MainViewModelTests
             new TourViewModel(_profileServiceMock.Object, new TourService()),
             _moodIconSetsMock.Object,
             new QuickNoteViewModel(new Mock<INoteService>().Object),
-            new WorkoutDayViewModel(_workoutServiceMock.Object, _navigationServiceMock.Object, TimeProvider.System));
+            new WorkoutDayViewModel(_workoutServiceMock.Object, _navigationServiceMock.Object, TimeProvider.System),
+            new HealthDayViewModel(
+                new Mock<Diarion.Services.Health.IHealthSyncService>().Object,
+                new Mock<Diarion.Services.Health.IHealthDayStore>().Object,
+                TimeProvider.System));
     }
 
     [Fact]

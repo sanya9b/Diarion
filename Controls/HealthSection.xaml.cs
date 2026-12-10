@@ -37,6 +37,20 @@ public partial class HealthSection : ContentView
     }
 
     /// <summary>
+    /// The day's steps from Apple Health as a ready line ("8,432 · Apple Health"); empty when there
+    /// is nothing to show, and then the row is not there. Set by the page, like the flags above.
+    /// </summary>
+    public static readonly BindableProperty StepsProperty = BindableProperty.Create(
+        nameof(Steps), typeof(string), typeof(HealthSection), string.Empty,
+        propertyChanged: (bindable, _, value) => ((HealthSection)bindable).ShowSteps(value as string));
+
+    public string Steps
+    {
+        get => (string)GetValue(StepsProperty);
+        set => SetValue(StepsProperty, value);
+    }
+
+    /// <summary>
     /// What the period chip does. The page hands in the recording panel's open command; the entry this
     /// block binds to knows nothing about the cycle log, and should not.
     /// </summary>
@@ -50,6 +64,12 @@ public partial class HealthSection : ContentView
     /// <summary>Where the period panel grows from: the chip, which its copy covers. Page coordinates; null while hidden.</summary>
     public Rect? GetCycleChipAnchor() =>
         CycleChip.IsVisible && CycleChip.Width > 0 ? VisualTreeGeometry.BoundsOnPage(CycleChip) : null;
+
+    private void ShowSteps(string? line)
+    {
+        StepsValue.Text = line ?? string.Empty;
+        StepsRow.IsVisible = !string.IsNullOrEmpty(line);
+    }
 
     private void OnCycleChipTapped(object? sender, TappedEventArgs e)
     {

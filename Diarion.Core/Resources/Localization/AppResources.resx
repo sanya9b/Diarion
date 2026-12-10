@@ -3080,7 +3080,7 @@
     <value>Apple Health</value>
   </data>
   <data name="HealthCardDescription" xml:space="preserve">
-    <value>Diarion can read your sleep and your steps from the Health app and look for how they go with your mood and energy. What it reads is kept in your diary on this iPhone and is not sent anywhere; the iCloud copy is made without it.</value>
+    <value>Diarion can read your sleep and your steps from the Health app, show them in the day's entry and look for how they go with your mood and energy. What it reads is kept in your diary on this iPhone and is not sent anywhere; the iCloud copy is made without it.</value>
   </data>
   <data name="HealthSleepLabel" xml:space="preserve">
     <value>Sleep</value>
@@ -3098,13 +3098,13 @@
     <value>Sleep from Apple Health</value>
   </data>
   <data name="HealthConsentSleepText" xml:space="preserve">
-    <value>Diarion will read only how long you slept each night, to look for how sleep goes with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
+    <value>Diarion will read only how long you slept each night, to show it in the day's entry and to look for how sleep goes with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
   </data>
   <data name="HealthConsentStepsTitle" xml:space="preserve">
     <value>Steps from Apple Health</value>
   </data>
   <data name="HealthConsentStepsText" xml:space="preserve">
-    <value>Diarion will read only how many steps you took each day, to look for how they go with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
+    <value>Diarion will read only how many steps you took each day, to show them in the day's entry and to look for how they go with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
   </data>
   <data name="HealthConsentContinue" xml:space="preserve">
     <value>Continue</value>
@@ -3132,6 +3132,12 @@
   </data>
   <data name="HealthStatsOpen" xml:space="preserve">
     <value>Switch on in Settings ›</value>
+  </data>
+  <data name="HealthDaySleepFormat" xml:space="preserve">
+    <value>Apple Health: {0}</value>
+  </data>
+  <data name="HealthDayStepsFormat" xml:space="preserve">
+    <value>{0} · Apple Health</value>
   </data>
   <data name="StatsKpiWorkouts" xml:space="preserve">
     <value>Workouts</value>

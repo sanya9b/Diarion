@@ -3080,7 +3080,7 @@
     <value>Apple Health</value>
   </data>
   <data name="HealthCardDescription" xml:space="preserve">
-    <value>Diarion може читати ваш сон і кроки зі «Здоров'я» та шукати, як вони пов'язані з настроєм і енергією. Прочитане зберігається у вашому щоденнику на цьому iPhone і нікуди не надсилається; копія в iCloud робиться без нього.</value>
+    <value>Diarion може читати ваш сон і кроки зі «Здоров'я», показувати їх у записі дня та шукати, як вони пов'язані з настроєм і енергією. Прочитане зберігається у вашому щоденнику на цьому iPhone і нікуди не надсилається; копія в iCloud робиться без нього.</value>
   </data>
   <data name="HealthSleepLabel" xml:space="preserve">
     <value>Сон</value>
@@ -3098,13 +3098,13 @@
     <value>Сон з Apple Health</value>
   </data>
   <data name="HealthConsentSleepText" xml:space="preserve">
-    <value>Diarion читатиме лише те, скільки ви спали щоночі, щоб шукати, як сон пов'язаний із вашим настроєм та енергією. Числа зберігаються у вашому щоденнику на цьому iPhone; Diarion нікуди їх не надсилає, і копія в iCloud робиться без них. Далі iOS сама запитає про дозвіл.</value>
+    <value>Diarion читатиме лише те, скільки ви спали щоночі, щоб показувати це в записі дня та шукати, як сон пов'язаний із вашим настроєм та енергією. Числа зберігаються у вашому щоденнику на цьому iPhone; Diarion нікуди їх не надсилає, і копія в iCloud робиться без них. Далі iOS сама запитає про дозвіл.</value>
   </data>
   <data name="HealthConsentStepsTitle" xml:space="preserve">
     <value>Кроки з Apple Health</value>
   </data>
   <data name="HealthConsentStepsText" xml:space="preserve">
-    <value>Diarion читатиме лише те, скільки кроків ви пройшли за день, щоб шукати, як вони пов'язані з вашим настроєм та енергією. Числа зберігаються у вашому щоденнику на цьому iPhone; Diarion нікуди їх не надсилає, і копія в iCloud робиться без них. Далі iOS сама запитає про дозвіл.</value>
+    <value>Diarion читатиме лише те, скільки кроків ви пройшли за день, щоб показувати це в записі дня та шукати, як вони пов'язані з вашим настроєм та енергією. Числа зберігаються у вашому щоденнику на цьому iPhone; Diarion нікуди їх не надсилає, і копія в iCloud робиться без них. Далі iOS сама запитає про дозвіл.</value>
   </data>
   <data name="HealthConsentContinue" xml:space="preserve">
     <value>Далі</value>
@@ -3132,6 +3132,12 @@
   </data>
   <data name="HealthStatsOpen" xml:space="preserve">
     <value>Увімкнути в Налаштуваннях ›</value>
+  </data>
+  <data name="HealthDaySleepFormat" xml:space="preserve">
+    <value>Apple Health: {0}</value>
+  </data>
+  <data name="HealthDayStepsFormat" xml:space="preserve">
+    <value>{0} · Apple Health</value>
   </data>
   <data name="StatsKpiWorkouts" xml:space="preserve">
     <value>Тренувань</value>

@@ -39,7 +39,14 @@ public interface IHealthSyncService
     /// </summary>
     Task<bool> HasRecentDataAsync(HealthMetric metric);
 
-    /// <summary>Stored days changed: a screen that shows hypotheses may want to count again.</summary>
+    /// <summary>
+    /// Today's steps so far, asked of Health now and kept nowhere: today is not over, so it is not
+    /// stored and takes no part in the hypotheses; the day screen shows it. Null when steps are
+    /// switched off, there is no Health here, Health does not answer, or nothing was walked yet.
+    /// </summary>
+    Task<int?> GetStepsTodayAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Stored days changed: a screen that shows them or counts with them may want to read again.</summary>
     event EventHandler? Changed;
 }
 
@@ -196,6 +203,39 @@ public sealed class HealthSyncService : IHealthSyncService
     {
         var latest = await _store.LatestDayAsync(metric).ConfigureAwait(false);
         return latest is { } day && day >= Today().AddDays(-QuietDays);
+    }
+
+    public async Task<int?> GetStepsTodayAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsEnabled(HealthMetric.Steps))
+        {
+            return null;
+        }
+
+        var today = Today();
+        try
+        {
+            var steps = await _source.GetStepsAsync(today, today, cancellationToken).ConfigureAwait(false);
+            foreach (var (day, count) in steps)
+            {
+                if (day.Date == today)
+                {
+                    return count > 0 ? count : null;
+                }
+            }
+
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // A locked phone, Health not answering: the day screen shows the day without the number.
+            System.Diagnostics.Debug.WriteLine($"Reading today's steps failed: {ex}");
+            return null;
+        }
     }
 
     private DateTime Today() => _clock.GetLocalNow().Date;

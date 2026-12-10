@@ -298,6 +298,55 @@ public class HealthSyncServiceTests : IDisposable
         changed.Should().Be(1);
     }
 
+    // ---- today's steps, for the day screen ----------------------------------------------
+
+    [Fact]
+    public async Task StepsToday_AreReadNow_AndStoredNowhere()
+    {
+        _source.Steps[Today] = 3210;
+        _source.Steps[Today.AddDays(-1)] = 8400;
+        await _service.SetEnabledAsync(HealthMetric.Steps, true);
+        _source.StepReads.Clear();
+
+        (await _service.GetStepsTodayAsync()).Should().Be(3210);
+
+        _source.StepReads.Should().ContainSingle().Which.Should().Be((Today, Today));
+        (await Rows()).Select(r => r.Date).Should().Equal(new[] { Today.AddDays(-1) }, "today is shown, not kept");
+    }
+
+    [Fact]
+    public async Task StepsToday_WithTheSwitchOff_AsksHealthNothing()
+    {
+        _source.Steps[Today] = 3210;
+
+        (await _service.GetStepsTodayAsync()).Should().BeNull();
+
+        _source.StepReads.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task StepsToday_NothingWalked_OrHealthSilent_IsNoNumber()
+    {
+        await _service.SetEnabledAsync(HealthMetric.Steps, true);
+        (await _service.GetStepsTodayAsync()).Should().BeNull("Health has no sample for today");
+
+        _source.Steps[Today] = 0;
+        (await _service.GetStepsTodayAsync()).Should().BeNull("a day without a step is a day without data");
+
+        _source.Failure = new InvalidOperationException("Health is locked");
+        (await _service.GetStepsTodayAsync()).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task StepsToday_AreShownToAReadOnlyDiaryToo()
+    {
+        _source.Steps[Today] = 3210;
+        await _service.SetEnabledAsync(HealthMetric.Steps, true);
+        _guard.CanWrite = false;
+
+        (await _service.GetStepsTodayAsync()).Should().Be(3210, "showing a number adds nothing to the diary");
+    }
+
     // ---- a switch that is on with nothing behind it ------------------------------------
 
     [Fact]

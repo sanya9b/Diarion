@@ -55,6 +55,13 @@
                 <controls:RatingView Grid.Column="1" Value="{Binding HealthStatus}" MaxValue="5" VerticalOptions="Center" HorizontalOptions="Start" />
             </Grid>
 
+            <!-- The day's steps from Apple Health (spec 23, D16): a ready line handed in by the page,
+                 and the row is gone when there is none. Read-only: steps are measured, not typed. -->
+            <Grid x:Name="StepsRow" ColumnDefinitions="100, *" ColumnSpacing="12" IsVisible="False">
+                <Label Grid.Column="0" Text="{x:Static localization:AppResources.HealthStepsLabel}" VerticalOptions="Center" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                <Label x:Name="StepsValue" Grid.Column="1" VerticalOptions="Center" FontSize="13" FontAttributes="Bold" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+            </Grid>
+
             <!-- Text Field for Notes -->
             <Border Style="{StaticResource Field}" MinimumHeightRequest="36" Padding="12,4" Margin="0,2,0,0">
                 <Editor Text="{Binding HealthNotes}" Placeholder="{x:Static localization:AppResources.NotePlaceholder}" BackgroundColor="Transparent" TextColor="{DynamicResource Theme_Midnight_Snow}" PlaceholderColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" VerticalOptions="Center" AutoSize="TextChanges" MinimumHeightRequest="0" />

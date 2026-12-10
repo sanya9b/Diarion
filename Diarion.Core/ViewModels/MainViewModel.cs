@@ -46,6 +46,9 @@ public partial class MainViewModel : BaseViewModel
     /// <summary>The "Workouts" block of the day (spec 22, D8): there only when the day has something to say.</summary>
     public Workouts.WorkoutDayViewModel WorkoutDay { get; }
 
+    /// <summary>What Apple Health measured for the day (spec 23, D16): a line for the sleep block, a line for the health block.</summary>
+    public HealthDayViewModel HealthDay { get; }
+
     [ObservableProperty]
     private DiaryEntryViewModel? _currentEntry;
 
@@ -120,6 +123,7 @@ public partial class MainViewModel : BaseViewModel
         IMoodIconSetService moodIconSets,
         QuickNoteViewModel quickNote,
         Workouts.WorkoutDayViewModel workoutDay,
+        HealthDayViewModel healthDay,
         ICrashReporter? crashReporter = null,
         Diarion.Services.Review.IReviewPromptService? reviewPrompt = null)
     {
@@ -142,6 +146,7 @@ public partial class MainViewModel : BaseViewModel
         Tour = tour;
         QuickNote = quickNote;
         WorkoutDay = workoutDay;
+        HealthDay = healthDay;
 
         Title = Diarion.Resources.Localization.AppResources.MyEntriesTitle;
 
@@ -394,6 +399,10 @@ public partial class MainViewModel : BaseViewModel
         {
             IsBusy = wasBusy;
         }
+
+        // What Apple Health measured for the day. After the busy scope on purpose: it writes nothing
+        // into the entry, and autosave is not held while Health is asked for today's steps.
+        await HealthDay.LoadAsync(date);
 
         if (IsPlannerMode)
         {

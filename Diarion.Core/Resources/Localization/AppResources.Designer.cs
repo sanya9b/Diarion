@@ -3801,6 +3801,14 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("HealthStatsOpen", resourceCulture) ?? string.Empty; }
         }
 
+        public static string HealthDaySleepFormat {
+            get { return ResourceManager.GetString("HealthDaySleepFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthDayStepsFormat {
+            get { return ResourceManager.GetString("HealthDayStepsFormat", resourceCulture) ?? string.Empty; }
+        }
+
         public static string StatsKpiWorkouts {
             get { return ResourceManager.GetString("StatsKpiWorkouts", resourceCulture) ?? string.Empty; }
         }

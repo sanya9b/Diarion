@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+using Diarion.Models;
+using Diarion.Resources.Localization;
+using Diarion.Services.Health;
+using Diarion.ViewModels;
+using FluentAssertions;
+using Moq;
+using Xunit;
+
+namespace Diarion.Tests;
+
+/// <summary>
+/// What Apple Health measured for the day, on the day screen (spec 23, D16): the night in the sleep
+/// block, the steps in the health block, only for a metric that is switched on; a past day from the
+/// database, today's steps from Health itself.
+/// </summary>
+public class HealthDayViewModelTests : IDisposable
+{
+    /// <summary>Thursday morning, ten o'clock in Kyiv.</summary>
+    private static readonly DateTime Today = new(2026, 12, 10);
+
+    private readonly CultureInfo? _cultureBefore = AppResources.Culture;
+    private readonly Mock<IHealthSyncService> _health = new();
+    private readonly Mock<IHealthDayStore> _days = new();
+    private readonly Dictionary<DateTime, HealthDay> _rows = new();
+    private readonly Dictionary<HealthMetric, bool> _enabled = new()
+    {
+        [HealthMetric.Sleep] = true,
+        [HealthMetric.Steps] = true,
+    };
+
+    private int? _stepsToday;
+
+    public HealthDayViewModelTests()
+    {
+        AppResources.Culture = new CultureInfo("en");
+
+        _health.SetupGet(h => h.IsAvailable).Returns(true);
+        _health.Setup(h => h.IsEnabled(It.IsAny<HealthMetric>())).Returns((HealthMetric m) => _enabled[m]);
+        _health.Setup(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => _stepsToday);
+        _days.Setup(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+             .ReturnsAsync((DateTime first, DateTime _) => RowsOf(first));
+    }
+
+    public void Dispose() => AppResources.Culture = _cultureBefore;
+
+    private IReadOnlyList<HealthDay> RowsOf(DateTime day) =>
+        _rows.TryGetValue(day, out var row) ? new[] { row } : Array.Empty<HealthDay>();
+
+    private HealthDayViewModel Create()
+    {
+        // A test has no screen thread: what Health announces is read where it is announced.
+        var context = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        try
+        {
+            return new HealthDayViewModel(_health.Object, _days.Object, new HealthTestClock(Today.AddHours(10)));
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+        }
+    }
+
+    private void Row(DateTime day, double? sleepHours = null, int? steps = null) =>
+        _rows[day] = new HealthDay { Id = HealthDay.KeyOf(day), SleepHours = sleepHours, Steps = steps };
+
+    [Fact]
+    public async Task APastDay_ShowsTheNightAndTheSteps_FromTheDatabase()
+    {
+        Row(Today.AddDays(-2), sleepHours: 7.42, steps: 8432);
+        var day = Create();
+
+        await day.LoadAsync(Today.AddDays(-2));
+
+        day.Sleep.Should().Be("Apple Health: 07 h 25 m");
+        day.Steps.Should().Be("8,432 · Apple Health");
+        day.HasSleep.Should().BeTrue();
+        day.HasSteps.Should().BeTrue();
+        _health.Verify(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>()), Times.Never,
+            "a day that is over is read from the database");
+    }
+
+    [Fact]
+    public async Task Today_ShowsLastNight_AndTheStepsWalkedSoFar_AskedOfHealthNow()
+    {
+        Row(Today, sleepHours: 6.5);
+        _stepsToday = 3210;
+        var day = Create();
+
+        await day.LoadAsync(Today.AddHours(9));
+
+        day.Sleep.Should().Be("Apple Health: 06 h 30 m");
+        day.Steps.Should().Be("3,210 · Apple Health");
+    }
+
+    [Fact]
+    public async Task ADayHealthHasNothingFor_ShowsNothing()
+    {
+        var day = Create();
+
+        await day.LoadAsync(Today.AddDays(-1));
+
+        day.Sleep.Should().BeEmpty();
+        day.Steps.Should().BeEmpty();
+        day.HasSleep.Should().BeFalse();
+        day.HasSteps.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AMetricThatIsSwitchedOff_IsNotShown_EvenWhenARowHasIt()
+    {
+        // Rows that came with a copy, on a phone where the person has not switched the metric on.
+        Row(Today.AddDays(-1), sleepHours: 8, steps: 9000);
+        _enabled[HealthMetric.Sleep] = false;
+        var day = Create();
+
+        await day.LoadAsync(Today.AddDays(-1));
+
+        day.Sleep.Should().BeEmpty();
+        day.Steps.Should().Be("9,000 · Apple Health");
+    }
+
+    [Fact]
+    public async Task WithBothSwitchesOff_NothingIsRead()
+    {
+        _enabled[HealthMetric.Sleep] = false;
+        _enabled[HealthMetric.Steps] = false;
+        var day = Create();
+
+        await day.LoadAsync(Today);
+
+        day.Sleep.Should().BeEmpty();
+        day.Steps.Should().BeEmpty();
+        _days.Verify(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()), Times.Never);
+        _health.Verify(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GoingToAnotherDay_ReplacesWhatWasShown()
+    {
+        Row(Today.AddDays(-2), sleepHours: 7, steps: 5000);
+        var day = Create();
+        await day.LoadAsync(Today.AddDays(-2));
+
+        await day.LoadAsync(Today.AddDays(-3));
+
+        day.Sleep.Should().BeEmpty("the other day has nothing");
+        day.Steps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WhenHealthSaysItChanged_TheDayOnScreenIsReadAgain()
+    {
+        var day = Create();
+        await day.LoadAsync(Today.AddDays(-1));
+        day.Steps.Should().BeEmpty();
+
+        // The first reading after the switch went on has just ended.
+        Row(Today.AddDays(-1), sleepHours: 7.5, steps: 10250);
+        _health.Raise(h => h.Changed += null, EventArgs.Empty);
+
+        day.Sleep.Should().Be("Apple Health: 07 h 30 m");
+        day.Steps.Should().Be("10,250 · Apple Health");
+    }
+
+    [Fact]
+    public void BeforeAnyDayIsShown_AChangeInHealthReadsNothing()
+    {
+        Create();
+
+        _health.Raise(h => h.Changed += null, EventArgs.Empty);
+
+        _days.Verify(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HealthThatFails_LeavesTheDayWithoutItsNumbers_AndThrowsNothing()
+    {
+        Row(Today, sleepHours: 7);
+        _health.Setup(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>()))
+               .ThrowsAsync(new InvalidOperationException("Health is locked"));
+        var day = Create();
+
+        var load = () => day.LoadAsync(Today);
+
+        await load.Should().NotThrowAsync();
+        day.Steps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ADayAskedForWhileAnotherIsBeingRead_Wins()
+    {
+        Row(Today.AddDays(-5), sleepHours: 5, steps: 1111);
+        Row(Today.AddDays(-4), sleepHours: 9, steps: 2222);
+        var slow = new TaskCompletionSource<IReadOnlyList<HealthDay>>();
+        _days.Setup(d => d.GetRangeAsync(Today.AddDays(-5), Today.AddDays(-5))).Returns(slow.Task);
+        var day = Create();
+
+        var first = day.LoadAsync(Today.AddDays(-5));
+        await day.LoadAsync(Today.AddDays(-4));
+        slow.SetResult(new[] { _rows[Today.AddDays(-5)] });
+        await first;
+
+        day.Steps.Should().Be("2,222 · Apple Health", "the answer for the day left behind is dropped");
+        day.Sleep.Should().Be("Apple Health: 09 h 00 m");
+    }
+
+    [Fact]
+    public async Task Ukrainian_SaysItInUkrainian()
+    {
+        AppResources.Culture = new CultureInfo("uk");
+        Row(Today.AddDays(-2), sleepHours: 7.42, steps: 8432);
+        var day = Create();
+
+        await day.LoadAsync(Today.AddDays(-2));
+
+        day.Sleep.Should().Be("Apple Health: 07 год 25 хв");
+        day.Steps.Should().EndWith(" · Apple Health").And.StartWith("8").And.Contain("432");
+    }
+}

@@ -16,6 +16,12 @@
                     <Label Text="{Binding SleepDurationText}" FontAttributes="Bold" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" VerticalOptions="Center" />
                 </HorizontalStackLayout>
             </Grid>
+
+            <!-- What Apple Health measured for the night (spec 23, D16): a ready line handed in by the
+                 page, and no line at all when there is none. Read-only: what is typed below stays the
+                 person's own, beside it. -->
+            <Label x:Name="MeasuredSleepLabel" IsVisible="False" FontSize="12" FontAttributes="Bold"
+                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
             
             <Grid ColumnDefinitions="Auto, *, Auto, *" ColumnSpacing="8" VerticalOptions="Center">
                 <Label Grid.Column="0" Text="{x:Static localization:AppResources.SleepStartLabel}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" VerticalOptions="Center" />
