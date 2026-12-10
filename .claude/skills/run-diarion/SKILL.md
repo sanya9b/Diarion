@@ -109,7 +109,9 @@ points the database and cache at a throwaway folder: the real database is never 
 mock diary is not seeded, and saving there is allowed. `DIARION_SANDBOX_ONBOARDING=1` on top shows
 onboarding again without touching the real preference. `DIARION_SANDBOX_THEME=Dark` (or `Light`, `Pink`)
 forces the theme for the run, again without writing the real one. The encryption key still comes from
-the real SecureStorage, so nothing new is created there either. Other MAUI `Preferences` (language,
+the real SecureStorage, so nothing new is created there either. `DIARION_SANDBOX_HEALTH=1` gives the
+run a made-up Apple Health (a night and a step count for every day; the two switches are kept in
+memory), so the "Apple Health" card in Settings → Data and what it feeds can be seen on Windows. Other MAUI `Preferences` (language,
 reminder settings) are NOT sandboxed — do not change them in a sandbox run.
 
 ```bash

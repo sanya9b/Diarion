@@ -4,5 +4,5 @@
 
 NSFaceIDUsageDescription = "Allows you to securely unlock your diary.";
 
-/* Removed for v1 with the HealthKit entitlement and the Info.plist key — see Entitlements.plist:
-   NSHealthShareUsageDescription = "Used to read sleep data and populate your diary automatically."; */
+/* Spec 23: sleep and steps from Apple Health, read only. */
+NSHealthShareUsageDescription = "Diarion reads the sleep and the steps you switch on, to find how they go with your mood. They are kept in your diary; Diarion does not send them anywhere.";

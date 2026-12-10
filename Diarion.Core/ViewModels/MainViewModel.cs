@@ -10,7 +10,6 @@ using Diarion.Diagnostics;
 using Diarion.Messages;
 using Diarion.Models;
 using Diarion.Services;
-using Diarion.Core.Services;
 using Diarion.Helpers;
 using Diarion.Services.Store;
 
@@ -25,7 +24,6 @@ public partial class MainViewModel : BaseViewModel
     private readonly IDiaryHabitSyncService _diaryHabitSyncService;
     private readonly INavigationService _navigationService;
     private readonly IDialogService _dialogService;
-    private readonly IHealthDataService _healthDataService;
     private readonly IProfileService _profileService;
     private readonly IGuidedPromptService _guidedPromptService;
     private readonly IMoodIconSetService _moodIconSets;
@@ -111,7 +109,6 @@ public partial class MainViewModel : BaseViewModel
         IDiaryHabitSyncService diaryHabitSyncService,
         INavigationService navigationService,
         IDialogService dialogService,
-        IHealthDataService healthDataService,
         IProfileService profileService,
         IGuidedPromptService guidedPromptService,
         CalendarSectionViewModel calendarSection,
@@ -133,7 +130,6 @@ public partial class MainViewModel : BaseViewModel
         _diaryHabitSyncService = diaryHabitSyncService;
         _navigationService = navigationService;
         _dialogService = dialogService;
-        _healthDataService = healthDataService;
         _profileService = profileService;
         _guidedPromptService = guidedPromptService;
         _moodIconSets = moodIconSets;
@@ -438,30 +434,6 @@ public partial class MainViewModel : BaseViewModel
 
     [RelayCommand]
     public async Task OpenPromptLibraryAsync() => await _navigationService.NavigateToAsync("PromptLibrary");
-
-    [RelayCommand]
-    public async Task ImportSleepDataAsync()
-    {
-        if (CurrentEntry == null) return;
-
-        if (!await _healthDataService.IsSupportedAsync())
-        {
-            await _dialogService.ShowAlertAsync(
-                Diarion.Resources.Localization.AppResources.AlertError,
-                Diarion.Resources.Localization.AppResources.HealthSyncUnsupported);
-            return;
-        }
-
-        var hasPermission = await _healthDataService.RequestPermissionsAsync();
-        if (hasPermission)
-        {
-            var data = await _healthDataService.GetSleepDataAsync(CurrentEntry.Date);
-            if (data.SleepStart.HasValue)
-                CurrentEntry.SleepStart = data.SleepStart;
-            if (data.SleepEnd.HasValue)
-                CurrentEntry.SleepEnd = data.SleepEnd;
-        }
-    }
 
     [RelayCommand]
     public async Task SaveEntryAsync()

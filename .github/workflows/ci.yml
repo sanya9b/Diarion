@@ -140,7 +140,7 @@ jobs:
 
   # Nothing in CI compiled the iOS target until this job existed. The tests job builds Core and
   # Tests (plain net10.0), the android job builds the Android head — so everything under
-  # Platforms/iOS was checked by exactly one thing: remembering to check it. HealthDataService,
+  # Platforms/iOS was checked by exactly one thing: remembering to check it. The HealthKit source,
   # the biometrics code and the notification delegate all live there.
   #
   # windows-latest, not macOS. `-t:Compile` runs Roslyn and the XAML source generator against the
@@ -232,7 +232,19 @@ jobs:
           # shipped broken for months: the usage string was there, the entitlement was not, and
           # HealthKit authorisation came back unsuccessful with no error anywhere.
           health_string = "NSHealthShareUsageDescription" in info
-          health_entitlement = bool(entitlements.get("com.apple.developer.healthkit"))
+          # A build signs with exactly one of the three entitlement files (plain, with the widgets,
+          # with iCloud), so the key is either in all of them or in none.
+          health_files = {
+              name: bool(plist("Platforms/iOS/" + name).get("com.apple.developer.healthkit"))
+              for name in ("Entitlements.plist", "Entitlements.Widgets.plist", "Entitlements.Cloud.plist")
+          }
+          if len(set(health_files.values())) > 1:
+              errors.append(
+                  "com.apple.developer.healthkit is in some entitlement files and not in others: "
+                  + ", ".join(f"{name}={'yes' if has else 'no'}" for name, has in health_files.items())
+                  + ". A build signs with one of them, so Health would work in one build and fail "
+                  "silently in another.")
+          health_entitlement = all(health_files.values())
           health_compiled = "HEALTHKIT" in " ".join(
               re.findall(r"<DefineConstants>(.*?)</DefineConstants>", csproj, re.S))
           if health_string and not health_entitlement:
@@ -245,7 +257,7 @@ jobs:
                   "iOS terminates the app the moment it asks, and App Review rejects it before that.")
           if health_compiled and not (health_string and health_entitlement):
               errors.append(
-                  "The HEALTHKIT symbol is defined, so HealthDataService links HKHealthStore, but "
+                  "The HEALTHKIT symbol is defined, so IosHealthMetricsSource links HKHealthStore, but "
                   "the usage string or the entitlement is missing. Apple scans the binary for API "
                   "references: this is ITMS-90683 at upload, not a review comment.")
           if not health_compiled and (health_string or health_entitlement):

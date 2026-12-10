@@ -129,11 +129,13 @@ public partial class App : Application
             ClearRetiredAppActions();
             StartScheduledBackup(services);
             StartCloudRecoveryCopy(services);
+            StartHealthSync(services);
             ReportRolledBackMigration(services);
         };
         window.Resumed += async (s, e) =>
         {
             await CheckSecurityAsync(window, coldStart: false);
+            StartHealthSync(services);
         };
 
         return window;
@@ -393,6 +395,29 @@ public partial class App : Application
         {
             System.Diagnostics.Debug.WriteLine($"iCloud recovery consent failed: {ex}");
         }
+    }
+
+    /// <summary>
+    /// Sleep and steps from Apple Health, for what the person has switched on (spec 23, D12). Read
+    /// when the app comes to the front, because Health is closed to an app while the phone is
+    /// locked; the service itself does nothing when the last reading was a short while ago.
+    /// </summary>
+    private static void StartHealthSync(IServiceProvider? services)
+    {
+        var health = services?.GetService<Diarion.Services.Health.IHealthSyncService>();
+        if (health is null || !health.IsAvailable) return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await health.SyncAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Health sync failed: {ex}");
+            }
+        });
     }
 
     /// <summary>The daily copy, on the same launch hook and after the same pause as the autocopies.</summary>

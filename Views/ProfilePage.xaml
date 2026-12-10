@@ -774,6 +774,47 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- Apple Health (spec 23). Its BindingContext is HealthAccessViewModel, set in
+                     ProfilePage.xaml.cs. Two switches, each asked about by itself: a switch going on
+                     shows the app's own words and then the system's sheet for that one metric; going
+                     off deletes what was gathered. The amber line is a month of nothing from Health
+                     under a switch that is on, which is how a "no" on the system's sheet looks from
+                     here. Shown only where there is a Health (iPhone). -->
+                <Border x:Name="HealthCard" x:DataType="viewmodels:HealthAccessViewModel"
+                        Style="{StaticResource Card}" IsVisible="{Binding IsSupported}">
+                    <Border.Shadow>
+                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
+                    </Border.Shadow>
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{x:Static localization:AppResources.HealthCardTitle}" Style="{StaticResource SectionHeader}" />
+
+                        <Label Text="{x:Static localization:AppResources.HealthCardDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{x:Static localization:AppResources.HealthSleepLabel}" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{x:Static localization:AppResources.HealthSleepDetail}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding IsSleepEnabled}" IsEnabled="{Binding IsNotBusy}" VerticalOptions="Center"
+                                    SemanticProperties.Description="{x:Static localization:AppResources.HealthSleepLabel}" />
+                        </Grid>
+                        <Label Text="{x:Static localization:AppResources.HealthQuietHint}" IsVisible="{Binding ShowSleepQuietHint}"
+                               FontSize="12" TextColor="{DynamicResource Theme_Amber}" />
+
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{x:Static localization:AppResources.HealthStepsLabel}" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{x:Static localization:AppResources.HealthStepsDetail}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding IsStepsEnabled}" IsEnabled="{Binding IsNotBusy}" VerticalOptions="Center"
+                                    SemanticProperties.Description="{x:Static localization:AppResources.HealthStepsLabel}" />
+                        </Grid>
+                        <Label Text="{x:Static localization:AppResources.HealthQuietHint}" IsVisible="{Binding ShowStepsQuietHint}"
+                               FontSize="12" TextColor="{DynamicResource Theme_Amber}" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- Crash report. Hidden entirely until something has actually crashed. -->
                 <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
                         Stroke="{DynamicResource Theme_Coral}"

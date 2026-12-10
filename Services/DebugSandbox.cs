@@ -64,6 +64,18 @@ internal static class DebugSandbox
         }
     }
 
+    /// <summary>
+    /// <c>DIARION_SANDBOX_HEALTH=1</c> gives a sandbox run a made-up Apple Health
+    /// (<c>DebugHealthMetricsSource</c>), so the card in Profile and what it feeds can be looked at
+    /// where there is no Health. The switches of such a run are kept in memory, not in preferences.
+    /// </summary>
+    public static bool FakesHealth =>
+#if DEBUG
+        DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_HEALTH") == "1";
+#else
+        false;
+#endif
+
     public static bool ShowsOnboarding =>
 #if DEBUG
         DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_ONBOARDING") == "1";

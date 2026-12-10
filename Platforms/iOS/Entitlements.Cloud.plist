@@ -23,5 +23,8 @@
 	<array>
 		<string>iCloud.org.diarion.app</string>
 	</array>
+	<!-- Spec 23: HealthKit, read only, as in Entitlements.plist, where the reasons are written. -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
 </dict>
 </plist>

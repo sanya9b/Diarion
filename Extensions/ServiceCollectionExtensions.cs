@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Diarion.Services;
 using Diarion.Services.Database;
-using Diarion.Core.Services;
 using Diarion.Services.Ai.Reports;
 using Diarion.Services.Backup;
 using Diarion.Services.Store;
@@ -77,6 +76,25 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStatisticsService, StatisticsService>();
         // Spec 23: what Apple Health measured, a row per day. The correlations read it from here.
         services.AddSingleton<Diarion.Services.Health.IHealthDayStore, Diarion.Services.Health.HealthDayStore>();
+        // Sleep and steps come into it from Health, a switch per metric, where there is a Health:
+        // the HEALTHKIT symbol is the iPhone build's (Diarion.csproj), everywhere else the source
+        // is empty and the card in Profile is not shown.
+#if IOS && HEALTHKIT
+        services.AddSingleton<Diarion.Services.Health.IHealthMetricsSource, IosHealthMetricsSource>();
+#else
+        services.AddSingleton<Diarion.Services.Health.IHealthMetricsSource, Diarion.Services.Health.NullHealthMetricsSource>();
+#endif
+        services.AddSingleton<Diarion.Services.Health.IHealthConsentStore, PreferencesHealthConsentStore>();
+#if DEBUG
+        // A sandbox run can ask for a made-up Health, to look at the card where there is none. The
+        // later registration is the one that is resolved.
+        if (DebugSandbox.FakesHealth)
+        {
+            services.AddSingleton<Diarion.Services.Health.IHealthMetricsSource, DebugHealthMetricsSource>();
+            services.AddSingleton<Diarion.Services.Health.IHealthConsentStore, Diarion.Services.Health.InMemoryHealthConsentStore>();
+        }
+#endif
+        services.AddSingleton<Diarion.Services.Health.IHealthSyncService, Diarion.Services.Health.HealthSyncService>();
         services.AddSingleton<ICorrelationService, CorrelationService>();
         services.AddSingleton<IMenuConfigurationService, MenuConfigurationService>();
         services.AddSingleton<IOnboardingModuleService, OnboardingModuleService>();
@@ -109,7 +127,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IExportService, ExportService>();
         services.AddSingleton<INavigationService, MauiNavigationService>();
         services.AddSingleton<IDialogService, MauiDialogService>();
-        services.AddSingleton<IHealthDataService, HealthDataService>();
         services.AddSingleton<IFileSystemService, MauiFileSystemService>();
         services.AddSingleton<IShareService, MauiShareService>();
         // Rating request (growth, 2026-11-13): the policy is shared, the sheet is iOS-only for now.
@@ -265,6 +282,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SnapshotPreviewViewModel>();
         services.AddTransient<ScheduledBackupViewModel>();
         services.AddTransient<CloudRecoveryViewModel>();
+        services.AddTransient<HealthAccessViewModel>();
         services.AddTransient<RecoveryViewModel>();
         services.AddTransient<WorkoutsViewModel>();
         services.AddTransient<WorkoutBuilderViewModel>();

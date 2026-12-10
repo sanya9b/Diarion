@@ -7,7 +7,7 @@ using Microsoft.Maui.Controls;
 
 namespace Diarion.Views;
 
-public partial class ProfilePage : ContentPage
+public partial class ProfilePage : ContentPage, IQueryAttributable
 {
     private readonly ProfileViewModel _viewModel;
 
@@ -31,13 +31,21 @@ public partial class ProfilePage : ContentPage
 
     private readonly ScheduledBackupViewModel _autoBackup;
     private readonly CloudRecoveryViewModel _cloudRecovery;
+    private readonly HealthAccessViewModel _health;
+
+    /// <summary>Asked to open on the "Apple Health" card; done once, on the next appearance.</summary>
+    private bool _revealHealthCard;
+
+    /// <summary>True between the page's data being loaded and the page going away.</summary>
+    private bool _loaded;
 
     public ProfilePage(
         ProfileViewModel viewModel,
         SubscriptionSectionViewModel subscription,
         MoodIconSetViewModel moodIconSets,
         ScheduledBackupViewModel autoBackup,
-        CloudRecoveryViewModel cloudRecovery)
+        CloudRecoveryViewModel cloudRecovery,
+        HealthAccessViewModel health)
     {
         InitializeComponent();
         SubscriptionCard.BindingContext = subscription;
@@ -46,6 +54,8 @@ public partial class ProfilePage : ContentPage
         AutoBackupCard.BindingContext = autoBackup;
         _cloudRecovery = cloudRecovery;
         CloudRecoveryCard.BindingContext = cloudRecovery;
+        _health = health;
+        HealthCard.BindingContext = health;
 
         _viewModel = viewModel;
         BindingContext = _viewModel;
@@ -77,12 +87,77 @@ public partial class ProfilePage : ContentPage
             // shows up here on the next visit.
             _autoBackup.Load();
             await _cloudRecovery.LoadAsync();
+            await _health.LoadAsync();
+            _loaded = true;
+            await RevealHealthCardAsync();
 
             // After the profile: the guide is about the switches on this screen, and until it is loaded
             // they are showing defaults.
             await _viewModel.Tour.StartAsync(TourId.Settings);
         });
     }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _loaded = false;
+    }
+
+    // --- Arriving for one card --------------------------------------------------------------------
+
+    /// <summary>
+    /// The hint in Statistics sends people here for the "Apple Health" card (spec 23, D1). The
+    /// parameters can come before the page appears or after, so both ends lead to the same step.
+    /// </summary>
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(HealthAccessViewModel.RouteParameter, out var section)
+            && section as string == HealthAccessViewModel.RouteValue)
+        {
+            _revealHealthCard = true;
+        }
+
+        // Shell hands the same parameters over again on every later visit unless they are taken out.
+        query.Clear();
+
+        if (_loaded)
+        {
+            _ = RevealHealthCardAsync();
+        }
+    }
+
+    private async Task RevealHealthCardAsync()
+    {
+        if (!_revealHealthCard) return;
+        _revealHealthCard = false;
+
+        // Where there is no Health the card is not there, and the page opens as it always does.
+        if (!HealthCard.IsVisible) return;
+
+        try
+        {
+            _viewModel.SelectedTabIndex = DataTabIndex;
+
+            // The group has only now become visible: until it is measured the card has no place to
+            // scroll to. A few short waits, and no scroll at all rather than a wrong one.
+            for (var i = 0; i < 10 && HealthCard.Height <= 0; i++)
+            {
+                await Task.Delay(30);
+            }
+
+            if (HealthCard.Height > 0)
+            {
+                // No animation: this is where the page opens, not a move the person is watching.
+                await PageScroll.ScrollToAsync(HealthCard, ScrollToPosition.Start, animated: false);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Opening on the Health card failed: {ex}");
+        }
+    }
+
+    private const int DataTabIndex = 2;
 
     // --- Settings guide (onboarding stage 3) ------------------------------------------------------
     // TourOverlayView does the drawing. This half answers what only the page can: which element an

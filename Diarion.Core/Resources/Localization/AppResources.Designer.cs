@@ -2081,10 +2081,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("CategoryOther", resourceCulture) ?? string.Empty; }
         }
 
-        public static string HealthSyncUnsupported {
-            get { return ResourceManager.GetString("HealthSyncUnsupported", resourceCulture) ?? string.Empty; }
-        }
-
         public static string StreakHeldByGraceHint {
             get { return ResourceManager.GetString("StreakHeldByGraceHint", resourceCulture) ?? string.Empty; }
         }
@@ -3727,6 +3723,82 @@ public static string ClearAllDataSuccessMsg {
 
         public static string FactorSteps {
             get { return ResourceManager.GetString("FactorSteps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthCardTitle {
+            get { return ResourceManager.GetString("HealthCardTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthCardDescription {
+            get { return ResourceManager.GetString("HealthCardDescription", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthSleepLabel {
+            get { return ResourceManager.GetString("HealthSleepLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthSleepDetail {
+            get { return ResourceManager.GetString("HealthSleepDetail", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthStepsLabel {
+            get { return ResourceManager.GetString("HealthStepsLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthStepsDetail {
+            get { return ResourceManager.GetString("HealthStepsDetail", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentSleepTitle {
+            get { return ResourceManager.GetString("HealthConsentSleepTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentSleepText {
+            get { return ResourceManager.GetString("HealthConsentSleepText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentStepsTitle {
+            get { return ResourceManager.GetString("HealthConsentStepsTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentStepsText {
+            get { return ResourceManager.GetString("HealthConsentStepsText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentContinue {
+            get { return ResourceManager.GetString("HealthConsentContinue", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthOffSleepText {
+            get { return ResourceManager.GetString("HealthOffSleepText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthOffStepsText {
+            get { return ResourceManager.GetString("HealthOffStepsText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthOffConfirm {
+            get { return ResourceManager.GetString("HealthOffConfirm", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthOffKeep {
+            get { return ResourceManager.GetString("HealthOffKeep", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthQuietHint {
+            get { return ResourceManager.GetString("HealthQuietHint", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthCouldNotAsk {
+            get { return ResourceManager.GetString("HealthCouldNotAsk", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthStatsHint {
+            get { return ResourceManager.GetString("HealthStatsHint", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthStatsOpen {
+            get { return ResourceManager.GetString("HealthStatsOpen", resourceCulture) ?? string.Empty; }
         }
 
         public static string StatsKpiWorkouts {

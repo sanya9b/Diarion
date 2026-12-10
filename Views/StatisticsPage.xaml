@@ -543,6 +543,18 @@
                         <Label Text="{x:Static localization:AppResources.StatsMoodInfluencesTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                         <Label Text="{Binding MoodStats.InsightProgressText}" FontSize="20" FontAttributes="Bold" TextColor="{DynamicResource Theme_Midnight_Snow}" />
                         <Label Text="{Binding MoodStats.InsightProgressHint}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                        <!-- Where there is an Apple Health and a switch is still off (spec 23, D1):
+                             the days fill from it without typing. Leads to the card in the settings.
+                             A text button, in the colour of the text a person reads first, so that
+                             it is seen as something to press without weighing the card down. -->
+                        <VerticalStackLayout Spacing="0" IsVisible="{Binding MoodStats.ShowHealthHint}">
+                            <Label Text="{x:Static localization:AppResources.HealthStatsHint}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <Button Style="{StaticResource GhostButton}" FontSize="13" FontAttributes="Bold" Padding="0" HorizontalOptions="Start"
+                                    TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                    Text="{x:Static localization:AppResources.HealthStatsOpen}"
+                                    Command="{Binding MoodStats.OpenHealthAccessCommand}" />
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

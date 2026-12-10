@@ -9,7 +9,6 @@ using Diarion.Models;
 using Diarion.Models.Workouts;
 using Diarion.Services;
 using Diarion.Services.Workouts;
-using Diarion.Core.Services;
 using Diarion.ViewModels;
 using Diarion.ViewModels.Workouts;
 using FluentAssertions;
@@ -118,7 +117,6 @@ public class MainViewModelTests
             new Mock<IDiaryHabitSyncService>().Object,
             _navigationServiceMock.Object,
             _dialogServiceMock.Object,
-            new Mock<IHealthDataService>().Object,
             _profileServiceMock.Object,
             _guidedPromptServiceMock.Object,
             _calendarSection,

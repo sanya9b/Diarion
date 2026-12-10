@@ -77,18 +77,19 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
 		<!--
-		  HealthKit is compiled out of v1. Removing NSHealthShareUsageDescription is not enough on
-		  its own: Apple scans the binary for API references, so a build that still links HKHealthStore
-		  with no purpose string is rejected at upload with ITMS-90683 rather than at review. So the
-		  iOS branches of HealthDataService are gated on this symbol, which nothing defines.
+		  HealthKit is compiled in since spec 23 (sleep and steps for the correlations, read only).
+		  Apple scans the binary for API references, so a build that links HKHealthStore with no
+		  purpose string is rejected at upload with ITMS-90683 rather than at review. So the code
+		  that touches HealthKit (Platforms/iOS/IosHealthMetricsSource.cs) is gated on this symbol.
 
-		  Turning Health back on is three things in one commit, and each is useless without the
-		  others — uncomment this, restore the entitlement and the usage string (both written out in
-		  Entitlements.plist and Info.plist), and enable the HealthKit capability on the App ID in
-		  the Developer Portal, or signing fails. The metadata job in ci.yml enforces the first three
-		  against each other in both directions; the fourth is outside the repo and nothing can.
-		  <DefineConstants>$(DefineConstants);HEALTHKIT</DefineConstants>
+		  Health is three things in the repository and one outside it, and each is useless without
+		  the others: this symbol, the entitlement in all three entitlement files, the usage string
+		  in Info.plist and both .lproj files, and the HealthKit capability on the App ID with a
+		  profile that carries it (enabled 2026-12-10), or signing fails. The metadata job in ci.yml
+		  enforces the first three against each other in both directions; the fourth nothing can.
+		  Taking Health out again is taking all three out in one commit.
 		-->
+		<DefineConstants>$(DefineConstants);HEALTHKIT</DefineConstants>
 	</PropertyGroup>
 
 	<!--

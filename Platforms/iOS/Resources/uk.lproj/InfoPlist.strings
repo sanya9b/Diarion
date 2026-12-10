@@ -4,5 +4,5 @@
 
 NSFaceIDUsageDescription = "Дозволяє безпечно розблокувати ваш щоденник.";
 
-/* Removed for v1 with the HealthKit entitlement and the Info.plist key — see Entitlements.plist:
-   NSHealthShareUsageDescription = "Використовується, щоб зчитувати дані про сон і автоматично заповнювати ваш запис."; */
+/* Spec 23: sleep and steps from Apple Health, read only. */
+NSHealthShareUsageDescription = "Diarion читає сон і кроки, які ви ввімкнули, щоб шукати, як вони пов'язані з вашим настроєм. Вони зберігаються у вашому щоденнику; Diarion нікуди їх не надсилає.";
