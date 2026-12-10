@@ -156,13 +156,17 @@ public class WatchStateTests : IDisposable
     [Fact]
     public async Task Read_CarriesTheWorkoutsFromTheBuilder_InTheOrderTheyWereMade()
     {
+        // The times are given: two workouts made within one tick of the clock have no order, and a
+        // fast machine makes them so (the test failed on CI once for that, 2026-12-10).
         var first = await _workouts.SaveCustomWorkoutAsync(new CustomWorkout
         {
-            Name = "Ранкове", Exercises = ["jumping-jacks", "squat", "plank"], WorkSeconds = 40, RestSeconds = 15
+            Name = "Ранкове", Exercises = ["jumping-jacks", "squat", "plank"], WorkSeconds = 40, RestSeconds = 15,
+            CreatedAt = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc)
         });
         var second = await _workouts.SaveCustomWorkoutAsync(new CustomWorkout
         {
-            Name = "Вечірнє", Exercises = ["plank"], WorkSeconds = 60, RestSeconds = 0
+            Name = "Вечірнє", Exercises = ["plank"], WorkSeconds = 60, RestSeconds = 0,
+            CreatedAt = new DateTime(2026, 12, 1, 20, 0, 0, DateTimeKind.Utc)
         });
 
         var state = await Source().ReadAsync();
