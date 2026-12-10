@@ -51,14 +51,43 @@ xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 
+# within <seconds> <command...>: the command, given up (124) when it has not ended in that time.
+# macOS has no `timeout`. A screenshot of the simulator has hung for seven minutes on a runner,
+# and the step's time ran out with a third of the screens unshot.
+within() {
+  local seconds="$1"
+  shift
+  "$@" &
+  local pid=$!
+  local waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$seconds" ]; then
+      kill -9 "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      return 124
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$pid"
+}
+
 # shoot <file name> <launch arguments...>
+# A screen that would not launch or would not be shot is passed over with a warning: the screens
+# after it are still worth having.
 shoot() {
   local name="$1"
   shift
-  xcrun simctl launch "$udid" "$bundle" "$@"
+  if ! within 60 xcrun simctl launch "$udid" "$bundle" "$@"; then
+    echo "::warning::$name: the app did not launch, the screen was not shot"
+    return 0
+  fi
   sleep 7
-  xcrun simctl io "$udid" screenshot "$out/$name.png"
-  xcrun simctl terminate "$udid" "$bundle" || true
+  if ! within 40 xcrun simctl io "$udid" screenshot "$out/$name.png"; then
+    echo "::warning::$name: the screenshot did not come, the screen was not shot"
+    rm -f "$out/$name.png"
+  fi
+  within 30 xcrun simctl terminate "$udid" "$bundle" || true
   sleep 1
 }
 

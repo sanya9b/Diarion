@@ -91,7 +91,10 @@ extension PoseShelf {
     /// with one. Never compiled for a watch.
     static let showsStandIns = UserDefaults.standard.bool(forKey: "poses")
 
-    static let standIn = UIImage(systemName: "figure.strengthtraining.functional")?
-        .withTintColor(.white, renderingMode: .alwaysOriginal)
+    /// A plain figure on black as PNG, read the way a pose from the phone is read. (A system symbol
+    /// stood here first and drew black on black: the screen showed room for a pose and no pose.)
+    static let standIn: UIImage? = Data(base64Encoded: standInPNG).flatMap { UIImage(data: $0) }
+
+    private static let standInPNG = "iVBORw0KGgoAAAANSUhEUgAAAFAAAABQAQMAAAC032DuAAAABlBMVEXs7OwAAAC1bLZoAAAA5klEQVR42s2SMW4EIRAEazDSEW7sxPsUnuKn8DJrzy/hMocEDgjwtoNjZy+1ZEsmKo166J4BE8cJ/DZ+rQBIUrtIUgBoYwpE3dkgwF6AV4gwNpMaBIgV9gUChAZjhQD2CR/5bvEGt3LHl2zv061lu0y3VC3NOLGFZWIYcQUiYH3kI2RBkpCk+uR5l+gDpeQY/2hn/wzHQ7U79rPqrwnsjvWhTY4bACbAisohyNsUyLxtD2v1G5Y2cZxb7yl1F8QxsS2n8Rr2iRU7qltG55il3B+yyNuuM4+km1TnJ3gGO6JDT44/Xeo3DhdplUGqL88AAAAASUVORK5CYII="
 }
 #endif

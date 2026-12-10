@@ -74,7 +74,7 @@ jobs:
       # The only look at the watch's screens before a watch. Not a gate: a simulator that is missing
       # or would not boot leaves the build green and the artifact empty.
       continue-on-error: true
-      timeout-minutes: 15
+      timeout-minutes: 25
       run: bash native/watch-app/scripts/watch-screens.sh native/watch-app/build/Release-watchsimulator/DiarionWatch.app watch-screens
 
     - name: Upload the screens
