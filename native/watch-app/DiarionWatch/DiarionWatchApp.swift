@@ -22,7 +22,7 @@ struct RootView: View {
         if let session = app.session {
             SessionScreen(session: session)
         } else if let library = app.library {
-            NavigationStack {
+            NavigationStack(path: $app.path) {
                 ProgramListView(library: library)
             }
         } else {

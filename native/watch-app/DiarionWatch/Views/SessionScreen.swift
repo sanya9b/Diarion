@@ -11,8 +11,18 @@ struct SessionScreen: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject var session: SessionModel
 
-    @State private var page = SessionScreen.progressPage
+    @State private var page = SessionScreen.firstPage
     @State private var askingToEnd = false
+
+    private static var firstPage: Int {
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots on a simulator; see AppModel.openScreenAskedFor().
+        if UserDefaults.standard.string(forKey: "screen") == "controls" {
+            return controlsPage
+        }
+        #endif
+        return progressPage
+    }
 
     /// The screen only asks to be redrawn; the engine counts by the clock.
     private let ticks = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()

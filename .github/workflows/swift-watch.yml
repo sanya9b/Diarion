@@ -67,6 +67,21 @@ jobs:
     - name: Build the watch app for the simulator (unsigned)
       run: bash native/watch-app/scripts/build-watch-app.sh watchsimulator
 
+    - name: Screens on a watch simulator
+      # The only look at the watch's screens before a watch. Not a gate: a simulator that is missing
+      # or would not boot leaves the build green and the artifact empty.
+      continue-on-error: true
+      timeout-minutes: 15
+      run: bash native/watch-app/scripts/watch-screens.sh native/watch-app/build/Release-watchsimulator/DiarionWatch.app watch-screens
+
+    - name: Upload the screens
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: watch-screens
+        path: watch-screens
+        if-no-files-found: warn
+
     - name: Upload the watch app
       uses: actions/upload-artifact@v4
       with:

@@ -18,11 +18,17 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The programs opened on top of the list, by id; empty on the list itself.
+    @Published var path: [String] = []
+
     /// The session being done; nil while the person is choosing.
     @Published private(set) var session: SessionModel? = nil
 
     init() {
         library = try? WorkoutLibrary()
+        #if targetEnvironment(simulator)
+        openScreenAskedFor()
+        #endif
     }
 
     private static func keptLevel() -> WorkoutLevel {
@@ -43,5 +49,40 @@ final class AppModel: ObservableObject {
     /// Leaves the session's screens for the list of programs.
     func close() {
         session = nil
+        path = []
     }
 }
+
+#if targetEnvironment(simulator)
+extension AppModel {
+    /// For the screens CI shoots on a simulator (scripts/watch-screens.sh): there is no Mac on the
+    /// team, and this is the only look at the watch's screens before a watch. `-screen <name>` at
+    /// launch opens the first program at that point; `-skips <n>` moves a session that many
+    /// stretches further. Never compiled for a watch.
+    func openScreenAskedFor() {
+        guard let screen = UserDefaults.standard.string(forKey: "screen"),
+              let workout = library?.programs.first else {
+            return
+        }
+
+        switch screen {
+        case "start":
+            path = [workout.id]
+        case "session", "paused", "controls", "summary":
+            start(workout)
+            // Past the "get ready", then as far as asked.
+            for _ in 0...max(0, UserDefaults.standard.integer(forKey: "skips")) {
+                session?.skip()
+            }
+            if screen == "paused" {
+                session?.togglePause()
+            }
+            if screen == "summary" {
+                session?.finish()
+            }
+        default:
+            break
+        }
+    }
+}
+#endif

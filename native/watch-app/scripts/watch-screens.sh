@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Shoots the screens of the watch app on a watch simulator (spec 22, phase G). There is no Mac on the
+# team and nobody sees the watch app before it is on a wrist; these pictures are the look in between.
+# The simulator build opens a named screen when launched with `-screen <name>` (AppModel.swift); a
+# build for a watch has no such door.
+#
+# Usage: watch-screens.sh <DiarionWatch.app built for the simulator> <output folder>
+#   WATCH_DEVICE="Apple Watch SE" picks a simulator by a part of its name; without it the smallest
+#   screen there is, where a layout breaks first.
+set -euo pipefail
+
+app="${1:?usage: watch-screens.sh <DiarionWatch.app> <output folder>}"
+out="${2:?usage: watch-screens.sh <DiarionWatch.app> <output folder>}"
+bundle="org.diarion.app.watchkitapp"
+mkdir -p "$out"
+
+echo "Watch simulators of this Xcode:"
+xcrun simctl list devices available | grep -i "watch" || echo "none"
+
+udid="$(xcrun simctl list devices available -j | WATCH_DEVICE="${WATCH_DEVICE:-}" python3 -c '
+import json, os, re, sys
+
+wanted = os.environ.get("WATCH_DEVICE", "").lower()
+found = []
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    if "watchos" not in runtime.lower():
+        continue
+    version = [int(part) for part in re.findall(r"\d+", runtime.rsplit(".", 1)[-1])]
+    for device in devices:
+        if not device.get("isAvailable", True):
+            continue
+        name = device["name"]
+        size = re.search(r"(\d+)\s*mm", name)
+        found.append((version, int(size.group(1)) if size else 99, name, device["udid"]))
+
+if wanted:
+    found = [device for device in found if wanted in device[2].lower()]
+if found:
+    newest = max(device[0] for device in found)
+    smallest = min((device for device in found if device[0] == newest), key=lambda device: device[1])
+    print(smallest[3] + " " + smallest[2], file=sys.stderr)
+    print(smallest[3])
+')"
+
+if [ -z "$udid" ]; then
+  echo "::warning::No watch simulator on this runner: no screens were shot"
+  exit 0
+fi
+
+xcrun simctl boot "$udid"
+xcrun simctl bootstatus "$udid" -b
+xcrun simctl install "$udid" "$app"
+
+# shoot <file name> <launch arguments...>
+shoot() {
+  local name="$1"
+  shift
+  xcrun simctl launch "$udid" "$bundle" "$@"
+  sleep 7
+  xcrun simctl io "$udid" screenshot "$out/$name.png"
+  xcrun simctl terminate "$udid" "$bundle" || true
+  sleep 1
+}
+
+for language in uk en; do
+  locale=(-AppleLanguages "($language)")
+  shoot "$language-1-list" "${locale[@]}"
+  shoot "$language-2-start" "${locale[@]}" -screen start
+  shoot "$language-3-exercise" "${locale[@]}" -screen session
+  shoot "$language-4-rest" "${locale[@]}" -screen session -skips 1
+  # The ninth exercise of the first program has the longest name of it.
+  shoot "$language-5-long-name" "${locale[@]}" -screen session -skips 16
+  shoot "$language-6-paused" "${locale[@]}" -screen paused
+  shoot "$language-7-controls" "${locale[@]}" -screen controls
+  shoot "$language-8-summary" "${locale[@]}" -screen summary
+done
+
+xcrun simctl shutdown "$udid" || true
+ls -la "$out"
