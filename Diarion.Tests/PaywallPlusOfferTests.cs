@@ -46,7 +46,7 @@ public class PaywallPlusOfferTests
         _store.Products.Add(Product(StoreCatalog.BaseQuarterly, 4.99m, SubscriptionPeriodUnit.Month, eligible));
         _store.Products.Add(Product(StoreCatalog.BaseYearly, 11.99m, SubscriptionPeriodUnit.Year, eligible));
         _store.Products.Add(Product(StoreCatalog.PlusMonthly, 4.99m, SubscriptionPeriodUnit.Month, eligible));
-        _store.Products.Add(Product(StoreCatalog.PlusQuarterly, 12.99m, SubscriptionPeriodUnit.Month, eligible));
+        _store.Products.Add(Product(StoreCatalog.PlusQuarterly, 11.99m, SubscriptionPeriodUnit.Month, eligible));
         _store.Products.Add(Product(StoreCatalog.PlusYearly, 29.99m, SubscriptionPeriodUnit.Year, eligible));
     }
 
@@ -90,9 +90,9 @@ public class PaywallPlusOfferTests
 
         await vm.LoadCommand.ExecuteAsync(null);
 
-        // $29.99 against twelve times $4.99: a half. $12.99 against three times $4.99: 13 %.
+        // $29.99 against twelve times $4.99: a half. $11.99 against three times $4.99: 20 %.
         vm.Plans[0].Badge.Should().Be(string.Format(AppResources.PaywallDiscountFormat, 50));
-        vm.Plans[1].Badge.Should().Be(string.Format(AppResources.PaywallDiscountFormat, 13));
+        vm.Plans[1].Badge.Should().Be(string.Format(AppResources.PaywallDiscountFormat, 20));
         vm.Plans[2].HasBadge.Should().BeFalse();
     }
 

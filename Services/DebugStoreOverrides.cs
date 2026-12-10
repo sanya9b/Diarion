@@ -83,8 +83,7 @@ internal static class DebugStoreOverrides
                     new SubscriptionPeriod(SubscriptionPeriodUnit.Year, 1), Trial, !_trialUsed),
                 new StoreProduct(StoreCatalog.PlusMonthly, "Diarion Plus", "$4.99", 4.99m, "USD",
                     new SubscriptionPeriod(SubscriptionPeriodUnit.Month, 1), Trial, !_trialUsed),
-                // The three-month price is not the owner's yet: the proposed one stands in.
-                new StoreProduct(StoreCatalog.PlusQuarterly, "Diarion Plus", "$12.99", 12.99m, "USD",
+                new StoreProduct(StoreCatalog.PlusQuarterly, "Diarion Plus", "$11.99", 11.99m, "USD",
                     new SubscriptionPeriod(SubscriptionPeriodUnit.Month, 3), Trial, !_trialUsed),
                 new StoreProduct(StoreCatalog.PlusYearly, "Diarion Plus", "$29.99", 29.99m, "USD",
                     new SubscriptionPeriod(SubscriptionPeriodUnit.Year, 1), Trial, !_trialUsed)
