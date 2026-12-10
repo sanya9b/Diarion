@@ -154,5 +154,8 @@ struct HealthConsentView: View {
                 .tint(Brand.earth)
             }
         }
+        // The system puts a close button of its own on a screen shown over another; it would be
+        // the way round the system's sheet that the guideline rules out.
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
