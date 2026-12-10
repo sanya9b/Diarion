@@ -79,6 +79,10 @@ public partial class App : Application
         services?.GetService<WidgetSnapshotCoordinator>()?.Start();
         // iCloud recovery (spec 21): follows the saves so the background copy knows there is something new.
         services?.GetService<Diarion.Services.Recovery.CloudRecoveryService>()?.Start();
+#if IOS
+        // The Apple Watch app (spec 22, R15): sessions done on the wrist since the last launch come in now.
+        services?.GetService<Diarion.Services.Workouts.IosWatchLink>()?.Start();
+#endif
         var deepLinks = services?.GetService<IDeepLinkService>();
 
         var window = new Window();

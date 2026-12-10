@@ -250,6 +250,31 @@ public class ExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Markdown_AWorkoutDoneOnTheWatch_CarriesWhatTheWatchMeasured()
+    {
+        _dbContext.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection).Insert(new WorkoutSessionRecord
+        {
+            Date = new DateTime(2026, 12, 10),
+            StartedAt = new DateTime(2026, 12, 10, 7, 30, 0),
+            EndedAt = new DateTime(2026, 12, 10, 7, 38, 0),
+            WorkoutId = "custom",
+            CustomWorkoutId = Guid.NewGuid(),
+            WorkoutName = "Ранкове",
+            ActiveSeconds = 455,
+            ExercisesPlanned = 12,
+            ExercisesDone = 11,
+            Outcome = WorkoutOutcome.Completed,
+            Source = WorkoutSource.Watch,
+            AverageHeartRate = 121,
+            ActiveCalories = 54.3
+        });
+
+        var md = await _service.BuildAsync(ExportFormat.Markdown);
+
+        md.Should().Contain("- 2026-12-10: Ранкове, 7:35, 11 of 12 exercises, Completed, 121 bpm, 54 kcal\n");
+    }
+
+    [Fact]
     public async Task Markdown_OmitsTheWorkoutsSectionWhenThereAreNone()
     {
         var md = await _service.BuildAsync(ExportFormat.Markdown);

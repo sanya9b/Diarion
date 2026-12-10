@@ -120,6 +120,23 @@ public static class WorkoutText
     }
 
     /// <summary>
+    /// "121 BPM · 54 kcal": what the watch measured over a session (spec 22, AC9). Either alone when
+    /// only one was measured, and nothing for a session nobody measured.
+    /// </summary>
+    public static string Measured(WorkoutSessionRecord session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var culture = AppResources.Culture ?? CultureInfo.CurrentUICulture;
+        var beats = session.AverageHeartRate is { } rate
+            ? string.Format(culture, AppResources.WatchHeartRateFormat, rate)
+            : string.Empty;
+        var energy = session.ActiveCalories is { } calories
+            ? string.Format(culture, AppResources.WatchCaloriesFormat, (int)Math.Round(calories))
+            : string.Empty;
+        return beats.Length > 0 && energy.Length > 0 ? beats + " · " + energy : beats + energy;
+    }
+
+    /// <summary>
     /// "12 exercises" with the noun in the right form. Ukrainian has three (1 вправа, 3 вправи,
     /// 12 вправ) and picks by the last digits; any other language gets the singular for one only.
     /// </summary>

@@ -51,6 +51,13 @@ final class HealthSession: NSObject {
     private var endedAt: Date?
     private var keepsWorkout = true
 
+    /// Told once, on the main thread, when the session is closed: the final measurements, or nil
+    /// when HealthKit failed.
+    private var onEnded: ((WorkoutVitals?) -> Void)?
+
+    /// True once HealthKit said the session failed; it will not answer a request to stop.
+    private var failed = false
+
     /// Starts a workout of Health; nil when the system would not start one.
     init?(startingAt start: Date) {
         // Exercises with the body's own weight, at home: what Health calls functional strength training.
@@ -83,22 +90,44 @@ final class HealthSession: NSObject {
     }
 
     /// Ends the session at the moment the workout ended. A workout that is not kept is thrown away
-    /// and never reaches Health.
-    func end(at date: Date, keepingWorkout: Bool) {
+    /// and never reaches Health. `done` is called on the main thread when HealthKit is through, with
+    /// the final measurements: the numbers of the whole session, which the last reading during it
+    /// may have been short of.
+    func end(at date: Date, keepingWorkout: Bool, then done: @escaping (WorkoutVitals?) -> Void) {
         guard endedAt == nil else {
             return
         }
 
         endedAt = date
         keepsWorkout = keepingWorkout
+        guard !failed else {
+            done(nil)
+            return
+        }
+
+        onEnded = done
         HealthSession.ending.append(self)
         session.stopActivity(with: date)
     }
 
-    private func forget() {
+    /// The session is closed, saved or not: says so once and lets go of the object.
+    private func closed(with vitals: WorkoutVitals?) {
         DispatchQueue.main.async {
+            let tell = self.onEnded
+            self.onEnded = nil
             HealthSession.ending.removeAll { $0 === self }
+            tell?(vitals)
         }
+    }
+
+    private static func measurements(of builder: HKLiveWorkoutBuilder) -> WorkoutVitals {
+        let beatsAMinute = HKUnit.count().unitDivided(by: .minute())
+        let pulse = builder.statistics(for: heartRate)
+        let energy = builder.statistics(for: activeEnergy)
+        return WorkoutVitals(
+            heartRate: pulse?.mostRecentQuantity()?.doubleValue(for: beatsAMinute),
+            averageHeartRate: pulse?.averageQuantity()?.doubleValue(for: beatsAMinute),
+            activeCalories: energy?.sumQuantity()?.doubleValue(for: .kilocalorie()))
     }
 }
 
@@ -113,34 +142,33 @@ extension HealthSession: HKWorkoutSessionDelegate {
         let builder = self.builder
         let keepsWorkout = self.keepsWorkout
         builder.endCollection(withEnd: endedAt ?? date) { _, _ in
+            // The collection is closed: these are the numbers of the whole session.
+            let vitals = HealthSession.measurements(of: builder)
             if keepsWorkout {
                 builder.finishWorkout { _, _ in
                     workoutSession.end()
-                    self.forget()
+                    self.closed(with: vitals)
                 }
             } else {
                 builder.discardWorkout()
                 workoutSession.end()
-                self.forget()
+                self.closed(with: vitals)
             }
         }
     }
 
     func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         // The workout goes on by the app's own clock; only the measuring and the saving are lost.
-        forget()
+        DispatchQueue.main.async {
+            self.failed = true
+        }
+        closed(with: nil)
     }
 }
 
 extension HealthSession: HKLiveWorkoutBuilderDelegate {
     func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
-        let beatsAMinute = HKUnit.count().unitDivided(by: .minute())
-        let pulse = workoutBuilder.statistics(for: HealthSession.heartRate)
-        let energy = workoutBuilder.statistics(for: HealthSession.activeEnergy)
-        let vitals = WorkoutVitals(
-            heartRate: pulse?.mostRecentQuantity()?.doubleValue(for: beatsAMinute),
-            averageHeartRate: pulse?.averageQuantity()?.doubleValue(for: beatsAMinute),
-            activeCalories: energy?.sumQuantity()?.doubleValue(for: .kilocalorie()))
+        let vitals = HealthSession.measurements(of: workoutBuilder)
 
         DispatchQueue.main.async { [weak self] in
             self?.onVitals?(vitals)

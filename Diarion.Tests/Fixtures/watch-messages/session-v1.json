@@ -1,0 +1,17 @@
+{
+  "kind": "workout-session",
+  "version": 1,
+  "id": "6F1C2B9E-4D3A-4E7B-9C21-5A8D0E3F7B14",
+  "workoutId": "classic-circuit",
+  "level": "Intermediate",
+  "startedAt": 1796855400000,
+  "endedAt": 1796855905000,
+  "localDate": "2026-12-10",
+  "plannedSeconds": 470,
+  "activeSeconds": 455,
+  "exercisesPlanned": 12,
+  "exercisesDone": 11,
+  "outcome": "Completed",
+  "averageHeartRate": 121,
+  "activeCalories": 54.3
+}

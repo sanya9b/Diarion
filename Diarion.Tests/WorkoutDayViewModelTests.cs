@@ -170,6 +170,36 @@ public class WorkoutDayViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AWorkoutDoneOnTheWatch_ShowsWhatTheWatchMeasured_UnderItsName()
+    {
+        // As it arrives from the wrist (spec 22, AC9): once, with the heart rate and the calories.
+        await _workouts.SaveSessionAsync(new WorkoutSessionRecord
+        {
+            Date = Today,
+            StartedAt = Today.AddHours(7),
+            EndedAt = Today.AddHours(7).AddSeconds(350),
+            WorkoutId = "easy-start",
+            ActiveSeconds = 350,
+            ExercisesPlanned = 9,
+            ExercisesDone = 9,
+            Outcome = WorkoutOutcome.Completed,
+            Source = WorkoutSource.Watch,
+            AverageHeartRate = 121,
+            ActiveCalories = 54.3
+        });
+        await Do("easy-start", Today, hour: 18);
+
+        var block = await BlockOf(Today);
+
+        block.Sessions.Should().HaveCount(2);
+        block.Sessions[0].Measured.Should().Be("121 уд/хв · 54 ккал");
+        block.Sessions[0].HasMeasured.Should().BeTrue();
+        block.Sessions[0].Detail.Should().Be("5:50", "the time stays where it was");
+        block.Sessions[1].HasMeasured.Should().BeFalse("the phone measures nothing");
+        block.Sessions[1].Measured.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task TwoWorkoutsOfADay_StandInTheOrderTheyWereDone()
     {
         await Do("core-stability", Today, hour: 18);

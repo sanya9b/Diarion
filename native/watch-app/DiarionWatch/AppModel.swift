@@ -35,6 +35,8 @@ final class AppModel: ObservableObject {
 
     init() {
         library = try? WorkoutLibrary()
+        // Records of sessions that the phone has not got yet go as soon as the line is open.
+        PhoneLink.shared.open()
         #if targetEnvironment(simulator)
         openScreenAskedFor()
         #endif

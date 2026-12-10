@@ -51,9 +51,15 @@
                                         </DataTrigger>
                                     </BoxView.Triggers>
                                 </BoxView>
-                                <Label Grid.Column="1" Text="{Binding Name}" FontSize="14" FontAttributes="Bold"
-                                       LineBreakMode="WordWrap" VerticalOptions="Center"
-                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold"
+                                           LineBreakMode="WordWrap"
+                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    <!-- What the watch measured (spec 22, AC9): there only for a session it measured. -->
+                                    <Label Text="{Binding Measured}" FontSize="12" IsVisible="{Binding HasMeasured}"
+                                           LineBreakMode="NoWrap"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                </VerticalStackLayout>
                                 <Label Grid.Column="2" Text="{Binding Detail}" FontSize="12"
                                        LineBreakMode="NoWrap" VerticalOptions="Center"
                                        TextColor="{DynamicResource Theme_Ocean_Dust}" />

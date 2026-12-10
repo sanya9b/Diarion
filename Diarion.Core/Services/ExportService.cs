@@ -300,6 +300,17 @@ public class ExportService : IExportService
                 sb.Append(", ").Append(session.Rating);
             }
 
+            // What the watch measured (spec 22, AC9); a session done on the phone has neither.
+            if (session.AverageHeartRate is { } beats)
+            {
+                sb.Append(", ").Append(beats.ToString(CultureInfo.InvariantCulture)).Append(" bpm");
+            }
+
+            if (session.ActiveCalories is { } calories)
+            {
+                sb.Append(", ").Append(Math.Round(calories).ToString(CultureInfo.InvariantCulture)).Append(" kcal");
+            }
+
             sb.Append('\n');
         }
 

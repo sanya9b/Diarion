@@ -6,8 +6,9 @@ name: Swift watch app
 # same script build-ios.yml runs before the phone app takes the watch app in. A mistake here costs
 # these few minutes, not a signed publish and a TestFlight round.
 #
-# The rules are tested against the phone app's catalogue and its reference timelines, so a change to
-# either of those runs this too: the two implementations must not drift apart unnoticed. The words
+# The rules are tested against the phone app's catalogue, its reference timelines and the examples of
+# the messages the watch sends to the phone, so a change to any of those runs this too: the two
+# implementations must not drift apart unnoticed. The words
 # of the watch come from the phone app's dictionary at build time; a change of the dictionary alone
 # does not run this (it changes with nearly every phone change): Diarion.Tests/WatchStringsTests.cs
 # holds the dictionary to the list of keys the watch needs.
@@ -18,12 +19,14 @@ on:
       - 'native/watch-app/**'
       - 'Diarion.Core/Resources/Workouts/workout-catalog.json'
       - 'Diarion.Tests/Fixtures/workout-timelines/**'
+      - 'Diarion.Tests/Fixtures/watch-messages/**'
       - '.github/workflows/swift-watch.yml'
   pull_request:
     paths:
       - 'native/watch-app/**'
       - 'Diarion.Core/Resources/Workouts/workout-catalog.json'
       - 'Diarion.Tests/Fixtures/workout-timelines/**'
+      - 'Diarion.Tests/Fixtures/watch-messages/**'
       - '.github/workflows/swift-watch.yml'
   workflow_dispatch:
 

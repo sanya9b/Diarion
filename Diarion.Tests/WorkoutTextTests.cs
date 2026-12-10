@@ -297,4 +297,19 @@ public class WorkoutTextTests : IDisposable
         WorkoutText.RatingName(WorkoutRating.Hard).Should().Be("Важко");
         WorkoutText.RatingName(WorkoutRating.None).Should().BeEmpty();
     }
+
+    [Fact]
+    public void Measured_SaysWhatTheWatchMeasured_AndNothingForASessionNobodyMeasured()
+    {
+        var both = new WorkoutSessionRecord { AverageHeartRate = 121, ActiveCalories = 54.3 };
+
+        AppResources.Culture = new CultureInfo("uk");
+        WorkoutText.Measured(both).Should().Be("121 уд/хв · 54 ккал");
+        WorkoutText.Measured(new WorkoutSessionRecord { AverageHeartRate = 98 }).Should().Be("98 уд/хв");
+        WorkoutText.Measured(new WorkoutSessionRecord { ActiveCalories = 61.5 }).Should().Be("62 ккал");
+        WorkoutText.Measured(new WorkoutSessionRecord()).Should().BeEmpty();
+
+        AppResources.Culture = new CultureInfo("en");
+        WorkoutText.Measured(both).Should().Be("121 BPM · 54 kcal");
+    }
 }

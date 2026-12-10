@@ -4,7 +4,7 @@ import DiarionWatchCore
 
 /// One session on the watch: the engine, asked where it stands a few times a second, the taps on
 /// the wrist that go with its cues, and, when the person allowed it, the workout of Health that
-/// runs alongside. Used from the main thread only.
+/// runs alongside. When it ends, its record goes to the phone's diary. Used from the main thread only.
 final class SessionModel: ObservableObject {
     let timeline: WorkoutTimeline
 
@@ -17,9 +17,15 @@ final class SessionModel: ObservableObject {
     /// Set once the session has ended, however it ended.
     @Published private(set) var result: WorkoutSessionResult? = nil
 
+    /// The session's own id: the diary on the phone keeps one record for it, however often it arrives.
+    private let id = UUID()
+
     private let engine: WorkoutSessionEngine
     private let withHealth: Bool
     private var health: HealthSession?
+
+    /// True once the session got past its opening "get ready": only then is there something to keep.
+    private var exerciseBegun = false
 
     init(timeline: WorkoutTimeline, withHealth: Bool) throws {
         let engine = try WorkoutSessionEngine(timeline: timeline)
@@ -54,13 +60,51 @@ final class SessionModel: ObservableObject {
         }
 
         let reading = engine.state()
+        exerciseBegun = exerciseBegun || reading.exerciseBegun
         if visible ? reading != state : !reading.looksAlike(state) {
             state = reading
         }
 
         if result == nil, let ended = engine.result {
             result = ended
-            health?.end(at: ended.endedAt, keepingWorkout: WorkoutHealthRules.keepsWorkout(ended))
+            close(ended)
+        }
+    }
+
+    /// The session is over: the workout of Health is closed, and the record of the session is kept
+    /// for the phone (spec 22, D12). It is kept at once, with what was measured so far, so that
+    /// nothing is lost if the app is closed here; Health gives its final numbers a moment later,
+    /// and the record goes with those. The screen may be gone by then, so nothing below needs it.
+    private func close(_ ended: WorkoutSessionResult) {
+        let id = self.id
+        let begun = exerciseBegun
+        let soFar = vitals
+
+        if begun {
+            PhoneLink.shared.keep(WatchSessionMessage(
+                id: id, result: ended,
+                averageHeartRate: soFar.averageHeartRate, activeCalories: soFar.activeCalories))
+        }
+
+        guard let health = health else {
+            PhoneLink.shared.send()
+            return
+        }
+
+        health.end(at: ended.endedAt, keepingWorkout: WorkoutHealthRules.keepsWorkout(ended)) { last in
+            if begun {
+                PhoneLink.shared.keep(WatchSessionMessage(
+                    id: id, result: ended,
+                    averageHeartRate: last?.averageHeartRate ?? soFar.averageHeartRate,
+                    activeCalories: last?.activeCalories ?? soFar.activeCalories))
+            }
+
+            PhoneLink.shared.send()
+        }
+
+        // HealthKit may never answer. What is kept goes as it is then.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+            PhoneLink.shared.send()
         }
     }
 

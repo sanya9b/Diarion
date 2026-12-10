@@ -168,6 +168,11 @@ public static class ServiceCollectionExtensions
 #else
         services.AddSingleton<IWorkoutLiveActivity, NullWorkoutLiveActivity>();
 #endif
+        // Sessions done on the Apple Watch enter the diary here (R15); the line to the watch is iOS only.
+        services.AddSingleton<WatchSessionInbox>();
+#if IOS
+        services.AddSingleton<IosWatchLink>();
+#endif
         // The small pictures of exercises in the list before a session: drawn on the phone from the
         // person's own figure and kept in the cache, never past the build that drew them.
         services.AddSingleton<IExercisePictureStore>(_ => new ExercisePictureStore(

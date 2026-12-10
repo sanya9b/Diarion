@@ -22,6 +22,11 @@ public sealed record WorkoutDaySession
 
     /// <summary>How it felt: the mark beside the words, as in the module's history.</summary>
     public WorkoutRating Rating { get; init; }
+
+    /// <summary>"121 BPM · 54 kcal" under the name of a session the watch measured (AC9); empty for any other.</summary>
+    public string Measured { get; init; } = string.Empty;
+
+    public bool HasMeasured => Measured.Length > 0;
 }
 
 /// <summary>
@@ -116,7 +121,8 @@ public partial class WorkoutDayViewModel : ObservableObject
             {
                 Name = WorkoutText.SessionName(session),
                 Detail = WorkoutText.SessionDetail(session),
-                Rating = session.Rating
+                Rating = session.Rating,
+                Measured = WorkoutText.Measured(session)
             });
         }
 
