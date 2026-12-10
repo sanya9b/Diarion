@@ -18,6 +18,15 @@ final class WatchSessionMessageTests: XCTestCase {
         try XCTUnwrap(TimeZone(secondsFromGMT: hours * 3600))
     }
 
+    /// Eight in the morning of 11 December 2026 by UTC.
+    private let morning = Date(timeIntervalSince1970: 1_796_976_000)
+
+    /// What the phone said, by the example with everything in it.
+    private func phoneState() throws -> PhoneState {
+        let file = WatchSessionMessageTests.examples.appendingPathComponent("state-v1-full.json")
+        return try XCTUnwrap(PhoneState.read(try String(contentsOf: file, encoding: .utf8)))
+    }
+
     private func example(_ file: String) throws -> Data {
         try Data(contentsOf: WatchSessionMessageTests.examples.appendingPathComponent(file))
     }
@@ -66,6 +75,68 @@ final class WatchSessionMessageTests: XCTestCase {
         let text = try XCTUnwrap(message.json())
         XCTAssertFalse(text.contains("averageHeartRate"), "a measurement that was not made is left out, not sent as nothing")
         XCTAssertFalse(text.contains("activeCalories"))
+    }
+
+    func testTheRecordOfADayOfThePlanIsThePlanExample() throws {
+        let result = WorkoutSessionResult(
+            workoutId: "core", level: .advanced, startedAt: morning,
+            endedAt: morning.addingTimeInterval(420), completed: true, endedEarly: false,
+            plannedSeconds: 420, activeSeconds: 418, exercisesDone: 10, exercisesPlanned: 10)
+        let message = WatchSessionMessage(
+            id: try XCTUnwrap(UUID(uuidString: "C2E8F0A4-6B1D-4E93-A5F7-1D3B5C7E9F02")),
+            result: result, averageHeartRate: nil, activeCalories: nil,
+            planDay: try phoneState().plan, timeZone: try zone(hours: 0))
+
+        try assertWrites(message, theExample: "session-v1-plan.json")
+
+        XCTAssertEqual(message.planDayIndex, 4)
+        XCTAssertNil(message.customWorkoutId)
+        XCTAssertNil(message.workoutName)
+    }
+
+    func testTheRecordOfAWorkoutFromTheBuilderIsTheCustomExample() throws {
+        let catalog = try Repository.catalog()
+        let built = try XCTUnwrap(try phoneState().customWorkouts.first)
+        let definition = try XCTUnwrap(built.definition(in: catalog))
+        let timeline = try WorkoutTimelineBuilder(catalog: catalog)
+            .build(workout: definition, level: .advanced, options: WorkoutOptions())
+        let result = WorkoutSessionResult(
+            workoutId: timeline.workoutId, level: .advanced, startedAt: morning,
+            endedAt: morning.addingTimeInterval(160), completed: true, endedEarly: false,
+            plannedSeconds: timeline.totalSeconds, activeSeconds: 160,
+            exercisesDone: 3, exercisesPlanned: timeline.exerciseCount)
+        let message = WatchSessionMessage(
+            id: try XCTUnwrap(UUID(uuidString: "9A4D6F18-3C5E-4B72-8D90-6E2F4A8C0B15")),
+            result: result, averageHeartRate: nil, activeCalories: nil,
+            builtWorkout: built, timeZone: try zone(hours: 0))
+
+        try assertWrites(message, theExample: "session-v1-custom.json")
+
+        XCTAssertEqual(message.workoutName, "Ранкове")
+        XCTAssertNil(message.planRunId)
+        XCTAssertNil(message.planDayIndex)
+    }
+
+    func testASessionOutsideThePlanAndTheBuilderNamesNeither() throws {
+        let text = try XCTUnwrap(try measuredMessage().json())
+
+        XCTAssertFalse(text.contains("plan"), "not sent as nothing, left out: \(text)")
+        XCTAssertFalse(text.contains("customWorkoutId"))
+        XCTAssertFalse(text.contains("workoutName"))
+    }
+
+    func testAnIdThatIsNoneNamesNoPlanAndNoBuiltWorkout() throws {
+        let day = PhonePlanDay(runId: "not-a-run", dayIndex: 2, workoutId: "core", dueFrom: "2026-12-11")
+        let built = PhoneBuiltWorkout(
+            id: "not-an-id", definitionId: "custom-x", name: "A", exercises: ["squat"], workSeconds: 30, restSeconds: 10)
+        let message = WatchSessionMessage(
+            id: UUID(), result: measuredResult(), averageHeartRate: nil, activeCalories: nil,
+            planDay: day, builtWorkout: built, timeZone: try zone(hours: 0))
+
+        XCTAssertNil(message.planRunId)
+        XCTAssertNil(message.planDayIndex, "half a pair would say nothing to the phone")
+        XCTAssertNil(message.customWorkoutId)
+        XCTAssertNil(message.workoutName)
     }
 
     func testTheDayIsTheOneOnTheWrist() throws {

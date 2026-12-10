@@ -16,14 +16,19 @@ namespace Diarion.Services.Workouts;
 public sealed class WatchSessionInbox
 {
     private readonly IWorkoutService _workouts;
+    private readonly IWorkoutReminderService? _reminders;
     private readonly ICrashReporter? _crashReporter;
 
     // Two words about one session are taken in the order they came.
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
-    public WatchSessionInbox(IWorkoutService workouts, ICrashReporter? crashReporter = null)
+    public WatchSessionInbox(
+        IWorkoutService workouts,
+        IWorkoutReminderService? reminders = null,
+        ICrashReporter? crashReporter = null)
     {
         _workouts = workouts;
+        _reminders = reminders;
         _crashReporter = crashReporter;
     }
 
@@ -45,6 +50,10 @@ public sealed class WatchSessionInbox
             if (kept is not null) record.Rating = kept.Rating;
 
             await _workouts.SaveSessionAsync(record);
+
+            // A day of the plan done on the wrist moves the plan on: today's reminder has nothing
+            // left to say, and the ones after it name another workout (D8). It never throws.
+            if (record.PlanRunId is not null && _reminders is not null) await _reminders.RefreshAsync();
             return true;
         }
         catch (ReadOnlyAccessException)

@@ -35,8 +35,17 @@ public struct WatchSessionMessage: Codable, Equatable, Sendable {
     public let averageHeartRate: Int?
     /// Kilocalories of activity, to one decimal. Left out when Health measured nothing.
     public let activeCalories: Double?
+    /// The run of the plan and the day of it the session did; both or neither.
+    public let planRunId: String?
+    public let planDayIndex: Int?
+    /// The workout from the builder the session ran, and the name it had that day; both or neither.
+    /// The name goes with the record, so that the diary still names the session after the workout
+    /// is renamed or deleted.
+    public let customWorkoutId: String?
+    public let workoutName: String?
 
     public init(id: UUID, result: WorkoutSessionResult, averageHeartRate: Double?, activeCalories: Double?,
+                planDay: PhonePlanDay? = nil, builtWorkout: PhoneBuiltWorkout? = nil,
                 timeZone: TimeZone = .current) {
         self.kind = WatchSessionMessage.kindOfSession
         self.version = WatchSessionMessage.currentVersion
@@ -53,6 +62,14 @@ public struct WatchSessionMessage: Codable, Equatable, Sendable {
         self.outcome = !result.completed ? "Aborted" : result.endedEarly ? "EndedEarly" : "Completed"
         self.averageHeartRate = WatchSessionMessage.measured(averageHeartRate).map { Int($0.rounded()) }
         self.activeCalories = WatchSessionMessage.measured(activeCalories).map { ($0 * 10).rounded() / 10 }
+
+        // The phone's ids, written the way this message writes its own.
+        let run = planDay.flatMap { UUID(uuidString: $0.runId) }
+        self.planRunId = run?.uuidString
+        self.planDayIndex = run == nil ? nil : planDay?.dayIndex
+        let built = builtWorkout.flatMap { UUID(uuidString: $0.id) }
+        self.customWorkoutId = built?.uuidString
+        self.workoutName = built == nil ? nil : builtWorkout?.name
     }
 
     /// The message as text, its keys in order, so that the same record always gives the same text:
@@ -72,7 +89,7 @@ public struct WatchSessionMessage: Codable, Equatable, Sendable {
     }
 
     /// The day by the Gregorian calendar whatever calendar the watch shows, since the phone reads it so.
-    private static func day(of date: Date, in timeZone: TimeZone) -> String {
+    static func day(of date: Date, in timeZone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.year, .month, .day], from: date)

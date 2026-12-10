@@ -8,6 +8,9 @@ import DiarionWatchCore
 final class SessionModel: ObservableObject {
     let timeline: WorkoutTimeline
 
+    /// The workout's name as it was at the start: one from the builder may be renamed on the phone meanwhile.
+    let name: String
+
     /// Where the session stands, as of the last tick that was worth redrawing.
     @Published private(set) var state: WorkoutSessionState
 
@@ -20,6 +23,14 @@ final class SessionModel: ObservableObject {
     /// The session's own id: the diary on the phone keeps one record for it, however often it arrives.
     private let id = UUID()
 
+    /// The day of the plan the session does and the workout from the builder it runs, if any: both
+    /// go into the record, as on the phone.
+    private let planDay: PhonePlanDay?
+    private let builtWorkout: PhoneBuiltWorkout?
+
+    /// Called once, when the session has ended as one that counts for its day of the plan.
+    var onPlanDayDone: ((PhonePlanDay) -> Void)?
+
     private let engine: WorkoutSessionEngine
     private let withHealth: Bool
     private var health: HealthSession?
@@ -27,10 +38,14 @@ final class SessionModel: ObservableObject {
     /// True once the session got past its opening "get ready": only then is there something to keep.
     private var exerciseBegun = false
 
-    init(timeline: WorkoutTimeline, withHealth: Bool) throws {
+    init(timeline: WorkoutTimeline, name: String, planDay: PhonePlanDay?, builtWorkout: PhoneBuiltWorkout?,
+         withHealth: Bool) throws {
         let engine = try WorkoutSessionEngine(timeline: timeline)
         self.engine = engine
         self.timeline = timeline
+        self.name = name
+        self.planDay = planDay
+        self.builtWorkout = builtWorkout
         self.withHealth = withHealth
         self.state = engine.state()
     }
@@ -79,11 +94,18 @@ final class SessionModel: ObservableObject {
         let id = self.id
         let begun = exerciseBegun
         let soFar = vitals
+        let day = planDay
+        let built = builtWorkout
 
         if begun {
             PhoneLink.shared.keep(WatchSessionMessage(
                 id: id, result: ended,
-                averageHeartRate: soFar.averageHeartRate, activeCalories: soFar.activeCalories))
+                averageHeartRate: soFar.averageHeartRate, activeCalories: soFar.activeCalories,
+                planDay: day, builtWorkout: built))
+        }
+
+        if begun, let day = day, ended.countsAsDone {
+            onPlanDayDone?(day)
         }
 
         guard let health = health else {
@@ -96,7 +118,8 @@ final class SessionModel: ObservableObject {
                 PhoneLink.shared.keep(WatchSessionMessage(
                     id: id, result: ended,
                     averageHeartRate: last?.averageHeartRate ?? soFar.averageHeartRate,
-                    activeCalories: last?.activeCalories ?? soFar.activeCalories))
+                    activeCalories: last?.activeCalories ?? soFar.activeCalories,
+                    planDay: day, builtWorkout: built))
             }
 
             PhoneLink.shared.send()

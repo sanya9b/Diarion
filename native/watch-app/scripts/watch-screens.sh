@@ -82,6 +82,11 @@ for language in uk en; do
   shoot "$language-12-plus-list" "${locale[@]}" -phoneAccess TrialOnly
   shoot "$language-13-needs-plus" "${locale[@]}" -phoneAccess TrialOnly -screen start -program 1
   shoot "$language-14-read-only" "${locale[@]}" -phoneAccess ReadOnly -screen start
+  # What comes from the phone: the plan's day on top of the list with the workouts from the builder
+  # under it, a workout from the builder before its start, and the plan's workout before its start.
+  shoot "$language-16-plan-and-own" "${locale[@]}" -phonePlan core -phoneBuilt 1
+  shoot "$language-17-own-start" "${locale[@]}" -phoneBuilt 1 -own 1 -screen start
+  shoot "$language-18-plan-start" "${locale[@]}" -phonePlan classic-circuit -screen start
 done
 
 # A watch in English whose phone app speaks Ukrainian: the watch app follows the phone app.

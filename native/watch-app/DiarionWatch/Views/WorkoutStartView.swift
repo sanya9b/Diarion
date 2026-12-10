@@ -1,8 +1,9 @@
 import SwiftUI
 import DiarionWatchCore
 
-/// One program before its start: what it is, the level, the switch of Health, and the button that
-/// begins the session. The first start asks about Health on a screen of the app's own, before the
+/// One workout before its start: what it is, the level, the switch of Health, and the button that
+/// begins the session. A workout that is the plan's for today says so: begun from here or from the
+/// plan's row, it is the plan's day. The first start asks about Health on a screen of the app's own, before the
 /// system is asked anything (spec 22, R16). Where the phone's access rule does not let the workout
 /// start, a note stands in the button's place and says where the subscription is (D14).
 struct WorkoutStartView: View {
@@ -24,7 +25,12 @@ struct WorkoutStartView: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 2) {
-                Text(WatchText.workout(workout.id))
+                if app.planWorkout?.id == workout.id {
+                    Text(WatchText.string("WorkoutDayPlanCaption"))
+                        .font(.caption2)
+                        .foregroundStyle(Brand.earth)
+                }
+                Text(app.name(of: workout.id))
                     .font(.headline)
                 Text(detail)
                     .font(.footnote)

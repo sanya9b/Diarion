@@ -1,0 +1,17 @@
+{
+  "kind": "workout-session",
+  "version": 1,
+  "id": "9A4D6F18-3C5E-4B72-8D90-6E2F4A8C0B15",
+  "workoutId": "custom-3d5f9a107c2e4b619e0a4f1b8c2d6e73",
+  "level": "Advanced",
+  "startedAt": 1796976000000,
+  "endedAt": 1796976160000,
+  "localDate": "2026-12-11",
+  "plannedSeconds": 160,
+  "activeSeconds": 160,
+  "exercisesPlanned": 3,
+  "exercisesDone": 3,
+  "outcome": "Completed",
+  "customWorkoutId": "3D5F9A10-7C2E-4B61-9E0A-4F1B8C2D6E73",
+  "workoutName": "Ранкове"
+}

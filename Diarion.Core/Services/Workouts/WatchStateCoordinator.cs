@@ -1,10 +1,12 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Helpers;
 using Diarion.Messages;
+using Diarion.Models.Workouts;
 using Diarion.Resources.Localization;
 using Diarion.Services.Store;
 
@@ -37,19 +39,30 @@ public sealed class NullWatchStateSink : IWatchStateSink
 public sealed class WatchStateSource
 {
     private readonly IProfileService _profiles;
+    private readonly IWorkoutService _workouts;
     private readonly IWorkoutAccess _access;
     private readonly IAccessGuard _guard;
+    private readonly TimeProvider _clock;
 
-    public WatchStateSource(IProfileService profiles, IWorkoutAccess access, IAccessGuard guard)
+    public WatchStateSource(
+        IProfileService profiles,
+        IWorkoutService workouts,
+        IWorkoutAccess access,
+        IAccessGuard guard,
+        TimeProvider? clock = null)
     {
         _profiles = profiles;
+        _workouts = workouts;
         _access = access;
         _guard = guard;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<WatchState> ReadAsync()
     {
         var profile = await _profiles.GetUserProfileAsync();
+        var built = await _workouts.GetCustomWorkoutsAsync();
+        var plan = await _workouts.GetActivePlanAsync();
         return new WatchState
         {
             Level = profile.WorkoutLevel,
@@ -57,8 +70,33 @@ public sealed class WatchStateSource
             // The phone's own rule (WorkoutAccess.Of), said in the three words the watch knows.
             Access = !_guard.CanWrite ? WatchWorkoutAccess.ReadOnly
                 : _access.IsOpen ? WatchWorkoutAccess.Open
-                : WatchWorkoutAccess.TrialOnly
+                : WatchWorkoutAccess.TrialOnly,
+            CustomWorkouts = built
+                .Select(workout => new WatchCustomWorkout
+                {
+                    Id = workout.Id,
+                    DefinitionId = workout.DefinitionId,
+                    Name = workout.Name,
+                    Exercises = workout.Exercises.ToList(),
+                    WorkSeconds = workout.WorkSeconds,
+                    RestSeconds = workout.RestSeconds
+                })
+                .ToList(),
+            Plan = NextDayOf(plan, _clock.GetLocalNow().Date)
         };
+    }
+
+    /// <summary>
+    /// The plan's next training day and the calendar day it waits from. The plan goes by sessions,
+    /// not by the calendar: a day that was missed stays the next one until it is done, so the watch
+    /// needs no more than the day to begin offering it on.
+    /// </summary>
+    private static WatchPlanDay? NextDayOf(WorkoutPlanStatus? plan, DateTime today)
+    {
+        if (plan is not { IsActive: true, NextDayIndex: { } index, NextDay: { } next }) return null;
+        if (plan.NextTrainingDate(today) is not { } due) return null;
+
+        return new WatchPlanDay { RunId = plan.Run.Id, DayIndex = index, WorkoutId = next.Workout, DueFrom = due };
     }
 
     /// <summary>The app speaks Ukrainian or English; any other language of the device is English, as in the app.</summary>
@@ -70,8 +108,9 @@ public sealed class WatchStateSource
 }
 
 /// <summary>
-/// Keeps the Apple Watch app in step with the phone (spec 22, R15): the level, the app's language
-/// and which workouts may be started. Sends the state once at the start, a couple of seconds after
+/// Keeps the Apple Watch app in step with the phone (spec 22, R15): the level, the app's language,
+/// which workouts may be started, the workouts from the builder and the plan's next day. Sends the
+/// state once at the start, a couple of seconds after
 /// a change that announces itself (a write of the workout module, the subscription, the language),
 /// and whenever the app leaves the screen: the level is saved with the profile, which announces
 /// nothing, and the moment the phone is put down is the moment the watch is picked up.

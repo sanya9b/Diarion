@@ -43,6 +43,12 @@ WatchCaloriesFormat
 WorkoutPlusBadge
 WatchNeedsPlus
 WatchReadOnly
+
+# What comes from the phone (spec 22, R15): the caption of the plan's day and the headings of the
+# list once it has more than the ready programs in it.
+WorkoutDayPlanCaption
+WorkoutFilterOwn
+WorkoutsTabPrograms
 # What the system's own Health sheet says the app wants; the build also writes these two into
 # InfoPlist.strings as NSHealthShareUsageDescription and NSHealthUpdateUsageDescription.
 HealthShareUsage

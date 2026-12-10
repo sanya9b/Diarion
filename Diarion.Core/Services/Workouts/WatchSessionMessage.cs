@@ -73,6 +73,27 @@ public static class WatchSessionMessage
             if (Count(root, "exercisesPlanned") is not { } exercisesPlanned || exercisesPlanned == 0) return null;
             if (Count(root, "exercisesDone") is not { } exercisesDone || exercisesDone > exercisesPlanned) return null;
 
+            // A session done as a day of the plan names the run and the day; one without the
+            // other names nothing.
+            Guid? planRunId = null;
+            int? planDayIndex = null;
+            if (Guid.TryParse(Text(root, "planRunId"), out var run) && run != Guid.Empty
+                && Count(root, "planDayIndex") is { } dayIndex)
+            {
+                planRunId = run;
+                planDayIndex = dayIndex;
+            }
+
+            // A workout from the builder comes with the name it had on the day, as the record keeps it.
+            Guid? customWorkoutId = null;
+            string? workoutName = null;
+            if (Guid.TryParse(Text(root, "customWorkoutId"), out var custom) && custom != Guid.Empty
+                && Text(root, "workoutName")?.Trim() is { Length: > 0 } name)
+            {
+                customWorkoutId = custom;
+                workoutName = name.Length > CustomWorkout.MaxNameLength ? name[..CustomWorkout.MaxNameLength] : name;
+            }
+
             return new WorkoutSessionRecord
             {
                 Id = id,
@@ -80,6 +101,10 @@ public static class WatchSessionMessage
                 StartedAt = started,
                 EndedAt = DateTimeOffset.FromUnixTimeMilliseconds(endedAt).UtcDateTime,
                 WorkoutId = workoutId,
+                CustomWorkoutId = customWorkoutId,
+                WorkoutName = workoutName,
+                PlanRunId = planRunId,
+                PlanDayIndex = planDayIndex,
                 Level = level,
                 PlannedSeconds = plannedSeconds,
                 ActiveSeconds = activeSeconds,

@@ -104,6 +104,40 @@ public class WatchSessionInboxTests : IDisposable
     }
 
     [Fact]
+    public async Task Accept_ADayOfThePlanDoneOnTheWatch_MovesThePlanOn_AndPlacesTheRemindersAnew()
+    {
+        // The plan was begun on Monday the 7th; the session of the example was done on Thursday the 10th.
+        var plan = await _service.StartPlanAsync(
+            "month", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday], new DateTime(2026, 12, 7));
+        var reminders = new Mock<IWorkoutReminderService>();
+        reminders.Setup(r => r.RefreshAsync()).Returns(Task.CompletedTask);
+        var inbox = new WatchSessionInbox(_service, reminders.Object);
+
+        (await inbox.AcceptAsync(Changed(message =>
+        {
+            message["workoutId"] = Catalog.FindPlan("month")!.Weeks[0].Days[0].Workout;
+            message["planRunId"] = plan.Run.Id.ToString();
+            message["planDayIndex"] = 0;
+        }))).Should().BeTrue();
+
+        var after = await _service.GetActivePlanAsync();
+        after!.DaysDone.Should().Equal(0);
+        after.NextDayIndex.Should().Be(1);
+        reminders.Verify(r => r.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Accept_ASessionOutsideThePlan_LeavesTheRemindersAlone()
+    {
+        var reminders = new Mock<IWorkoutReminderService>();
+        var inbox = new WatchSessionInbox(_service, reminders.Object);
+
+        (await inbox.AcceptAsync(Message)).Should().BeTrue();
+
+        reminders.Verify(r => r.RefreshAsync(), Times.Never);
+    }
+
+    [Fact]
     public async Task Accept_SaysTheRecordsChanged()
     {
         var heard = 0;
@@ -149,7 +183,7 @@ public class WatchSessionInboxTests : IDisposable
         var workouts = new Mock<IWorkoutService>();
         workouts.Setup(w => w.GetSessionsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>())).ThrowsAsync(failure);
         var reports = new Mock<ICrashReporter>();
-        var inbox = new WatchSessionInbox(workouts.Object, reports.Object);
+        var inbox = new WatchSessionInbox(workouts.Object, crashReporter: reports.Object);
 
         (await inbox.AcceptAsync(Message)).Should().BeFalse();
 

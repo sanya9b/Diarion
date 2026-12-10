@@ -34,7 +34,9 @@ public class WatchSessionMessageTests
     public void Examples_AreInTheTestOutput()
     {
         Directory.GetFiles(Folder, "*.json").Select(Path.GetFileName)
-            .Should().BeEquivalentTo("session-v1.json", "session-v1-bare.json", "state-v1.json");
+            .Should().BeEquivalentTo(
+                "session-v1.json", "session-v1-bare.json", "session-v1-plan.json", "session-v1-custom.json",
+                "state-v1.json", "state-v1-full.json");
     }
 
     [Fact]
@@ -88,6 +90,66 @@ public class WatchSessionMessageTests
         record.ActiveSeconds.Should().Be(232);
         record.AverageHeartRate.Should().BeNull();
         record.ActiveCalories.Should().BeNull();
+    }
+
+    [Fact]
+    public void Read_ASessionDoneAsADayOfThePlan_NamesTheRunAndTheDay()
+    {
+        var record = WatchSessionMessage.Read(Example("session-v1-plan.json"));
+
+        record.Should().NotBeNull();
+        record!.PlanRunId.Should().Be(Guid.Parse("5b1e7c94-2f6a-4d08-b3c1-9a7e0d2f4c66"));
+        record.PlanDayIndex.Should().Be(4);
+        record.WorkoutId.Should().Be("core");
+        record.Date.Should().Be(new DateTime(2026, 12, 11));
+        record.CustomWorkoutId.Should().BeNull();
+        record.WorkoutName.Should().BeNull();
+    }
+
+    [Fact]
+    public void Read_ARunWithoutADay_OrADayWithoutARun_NamesNoPlan()
+    {
+        var noDay = WatchSessionMessage.Read(Changed(message => message["planRunId"] = Guid.NewGuid().ToString()));
+        var noRun = WatchSessionMessage.Read(Changed(message => message["planDayIndex"] = 2));
+        var badDay = WatchSessionMessage.Read(Changed(message =>
+        {
+            message["planRunId"] = Guid.NewGuid().ToString();
+            message["planDayIndex"] = -1;
+        }));
+
+        foreach (var record in new[] { noDay, noRun, badDay })
+        {
+            record.Should().NotBeNull("the session itself is still a session");
+            record!.PlanRunId.Should().BeNull();
+            record.PlanDayIndex.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void Read_ASessionOfABuiltWorkout_KeepsTheNameItHadOnTheDay()
+    {
+        var record = WatchSessionMessage.Read(Example("session-v1-custom.json"));
+
+        record.Should().NotBeNull();
+        record!.CustomWorkoutId.Should().Be(Guid.Parse("3d5f9a10-7c2e-4b61-9e0a-4f1b8c2d6e73"));
+        record.WorkoutName.Should().Be("Ранкове");
+        record.WorkoutId.Should().Be("custom-3d5f9a107c2e4b619e0a4f1b8c2d6e73");
+        record.IsCustom.Should().BeTrue();
+        WorkoutText.SessionName(record).Should().Be("Ранкове");
+    }
+
+    [Fact]
+    public void Read_ABuiltWorkoutWithoutAName_IsNotOneOfTheBuilder()
+    {
+        var record = WatchSessionMessage.Read(Changed(message =>
+        {
+            message["customWorkoutId"] = Guid.NewGuid().ToString();
+            message["workoutName"] = "   ";
+        }));
+
+        record.Should().NotBeNull();
+        record!.CustomWorkoutId.Should().BeNull();
+        record.WorkoutName.Should().BeNull();
     }
 
     [Fact]

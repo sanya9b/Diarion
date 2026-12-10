@@ -35,13 +35,18 @@ public class WatchStateTests : IDisposable
     private readonly CultureInfo? _previousCulture = AppResources.Culture;
     private readonly DatabaseContext _db = new(useInMemory: true);
     private readonly ProfileService _profiles;
+    private readonly WorkoutService _workouts;
     private readonly FixedEntitlementService _entitlements = new(Plus);
     private readonly Sink _sink = new();
+
+    // The morning of Monday the 7th of December 2026.
+    private readonly FakeTimeProvider _clock = new(new DateTime(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc));
 
     public WatchStateTests()
     {
         AppResources.Culture = new CultureInfo("uk");
         _profiles = new ProfileService(_db);
+        _workouts = new WorkoutService(_db, WorkoutCatalog.LoadEmbedded(), _profiles);
     }
 
     public void Dispose()
@@ -72,7 +77,7 @@ public class WatchStateTests : IDisposable
     }
 
     private WatchStateSource Source(WorkoutAccessPolicy? policy = null) =>
-        new(_profiles, new WorkoutAccess(_entitlements, policy ?? Enforced), new AccessGuard(_entitlements));
+        new(_profiles, _workouts, new WorkoutAccess(_entitlements, policy ?? Enforced), new AccessGuard(_entitlements), _clock);
 
     private WatchStateCoordinator Coordinator() => new(Source(), _sink, _entitlements, TimeSpan.FromMilliseconds(30));
 
@@ -100,7 +105,145 @@ public class WatchStateTests : IDisposable
             .Should().BeTrue($"the watch is held to reading the example, and the phone wrote: {written}");
     }
 
+    [Fact]
+    public void Write_AStateWithBuiltWorkoutsAndAPlan_SaysExactlyWhatTheFullExampleSays()
+    {
+        var first = Guid.Parse("3d5f9a10-7c2e-4b61-9e0a-4f1b8c2d6e73");
+        var second = Guid.Parse("a84c1e52-0b9d-4f37-8a26-c5d7e9f01b24");
+        var written = WatchStateMessage.Write(new WatchState
+        {
+            Level = WorkoutLevel.Advanced,
+            Language = "en",
+            Access = WatchWorkoutAccess.Open,
+            CustomWorkouts =
+            [
+                new WatchCustomWorkout
+                {
+                    Id = first,
+                    DefinitionId = new CustomWorkout { Id = first }.DefinitionId,
+                    Name = "Ранкове",
+                    Exercises = ["jumping-jacks", "squat", "plank"],
+                    WorkSeconds = 40,
+                    RestSeconds = 15
+                },
+                new WatchCustomWorkout
+                {
+                    Id = second,
+                    DefinitionId = new CustomWorkout { Id = second }.DefinitionId,
+                    Name = "No rests",
+                    Exercises = ["push-up", "push-up"],
+                    WorkSeconds = 20,
+                    RestSeconds = 0
+                }
+            ],
+            Plan = new WatchPlanDay
+            {
+                RunId = Guid.Parse("5b1e7c94-2f6a-4d08-b3c1-9a7e0d2f4c66"),
+                DayIndex = 4,
+                WorkoutId = "core",
+                DueFrom = new DateTime(2026, 12, 11)
+            }
+        });
+
+        var example = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "watch-messages", "state-v1-full.json"));
+        JsonNode.DeepEquals(JsonNode.Parse(written), JsonNode.Parse(example))
+            .Should().BeTrue($"the watch is held to reading the example, and the phone wrote: {written}");
+        written.Should().Contain("Ранкове", "the person's own words go as they are, not as escapes");
+    }
+
     // ---- What the state is read from -------------------------------------------
+
+    [Fact]
+    public async Task Read_CarriesTheWorkoutsFromTheBuilder_InTheOrderTheyWereMade()
+    {
+        var first = await _workouts.SaveCustomWorkoutAsync(new CustomWorkout
+        {
+            Name = "Ранкове", Exercises = ["jumping-jacks", "squat", "plank"], WorkSeconds = 40, RestSeconds = 15
+        });
+        var second = await _workouts.SaveCustomWorkoutAsync(new CustomWorkout
+        {
+            Name = "Вечірнє", Exercises = ["plank"], WorkSeconds = 60, RestSeconds = 0
+        });
+
+        var state = await Source().ReadAsync();
+
+        state.CustomWorkouts.Select(w => w.Name).Should().Equal("Ранкове", "Вечірнє");
+        state.CustomWorkouts[0].Id.Should().Be(first.Id);
+        state.CustomWorkouts[0].DefinitionId.Should().Be(first.DefinitionId);
+        state.CustomWorkouts[0].Exercises.Should().Equal("jumping-jacks", "squat", "plank");
+        state.CustomWorkouts[0].WorkSeconds.Should().Be(40);
+        state.CustomWorkouts[0].RestSeconds.Should().Be(15);
+        state.CustomWorkouts[1].Id.Should().Be(second.Id);
+        state.CustomWorkouts[1].RestSeconds.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Read_WithoutAPlan_SaysNoPlanDay()
+    {
+        var state = await Source().ReadAsync();
+
+        state.Plan.Should().BeNull();
+        state.CustomWorkouts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Read_OnATrainingDayOfThePlan_SaysTodaysWorkout_DueToday()
+    {
+        var monday = new DateTime(2026, 12, 7);
+        var plan = await _workouts.StartPlanAsync(
+            "month", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday], monday);
+
+        var day = (await Source().ReadAsync()).Plan;
+
+        day.Should().NotBeNull();
+        day!.RunId.Should().Be(plan.Run.Id);
+        day.DayIndex.Should().Be(0);
+        day.WorkoutId.Should().Be(plan.Plan!.Weeks[0].Days[0].Workout);
+        day.DueFrom.Should().Be(monday);
+    }
+
+    [Fact]
+    public async Task Read_OnceTodaysDayIsDone_SaysTheNextOne_DueOnTheNextTrainingDay()
+    {
+        var monday = new DateTime(2026, 12, 7);
+        var plan = await _workouts.StartPlanAsync(
+            "month", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday], monday);
+        var start = new DateTimeOffset(monday.AddHours(7), TimeSpan.Zero);
+        await _workouts.RecordSessionAsync(
+            new WorkoutSessionResult
+            {
+                WorkoutId = plan.Plan!.Weeks[0].Days[0].Workout,
+                Level = WorkoutLevel.Beginner,
+                StartedAt = start,
+                EndedAt = start.AddSeconds(350),
+                Completed = true,
+                EndedEarly = false,
+                PlannedSeconds = 350,
+                ActiveSeconds = 350,
+                ExercisesDone = 9,
+                ExercisesPlanned = 9
+            },
+            new WorkoutSessionContext { PlanRunId = plan.Run.Id, PlanDayIndex = 0 });
+
+        var day = (await Source().ReadAsync()).Plan;
+
+        day!.DayIndex.Should().Be(1);
+        day.WorkoutId.Should().Be(plan.Plan!.Weeks[0].Days[1].Workout);
+        day.DueFrom.Should().Be(new DateTime(2026, 12, 9), "Wednesday is the next of the person's weekdays");
+    }
+
+    [Fact]
+    public async Task Read_ADayLeftUndone_StaysDueFromTheDayItIsReadOn()
+    {
+        await _workouts.StartPlanAsync(
+            "month", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday], new DateTime(2026, 12, 7));
+        _clock.Advance(TimeSpan.FromDays(1));
+
+        var day = (await Source().ReadAsync()).Plan;
+
+        day!.DayIndex.Should().Be(0, "Monday's workout was not done, so it is still the next one");
+        day.DueFrom.Should().Be(new DateTime(2026, 12, 8), "it waits on Tuesday too, a day of rest by the weekdays");
+    }
 
     [Fact]
     public async Task Read_TakesTheLevelOfTheProfile_AndTheLanguageOfTheApp()
@@ -229,7 +372,8 @@ public class WatchStateTests : IDisposable
     {
         var profiles = new Mock<IProfileService>();
         profiles.Setup(p => p.GetUserProfileAsync()).ThrowsAsync(new InvalidOperationException("the database is being replaced"));
-        var source = new WatchStateSource(profiles.Object, new WorkoutAccess(_entitlements, Enforced), new AccessGuard(_entitlements));
+        var source = new WatchStateSource(
+            profiles.Object, _workouts, new WorkoutAccess(_entitlements, Enforced), new AccessGuard(_entitlements), _clock);
         var coordinator = new WatchStateCoordinator(source, _sink, _entitlements, TimeSpan.FromMilliseconds(30));
 
         var refresh = async () => await coordinator.RefreshAsync();

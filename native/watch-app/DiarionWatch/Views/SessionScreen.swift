@@ -38,7 +38,7 @@ struct SessionScreen: View {
     @ViewBuilder
     private var content: some View {
         if let result = session.result {
-            SessionSummaryView(workoutId: session.timeline.workoutId, result: result, vitals: session.vitals) {
+            SessionSummaryView(name: session.name, result: result, vitals: session.vitals) {
                 app.close()
             }
         } else {
@@ -210,7 +210,7 @@ struct SessionControlsView: View {
 /// What a session left behind: that it is done, how long it took, how much of it was done and,
 /// with Health, the heart rate and the calories.
 struct SessionSummaryView: View {
-    let workoutId: String
+    let name: String
     let result: WorkoutSessionResult
     let vitals: WorkoutVitals
     let onDone: () -> Void
@@ -224,7 +224,7 @@ struct SessionSummaryView: View {
                 Text(WatchText.string("WorkoutCueFinished"))
                     .font(.headline)
                     .multilineTextAlignment(.center)
-                Text(WatchText.workout(workoutId))
+                Text(name)
                     .font(.footnote)
                     .foregroundStyle(Brand.ocean)
                     .multilineTextAlignment(.center)
