@@ -7,7 +7,10 @@ name: Swift watch app
 # these few minutes, not a signed publish and a TestFlight round.
 #
 # The rules are tested against the phone app's catalogue and its reference timelines, so a change to
-# either of those runs this too: the two implementations must not drift apart unnoticed.
+# either of those runs this too: the two implementations must not drift apart unnoticed. The words
+# of the watch come from the phone app's dictionary at build time; a change of the dictionary alone
+# does not run this (it changes with nearly every phone change): Diarion.Tests/WatchStringsTests.cs
+# holds the dictionary to the list of keys the watch needs.
 
 on:
   push:

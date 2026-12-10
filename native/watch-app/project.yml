@@ -42,6 +42,8 @@ targets:
   DiarionWatch:
     type: application
     platform: watchOS
+    # DiarionWatch/Resources is not in the repository: scripts/gen-watch-resources.py writes the
+    # catalogue and the two Localizable.strings there before the project is generated.
     sources:
       - path: DiarionWatch
     dependencies:
@@ -50,7 +52,8 @@ targets:
       path: DiarionWatch/Info.plist
       properties:
         CFBundleDisplayName: Diarion
-        CFBundleDevelopmentRegion: uk
+        # The language for a watch set to neither English nor Ukrainian: English, as in the phone app.
+        CFBundleDevelopmentRegion: en
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true

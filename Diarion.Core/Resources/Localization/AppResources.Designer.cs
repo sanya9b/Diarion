@@ -3609,6 +3609,10 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutSessionSkip", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutSessionEnd {
+            get { return ResourceManager.GetString("WorkoutSessionEnd", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutSessionVoice {
             get { return ResourceManager.GetString("WorkoutSessionVoice", resourceCulture) ?? string.Empty; }
         }

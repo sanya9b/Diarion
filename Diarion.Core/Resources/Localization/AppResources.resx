@@ -2989,6 +2989,9 @@
   <data name="WorkoutSessionSkip" xml:space="preserve">
     <value>Skip</value>
   </data>
+  <data name="WorkoutSessionEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
   <data name="WorkoutSessionVoice" xml:space="preserve">
     <value>Voice</value>
   </data>

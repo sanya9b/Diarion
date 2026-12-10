@@ -29,9 +29,12 @@ esac
 echo "watchOS SDKs of this Xcode:"
 xcodebuild -showsdks | grep -i watch || echo "none listed"
 
-if [ ! -d DiarionWatch.xcodeproj ]; then
-  xcodegen generate
-fi
+# What the watch app takes from the phone app: the catalogue and the words (spec 22, R1). Written
+# into DiarionWatch/Resources before the project is generated, because the project lists the files
+# it finds; so the project is generated anew each time.
+python3 --version
+python3 scripts/gen-watch-resources.py
+xcodegen generate
 
 settings=("$@")
 if [ ${#settings[@]} -eq 0 ]; then
@@ -88,6 +91,30 @@ case "$(print CFBundleIdentifier)" in
   "$companion".*) ;;
   *) echo "The bundle id must begin with '$companion.'"; failed=1 ;;
 esac
+
+# The catalogue and the words: without the first the watch has no list of workouts, without the
+# second it shows keys where words belong.
+for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Localizable.strings; do
+  if [ ! -s "$app/$resource" ]; then
+    echo "$resource is missing from the bundle"
+    failed=1
+  fi
+done
+if ! cmp -s "$app/workout-catalog.json" "$dir/../../Diarion.Core/Resources/Workouts/workout-catalog.json"; then
+  echo "The catalogue in the bundle is not the phone app's catalogue"
+  failed=1
+fi
+for language in en uk; do
+  strings="$app/$language.lproj/Localizable.strings"
+  if [ -f "$strings" ]; then
+    start="$(plutil -extract WorkoutStartButton raw -o - "$strings" 2>/dev/null || true)"
+    echo "$language.lproj: $(plutil -p "$strings" | grep -c ' => ') strings, the start button says '$start'"
+    if [ -z "$start" ]; then
+      echo "$language.lproj/Localizable.strings does not hold the strings of the watch's screens"
+      failed=1
+    fi
+  fi
+done
 
 # The icon: App Store Connect refuses a watch app without one.
 if [ ! -f "$app/Assets.car" ]; then

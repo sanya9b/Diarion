@@ -1,0 +1,32 @@
+# The strings of the phone app's dictionary (AppResources.resx, AppResources.uk.resx) that the watch
+# app shows on its own screens (spec 22, R1): one key a line. scripts/gen-watch-resources.py copies
+# them into the watch app's Localizable.strings at build time, together with the name of every
+# exercise and workout of the catalogue; Diarion.Tests/WatchStringsTests.cs fails when a key listed
+# here is missing from either language, so that the gap shows before the macOS runner is asked.
+#
+# Each is a string the phone app already says in the same place, except WorkoutSessionEnd: the phone
+# has a cross where the watch has a button with a word on it.
+WorkoutsTitle
+WorkoutLevelLabel
+WorkoutLevelBeginner
+WorkoutLevelIntermediate
+WorkoutLevelAdvanced
+WorkoutStartButton
+WorkoutExercisesOne
+WorkoutExercisesFew
+WorkoutExercisesMany
+WorkoutExercisesDoneFormat
+WorkoutSessionGetReady
+WorkoutSessionRest
+WorkoutSessionPaused
+WorkoutSessionNextFormat
+WorkoutSessionSecondSide
+WorkoutSessionPause
+WorkoutSessionResume
+WorkoutSessionSkip
+WorkoutSessionEnd
+WorkoutSessionEndTitle
+WorkoutSessionEndFinish
+WorkoutSessionEndCancel
+WorkoutCueFinished
+WorkoutSummaryDone
