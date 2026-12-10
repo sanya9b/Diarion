@@ -39,11 +39,6 @@ struct WorkoutStartView: View {
             }
             .pickerStyle(.navigationLink)
 
-            if HealthSession.isAvailable {
-                Toggle(WatchText.string("WatchHealthTitle"), isOn: healthIsOn)
-                    .tint(Brand.sage)
-            }
-
             Button {
                 if app.asksAboutHealth {
                     askingAboutHealth = true
@@ -57,6 +52,12 @@ struct WorkoutStartView: View {
                     .frame(maxWidth: .infinity)
             }
             .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(Brand.earth))
+
+            // Below the start: the button a person came for stays on the first screen of a small watch.
+            if HealthSession.isAvailable {
+                Toggle(WatchText.string("WatchHealthTitle"), isOn: healthIsOn)
+                    .tint(Brand.sage)
+            }
 
             if HealthSession.isAvailable && app.health != .allowed {
                 Text(WatchText.string("WatchHealthOffNote"))
