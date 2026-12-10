@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Messages;
 using Diarion.Services.Store;
+using Diarion.ViewModels;
 using Diarion.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.ApplicationModel;
@@ -52,13 +53,21 @@ public sealed class PaywallPresenter : IRecipient<PaywallRequestedMessage>
         if (_showing || !_store.IsAvailable) return;
 
         // A blocked write or the post-onboarding prompt mean nothing to someone who may write; a
-        // tap on "Support with a subscription" does.
-        if (reason != PaywallReason.UserRequested && _entitlements.Current.CanWrite) return;
+        // tap on "Support with a subscription" does. A request for Plus means something to anyone
+        // who has no Plus, writing or not (spec 22, D14).
+        var offer = reason == PaywallReason.PlusNeeded ? PaywallOffer.Plus : PaywallOffer.Base;
+        var state = _entitlements.Current;
+        if (offer == PaywallOffer.Plus ? state.Tier == AccessTier.Plus
+            : reason != PaywallReason.UserRequested && state.CanWrite)
+        {
+            return;
+        }
 
         var navigation = Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation;
         if (navigation is null) return;
 
         var page = _services.GetRequiredService<PaywallPage>();
+        page.ViewModel.Offer = offer;
         _showing = true;
         page.ViewModel.Closed = () => MainThread.BeginInvokeOnMainThread(async () =>
         {
@@ -70,6 +79,9 @@ public sealed class PaywallPresenter : IRecipient<PaywallRequestedMessage>
             finally
             {
                 _showing = false;
+
+                // The marks of what only Plus opens are read again (spec 22, D14).
+                WeakReferenceMessenger.Default.Send(new PaywallClosedMessage());
             }
         });
 

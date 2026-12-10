@@ -150,6 +150,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWorkoutService, WorkoutService>();
         // Who may start which workout (R10). The tier is not asked about until phase F.
         services.AddSingleton(WorkoutAccessPolicy.Current);
+#if DEBUG
+        // DIARION_FAKE_PLUS=1: the tier rule on, for working on the showcase and the Plus screen.
+        DebugStoreOverrides.ApplyWorkoutPolicy(services);
+#endif
         services.AddSingleton<IWorkoutAccess, WorkoutAccess>();
         services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
         services.AddSingleton<IWorkoutWidgetSource, WorkoutWidgetSource>();

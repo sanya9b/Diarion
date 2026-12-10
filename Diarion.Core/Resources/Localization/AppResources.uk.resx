@@ -2191,6 +2191,15 @@
   <data name="PaywallPendingMessage" xml:space="preserve">
     <value>Покупка очікує підтвердження. Доступ відкриється, щойно Apple її підтвердить.</value>
   </data>
+  <data name="PaywallPlusTitle" xml:space="preserve">
+    <value>Підписка Diarion Plus</value>
+  </data>
+  <data name="PaywallPlusSubtitle" xml:space="preserve">
+    <value>Усе з Diarion Base і всі тренування: усі програми, плани на місяці вперед і власні тренування з конструктора.</value>
+  </data>
+  <data name="PaywallPlusRestoreNothingFound" xml:space="preserve">
+    <value>Активної підписки Plus на цьому Apple ID не знайдено.</value>
+  </data>
   <data name="PaywallRestoreNothingFound" xml:space="preserve">
     <value>Активної підписки на цьому Apple ID не знайдено.</value>
   </data>
@@ -2922,6 +2931,12 @@
   </data>
   <data name="WorkoutLevelLabel" xml:space="preserve">
     <value>Рівень</value>
+  </data>
+  <data name="WorkoutOpenWithPlus" xml:space="preserve">
+    <value>Відкрити з Plus</value>
+  </data>
+  <data name="WorkoutPlusBadge" xml:space="preserve">
+    <value>Plus</value>
   </data>
   <data name="WorkoutStartButton" xml:space="preserve">
     <value>Почати</value>

@@ -90,7 +90,10 @@ public enum PaywallReason
     /// <summary>The user asked: "Renew" on the read-only banner, "Subscribe" in settings.</summary>
     UserRequested,
     /// <summary>The first screen after onboarding for a new user (spec 15, R4.2).</summary>
-    AfterOnboarding
+    AfterOnboarding,
+    /// <summary>Something only Plus opens was asked for: a workout past the trial one, the builder,
+    /// a plan (spec 22, D14). The sheet shows the Plus products.</summary>
+    PlusNeeded
 }
 
 /// <summary>
@@ -107,6 +110,14 @@ public sealed class PaywallRequestedMessage
     {
         Reason = reason;
     }
+}
+
+/// <summary>
+/// The paywall has gone from the screen, with a purchase or without. Whoever shows what is locked
+/// reads it again. Sent on the main thread, where the sheet was closed.
+/// </summary>
+public sealed class PaywallClosedMessage
+{
 }
 
 /// <summary>

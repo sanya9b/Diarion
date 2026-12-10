@@ -2191,6 +2191,15 @@
   <data name="PaywallPendingMessage" xml:space="preserve">
     <value>The purchase is waiting for approval. Access opens as soon as Apple confirms it.</value>
   </data>
+  <data name="PaywallPlusTitle" xml:space="preserve">
+    <value>Diarion Plus subscription</value>
+  </data>
+  <data name="PaywallPlusSubtitle" xml:space="preserve">
+    <value>Everything in Diarion Base and every workout: all the programs, plans for months ahead and workouts you build yourself.</value>
+  </data>
+  <data name="PaywallPlusRestoreNothingFound" xml:space="preserve">
+    <value>No active Plus subscription was found for this Apple ID.</value>
+  </data>
   <data name="PaywallRestoreNothingFound" xml:space="preserve">
     <value>No active subscription was found for this Apple ID.</value>
   </data>
@@ -2922,6 +2931,12 @@
   </data>
   <data name="WorkoutLevelLabel" xml:space="preserve">
     <value>Level</value>
+  </data>
+  <data name="WorkoutOpenWithPlus" xml:space="preserve">
+    <value>Unlock with Plus</value>
+  </data>
+  <data name="WorkoutPlusBadge" xml:space="preserve">
+    <value>Plus</value>
   </data>
   <data name="WorkoutStartButton" xml:space="preserve">
     <value>Start</value>

@@ -67,7 +67,7 @@ public class WorkoutsViewModelTests : IDisposable
 
     private WorkoutsViewModel Screen(WorkoutCatalog? catalog = null) =>
         new(catalog ?? Catalog, new WorkoutTimelineBuilder(catalog ?? Catalog), _workouts, _profiles, _access.Object,
-            _navigation.Object, _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
+            WorkoutGuards.Open(), _navigation.Object, _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
 
     private async Task<WorkoutsViewModel> Loaded(WorkoutCatalog? catalog = null)
     {

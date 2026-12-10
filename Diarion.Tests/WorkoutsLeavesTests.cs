@@ -76,8 +76,8 @@ public class WorkoutsLeavesTests : IDisposable
     {
         catalog ??= WorkoutCatalogs.WithWarmup;
         var screen = new WorkoutsViewModel(
-            catalog, new WorkoutTimelineBuilder(catalog), _workouts, _profiles, _access.Object, _navigation.Object,
-            _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
+            catalog, new WorkoutTimelineBuilder(catalog), _workouts, _profiles, _access.Object, WorkoutGuards.Open(),
+            _navigation.Object, _dialogs.Object, _pictures, _clock) { PictureStyle = "#E9E7E1/168" };
         await screen.LoadAsync();
         return screen;
     }

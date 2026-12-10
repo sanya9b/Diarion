@@ -2437,6 +2437,18 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("PaywallPendingMessage", resourceCulture) ?? string.Empty; }
         }
 
+        public static string PaywallPlusTitle {
+            get { return ResourceManager.GetString("PaywallPlusTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string PaywallPlusSubtitle {
+            get { return ResourceManager.GetString("PaywallPlusSubtitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string PaywallPlusRestoreNothingFound {
+            get { return ResourceManager.GetString("PaywallPlusRestoreNothingFound", resourceCulture) ?? string.Empty; }
+        }
+
         public static string PaywallRestoreNothingFound {
             get { return ResourceManager.GetString("PaywallRestoreNothingFound", resourceCulture) ?? string.Empty; }
         }
@@ -3519,6 +3531,14 @@ public static string ClearAllDataSuccessMsg {
 
         public static string WorkoutLevelLabel {
             get { return ResourceManager.GetString("WorkoutLevelLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutOpenWithPlus {
+            get { return ResourceManager.GetString("WorkoutOpenWithPlus", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutPlusBadge {
+            get { return ResourceManager.GetString("WorkoutPlusBadge", resourceCulture) ?? string.Empty; }
         }
 
         public static string WorkoutStartButton {

@@ -13,8 +13,10 @@ namespace Diarion.Services;
 /// A pretend App Store for working on the paywall and read-only mode where no store exists — on
 /// Windows, in practice. <c>DIARION_FAKE_STORE=new</c> plays a new user with a fresh trial on
 /// offer; <c>DIARION_FAKE_STORE=legacy</c> plays a 1.0 user. State lives in memory and is gone on
-/// the next launch, so the real keychain never learns anything from it. Debug builds only: the
-/// whole file is compiled out of Release, the same rule as the mock-data seeders (AGENTS.md).
+/// the next launch, so the real keychain never learns anything from it. The store sells the Plus
+/// products too, at the owner's prices of 2026-12-10, and <c>DIARION_FAKE_PLUS=1</c> turns the
+/// tier rule of the workouts on, which no build does yet (spec 22, phase F). Debug builds only:
+/// the whole file is compiled out of Release, the same rule as the mock-data seeders (AGENTS.md).
 /// </summary>
 internal static class DebugStoreOverrides
 {
@@ -27,6 +29,13 @@ internal static class DebugStoreOverrides
         services.AddSingleton<IStoreClient, DebugStoreClient>();
         services.AddSingleton<IEntitlementStore, MemoryEntitlementStore>();
         services.AddSingleton<IInstallEvidence>(new DebugInstallEvidence(mode == "legacy"));
+    }
+
+    /// <summary>Called after the real policy is registered: the last registration is the one DI hands out.</summary>
+    public static void ApplyWorkoutPolicy(IServiceCollection services)
+    {
+        if (Environment.GetEnvironmentVariable("DIARION_FAKE_PLUS") == "1")
+            services.AddSingleton(new Diarion.Services.Workouts.WorkoutAccessPolicy(PlusRequired: true));
     }
 
     private sealed class DebugInstallEvidence : IInstallEvidence
@@ -71,6 +80,13 @@ internal static class DebugStoreOverrides
                 new StoreProduct(StoreCatalog.BaseQuarterly, "Diarion Base", "$4.99", 4.99m, "USD",
                     new SubscriptionPeriod(SubscriptionPeriodUnit.Month, 3), Trial, !_trialUsed),
                 new StoreProduct(StoreCatalog.BaseYearly, "Diarion Base", "$11.99", 11.99m, "USD",
+                    new SubscriptionPeriod(SubscriptionPeriodUnit.Year, 1), Trial, !_trialUsed),
+                new StoreProduct(StoreCatalog.PlusMonthly, "Diarion Plus", "$4.99", 4.99m, "USD",
+                    new SubscriptionPeriod(SubscriptionPeriodUnit.Month, 1), Trial, !_trialUsed),
+                // The three-month price is not the owner's yet: the proposed one stands in.
+                new StoreProduct(StoreCatalog.PlusQuarterly, "Diarion Plus", "$12.99", 12.99m, "USD",
+                    new SubscriptionPeriod(SubscriptionPeriodUnit.Month, 3), Trial, !_trialUsed),
+                new StoreProduct(StoreCatalog.PlusYearly, "Diarion Plus", "$29.99", 29.99m, "USD",
                     new SubscriptionPeriod(SubscriptionPeriodUnit.Year, 1), Trial, !_trialUsed)
             };
             return all.Where(p => productIds.Contains(p.Id)).ToList();

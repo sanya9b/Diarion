@@ -104,6 +104,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
     private readonly IWorkoutCatalog _catalog;
     private readonly IWorkoutService _workouts;
     private readonly IAccessGuard _access;
+    private readonly IWorkoutAccess _gate;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
     private readonly TimeProvider _time;
@@ -114,6 +115,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         IWorkoutCatalog catalog,
         IWorkoutService workouts,
         IAccessGuard access,
+        IWorkoutAccess gate,
         INavigationService navigation,
         IDialogService dialogs,
         TimeProvider time,
@@ -122,6 +124,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         _catalog = catalog;
         _workouts = workouts;
         _access = access;
+        _gate = gate;
         _navigation = navigation;
         _dialogs = dialogs;
         _time = time;
@@ -156,6 +159,11 @@ public partial class WorkoutPlanViewModel : BaseViewModel
 
         ShowLengths();
         ShowChoice();
+        ShowLock();
+
+        // The paywall gone, with Plus or without it: the words on the button are read again.
+        WeakReferenceMessenger.Default.Register<WorkoutPlanViewModel, PaywallClosedMessage>(
+            this, static (page, _) => page.ShowLock());
     }
 
     /// <summary>What a plan may be for, the general plan first.</summary>
@@ -208,9 +216,17 @@ public partial class WorkoutPlanViewModel : BaseViewModel
     [ObservableProperty]
     private bool _canStart;
 
+    /// <summary>
+    /// The words on the way into the plan: "Start the plan", or, for someone without Plus, what
+    /// opens it. The plans are looked at by anyone; following one is Plus's (spec 22, D14).
+    /// </summary>
+    [ObservableProperty]
+    private string _startText = AppResources.WorkoutPlanStartButton;
+
     /// <summary>Reads the plan being followed, if there is one. Called each time the page appears.</summary>
     public async Task LoadAsync()
     {
+        ShowLock();
         _following = await _workouts.GetActivePlanAsync();
         IsFollowing = _following is not null;
         if (_following is null)
@@ -276,7 +292,7 @@ public partial class WorkoutPlanViewModel : BaseViewModel
     [RelayCommand]
     private async Task StartAsync()
     {
-        if (IsFollowing || Selected is not { } plan || !CanStart || !CanWrite()) return;
+        if (IsFollowing || Selected is not { } plan || !CanStart || !CanFollow()) return;
 
         var days = Weekdays.Where(d => d.IsSelected).Select(d => d.Day).ToList();
         await _workouts.StartPlanAsync(plan.Id, days, _time.GetLocalNow().Date);
@@ -319,6 +335,22 @@ public partial class WorkoutPlanViewModel : BaseViewModel
         WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.WriteBlocked));
         return false;
     }
+
+    /// <summary>
+    /// Following a plan is Plus's (D14): begun without Plus, it leads to the Plus screen. With
+    /// Plus, or while nobody is asked about the tier, the diary's own rule holds as everywhere.
+    /// Leaving a plan is never locked: what a person began they may always end.
+    /// </summary>
+    private bool CanFollow()
+    {
+        if (!_gate.IsPlusNeeded) return CanWrite();
+
+        WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.PlusNeeded));
+        return false;
+    }
+
+    private void ShowLock() =>
+        StartText = _gate.IsPlusNeeded ? AppResources.WorkoutOpenWithPlus : AppResources.WorkoutPlanStartButton;
 
     /// <summary>
     /// The lengths the goal in hand comes in, shortest first, and the line on what its plans hold.

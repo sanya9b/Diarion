@@ -83,10 +83,11 @@ public class EntitlementServiceTests
         var service = Create();
 
         service.Current.Should().Be(LegacyOpenEnded);
+        _client.EntitlementCalls.Should().Be(0);
+
         await service.RefreshAsync();
 
-        service.Current.Should().Be(LegacyOpenEnded);
-        _client.EntitlementCalls.Should().Be(0);
+        service.Current.Should().Be(LegacyOpenEnded, "a store with nothing to say changes nothing");
     }
 
     [Fact]
@@ -101,10 +102,87 @@ public class EntitlementServiceTests
     }
 
     [Fact]
-    public async Task Legacy_wins_over_a_live_subscription_and_the_store_is_not_consulted()
+    public async Task Legacy_wins_over_a_live_Base_subscription()
     {
+        // Bought to support the app: it gives nothing the free months do not, so nothing changes.
         _legacy.EvaluateResult = true;
         _client.Entitlements.Add(Entitlement(Now.AddDays(30)));
+        var service = Create();
+
+        await service.RefreshAsync();
+
+        service.Current.Should().Be(LegacyOpenEnded);
+    }
+
+    [Theory]
+    [InlineData(StoreOfferType.None, AccessSource.Subscription)]
+    [InlineData(StoreOfferType.Introductory, AccessSource.Trial)]
+    public async Task A_legacy_user_who_takes_Plus_has_Plus_inside_the_free_months(StoreOfferType offer, AccessSource source)
+    {
+        // The Plus amendment of 2026-12-10: the free months promise writing, and Plus is more than writing.
+        _legacy.IsKnownLegacy = true;
+        var service = Create();
+        _client.Entitlements.Add(Entitlement(Now.AddDays(30), StoreCatalog.PlusYearly, offer));
+        _client.Statuses.Add(Status(SubscriptionRenewalState.Subscribed, productId: StoreCatalog.PlusYearly));
+
+        await service.RefreshAsync();
+
+        service.Current.CanWrite.Should().BeTrue();
+        service.Current.Tier.Should().Be(AccessTier.Plus);
+        service.Current.Source.Should().Be(source);
+        service.Current.HasWorkouts.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task When_that_Plus_ends_the_free_months_stand_again()
+    {
+        _legacy.IsKnownLegacy = true;
+        var service = Create();
+        _client.Entitlements.Add(Entitlement(Now.AddDays(3), StoreCatalog.PlusMonthly, StoreOfferType.Introductory));
+        _client.Statuses.Add(Status(SubscriptionRenewalState.Subscribed, productId: StoreCatalog.PlusMonthly));
+        await service.RefreshAsync();
+        service.Current.Tier.Should().Be(AccessTier.Plus);
+
+        // The trial was cancelled and ran out: the store has no live entitlement left.
+        _client.Entitlements.Clear();
+        _client.Statuses.Clear();
+        _client.Statuses.Add(Status(SubscriptionRenewalState.Expired, willAutoRenew: false, productId: StoreCatalog.PlusMonthly));
+        _clock.Advance(TimeSpan.FromDays(4));
+        await service.RefreshAsync();
+
+        service.Current.Should().Be(LegacyOpenEnded, "the free months were never the subscription's to take");
+    }
+
+    [Fact]
+    public async Task A_legacy_user_with_Plus_has_it_from_the_first_frame_of_the_next_launch()
+    {
+        _legacy.IsKnownLegacy = true;
+        _client.Entitlements.Add(Entitlement(Now.AddDays(30), StoreCatalog.PlusYearly));
+        _client.Statuses.Add(Status(SubscriptionRenewalState.Subscribed, productId: StoreCatalog.PlusYearly));
+        await Create().RefreshAsync();
+
+        var next = Create();
+
+        next.Current.Tier.Should().Be(AccessTier.Plus, "the last answer of the store is kept, as for everyone");
+    }
+
+    [Fact]
+    public async Task A_store_that_does_not_answer_takes_nothing_from_a_legacy_user()
+    {
+        _legacy.IsKnownLegacy = true;
+        _client.Failure = new StoreException("offline");
+        var service = Create();
+
+        await service.RefreshAsync();
+
+        service.Current.Should().Be(LegacyOpenEnded);
+    }
+
+    [Fact]
+    public async Task A_legacy_user_where_there_is_no_store_is_legacy_and_the_store_is_never_asked()
+    {
+        _legacy.IsKnownLegacy = true;
+        _client.IsAvailable = false;
         var service = Create();
 
         await service.RefreshAsync();

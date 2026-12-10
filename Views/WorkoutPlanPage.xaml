@@ -277,7 +277,7 @@
         <!-- The way into the plan in hand. It stays put: twelve weeks are a long way to scroll. -->
         <VerticalStackLayout Grid.Row="2" Padding="24,8,24,24" IsVisible="{Binding IsChoosing}">
             <Button Style="{StaticResource PrimaryButton}"
-                    Text="{localization:Translate Key=WorkoutPlanStartButton}"
+                    Text="{Binding StartText}"
                     Command="{Binding StartCommand}"
                     IsEnabled="{Binding CanStart}" />
         </VerticalStackLayout>

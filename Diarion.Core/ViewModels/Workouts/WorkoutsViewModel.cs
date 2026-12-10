@@ -81,6 +81,13 @@ public partial class WorkoutProgramChoice : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
+    /// <summary>
+    /// Only Plus starts it, and the person has no Plus: the card wears the mark, and a press shows
+    /// what the workout holds without taking it in hand (spec 22, D14).
+    /// </summary>
+    [ObservableProperty]
+    private bool _isLocked;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPicture))]
     private string? _picture;
@@ -195,6 +202,13 @@ public partial class WorkoutFilterChoice : ObservableObject
 /// as soon as the screen has read what it shows. The widget's link asks the same, and when the
 /// screen is already in front the asking is handed to it where it stands (R13).
 /// </para>
+/// <para>
+/// The screen is also the showcase (D14). What only Plus opens for the person wears a mark: the
+/// workouts past the trial one, and the way to the builder. Such a workout can be looked at: its
+/// list comes up, and the button of the list leads to the Plus screen. It is not taken in hand
+/// for that, so the day's leaf and the widget go on naming a workout the person can do. Which
+/// things those are is the guard's to say (R10); nothing here knows the rule.
+/// </para>
 /// </summary>
 [QueryProperty(nameof(Intent), WorkoutRoutes.IntentParameter)]
 public partial class WorkoutsViewModel : BaseViewModel
@@ -204,6 +218,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly IWorkoutService _workouts;
     private readonly IProfileService _profiles;
     private readonly IAccessGuard _access;
+    private readonly IWorkoutAccess _gate;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
     private readonly IExercisePictureStore _pictures;
@@ -212,6 +227,10 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
     private WorkoutProgramChoice _program;
     private WorkoutProgramChoice _todayProgram;
+
+    /// <summary>The workout the list is of when that is not the one in hand: one only Plus starts, looked at (D14).</summary>
+    private WorkoutProgramChoice? _looked;
+    private WorkoutOptions _options = new();
     private WorkoutFilterChoice _filter;
     private ExerciseLibraryFilterChoice _libraryFilter;
     private WorkoutLevel _level;
@@ -228,6 +247,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         IWorkoutService workouts,
         IProfileService profiles,
         IAccessGuard access,
+        IWorkoutAccess gate,
         INavigationService navigation,
         IDialogService dialogs,
         IExercisePictureStore pictures,
@@ -238,6 +258,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         _workouts = workouts;
         _profiles = profiles;
         _access = access;
+        _gate = gate;
         _navigation = navigation;
         _dialogs = dialogs;
         _pictures = pictures;
@@ -287,6 +308,11 @@ public partial class WorkoutsViewModel : BaseViewModel
         }
 
         ShowShownPrograms();
+        ShowLocks();
+
+        // The paywall gone, with Plus or without it: what is locked is read again.
+        WeakReferenceMessenger.Default.Register<WorkoutsViewModel, PaywallClosedMessage>(
+            this, static (screen, _) => screen.ShowLocks());
     }
 
     // ---- The leaves ----------------------------------------------------------
@@ -339,6 +365,10 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>"Intermediate · 30 s exercise · 10 s rest"; without the level for a workout with a pace of its own.</summary>
     [ObservableProperty]
     private string _todayPaceText = string.Empty;
+
+    /// <summary>The words on the way into the day's workout: "Start", or what a workout only Plus starts says instead (D14).</summary>
+    [ObservableProperty]
+    private string _todayStartText = AppResources.WorkoutStartButton;
 
     /// <summary>
     /// The exercises of the day's workout in their order, at the level in hand: what the figure of
@@ -449,6 +479,14 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>"30 s exercise · 10 s rest": the pace of the session as chosen, which is what a level is.</summary>
     [ObservableProperty]
     private string _paceText = string.Empty;
+
+    /// <summary>The words on the button of the list: "Start", or what a workout only Plus starts says instead (D14).</summary>
+    [ObservableProperty]
+    private string _beginText = AppResources.WorkoutStartButton;
+
+    /// <summary>The builder is Plus's and the person has no Plus: the way to it wears the mark.</summary>
+    [ObservableProperty]
+    private bool _isBuilderLocked;
 
     // ---- The list before the start, and the exercise on show -----------------------
 
@@ -603,6 +641,9 @@ public partial class WorkoutsViewModel : BaseViewModel
         _plan = overview.ActivePlan;
         _doneToday = recent.Any(session => session.Counts && session.Date == today);
 
+        // A workout looked at is forgotten with its list: read with no list up, the screen lists the one in hand.
+        if (!IsPreviewOpen) _looked = null;
+
         ShowPrograms(await _workouts.GetCustomWorkoutsAsync());
         ShowChoice(profile);
 
@@ -656,6 +697,9 @@ public partial class WorkoutsViewModel : BaseViewModel
     {
         if (choice is null || choice.IsSelected) return;
 
+        // A workout taken in hand ends the looking at another.
+        _looked = null;
+
         var profile = await _profiles.GetUserProfileAsync();
         profile.WorkoutId = choice.Workout.Id;
         await _profiles.SaveUserProfileAsync(profile);
@@ -669,11 +713,18 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>
     /// A press on a workout's card in the second leaf: takes it in hand and brings up what it
     /// holds, with the way into it. One press, not a choice and then a button somewhere else.
+    /// A workout only Plus starts is not taken in hand: its list comes up to be looked at (D14).
     /// </summary>
     [RelayCommand]
     private async Task OpenProgramAsync(WorkoutProgramChoice? choice)
     {
         if (choice is null) return;
+
+        if (!choice.IsSelected && _gate.IsPlusOnly(choice.Workout))
+        {
+            OpenList(choice);
+            return;
+        }
 
         await SelectProgramAsync(choice);
         Start();
@@ -771,9 +822,23 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// is shown why (AC7), before it is shown a list it could do nothing with.
     /// </summary>
     [RelayCommand]
-    private void Start()
+    private void Start() => OpenList(_program);
+
+    /// <summary>
+    /// Brings up the list of a workout: the one in hand, or one only Plus starts, which is looked
+    /// at where it stands (D14). That list comes up for a read-only diary too: its button leads to
+    /// the Plus screen, the one subscription that opens the workout.
+    /// </summary>
+    private void OpenList(WorkoutProgramChoice program)
     {
-        if (!CanWrite()) return;
+        if (!_gate.IsPlusOnly(program.Workout) && !CanWrite()) return;
+
+        var looked = ReferenceEquals(program, _program) ? null : program;
+        if (!ReferenceEquals(looked, _looked))
+        {
+            _looked = looked;
+            ShowOnList();
+        }
 
         ShownRow = null;
         IsSessionPreview = true;
@@ -825,6 +890,13 @@ public partial class WorkoutsViewModel : BaseViewModel
     private async Task StartPlanDayAsync()
     {
         if (DueChoice() is not { } choice) return;
+
+        // A day of the plan that only Plus starts is looked at, like any such workout.
+        if (_gate.IsPlusOnly(choice.Workout))
+        {
+            OpenList(choice);
+            return;
+        }
 
         if (_access.CanWrite && !choice.IsSelected)
         {
@@ -890,10 +962,29 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>
     /// Into the session, from the list. Before the very first session the person reads the health
     /// notice once (D16); declining it leaves them on the card.
+    /// <para>
+    /// From the list of a workout only Plus starts the button leads to the Plus screen (D14), and
+    /// the list stays where it is under it: whoever comes back with Plus begins from the same list.
+    /// </para>
     /// </summary>
     [RelayCommand]
     private async Task BeginAsync()
     {
+        var program = OnList;
+        if (_gate.IsPlusOnly(program.Workout))
+        {
+            RequestPlus();
+            return;
+        }
+
+        if (_looked is not null)
+        {
+            // Plus came while the list was up: the workout looked at is taken in hand, as a press
+            // on its card would have taken it.
+            await SelectProgramAsync(program);
+            if (_program.Workout.Id != program.Workout.Id) return;
+        }
+
         IsPreviewOpen = false;
         ShownRow = null;
 
@@ -930,13 +1021,13 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>To the builder, for a new workout of the person's own.</summary>
     [RelayCommand]
-    private Task NewWorkoutAsync() => CanWrite() ? _navigation.NavigateToAsync(WorkoutRoutes.Builder) : Task.CompletedTask;
+    private Task NewWorkoutAsync() => CanBuild() ? _navigation.NavigateToAsync(WorkoutRoutes.Builder) : Task.CompletedTask;
 
     /// <summary>To the builder, with the built workout in hand.</summary>
     [RelayCommand]
     private Task EditWorkoutAsync()
     {
-        if (_program.Custom is not { } custom || !CanWrite()) return Task.CompletedTask;
+        if (OnList.Custom is not { } custom || !CanBuild()) return Task.CompletedTask;
 
         // The way to it is on the list before the start: the list makes way for the builder.
         IsPreviewOpen = false;
@@ -991,7 +1082,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         PlanLine = due
             ? string.Format(culture, AppResources.WorkoutPlanCardTodayFormat, workout)
             : string.Format(culture, AppResources.WorkoutPlanCardNextFormat, DayInWords(plan.NextTrainingDate(_today), culture), workout);
-        PlanNote = due && !_program.IsCustom && _program.Workout.Id == day.Workout
+        PlanNote = due && !OnList.IsCustom && OnList.Workout.Id == day.Workout
             ? string.Format(culture, AppResources.WorkoutPlanNoteFormat, index + 1, plan.TotalDays)
             : string.Empty;
     }
@@ -1098,6 +1189,44 @@ public partial class WorkoutsViewModel : BaseViewModel
     }
 
     /// <summary>
+    /// The builder is Plus's (D14): asked for without Plus, it leads to the Plus screen. With
+    /// Plus, or while nobody is asked about the tier, the diary's own rule holds as everywhere.
+    /// </summary>
+    private bool CanBuild()
+    {
+        if (!_gate.IsPlusNeeded) return CanWrite();
+
+        RequestPlus();
+        return false;
+    }
+
+    private static void RequestPlus() =>
+        WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.PlusNeeded));
+
+    /// <summary>The workout the list is of: one looked at, or the one in hand.</summary>
+    private WorkoutProgramChoice OnList => _looked ?? _program;
+
+    /// <summary>
+    /// What only Plus opens for the person, as the guard says now (R10): the marks on the cards
+    /// and on the way to the builder, and the words on the two buttons. Read with the screen, with
+    /// every choice, and when the paywall goes.
+    /// </summary>
+    private void ShowLocks()
+    {
+        foreach (var program in Programs)
+        {
+            program.IsLocked = _gate.IsPlusOnly(program.Workout);
+        }
+
+        IsBuilderLocked = _gate.IsPlusNeeded;
+        BeginText = StartWords(OnList);
+        TodayStartText = StartWords(_todayProgram);
+    }
+
+    private string StartWords(WorkoutProgramChoice program) =>
+        _gate.IsPlusOnly(program.Workout) ? AppResources.WorkoutOpenWithPlus : AppResources.WorkoutStartButton;
+
+    /// <summary>
     /// What the session is laid out by: the person's choice, as far as the figure can show it. A
     /// warm-up or a stretch some move of which has no motion yet is left out, whatever the profile
     /// remembers.
@@ -1131,6 +1260,7 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         // The cards were made anew: the one in hand is the one with the same workout, if it is still there.
         _program = Programs.FirstOrDefault(p => p.Workout.Id == chosen) ?? _shipped[0];
+        if (_looked is { } looked) _looked = Programs.FirstOrDefault(p => p.Workout.Id == looked.Workout.Id);
 
         // The person's own have a filter of theirs while there is one of them. Standing on it
         // when the last is removed would leave the leaf empty: back to all of them.
@@ -1149,23 +1279,25 @@ public partial class WorkoutsViewModel : BaseViewModel
         ShowShownPrograms();
     }
 
-    /// <summary>The card of the workout in hand: its name, its line, and whether a level shapes it.</summary>
+    /// <summary>The head of the list: the name of its workout, its line, and whether a level shapes it.</summary>
     private void ShowWorkout()
     {
-        WorkoutName = _program.Name;
-        WorkoutAbout = _program.IsCustom ? string.Empty : WorkoutText.WorkoutAbout(_program.Workout.Id);
-        IsCustomWorkout = _program.IsCustom;
-        IsLevelChoiceShown = !_program.Workout.HasOwnDurations;
+        var program = OnList;
+        WorkoutName = program.Name;
+        WorkoutAbout = program.IsCustom ? string.Empty : WorkoutText.WorkoutAbout(program.Workout.Id);
+        IsCustomWorkout = program.IsCustom;
+        IsLevelChoiceShown = !program.Workout.HasOwnDurations;
     }
 
     private void ShowChoice(UserProfile profile)
     {
         // A remembered workout this build no longer offers, or a built one since removed, is the first on offer again.
         _program = Programs.FirstOrDefault(p => p.Workout.Id == profile.WorkoutId) ?? _shipped[0];
+        if (ReferenceEquals(_looked, _program)) _looked = null;
         _level = profile.WorkoutLevel;
-        ShowWorkout();
 
         var options = OptionsOf(profile);
+        _options = options;
         foreach (var program in Programs)
         {
             program.IsSelected = ReferenceEquals(program, _program);
@@ -1188,14 +1320,27 @@ public partial class WorkoutsViewModel : BaseViewModel
         IsStretchOn = options.Stretch;
         StretchText = WarmupText;
 
-        var timeline = _builder.Build(_program.Workout, profile.WorkoutLevel, options);
+        ShowOnList();
+        ShowToday();
+        ShowLocks();
+    }
+
+    /// <summary>
+    /// The list before the start, for the workout it is of (the one in hand, or one looked at), at
+    /// the level and with the warm-up and the stretch as chosen.
+    /// </summary>
+    private void ShowOnList()
+    {
+        ShowWorkout();
+
+        var timeline = _builder.Build(OnList.Workout, _level, _options);
         LengthText = WorkoutText.Clock(timeline.TotalSeconds);
         ExercisesText = WorkoutText.ExerciseCount(Listed(timeline));
         ShowPreview(timeline);
 
-        // Whether the workout in hand is today's of the plan changes with the workout in hand.
+        // Whether the workout on the list is today's of the plan changes with the workout.
         ShowPlan();
-        ShowToday();
+        BeginText = StartWords(OnList);
     }
 
     /// <summary>How many exercises a session lists: every stretch of work, whichever part of the session it is in.</summary>

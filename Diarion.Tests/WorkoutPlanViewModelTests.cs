@@ -51,7 +51,8 @@ public class WorkoutPlanViewModelTests : IDisposable
     }
 
     private WorkoutPlanViewModel Page() =>
-        new(Catalog, _workouts, _access.Object, _navigation.Object, _dialogs.Object, _clock, _reminders.Object);
+        new(Catalog, _workouts, _access.Object, WorkoutGuards.Open(), _navigation.Object, _dialogs.Object, _clock,
+            _reminders.Object);
 
     private async Task<WorkoutPlanViewModel> Loaded()
     {

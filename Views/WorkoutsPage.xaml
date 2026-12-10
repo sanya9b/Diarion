@@ -264,7 +264,7 @@
                         </VerticalStackLayout>
 
                         <Button Style="{StaticResource PrimaryButton}" Margin="16,0"
-                                Text="{localization:Translate Key=WorkoutStartButton}"
+                                Text="{Binding TodayStartText}"
                                 Command="{Binding StartTodayCommand}" />
                     </VerticalStackLayout>
                 </Border>
@@ -482,6 +482,14 @@
                                                     <Label Text="{localization:Translate Key=WorkoutsOwnBadge}" FontSize="10" FontAttributes="Bold"
                                                            TextColor="{DynamicResource Theme_Snow_Midnight}" />
                                                 </Border>
+                                                <!-- Only Plus starts it (D14): an outlined plate, so it does not read as "own". -->
+                                                <Border IsVisible="{Binding IsLocked}" HorizontalOptions="End" VerticalOptions="Start"
+                                                        Margin="6" Padding="8,2" StrokeThickness="1" StrokeShape="RoundRectangle 10"
+                                                        Stroke="{DynamicResource Theme_Midnight_Snow}"
+                                                        BackgroundColor="{DynamicResource Theme_Snow_Black}">
+                                                    <Label Text="{localization:Translate Key=WorkoutPlusBadge}" FontSize="10" FontAttributes="Bold"
+                                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                </Border>
                                             </Grid>
                                         </Border>
                                         <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold" MaxLines="2"
@@ -522,6 +530,12 @@
                             <Label Text="{localization:Translate Key=WorkoutsNewWorkout}" FontSize="14" FontAttributes="Bold"
                                    VerticalTextAlignment="Center"
                                    TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Border IsVisible="{Binding IsBuilderLocked}" VerticalOptions="Center"
+                                    Padding="8,2" StrokeThickness="1" StrokeShape="RoundRectangle 10"
+                                    Stroke="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent">
+                                <Label Text="{localization:Translate Key=WorkoutPlusBadge}" FontSize="10" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            </Border>
                         </HorizontalStackLayout>
                     </Border>
                 </ContentView>
@@ -949,7 +963,7 @@
                     </ScrollView>
 
                     <Button x:Name="BeginButton" Grid.Row="5" Style="{StaticResource PrimaryButton}" Margin="0,4,0,0"
-                            Text="{localization:Translate Key=WorkoutStartButton}"
+                            Text="{Binding BeginText}"
                             Command="{Binding BeginCommand}" />
                 </Grid>
             </Border>

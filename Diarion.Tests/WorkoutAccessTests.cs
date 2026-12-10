@@ -96,6 +96,46 @@ public class WorkoutAccessTests
     }
 
     [Fact]
+    public void WhatOnlyPlusOpens_IsSaidOfAReadOnlyDiaryToo()
+    {
+        // The showcase offers a read-only diary Plus for such a thing: Base would not open it.
+        WorkoutAccess.PlusOnly(AccessState.ReadOnly, Enforced, trial: false).Should().BeTrue();
+        WorkoutAccess.PlusOnly(AccessState.ReadOnly, Enforced, trial: true).Should().BeFalse("Base is enough for the trial workout");
+        WorkoutAccess.PlusOnly(AccessState.ReadOnly, NotEnforced, trial: false).Should().BeFalse();
+
+        foreach (var state in new[] { Base, BaseInGrace, Legacy })
+        {
+            WorkoutAccess.PlusOnly(state, Enforced, trial: false).Should().BeTrue(state.ToString());
+            WorkoutAccess.PlusOnly(state, Enforced, trial: true).Should().BeFalse(state.ToString());
+            WorkoutAccess.PlusOnly(state, NotEnforced, trial: false).Should().BeFalse(state.ToString());
+        }
+
+        foreach (var state in new[] { Plus, BaseOnTrial, AccessState.StoreUnavailable })
+        {
+            WorkoutAccess.PlusOnly(state, Enforced, trial: false).Should().BeFalse(state.ToString());
+        }
+    }
+
+    [Fact]
+    public void TheMarksOfTheShowcase_FollowTheStateOfTheMoment()
+    {
+        var entitlements = new FixedEntitlementService(Base);
+        var access = new WorkoutAccess(entitlements, Enforced);
+
+        access.IsPlusNeeded.Should().BeTrue("the builder and the plans are Plus");
+        access.IsPlusOnly(Workout("core-stability")).Should().BeTrue();
+        access.IsPlusOnly(Workout("classic-circuit")).Should().BeFalse();
+
+        entitlements.Set(Plus);
+        access.IsPlusNeeded.Should().BeFalse();
+        access.IsPlusOnly(Workout("core-stability")).Should().BeFalse();
+
+        entitlements.Set(AccessState.ReadOnly);
+        access.IsPlusNeeded.Should().BeTrue();
+        access.IsPlusOnly(Workout("classic-circuit")).Should().BeFalse();
+    }
+
+    [Fact]
     public void OfTheCatalogue_BaseStartsTheClassicCircuit_AndNoOtherProgram()
     {
         var access = new WorkoutAccess(new FixedEntitlementService(Base), Enforced);

@@ -35,6 +35,16 @@ public interface IWorkoutAccess
 
     /// <param name="workout">A shipped workout or the definition of a built one; only a shipped one can be the trial workout.</param>
     WorkoutStartAccess CanStart(WorkoutDefinition workout);
+
+    /// <summary>
+    /// The mark of the showcase: only Plus starts this workout, and the person has no Plus. It says
+    /// what the workout is sold with, not whether the diary may be written: a read-only diary is
+    /// shown the Plus offer for it too, since Base would not open it (D14).
+    /// </summary>
+    bool IsPlusOnly(WorkoutDefinition workout);
+
+    /// <summary>The same of what is not one workout: the builder, and following a plan.</summary>
+    bool IsPlusNeeded { get; }
 }
 
 public sealed class WorkoutAccess : IWorkoutAccess
@@ -52,6 +62,10 @@ public sealed class WorkoutAccess : IWorkoutAccess
 
     public WorkoutStartAccess CanStart(WorkoutDefinition workout) => Of(_entitlements.Current, _policy, workout.Trial);
 
+    public bool IsPlusOnly(WorkoutDefinition workout) => PlusOnly(_entitlements.Current, _policy, workout.Trial);
+
+    public bool IsPlusNeeded => PlusOnly(_entitlements.Current, _policy, trial: false);
+
     /// <summary>
     /// The whole rule, as a function of the state (D14). A read-only diary starts nothing. Plus
     /// starts everything, and so does the introductory trial of any subscription. Where there is
@@ -61,15 +75,20 @@ public sealed class WorkoutAccess : IWorkoutAccess
     public static WorkoutStartAccess Of(AccessState state, WorkoutAccessPolicy policy, bool trial)
     {
         if (!state.CanWrite) return WorkoutStartAccess.ReadOnly;
-        if (!policy.PlusRequired) return WorkoutStartAccess.Allowed;
 
-        if (state.HasWorkouts
-            || state.Source == AccessSource.Trial
-            || state.Source == AccessSource.StoreUnavailable)
-        {
-            return WorkoutStartAccess.Allowed;
-        }
-
-        return trial ? WorkoutStartAccess.Allowed : WorkoutStartAccess.NeedsPlus;
+        return PlusOnly(state, policy, trial) ? WorkoutStartAccess.NeedsPlus : WorkoutStartAccess.Allowed;
     }
+
+    /// <summary>
+    /// The half of the rule that does not look at writing: the thing is one only Plus opens, and
+    /// the person has no Plus. True of a read-only diary as well, which is how the showcase knows
+    /// which of the two subscriptions to offer it.
+    /// </summary>
+    /// <param name="trial">The thing is the trial workout; false for the builder and the plans.</param>
+    public static bool PlusOnly(AccessState state, WorkoutAccessPolicy policy, bool trial) =>
+        policy.PlusRequired
+        && !trial
+        && !state.HasWorkouts
+        && state.Source != AccessSource.Trial
+        && state.Source != AccessSource.StoreUnavailable;
 }
