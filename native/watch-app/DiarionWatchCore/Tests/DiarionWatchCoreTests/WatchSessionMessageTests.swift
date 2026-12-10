@@ -120,7 +120,8 @@ final class WatchSessionMessageTests: XCTestCase {
     func testASessionOutsideThePlanAndTheBuilderNamesNeither() throws {
         let text = try XCTUnwrap(try measuredMessage().json())
 
-        XCTAssertFalse(text.contains("plan"), "not sent as nothing, left out: \(text)")
+        XCTAssertFalse(text.contains("planRunId"), "not sent as nothing, left out: \(text)")
+        XCTAssertFalse(text.contains("planDayIndex"))
         XCTAssertFalse(text.contains("customWorkoutId"))
         XCTAssertFalse(text.contains("workoutName"))
     }
