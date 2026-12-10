@@ -1,0 +1,67 @@
+# XcodeGen spec of the Apple Watch app (spec 22, phase G). There is no Mac in the team, so this file
+# is the source of truth: the .xcodeproj and Info.plist are generated on the macOS runner
+# (`xcodegen generate`) and never committed. Same arrangement as native/ios-widgets/project.yml.
+#
+# One target, the way Xcode has made watch apps since Xcode 14: an application for watchOS with its
+# own executable, no WatchKit extension and no stub, so an IPA needs no WatchKitSupport2 folder.
+#
+# Three things here are for ever once a build is uploaded to App Store Connect:
+#   - the bundle id org.diarion.app.watchkitapp (it must begin with the phone app's id and a dot);
+#   - WKCompanionAppBundleIdentifier, the phone app this one belongs to;
+#   - that the app does not run independently of the phone app (no WKRunsIndependentlyOfCompanionApp):
+#     a workout runs on the watch with the phone away (D12), but the watch app is installed with the
+#     phone app and the subscription is the phone's to know.
+name: DiarionWatch
+options:
+  bundleIdPrefix: org.diarion
+  deploymentTarget:
+    watchOS: "10.0"
+  createIntermediateGroups: true
+  xcodeVersion: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: 9XZ2FQC6B7
+    # Overridden by the workflows with ApplicationDisplayVersion / ApplicationVersion from
+    # Diarion.csproj: App Store Connect refuses a watch app whose versions differ from the phone app's.
+    MARKETING_VERSION: "1.4"
+    CURRENT_PROJECT_VERSION: "59"
+    # watchOS 10 runs on Series 4 and later, the same watches as watchOS 9.
+    WATCHOS_DEPLOYMENT_TARGET: "10.0"
+    TARGETED_DEVICE_FAMILY: "4"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+targets:
+  DiarionWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: DiarionWatch
+    info:
+      path: DiarionWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Diarion
+        CFBundleDevelopmentRegion: uk
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: org.diarion.app
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.diarion.app.watchkitapp
+        PRODUCT_NAME: DiarionWatch
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Manual
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  DiarionWatch:
+    build:
+      targets:
+        DiarionWatch: all

@@ -510,3 +510,10 @@ native/ios-widgets/DiarionWidgets.entitlements
 native/ios-widgets/build/
 native/ios-widgets/DiarionWidgetsShared/.build/
 native/ios-widgets/DiarionWidgetsShared/.swiftpm/
+
+# The watch app's generated and built files (spec 22, phase G): the same arrangement, from
+# native/watch-app/project.yml.
+native/watch-app/DiarionWatch.xcodeproj/
+native/watch-app/DiarionWatch/Info.plist
+native/watch-app/DiarionWatch.entitlements
+native/watch-app/build/

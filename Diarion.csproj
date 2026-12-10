@@ -148,6 +148,31 @@
 			<BuildOutput Condition="!$(RuntimeIdentifier.StartsWith('iossimulator'))">build/Release-iphoneos</BuildOutput>
 		</AdditionalAppExtensions>
 	</ItemGroup>
+	<!--
+	  The Apple Watch app (spec 22, phase G): opt-in with -p:DiarionWatch=true. A watch app is not an
+	  app extension, so AdditionalAppExtensions above cannot carry it, and the watch support the iOS
+	  workload still has is for C# watch projects. CI builds DiarionWatch.app with Xcode first
+	  (native/watch-app/scripts/build-watch-app.sh); this target puts it into Diarion.app/Watch once
+	  the bundle is assembled and before it is signed. The watch app keeps the signature xcodebuild
+	  gave it (its own identifier and provisioning profile), and signing the phone app seals it
+	  inside. Without the flag nothing here applies.
+	-->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(DiarionWatch)' == 'true'">
+		<DiarionWatchBuildOutput Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">build/Release-watchsimulator</DiarionWatchBuildOutput>
+		<DiarionWatchBuildOutput Condition="!$(RuntimeIdentifier.StartsWith('iossimulator'))">build/Release-watchos</DiarionWatchBuildOutput>
+	</PropertyGroup>
+	<Target Name="EmbedDiarionWatchApp" AfterTargets="_CreateAppBundle" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(DiarionWatch)' == 'true' and '$(_CanOutputAppBundle)' == 'true'">
+		<PropertyGroup>
+			<_DiarionWatchSource>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'native', 'watch-app', '$(DiarionWatchBuildOutput)', 'DiarionWatch.app'))</_DiarionWatchSource>
+			<_DiarionWatchFolder>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(AppBundleDir)', 'Watch'))</_DiarionWatchFolder>
+		</PropertyGroup>
+		<Error Condition="'$(AppBundleDir)' == ''" Text="DiarionWatch=true, but the build does not say where the app bundle is (AppBundleDir is empty)." />
+		<Error Condition="!Exists('$(_DiarionWatchSource)/Info.plist')" Text="DiarionWatch=true, but $(_DiarionWatchSource) is not built. Run native/watch-app/scripts/build-watch-app.sh first." />
+		<RemoveDir Directories="$(_DiarionWatchFolder)" />
+		<MakeDir Directories="$(_DiarionWatchFolder)" />
+		<Exec Command="ditto &quot;$(_DiarionWatchSource)&quot; &quot;$(_DiarionWatchFolder)/DiarionWatch.app&quot;" />
+		<Message Importance="high" Text="Watch app: $(_DiarionWatchSource) -> $(_DiarionWatchFolder)" />
+	</Target>
 
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(Configuration)' == 'Release'">
 		<!--

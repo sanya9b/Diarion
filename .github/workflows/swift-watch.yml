@@ -1,0 +1,61 @@
+name: Swift watch app
+
+# The short loop for the Apple Watch app (spec 22, phase G). There is no Mac on the team, so this is
+# where a Swift mistake or a wrong key of the bundle shows up: an unsigned build of DiarionWatch.app
+# for a watch and for the simulator, by the same script build-ios.yml runs before the phone app takes
+# the watch app in. A mistake here costs these few minutes, not a signed publish and a TestFlight round.
+
+on:
+  push:
+    paths:
+      - 'native/watch-app/**'
+      - '.github/workflows/swift-watch.yml'
+  pull_request:
+    paths:
+      - 'native/watch-app/**'
+      - '.github/workflows/swift-watch.yml'
+  workflow_dispatch:
+
+jobs:
+  watch:
+    name: Build the watch app
+    runs-on: xcode-27
+    timeout-minutes: 25
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Select Xcode 27.2
+      # Same toolchain the phone app is built with.
+      run: |
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          XCODE_PATH=/Applications/Xcode_27.2.app
+        else
+          XCODE_PATH=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -n 1)
+        fi
+        if [ -z "$XCODE_PATH" ]; then
+          echo "::error::Xcode 27.2 is not installed on this runner."
+          ls -d /Applications/Xcode*.app || true
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+        echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
+        xcodebuild -version
+        swift --version
+
+    - name: Install XcodeGen
+      run: brew install xcodegen
+
+    - name: Build the watch app for a watch (unsigned)
+      run: bash native/watch-app/scripts/build-watch-app.sh watchos
+
+    - name: Build the watch app for the simulator (unsigned)
+      run: bash native/watch-app/scripts/build-watch-app.sh watchsimulator
+
+    - name: Upload the watch app
+      uses: actions/upload-artifact@v4
+      with:
+        name: DiarionWatch.app
+        path: native/watch-app/build/Release-watchos/DiarionWatch.app
+        if-no-files-found: error
