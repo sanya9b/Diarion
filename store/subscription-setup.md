@@ -130,3 +130,56 @@ change, для наявних підписників — зниження зас
   TestFlight зібрано з `develop` (у неї ввійшли й зміни `feature/day-polish` та настрій зі spec 18).
   Лишається `develop` у `main` після схвалення — як з 1.0.
 - Записати результат у `submission-runbook.md`.
+
+## 11. Plus (спека 22, фаза F; рішення власника 2026-12-10)
+
+Plus — другий рівень тієї самої групи: усе з Base і модуль тренувань, згодом ШІ. Доки цих трьох
+продуктів немає, застосунок про рівень не питає і тренування у збірках TestFlight відкриті всім.
+
+**Три продукти в групі з розділу 2.** Product ID — точно так, як у коді (`StoreCatalog.cs`):
+
+| Поле | Місячна | Тримісячна | Річна |
+|---|---|---|---|
+| Reference Name | `Diarion Plus Monthly` | `Diarion Plus Quarterly` | `Diarion Plus Yearly` |
+| Product ID | `diarion.plus.monthly` | `diarion.plus.quarterly` | `diarion.plus.yearly` |
+| Subscription Duration | 1 Month | 3 Months | 1 Year |
+| Level (ранг у групі) | 1 | 1 | 1 |
+| Family Sharing | **вимкнено** | **вимкнено** | **вимкнено** |
+
+**Ранги.** Три продукти Plus стають на Level 1, три продукти Base опускаються на Level 2 (сторінка
+групи → Edit Subscription Order / перетягнути). Тоді перехід Base → Plus Apple вважає підвищенням
+і сам рахує доплату; платити за обидва рівні неможливо.
+
+**Локалізація продуктів** (Display Name ≤ 30 знаків, Description ≤ 45):
+
+| | Українська | English |
+|---|---|---|
+| Місячна — назва | `Diarion Plus — місяць` | `Diarion Plus — Monthly` |
+| Місячна — опис | `Усе з Base і тренування на місяць` | `Everything in Base and workouts, 1 month` |
+| Тримісячна — назва | `Diarion Plus — 3 місяці` | `Diarion Plus — 3 Months` |
+| Тримісячна — опис | `Усе з Base і тренування на три місяці` | `Everything in Base and workouts, 3 months` |
+| Річна — назва | `Diarion Plus — рік` | `Diarion Plus — Yearly` |
+| Річна — опис | `Усе з Base і тренування на рік` | `Everything in Base and workouts, 1 year` |
+
+Назва групи для людини (Subscription Group Display Name) зараз `Diarion Base`; із двома рівнями в
+ній доречніше просто `Diarion`. Це локалізація групи, її можна змінити будь-коли.
+
+**Ціни** (базова країна — США):
+
+- Місячна: **$4.99**.
+- Річна: **$29.99** ($4.99 × 12 = $59.88 → $29.99 — **−50%**).
+- Тримісячна: власник ще не назвав. Пропозиція — **$12.99** ($4.99 × 3 = $14.97 → −13%; у Base
+  −16%), інакше $11.99 (−20%).
+
+**Безкоштовні 3 дні** — на кожному з трьох, як у розділі 5: Introductory Offers → Create, Type
+**Free**, Duration **3 Days**, усі країни, без кінця. Право на них визначає Apple, раз на групу:
+хто вже мав 3 дні на Base, на Plus їх не отримає.
+
+**Інформація для рев'ю на кожному продукті:** знімок екрана Plus (з'явиться у збірці з цим екраном;
+до того — будь-який знімок, його можна замінити); Review Notes:
+`Unlocks the workouts module on top of everything in Base. One workout, "Classic circuit", stays open without it.`
+
+**Після збереження** продукти з'являються в пісочниці. Тоді сказати про це: наступна збірка
+TestFlight увімкне правило рівня (`WorkoutAccessPolicy`), і на телефоні можна буде пройти покупку
+Plus пісочним акаунтом (розділ 7). На рев'ю нові підписки подаються разом із версією, яка їх
+показує (сторінка версії → In-App Purchases and Subscriptions).

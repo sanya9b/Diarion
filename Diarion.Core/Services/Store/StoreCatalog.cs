@@ -13,9 +13,11 @@ public static class StoreCatalog
     public const string BaseQuarterly = "diarion.base.quarterly";
     public const string BaseYearly = "diarion.base.yearly";
 
-    // Reserved for the AI tier. Not created in App Store Connect yet; listed so the tier mapping
-    // and the status query do not need touching when it is.
+    // The Plus tier: workouts first (spec 22, D14), AI later. Three durations, as in Base (owner,
+    // 2026-12-10). Not created in App Store Connect yet; listed so the tier mapping and the status
+    // query do not need touching when they are.
     public const string PlusMonthly = "diarion.plus.monthly";
+    public const string PlusQuarterly = "diarion.plus.quarterly";
     public const string PlusYearly = "diarion.plus.yearly";
 
     /// <summary>
@@ -34,11 +36,13 @@ public static class StoreCatalog
 
     public static IReadOnlyList<string> BaseProductIds { get; } = [BaseMonthly, BaseQuarterly, BaseYearly];
 
-    public static IReadOnlyList<string> AllProductIds { get; } = [BaseMonthly, BaseQuarterly, BaseYearly, PlusMonthly, PlusYearly];
+    public static IReadOnlyList<string> PlusProductIds { get; } = [PlusMonthly, PlusQuarterly, PlusYearly];
+
+    public static IReadOnlyList<string> AllProductIds { get; } = [.. BaseProductIds, .. PlusProductIds];
 
     public static AccessTier TierOf(string productId) => productId switch
     {
-        PlusMonthly or PlusYearly => AccessTier.Plus,
+        PlusMonthly or PlusQuarterly or PlusYearly => AccessTier.Plus,
         BaseMonthly or BaseQuarterly or BaseYearly => AccessTier.Base,
         _ => AccessTier.None
     };
