@@ -34,12 +34,18 @@ settings:
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+packages:
+  # The rules of a workout, shared with nothing but tested against the phone app's examples.
+  DiarionWatchCore:
+    path: DiarionWatchCore
 targets:
   DiarionWatch:
     type: application
     platform: watchOS
     sources:
       - path: DiarionWatch
+    dependencies:
+      - package: DiarionWatchCore
     info:
       path: DiarionWatch/Info.plist
       properties:

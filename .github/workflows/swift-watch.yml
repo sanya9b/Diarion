@@ -1,18 +1,26 @@
 name: Swift watch app
 
 # The short loop for the Apple Watch app (spec 22, phase G). There is no Mac on the team, so this is
-# where a Swift mistake or a wrong key of the bundle shows up: an unsigned build of DiarionWatch.app
-# for a watch and for the simulator, by the same script build-ios.yml runs before the phone app takes
-# the watch app in. A mistake here costs these few minutes, not a signed publish and a TestFlight round.
+# where a Swift mistake or a wrong key of the bundle shows up: the tests of the workout rules on the
+# macOS host, then an unsigned build of DiarionWatch.app for a watch and for the simulator, by the
+# same script build-ios.yml runs before the phone app takes the watch app in. A mistake here costs
+# these few minutes, not a signed publish and a TestFlight round.
+#
+# The rules are tested against the phone app's catalogue and its reference timelines, so a change to
+# either of those runs this too: the two implementations must not drift apart unnoticed.
 
 on:
   push:
     paths:
       - 'native/watch-app/**'
+      - 'Diarion.Core/Resources/Workouts/workout-catalog.json'
+      - 'Diarion.Tests/Fixtures/workout-timelines/**'
       - '.github/workflows/swift-watch.yml'
   pull_request:
     paths:
       - 'native/watch-app/**'
+      - 'Diarion.Core/Resources/Workouts/workout-catalog.json'
+      - 'Diarion.Tests/Fixtures/workout-timelines/**'
       - '.github/workflows/swift-watch.yml'
   workflow_dispatch:
 
@@ -46,6 +54,9 @@ jobs:
 
     - name: Install XcodeGen
       run: brew install xcodegen
+
+    - name: Workout rules against the shared examples (swift test, macOS host)
+      run: swift test --package-path native/watch-app/DiarionWatchCore
 
     - name: Build the watch app for a watch (unsigned)
       run: bash native/watch-app/scripts/build-watch-app.sh watchos

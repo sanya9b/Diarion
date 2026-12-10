@@ -517,3 +517,5 @@ native/watch-app/DiarionWatch.xcodeproj/
 native/watch-app/DiarionWatch/Info.plist
 native/watch-app/DiarionWatch.entitlements
 native/watch-app/build/
+native/watch-app/DiarionWatchCore/.build/
+native/watch-app/DiarionWatchCore/.swiftpm/
