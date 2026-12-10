@@ -71,6 +71,12 @@ public partial class WorkoutsPage : ContentPage
     /// <summary>How many pictures are asked of the figure at once: each request has ten seconds, and a large picture takes its time on a slow phone.</summary>
     private const int PicturesAtOnce = 6;
 
+    /// <summary>How many films for the watch are asked of the figure at once: a film is a dozen pictures and more.</summary>
+    private const int FilmsAtOnce = 3;
+
+    /// <summary>How long the figure of the day has to itself before the films are begun: one 3D page loading at a time.</summary>
+    private static readonly TimeSpan FilmsWait = TimeSpan.FromSeconds(2);
+
     /// <summary>The margin of the page, as the markup has it.</summary>
     private const double PageMargin = 24;
 
@@ -87,6 +93,9 @@ public partial class WorkoutsPage : ContentPage
     private bool _shown;
     private bool _entered;
     private bool _drawing;
+
+    /// <summary>True while the films for the watch are being drawn.</summary>
+    private bool _filming;
     private double _room;
     private double _viewerRoom;
 
@@ -149,6 +158,10 @@ public partial class WorkoutsPage : ContentPage
         StartTour();
         await DrawMissingPicturesAsync();
         EnsureHero();
+
+        // Last, and only while this screen is in front: the films for the watch take the longest,
+        // and nothing here waits for them.
+        await DrawWatchFilmsAsync();
     }
 
     protected override void OnDisappearing()
@@ -737,22 +750,10 @@ public partial class WorkoutsPage : ContentPage
     /// model to be kept. That figure stands where nobody sees it and is gone when it is done; with
     /// every picture already kept it is not even made. A few pictures at a time, each lot shown as
     /// it comes: a first visit fills the tiles row by row.
-    /// <para>
-    /// The same figure then draws the poses for the watch (spec 22, D12), on black and at the
-    /// watch's size, and they go to the watch as one pack. Nothing is drawn for a watch that is
-    /// not there.
-    /// </para>
     /// </summary>
     private async Task DrawMissingPicturesAsync()
     {
-        if (_drawing || _viewModel.Figure is null) return;
-
-        if (_viewModel.MissingPictures.Count == 0 && _viewModel.MissingWatchPoses.Count == 0)
-        {
-            // Nothing to draw. Poses drawn on an earlier visit may still be owed to the watch.
-            await _viewModel.SendWatchPosesAsync();
-            return;
-        }
+        if (_drawing || _viewModel.Figure is null || _viewModel.MissingPictures.Count == 0) return;
 
         _drawing = true;
         var painter = MakeFigure(WorkoutPictures.Surface);
@@ -761,12 +762,9 @@ public partial class WorkoutsPage : ContentPage
         try
         {
             await DrawAsync(
-                painter, () => _viewModel.MissingPictures, WorkoutPictures.Pixels(), WorkoutPictures.Background(),
+                () => _viewModel.MissingPictures, PicturesAtOnce,
+                lot => painter.ShootAsync(lot, WorkoutPictures.Pixels(), WorkoutPictures.Background()),
                 _viewModel.KeepPicturesAsync);
-            await DrawAsync(
-                painter, () => _viewModel.MissingWatchPoses, WatchPoses.Pixels, Color.FromArgb(WatchPoses.Background),
-                _viewModel.KeepWatchPosesAsync);
-            await _viewModel.SendWatchPosesAsync();
         }
         finally
         {
@@ -776,25 +774,84 @@ public partial class WorkoutsPage : ContentPage
         }
     }
 
-    /// <summary>Asks the figure for what is missing, a few pictures at a time, and has each lot kept as it comes.</summary>
+    /// <summary>
+    /// The films the watch shows between the countdowns of an exercise (spec 22, D12): the same
+    /// figure in the same colours going through each movement once, on black and at the watch's
+    /// size. They go to the watch as one pack. Nothing is drawn for a watch that is not there.
+    /// <para>
+    /// Drawn by a figure of their own, after the figure of the day has had its time to load, and
+    /// only while this screen is in front: a session that begins meanwhile has the phone to
+    /// itself, and the films go on from where they stopped the next time the screen is open.
+    /// </para>
+    /// </summary>
+    private async Task DrawWatchFilmsAsync()
+    {
+        if (_filming || _viewModel.Figure is null) return;
+
+        if (_viewModel.MissingWatchPoses.Count == 0)
+        {
+            // Nothing to draw. Films drawn on an earlier visit may still be owed to the watch.
+            await _viewModel.SendWatchPosesAsync();
+            return;
+        }
+
+        _filming = true;
+        ExerciseFigureView? painter = null;
+        try
+        {
+            await Task.Delay(FilmsWait);
+            if (!_shown) return;
+
+            painter = MakeFigure(WorkoutPictures.Surface);
+            painter.IsPlaying = false;
+            FilmHost.Content = painter;
+            var filmed = painter;
+            await DrawAsync(
+                () => _viewModel.MissingWatchPoses, FilmsAtOnce,
+                lot => filmed.FilmAsync(lot, WatchPoses.Pixels, Color.FromArgb(WatchPoses.Background)),
+                _viewModel.KeepWatchPosesAsync,
+                goOn: () => _shown);
+
+            // Broken off by the person leaving: a pack of half the films is not worth the watch's
+            // while. The next visit draws the rest and sends them all.
+            if (_shown) await _viewModel.SendWatchPosesAsync();
+        }
+        finally
+        {
+            if (painter is not null)
+            {
+                FilmHost.Content = null;
+                painter.Handler?.DisconnectHandler();
+            }
+
+            _filming = false;
+        }
+    }
+
+    /// <summary>
+    /// Asks a figure for what is missing, a few pictures at a time, and has each lot kept as it
+    /// comes. With <paramref name="goOn"/>, stops between two lots once it says no.
+    /// </summary>
     private async Task DrawAsync(
-        ExerciseFigureView painter, Func<IReadOnlyList<string>> missing, int pixels, Color background,
-        Func<IReadOnlyDictionary<string, byte[]>, Task> keep)
+        Func<IReadOnlyList<string>> missing, int atOnce,
+        Func<IReadOnlyList<string>, Task<IReadOnlyDictionary<string, byte[]>>> draw,
+        Func<IReadOnlyDictionary<string, byte[]>, Task> keep,
+        Func<bool>? goOn = null)
     {
         var asked = new HashSet<string>(StringComparer.Ordinal);
-        while (true)
+        while (goOn is null || goOn())
         {
             var lot = new List<string>();
             foreach (var id in missing())
             {
-                if (lot.Count == PicturesAtOnce) break;
+                if (lot.Count == atOnce) break;
                 if (asked.Add(id)) lot.Add(id);
             }
 
             if (lot.Count == 0) break;
 
             var look = Look();
-            var pictures = await painter.ShootAsync(lot, pixels, background);
+            var pictures = await draw(lot);
 
             // A figure changed meanwhile (the person came back from the settings): what was
             // drawn is of the old one. Everything is asked again, of the new.

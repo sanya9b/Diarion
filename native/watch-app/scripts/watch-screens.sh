@@ -116,10 +116,13 @@ for language in uk en; do
   shoot "$language-16-plan-and-own" "${locale[@]}" -phonePlan core -phoneBuilt 1
   shoot "$language-17-own-start" "${locale[@]}" -phoneBuilt 1 -own 1 -screen start
   shoot "$language-18-plan-start" "${locale[@]}" -phonePlan classic-circuit -screen start
-  # The countdown with a pose beside it. The simulator has no phone to send the poses, so a
-  # stand-in picture shows where the figure goes, with a short name and with the longest one.
-  shoot "$language-19-pose" "${locale[@]}" -poses 1 -screen session
-  shoot "$language-20-pose-long-name" "${locale[@]}" -poses 1 -screen session -skips 16
+  # The middle of a stretch, where the figure does the exercise in place of the countdown. The
+  # simulator has no phone to send the films, so a stand-in shows where the figure goes: with a
+  # short name, with the longest one, and in a rest, where it is the exercise that comes.
+  # `-film 1` holds the film on the screen whatever second it is.
+  shoot "$language-19-film" "${locale[@]}" -poses 1 -film 1 -screen session
+  shoot "$language-20-film-long-name" "${locale[@]}" -poses 1 -film 1 -screen session -skips 16
+  shoot "$language-22-film-rest" "${locale[@]}" -poses 1 -film 1 -screen session -skips 1
   # What the watch-face complication is made of, on a screen of the app: nothing can put a
   # complication on a simulator's face from a script.
   shoot "$language-21-complication" "${locale[@]}" -screen complication

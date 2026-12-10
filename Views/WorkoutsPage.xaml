@@ -110,6 +110,12 @@
         <ContentView x:Name="PainterHost" Grid.RowSpan="3" WidthRequest="120" HeightRequest="120"
                      HorizontalOptions="Start" VerticalOptions="End" Opacity="0" InputTransparent="True" />
 
+        <!-- The same for the films the watch shows (spec 22, D12): a place of its own, because
+             they are drawn after the figure of the day is up and may still be under way when
+             the list's pictures are wanted again. -->
+        <ContentView x:Name="FilmHost" Grid.RowSpan="3" WidthRequest="120" HeightRequest="120"
+                     HorizontalOptions="End" VerticalOptions="End" Opacity="0" InputTransparent="True" />
+
         <Grid Grid.Row="0" Padding="24,18,24,2" ColumnDefinitions="44,*,44">
             <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
             <Label Grid.Column="1" Text="{localization:Translate Key=WorkoutsTitle}"

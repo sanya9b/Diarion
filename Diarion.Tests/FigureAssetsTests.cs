@@ -198,7 +198,7 @@ public class FigureAssetsTests
             .Distinct()
             .ToList();
 
-        calls.Should().Contain(new[] { "setExercise", "setFigure", "setColors", "shoot" });
+        calls.Should().Contain(new[] { "setExercise", "setFigure", "setColors", "shoot", "film" });
         calls.Should().OnlyContain(call => page.Contains(call + "(", StringComparison.Ordinal));
     }
 

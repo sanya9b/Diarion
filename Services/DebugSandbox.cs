@@ -76,6 +76,18 @@ internal static class DebugSandbox
         false;
 #endif
 
+    /// <summary>
+    /// <c>DIARION_SANDBOX_WATCH=1</c> gives a sandbox run a made-up Apple Watch
+    /// (<c>DebugWatchPoseSink</c>): the workouts screen then draws the films a watch would be
+    /// sent, and the pack lands in the sandbox folder as <c>watch-poses.bin</c>, to be looked at.
+    /// </summary>
+    public static bool FakesWatch =>
+#if DEBUG
+        DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_WATCH") == "1";
+#else
+        false;
+#endif
+
     public static bool ShowsOnboarding =>
 #if DEBUG
         DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_ONBOARDING") == "1";

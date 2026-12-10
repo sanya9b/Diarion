@@ -13,7 +13,7 @@ final class AppModel: ObservableObject {
     /// Nil when the catalogue could not be read. The build checks that the file is in the bundle.
     let library: WorkoutLibrary?
 
-    /// The static poses of the exercises, as the phone drew and sent them (spec 22, D12).
+    /// The films of the exercises, as the phone drew and sent them (spec 22, D12).
     let poses = PoseShelf()
 
     /// What the phone last said (spec 22, R15): the level, the app's language, which workouts may be

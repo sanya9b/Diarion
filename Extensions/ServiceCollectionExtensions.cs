@@ -200,8 +200,17 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWatchStateSink, NullWatchStateSink>();
         services.AddSingleton<IWatchPoseSink, NullWatchPoseSink>();
 #endif
-        // The static poses the watch shows beside the countdown (spec 22, D12): the person's own
-        // figure, drawn on the phone at the watch's size and kept apart from the lists' pictures.
+#if DEBUG
+        // A sandbox run can ask for a made-up watch, to look at what a real one would be sent. The
+        // later registration is the one that is resolved.
+        if (DebugSandbox.FakesWatch)
+        {
+            services.AddSingleton<IWatchPoseSink, DebugWatchPoseSink>();
+        }
+#endif
+        // The films the watch shows between the countdowns of an exercise (spec 22, D12): the
+        // person's own figure, drawn on the phone at the watch's size and kept apart from the
+        // lists' pictures.
         services.AddSingleton(provider => new WatchPoses(
             new ExercisePictureStore(
                 Path.Combine(FileSystem.CacheDirectory, "watch-poses", "pictures"), AppInfo.BuildString),

@@ -147,10 +147,11 @@ public static class WatchPosePack
 }
 
 /// <summary>
-/// The static poses the watch shows beside the countdown (spec 22, D12): the person's own figure in
-/// the person's own colours (D17), so nothing of them ships with the app. The phone draws them with
-/// the page that draws the list's pictures, on black and at the watch's size, keeps them in its
-/// cache, and hands them to the watch as one pack.
+/// What the watch shows of an exercise between the countdowns at its two ends (spec 22, D12): a
+/// film of the person's own figure in the person's own colours (D17) doing the movement, so nothing
+/// of it ships with the app. The phone draws the films (<see cref="WatchFilm"/>) with the page that
+/// draws the list's pictures, on black and at the watch's size, keeps them in its cache, and hands
+/// them to the watch as one pack. (They were still poses at first, hence the names here.)
 /// <para>
 /// The watch says which pack it holds. A pack is named by everything that makes it what it is (the
 /// build, the look and which exercises are in it), so the phone sends one only when the watch does
@@ -160,8 +161,8 @@ public static class WatchPosePack
 /// </summary>
 public sealed class WatchPoses
 {
-    /// <summary>The side of a pose in pixels: the picture stands about seventy-five points wide on a watch of two pixels a point.</summary>
-    public const int Pixels = 160;
+    /// <summary>The side of a frame in pixels: the film stands about a hundred points wide on a watch of two pixels a point.</summary>
+    public const int Pixels = 200;
 
     /// <summary>What the poses are drawn on: the watch's screen is black whatever the phone's theme.</summary>
     public const string Background = "#000000";
@@ -189,8 +190,11 @@ public sealed class WatchPoses
         _stamp = stamp ?? string.Empty;
     }
 
-    /// <summary>The style of the poses as the look's text has it: what they stand on and how large.</summary>
-    public static string Style => $"{Background}/{Pixels}";
+    /// <summary>
+    /// The style of what is drawn as the look's text has it: what it stands on, how large, and that
+    /// it is films. A watch that holds the still poses of an earlier build is sent the films.
+    /// </summary>
+    public static string Style => $"{Background}/{Pixels}/film";
 
     /// <summary>
     /// The exercises whose pose is still to be drawn for this look. Empty without a watch, and

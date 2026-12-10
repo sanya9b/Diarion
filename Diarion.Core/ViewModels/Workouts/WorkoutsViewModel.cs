@@ -623,7 +623,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     public IReadOnlyList<string> MissingWatchPoses =>
         _watchPoses is null || Figure is null ? [] : _watchPoses.ToDraw(WatchLook());
 
-    /// <summary>Takes the poses the screen has drawn for the watch (PNG, by exercise) and has them kept.</summary>
+    /// <summary>Takes what the screen has drawn for the watch (a film by exercise, see <see cref="WatchFilm"/>) and has it kept.</summary>
     public Task KeepWatchPosesAsync(IReadOnlyDictionary<string, byte[]> pictures) =>
         _watchPoses is null || Figure is null ? Task.CompletedTask : _watchPoses.KeepAsync(WatchLook(), pictures);
 

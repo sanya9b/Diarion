@@ -61,7 +61,7 @@ struct SessionScreen: View {
 
                 SessionProgressView(
                     timeline: session.timeline, state: session.state, heartRate: session.vitals.heartRate,
-                    pose: session.state.segment.flatMap { app.poses.image(of: $0.exerciseId) })
+                    picture: session.state.segment.flatMap { app.poses.picture(of: $0.exerciseId) })
                     .tag(SessionScreen.progressPage)
             }
             .confirmationDialog(
@@ -79,34 +79,25 @@ struct SessionScreen: View {
     }
 }
 
-/// The countdown of the current stretch of the session, and what it is. With a pose from the phone
-/// (spec 22, D12) the ring makes room for it: the countdown on the left, the figure in the pose of
-/// the exercise on the right; in a rest, of the exercise that comes.
+/// The current stretch of the session, and what it is. With a film from the phone (spec 22, D12;
+/// the owner's word, 2026-12-10) the countdown stands for the first three seconds of the stretch
+/// and for its last three, and between them the figure does the exercise; in a rest, the exercise
+/// that comes. Without a film the countdown stands all the way; with a still pose from a pack of
+/// an earlier build the ring makes room for it, as it did then.
 struct SessionProgressView: View {
     let timeline: WorkoutTimeline
     let state: WorkoutSessionState
     /// Beats a minute, when Health measures them.
     let heartRate: Double?
-    /// The pose of the exercise the stretch names; nil when the phone has sent none.
-    let pose: UIImage?
+    /// What the phone has sent of the exercise the stretch names; nil when it has sent nothing.
+    let picture: ShelfPicture?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 2) {
-            HStack(spacing: 6) {
-                ring
-                if let pose {
-                    // A square of its own beside the ring, whatever the picture's shape.
-                    Color.black
-                        .aspectRatio(1, contentMode: .fit)
-                        .overlay {
-                            Image(uiImage: pose)
-                                .resizable()
-                                .scaledToFit()
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-            }
-            .opacity(state.phase == .paused ? 0.45 : 1)
+            top
+                .opacity(state.phase == .paused ? 0.45 : 1)
 
             Text(title)
                 .font(.headline)
@@ -137,24 +128,103 @@ struct SessionProgressView: View {
         }
     }
 
-    /// The ring of the countdown with the seconds in it; smaller when a pose stands beside it.
-    private var ring: some View {
-        ZStack {
-            Circle()
-                .stroke(Brand.midnight, lineWidth: ringWidth)
-            Circle()
-                .trim(from: 0, to: remainingShare)
-                .stroke(isWork ? Brand.earth : Brand.ocean, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text(secondsLeft)
-                .font(.system(size: pose == nil ? 38 : 26, weight: .semibold, design: .rounded))
-                .monospacedDigit()
+    /// What stands over the name: the countdown, the film, or the countdown beside a still pose.
+    @ViewBuilder
+    private var top: some View {
+        switch picture {
+        case .film(let film)?:
+            ZStack {
+                if let time = filmTime {
+                    moving(film, at: time)
+                        .transition(.opacity)
+                } else {
+                    ring(beside: false)
+                        .transition(.opacity)
+                }
+            }
+            // The one changes into the other gently; nothing else here is animated.
+            .animation(.easeOut(duration: 0.25), value: filmTime != nil)
+        case .still(let pose)?:
+            HStack(spacing: 6) {
+                ring(beside: true)
+                square(of: pose, mirrored: false)
+            }
+        case .none:
+            ring(beside: false)
         }
-        .padding(pose == nil ? 6 : 4)
     }
 
-    private var ringWidth: CGFloat {
-        pose == nil ? 8 : 6
+    /// How far into the film the screen is; nil while the countdown stands: for the first three
+    /// seconds of the stretch, for its last three, and all through a pause, when a person wants to
+    /// see how much is left.
+    private var filmTime: Double? {
+        guard state.phase != .paused else {
+            return nil
+        }
+
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots: the film or the countdown as asked for, not as the clock says.
+        if PoseShelf.showsStandIns {
+            return PoseShelf.showsFilmFace ? 1 : nil
+        }
+        #endif
+
+        switch StretchFace.at(elapsed: state.segmentElapsedSeconds, remaining: state.segmentRemainingSeconds) {
+        case .countdown: return nil
+        case .film(let time): return time
+        }
+    }
+
+    /// The figure doing the exercise, and under it a thin line that empties as the stretch runs:
+    /// the time without its digits. The other side of a two-sided exercise is the same film
+    /// mirrored. A person who asked for less motion sees the telling moment of it, still.
+    private func moving(_ film: ShelfFilm, at time: Double) -> some View {
+        square(of: reduceMotion ? film.still : film.frame(at: time), mirrored: state.isSecondSide)
+            .padding(.bottom, 6)
+            // Under the picture and as wide as it is.
+            .overlay(alignment: .bottom) {
+                Capsule()
+                    .fill(Brand.midnight)
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(isWork ? Brand.earth : Brand.ocean)
+                            .scaleEffect(x: remainingShare, y: 1, anchor: .leading)
+                    }
+                    .frame(height: 3)
+                    .padding(.horizontal, 8)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(secondsLeft))
+    }
+
+    /// A square of its own, whatever the picture's shape.
+    private func square(of image: UIImage, mirrored: Bool) -> some View {
+        Color.black
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(x: mirrored ? -1 : 1, y: 1)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// The ring of the countdown with the seconds in it; smaller when a still pose stands beside it.
+    private func ring(beside: Bool) -> some View {
+        let width: CGFloat = beside ? 6 : 8
+        return ZStack {
+            Circle()
+                .stroke(Brand.midnight, lineWidth: width)
+            Circle()
+                .trim(from: 0, to: remainingShare)
+                .stroke(isWork ? Brand.earth : Brand.ocean, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(secondsLeft)
+                .font(.system(size: beside ? 26 : 38, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+        }
+        .padding(beside ? 4 : 6)
     }
 
     private var isWork: Bool {

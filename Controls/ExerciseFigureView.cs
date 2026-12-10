@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Diarion.Models.Workouts;
 using Diarion.Resources.Styles;
+using Diarion.Services.Workouts;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Microsoft.Maui.Graphics;
@@ -273,7 +275,20 @@ public sealed partial class ExerciseFigureView : ContentView
     /// second one ends the first with what it has so far.
     /// </para>
     /// </summary>
-    public Task<IReadOnlyDictionary<string, byte[]>> ShootAsync(IEnumerable<string> exercises, int pixels, Color background)
+    public Task<IReadOnlyDictionary<string, byte[]>> ShootAsync(IEnumerable<string> exercises, int pixels, Color background) =>
+        AskAsync(exercises, pixels, background, film: false);
+
+    /// <summary>
+    /// Films of exercises, for the watch (spec 22, D12): each movement gone through once by the
+    /// figure this control shows, in its colours, its frames side by side in one picture of
+    /// <paramref name="pixels"/> a frame. The answer is a film by exercise, as
+    /// <see cref="WatchFilm"/> writes one. What is left out of the answer, and when, is as for
+    /// <see cref="ShootAsync"/>.
+    /// </summary>
+    public Task<IReadOnlyDictionary<string, byte[]>> FilmAsync(IEnumerable<string> exercises, int pixels, Color background) =>
+        AskAsync(exercises, pixels, background, film: true);
+
+    private Task<IReadOnlyDictionary<string, byte[]>> AskAsync(IEnumerable<string> exercises, int pixels, Color background, bool film)
     {
         FinishPictures();
 
@@ -283,7 +298,7 @@ public sealed partial class ExerciseFigureView : ContentView
             return Task.FromResult<IReadOnlyDictionary<string, byte[]>>(new Dictionary<string, byte[]>());
         }
 
-        var request = new PictureRequest(string.Join(',', names), pixels, Hex(background));
+        var request = new PictureRequest(string.Join(',', names), pixels, Hex(background), film);
         _pictures = request;
         Send([PicturesCall(request)]);
         Dispatcher.DispatchDelayed(PicturesTimeout, () =>
@@ -310,6 +325,33 @@ public sealed partial class ExerciseFigureView : ContentView
         catch (FormatException)
         {
             // Not a picture: the exercise goes without one.
+        }
+    }
+
+    /// <summary>"film:{exercise}:{frames}:{milliseconds}:{poster}:{base64 JPEG}", as the page writes it.</summary>
+    private void TakeFilm(string message)
+    {
+        if (_pictures is not { Film: true } request) return;
+
+        var parts = message.Split(':', 6);
+        if (parts.Length != 6
+            || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var frames)
+            || !int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var milliseconds)
+            || !int.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var poster))
+        {
+            return;
+        }
+
+        try
+        {
+            if (WatchFilm.Wrap(frames, milliseconds, poster, Convert.FromBase64String(parts[5])) is { } film)
+            {
+                request.Taken[parts[1]] = film;
+            }
+        }
+        catch (FormatException)
+        {
+            // Not a picture: the exercise goes without a film.
         }
     }
 
@@ -344,6 +386,10 @@ public sealed partial class ExerciseFigureView : ContentView
                 SetValue(StatusPropertyKey, ExerciseFigureStatus.Ready);
                 // One entrance per screen, so it may animate; a fade is what reduce motion keeps.
                 _ = RevealAsync();
+            }
+            else if (message.StartsWith("film:", StringComparison.Ordinal))
+            {
+                TakeFilm(message);
             }
             else if (message.StartsWith("picture:", StringComparison.Ordinal))
             {
@@ -416,8 +462,9 @@ public sealed partial class ExerciseFigureView : ContentView
     private JsonArray ColorsCall() => Call(
         "setColors", Hex(SurfaceColor), Hex(SkinColor), Hex(HairColor), Hex(ShirtColor), Hex(ShortsColor), Hex(AccentColor));
 
-    private static JsonArray PicturesCall(PictureRequest request) =>
-        Call("shoot", request.Names, request.Pixels, request.Background);
+    private static JsonArray PicturesCall(PictureRequest request) => request.Film
+        ? Call("film", request.Names, request.Pixels, request.Background)
+        : Call("shoot", request.Names, request.Pixels, request.Background);
 
     // #RRGGBB, or empty: the page's word for "the figure's own colour".
     private static string Hex(Color? color) => color?.ToArgbHex() ?? string.Empty;
@@ -454,8 +501,11 @@ public sealed partial class ExerciseFigureView : ContentView
     private static partial Regex Identifier();
 
     /// <summary>Pictures being asked of the page: what was asked, what has come, and who waits.</summary>
-    private sealed class PictureRequest(string names, int pixels, string background)
+    private sealed class PictureRequest(string names, int pixels, string background, bool film)
     {
+        /// <summary>True when films are asked for and not still pictures.</summary>
+        public bool Film { get; } = film;
+
         public string Names { get; } = names;
 
         public int Pixels { get; } = pixels;

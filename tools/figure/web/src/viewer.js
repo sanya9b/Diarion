@@ -10,6 +10,8 @@
 //   "shown"         the first frame in the host's colours has been drawn: safe to show the page
 //   "failed:<why>"  no WebGL, or the model did not load
 //   "picture:<exercise>:<base64 PNG>", then "pictures"   what shoot() was asked for
+//   "film:<exercise>:<frames>:<milliseconds>:<poster>:<base64 JPEG>", then "pictures"
+//                   what film() was asked for: the frames side by side in one picture
 //
 // Standalone query parameters, for development only:
 //   ?exercise=plank  ?theme=dark|pink (the background only)  ?figure=a|b
@@ -585,15 +587,29 @@ function poseBox() {
   return box;
 }
 
+// A film is a clip gone through once, in a row of frames. This many frames for a second of the
+// clip, and no fewer and no more than these for a whole one: a watch turns the frames over ten
+// times a second at most, and a pack of all the films has to get to it over Bluetooth.
+const FILM_RATE = 8;
+const FILM_LEAST = 8;
+const FILM_MOST = 24;
+const FILM_QUALITY = 0.8;
+
 // Pictures of exercises for a list: each clip stopped at its telling moment and drawn small, with
 // the figure and the colours on screen, on the colour the host names. Each goes to the host as
 // "picture:<exercise>:<base64 PNG>", and "pictures" follows the last. A movement the model does
 // not have gets no picture: a person standing still under its name would be a wrong answer given
 // with confidence. All of it happens between two frames; what was on screen is put back, from
 // the beginning of its movement. Asked before there is a figure, it waits for one.
+//
+// Asked for films (the watch shows the exercise being done, spec 22, D12), each clip is gone
+// through once instead: its frames stand side by side in one picture, drawn from one place for
+// the whole clip, so that the figure moves and the picture around it does not. It goes to the
+// host as "film:<exercise>:<frames>:<milliseconds>:<poster>:<base64 JPEG>": how many frames, how
+// long the clip takes, and which frame is the telling moment of the still picture.
 function takePictures() {
   if (!wanted || !model || !themed) return;
-  const { names, pixels, background, board } = wanted;
+  const { names, pixels, background, board, film } = wanted;
   wanted = null;
 
   const size = renderer.getSize(new Vector2());
@@ -609,11 +625,47 @@ function takePictures() {
   applyColors();
   model.root.scale.x = 1;
   model.mixer.stopAllAction();
-  const paste = board ? contactSheet(names.length, pixels) : null;
+  const paste = board && !film ? contactSheet(names.length, pixels) : null;
+  const strip = film ? document.createElement('canvas') : null;
 
   for (const name of names) {
     const action = model.actions[name];
     if (!action) continue;
+
+    if (strip) {
+      const swept = model.bounds[name];
+      if (!swept) continue;
+      const seconds = action.getClip().duration;
+      const count = MathUtils.clamp(Math.round(seconds * FILM_RATE), FILM_LEAST, FILM_MOST);
+      const angles = VIEWS[name] ?? VIEWS.default;
+      const yaw = MathUtils.degToRad(angles.yaw);
+      const pitch = MathUtils.degToRad(angles.pitch);
+      const placed = fit(swept, yaw, pitch, 1.02);
+      camera.position.copy(orbit(placed.target, yaw, pitch, placed.distance));
+      camera.lookAt(placed.target);
+      light(swept, placed.target);
+
+      // setting the size clears the strip of the film before
+      strip.width = count * pixels;
+      strip.height = pixels;
+      const pen = strip.getContext('2d');
+      action.reset().setEffectiveWeight(1).play();
+      for (let i = 0; i < count; i++) {
+        // the clip goes round: its end is its beginning, so the last frame stops one step short
+        action.time = (seconds * i) / count;
+        model.mixer.update(0);
+        renderer.render(scene, camera);
+        // copied at once: the drawing is not kept past this turn of the page
+        pen.drawImage(canvas, i * pixels, 0, pixels, pixels);
+      }
+      action.stop();
+
+      const poster = Math.min(count - 1, Math.round((POSTERS[name] ?? 0.5) * count));
+      const picture = strip.toDataURL('image/jpeg', FILM_QUALITY).split(',')[1] ?? '';
+      post(`film:${name}:${count}:${Math.round(seconds * 1000)}:${poster}:${picture}`);
+      continue;
+    }
+
     action.reset().setEffectiveWeight(1).play();
     action.time = action.getClip().duration * (POSTERS[name] ?? 0.5);
     model.mixer.update(0);
@@ -817,6 +869,17 @@ const api = {
       names: String(names).split(',').filter(Boolean),
       pixels: MathUtils.clamp(Math.round(Number(pixels)) || 168, 32, 512),
       background: String(background ?? ''),
+    };
+    if (renderer) takePictures();
+  },
+  // The same for films: each exercise gone through once, its frames side by side in one picture.
+  // They come back as "film:…" messages: see takePictures().
+  film(names, pixels, background) {
+    wanted = {
+      names: String(names).split(',').filter(Boolean),
+      pixels: MathUtils.clamp(Math.round(Number(pixels)) || 200, 32, 512),
+      background: String(background ?? ''),
+      film: true,
     };
     if (renderer) takePictures();
   },
