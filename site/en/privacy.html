@@ -46,13 +46,13 @@
   <h1>Diarion Privacy Policy</h1>
 
   <dl class="meta">
-    <dt>Effective</dt><dd>10 November 2026</dd>
+    <dt>Effective</dt><dd>10 December 2026</dd>
     <dt>Developer</dt><dd>Victoria Kuhai (individual)</dd>
     <dt>Contact</dt><dd><!--email_off--><a href="mailto:support@diarion.org">support@diarion.org</a><!--/email_off--></dd>
   </dl>
 
   <h2>In short</h2>
-  <p class="lead">Diarion has no accounts, no servers and no sync. Your diary is stored on your device and is not sent to the developer or to anyone else. We collect no usage statistics, show no ads, and bundle no analytics or advertising SDKs.</p>
+  <p class="lead">Diarion has no accounts, no servers and no sync. Your diary is stored on your device and is not sent to the developer or to anyone else. We collect no usage statistics, show no ads, and bundle no analytics or advertising SDKs. The app touches Apple Health only with your permission and only for what you allowed (see "Health" below).</p>
 
   <h2>What the app stores</h2>
   <p>All of the following lives <strong>only</strong> in the app's storage on your device:</p>
@@ -62,6 +62,8 @@
     <li>financial transactions, accounts, budgets;</li>
     <li>cycle tracker data and its symptoms;</li>
     <li>sleep times and how you felt, exactly as you typed them;</li>
+    <li>workouts: sessions you did, workouts you built and your plan; if you allowed it on Apple Watch, also the average heart rate and calories of a workout. The Apple Watch app keeps on the watch only what a workout needs: the programs, the pictures of the exercises and the records of workouts that have not reached the phone yet;</li>
+    <li>sleep and steps from Apple Health, only if you turned that on yourself in the settings (see "Health");</li>
     <li>profile: name, gender, date of birth (optional — used only to show the sections that have an age: intimate life from 18, the cycle calendar from 14), weight, height;</li>
     <li>settings: theme, language, currency, PIN, quick-menu order.</li>
   </ul>
@@ -75,7 +77,13 @@
   </ul>
 
   <h2>Health</h2>
-  <p>The app connects to <strong>neither</strong> Apple Health nor Google Health Connect and reads nothing from either. Sleep times, how you felt and any symptoms are what you typed yourself, and they stay in your local database.</p>
+  <p>Without your permission the app does not touch Apple Health at all. Permission is given separately for each kind of data, and you can take it back in the same place you gave it.</p>
+  <ul>
+    <li><strong>Sleep and steps (iPhone).</strong> In Settings → Data there is an "Apple Health" card with two switches, both off until you turn them on. "Sleep" lets the app read the length of your nights from Health, "Steps" the number of steps in a day. The app writes them into its encrypted database on the phone, one row per day, and uses them for one thing: looking in Statistics for a link between sleep, movement and mood. Turn a switch off and the app deletes everything it read under it. On iPhone the app writes nothing to Health.</li>
+    <li><strong>Workouts on Apple Watch.</strong> If you allowed it on the watch, a workout you do with Diarion on Apple Watch is saved to Health as a workout and counts in your Activity rings. During it the app reads the heart rate and active calories the watch measures, shows them, and keeps the average heart rate and the calories with the workout's record in your diary. Without permission the workout runs the same way, only with no heart rate, no calories and nothing saved to Health.</li>
+  </ul>
+  <p>This data sits in the database on your phone and in the backups and exports you make yourself. It does not go into the iCloud recovery copy (see below): the app removes sleep, steps, and the heart rate and calories of workouts from that copy before it leaves for iCloud. Health data is not passed to the developer or to any third party and is not used for advertising. Between the watch and the phone the workout's record is carried by the system itself (WatchConnectivity); no Diarion server is involved. The app does not work with Google Health Connect.</p>
+  <p>Sleep times, how you felt and any symptoms you typed yourself remain your own entries in the local database.</p>
 
   <h2>Subscription and purchases</h2>
   <p>The subscription is bought and paid for through the App Store. Apple processes the purchase under its own <a href="https://www.apple.com/legal/privacy/">privacy policy</a>; the app sees neither your payment method nor your payment details, nor the name or address of your Apple ID.</p>
@@ -85,7 +93,7 @@
   <p>The app <strong>makes no network requests of its own</strong>: no telemetry, no update checks, no ads, no downloads. None of your entries, no diary text and no identifier are transmitted anywhere.</p>
   <p>The one network connection connected with the app is checking and buying the subscription, and iOS itself makes it through the App Store; the app makes no requests of its own for it.</p>
   <h2>iCloud — your choice</h2>
-  <p>On iPhone the app can keep a copy of your diary in <strong>your own iCloud</strong> (the app's container in iCloud Drive), so that your entries come back by themselves after a reinstall or on a new iPhone. It is off until you agree: the app asks once, and the switch is in Settings → Data. The copy is encrypted with your phone's key — neither Apple nor the developer can read it. iOS itself does the transfer; no Diarion server is involved. You can turn it off at any time and delete the copy from iCloud.</p>
+  <p>On iPhone the app can keep a copy of your diary in <strong>your own iCloud</strong> (the app's container in iCloud Drive), so that your entries come back by themselves after a reinstall or on a new iPhone. It is off until you agree: the app asks once, and the switch is in Settings → Data. The copy is encrypted with your phone's key — neither Apple nor the developer can read it. iOS itself does the transfer; no Diarion server is involved. You can turn it off at any time and delete the copy from iCloud. The recovery copy holds no sleep or steps from Apple Health and no workout heart rate or calories: the app removes them before the copy leaves for iCloud.</p>
   <p>On Android the internet permission remains declared from earlier versions, which could download a language model; nothing in the app uses it now.</p>
 
   <h2>What there isn't</h2>

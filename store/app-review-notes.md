@@ -455,3 +455,57 @@ To test: Settings > Data > "iCloud recovery" switch on (a copy is made at once);
 reinstall; on first launch the app offers "Your diary is in iCloud" with Restore / Start fresh.
 Requires an iCloud account signed in on the test device.
 
+
+## 12. Версія 1.3 → 1.4 — Apple Health і Apple Watch (спеки 22 і 23)
+
+> 2026-12-10. Застосунок уперше звертається до HealthKit: на iPhone читає сон і кроки, на Apple
+> Watch записує тренування й читає пульс та калорії. Розділ 8 («HealthKit прибрано з v1») відтепер
+> історія. У Notes треба додати текст нижче; він відповідає на те, про що рев'ю питає застосунки з
+> HealthKit: де саме в застосунку його використано, навіщо й куди йдуть дані (5.1.3, 2.5.1).
+> Політика приватності й обидві сторінки сайту переписані тим самим комітом; опублікувати їх треба
+> разом із 1.4 (сайт іде з `main`).
+>
+> Не перевірено на пристрої на день написання: картку на iPhone і тренування на годиннику власник
+> ще не пройшов (спека 23, AC2, AC4, AC5, AC7). Якщо після перевірки щось зміниться в словах чи в
+> шляху до картки, текст нижче звірити ще раз.
+
+Текст для Notes (англійською, копіювати як є):
+
+Apple Health (new in this version). HealthKit is used in two places, each behind its own consent,
+and nowhere else:
+
+1. iPhone: Settings > Data > "Apple Health" card with two switches, Sleep and Steps, both off by
+default. Turning one on shows a short explanation with a single Continue button and then the
+system permission sheet for that one data type, read only. The app reads sleep analysis and step
+count, keeps one row per day in its encrypted local database and uses it only in the Statistics
+tab, to look for a link between sleep, steps and mood. Turning a switch off deletes those rows.
+The iPhone app writes nothing to Health.
+
+2. Apple Watch app: with the user's permission, asked on the watch before the first workout, a
+workout done in the Diarion watch app runs as a workout session and is saved to Health as a
+workout (functional strength training), so that it counts in the Activity rings. During it the app
+reads heart rate and active energy to show them, and keeps the average heart rate and the calories
+with the workout's record in the diary. Without permission the workout runs the same way, with no
+heart rate, no calories and nothing saved to Health.
+
+Health data stays on the user's devices: it is not sent to the developer or to any third party, is
+not used for advertising or marketing, and is left out of the app's iCloud recovery copy (the app
+removes it from that copy before the copy goes to iCloud). The app has no server and makes no
+network requests of its own.
+
+To test on iPhone: Settings > Data > "Apple Health" > turn on Sleep > Continue > allow in the
+system sheet. To test on Apple Watch: open Diarion on the watch, pick a workout, allow Health when
+asked, start; the heart rate appears on the session screen and the workout appears in the Fitness
+app afterwards.
+
+Що лишається власнику перед поданням:
+
+1. App Store Connect → App Privacy: переглянути відповіді. Дані про здоров'я застосунок читає й
+   тримає на пристрої; розробникові й третім сторонам вони не йдуть. За визначенням Apple «збирати»
+   означає передавати з пристрою, тож відповідь «Data Not Collected» має лишитись правдою, але це
+   перевіряє власник, читаючи анкету, а не цей файл.
+2. Опис у магазині: згадати Apple Health (вимога 2.5.1). Готовий блок обома мовами — у
+   `store/app-store-listing.md`, §9.
+3. Екран згоди на годиннику сьогодні має дві кнопки, «Дозволити» й «Не зараз». Настанова Apple для
+   екрана перед системним запитом радить одну кнопку «Далі» й жодної відмови на власному екрані
+   (спека 23, питання 10). На телефоні так уже зроблено; для годинника рішення за власником.

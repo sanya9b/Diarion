@@ -449,3 +449,23 @@ One diary for everything — and now easier to share:
 • a short explanation for every section during the first launch
 • the default currency for English no longer shows as the ¤ sign
 ```
+
+## 9. Версія 1.4 — блок про Apple Health (спека 23, вимога 2.5.1)
+
+> 2026-12-10. Застосунок із HealthKit мусить сказати про це в описі. Нижче лише цей блок; решту
+> опису 1.4 (тренування, годинник, плани) ще не написано, і місце блока в описі визначиться разом
+> із нею. Рішення «HealthKit прибрано з v1» з §5 відтепер історія.
+
+Українською:
+
+```
+APPLE HEALTH І APPLE WATCH
+За вашим дозволом Diarion читає сон і кроки з Apple Health, щоб показати, як вони пов'язані з настроєм. Тренування, зроблене на Apple Watch, записується у «Здоров'я» й рахується в кільцях Активності. Кожен дозвіл окремий, і без нього застосунок до «Здоров'я» не звертається. Ці дані лишаються на вашому пристрої.
+```
+
+English:
+
+```
+APPLE HEALTH AND APPLE WATCH
+With your permission Diarion reads sleep and steps from Apple Health to show how they relate to your mood. A workout you do on Apple Watch is saved to Health and counts in your Activity rings. Each permission is separate, and without it the app does not touch Health. This data stays on your device.
+```

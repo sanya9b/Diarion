@@ -22,12 +22,17 @@
 >    більше немає, застосунок сам до мережі не звертається; у «Підписці» обіцянку користувачам 1.0
 >    замінено на безкоштовні місяці (спека 15, поправка). Дата чинності 25.10.2026. На сайті —
 >    `site/privacy.html`, `site/en/privacy.html`; там же посилання на App Store.
+> 7. 2026-12-10, спека 23 і застосунок для годинника (спека 22): розділ «Здоров'я» переписано (сон
+>    і кроки з Apple Health за дозволом, тренування з Apple Watch), у переліку даних з'явились
+>    тренування. Опублікувати разом із версією 1.4 і не раніше: до того розділ описує те, чого в
+>    магазині ще немає. Дату чинності в трьох місцях (тут і на двох сторінках сайту) поставити на
+>    день публікації: зараз там день, коли текст написано.
 
 ---
 
 ## Українською
 
-**Чинна з:** 10 листопада 2026
+**Чинна з:** 10 грудня 2026
 **Розробник:** Кугай Вікторія Юріївна (фізична особа)
 **Контакт:** support@diarion.org
 
@@ -37,7 +42,8 @@ Diarion не має акаунтів, серверів і синхронізац
 не надсилається ані розробнику, ані будь-кому іншому. Ми не збираємо статистику використання, не
 показуємо реклами і не використовуємо жодних аналітичних чи рекламних SDK. Єдине місце поза телефоном,
 куди щоденник може потрапити, — ваш власний iCloud, зашифрованим і лише якщо ви це ввімкнули (див.
-«iCloud» нижче).
+«iCloud» нижче). До Apple Health застосунок звертається лише з вашого дозволу й лише по те, що ви
+дозволили (див. «Здоров'я» нижче).
 
 ### Які дані застосунок зберігає
 
@@ -48,6 +54,10 @@ Diarion не має акаунтів, серверів і синхронізац
 - фінансові операції, рахунки, бюджети;
 - дані трекера циклу й пов'язані з ним симптоми;
 - час сну й самопочуття — так, як ви їх записали самі;
+- тренування: зроблені сесії, власні тренування й план; якщо ви дозволили це на Apple Watch, також
+  середній пульс і калорії тренування. Застосунок на Apple Watch тримає на годиннику лише потрібне
+  для тренування: програми, малюнки вправ і записи тренувань, які ще не дійшли до телефона;
+- сон і кроки з Apple Health, лише якщо ви самі ввімкнули це в налаштуваннях (див. «Здоров'я»);
 - профіль: ім'я, стать, дата народження (необов'язкова — лише щоб показувати розділи, які мають
   вік: інтимне життя з 18, календар циклу з 14; `Diarion.Core/Services/AgeGate.cs`), вага, зріст;
 - налаштування: тема, мова, валюта, PIN, порядок швидкого меню.
@@ -72,9 +82,32 @@ Diarion не має акаунтів, серверів і синхронізац
 
 ### Здоров'я
 
-Застосунок **не підключається** ні до Apple Health, ні до Google Health Connect і не читає звідти
-нічого. Час сну, самопочуття й симптоми — це те, що ви вписали руками, і воно лишається у вашій
-локальній базі (`Services/HealthDataService.cs` не компілюється у цій версії).
+Без вашого дозволу застосунок до Apple Health («Здоров'я») не звертається взагалі. Дозвіл дається
+окремо на кожен вид даних, і забрати його можна там само, де його дано.
+
+- **Сон і кроки (iPhone).** У Налаштуваннях → Дані є картка «Apple Health» із двома перемикачами,
+  і обидва вимкнені, доки ви їх не ввімкнете. «Сон» дозволяє застосунку прочитати зі «Здоров'я»
+  тривалість ваших ночей, «Кроки» — кількість кроків за день. Застосунок записує їх у свою
+  зашифровану базу на телефоні, один рядок на день, і використовує для одного: шукати в
+  статистиці зв'язок між сном, рухом і настроєм. Вимкнули перемикач — застосунок стирає з бази
+  все, що прочитав за ним. На iPhone застосунок у «Здоров'я» нічого не записує
+  (`Platforms/iOS/IosHealthMetricsSource.cs`, `Diarion.Core/Services/Health/HealthSyncService.cs`).
+- **Тренування на Apple Watch.** Якщо ви дозволили це на годиннику, тренування, зроблене з Diarion
+  на Apple Watch, записується у «Здоров'я» як тренування й рахується в кільцях Активності. Під
+  час нього застосунок читає пульс і активні калорії, які вимірює годинник, показує їх і зберігає
+  середній пульс та калорії разом із записом тренування у вашому щоденнику. Без дозволу
+  тренування на годиннику йде так само, лише без пульсу, без калорій і без запису у «Здоров'я»
+  (`native/watch-app/DiarionWatch/HealthSession.swift`).
+
+Ці дані лежать у базі на вашому телефоні та в тих резервних копіях і експортах, які ви створюєте
+самі. У копію для відновлення в iCloud (див. нижче) вони не потрапляють: сон, кроки, пульс і
+калорії тренувань застосунок вилучає з неї до того, як вона вирушає в iCloud
+(`Diarion.Core/Services/Database/CloudCopyRules.cs`). Дані зі «Здоров'я» не передаються ні
+розробнику, ні третім особам і не використовуються для реклами. Між годинником і телефоном запис
+тренування передає сама система (WatchConnectivity); серверів Diarion у цьому немає. З Google
+Health Connect застосунок не працює.
+
+Час сну, самопочуття й симптоми, які ви вписали руками, лишаються вашими записами в локальній базі.
 
 ### Підписка й покупки
 
@@ -114,7 +147,9 @@ Apple ID.
 зашифрована ключем вашого телефона (той самий, що шифрує базу; він живе у Keychain і може переноситись
 на ваші інші iPhone через iCloud Keychain) — ні Apple, ні розробник її прочитати не можуть. Передавання
 виконує сама iOS; серверів Diarion у цьому немає. Вимкнути можна будь-коли, разом із видаленням копії
-з iCloud. Туди ж, за бажанням, можуть іти й автоматичні копії з парольною фразою.
+з iCloud. Туди ж, за бажанням, можуть іти й автоматичні копії з парольною фразою. Сну й кроків з
+Apple Health, пульсу й калорій тренувань у копії для відновлення немає: застосунок вилучає їх до
+того, як вона вирушає в iCloud.
 
 ### Чого немає
 
@@ -151,7 +186,7 @@ support@diarion.org
 
 ## English
 
-**Effective:** 10 November 2026
+**Effective:** 10 December 2026
 **Developer:** Victoria Kuhai (individual)
 **Contact:** support@diarion.org
 
@@ -160,7 +195,8 @@ support@diarion.org
 Diarion has no accounts, no servers and no sync. The one place outside your phone your diary can go
 is your own iCloud, encrypted and only if you turned that on (see "iCloud" below). Your diary is stored on your device and is not sent
 to the developer or to anyone else. We collect no usage statistics, show no ads, and bundle no
-analytics or advertising SDKs.
+analytics or advertising SDKs. The app touches Apple Health only with your permission and only for
+what you allowed (see "Health" below).
 
 ### What the app stores
 
@@ -171,6 +207,12 @@ All of the following lives **only** in the app's storage on your device:
 - financial transactions, accounts, budgets;
 - cycle tracker data and its symptoms;
 - sleep times and how you felt, exactly as you typed them;
+- workouts: sessions you did, workouts you built and your plan; if you allowed it on Apple Watch,
+  also the average heart rate and calories of a workout. The Apple Watch app keeps on the watch
+  only what a workout needs: the programs, the pictures of the exercises and the records of
+  workouts that have not reached the phone yet;
+- sleep and steps from Apple Health, only if you turned that on yourself in the settings (see
+  "Health");
 - profile: name, gender, date of birth (optional — used only to show the sections that have an
   age: intimate life from 18, the cycle calendar from 14; `Diarion.Core/Services/AgeGate.cs`), weight, height;
 - settings: theme, language, currency, PIN, quick-menu order.
@@ -191,9 +233,30 @@ obtain it. The PIN is stored as a hash, not as a number.
 
 ### Health
 
-The app connects to **neither** Apple Health nor Google Health Connect and reads nothing from
-either. Sleep times, how you felt and any symptoms are what you typed yourself, and they stay in
-your local database.
+Without your permission the app does not touch Apple Health at all. Permission is given separately
+for each kind of data, and you can take it back in the same place you gave it.
+
+- **Sleep and steps (iPhone).** In Settings → Data there is an "Apple Health" card with two
+  switches, both off until you turn them on. "Sleep" lets the app read the length of your nights
+  from Health, "Steps" the number of steps in a day. The app writes them into its encrypted
+  database on the phone, one row per day, and uses them for one thing: looking in Statistics for
+  a link between sleep, movement and mood. Turn a switch off and the app deletes everything it
+  read under it. On iPhone the app writes nothing to Health.
+- **Workouts on Apple Watch.** If you allowed it on the watch, a workout you do with Diarion on
+  Apple Watch is saved to Health as a workout and counts in your Activity rings. During it the app
+  reads the heart rate and active calories the watch measures, shows them, and keeps the average
+  heart rate and the calories with the workout's record in your diary. Without permission the
+  workout runs the same way, only with no heart rate, no calories and nothing saved to Health.
+
+This data sits in the database on your phone and in the backups and exports you make yourself. It
+does not go into the iCloud recovery copy (see below): the app removes sleep, steps, and the heart
+rate and calories of workouts from that copy before it leaves for iCloud. Health data is not passed
+to the developer or to any third party and is not used for advertising. Between the watch and the
+phone the workout's record is carried by the system itself (WatchConnectivity); no Diarion server
+is involved. The app does not work with Google Health Connect.
+
+Sleep times, how you felt and any symptoms you typed yourself remain your own entries in the local
+database.
 
 ### Subscription and purchases
 
@@ -229,6 +292,8 @@ your phone's key (the same key that encrypts the database; it lives in the Keych
 your other iPhones through iCloud Keychain) — neither Apple nor the developer can read it. iOS itself
 does the transfer; no Diarion server is involved. You can turn it off at any time and delete the copy
 from iCloud. The automatic passphrase-protected backups can go to the same place if you choose.
+The recovery copy holds no sleep or steps from Apple Health and no workout heart rate or calories:
+the app removes them before the copy leaves for iCloud.
 
 ### What there isn't
 
