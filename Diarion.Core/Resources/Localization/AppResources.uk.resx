@@ -2995,12 +2995,6 @@
   <data name="WatchHealthAbout" xml:space="preserve">
     <value>З доступом до «Здоров'я» тренування триває, коли рука опущена, показує пульс і записується у «Здоров'я» разом із калоріями.</value>
   </data>
-  <data name="WatchHealthAllow" xml:space="preserve">
-    <value>Дозволити</value>
-  </data>
-  <data name="WatchHealthNotNow" xml:space="preserve">
-    <value>Не зараз</value>
-  </data>
   <data name="WatchHealthOffNote" xml:space="preserve">
     <value>Без нього годинник присипляє тренування, коли екран гасне.</value>
   </data>

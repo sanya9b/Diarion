@@ -3,8 +3,8 @@ import Foundation
 import DiarionWatchCore
 
 /// One session on the watch: the engine, asked where it stands a few times a second, the taps on
-/// the wrist that go with its cues, and, when the person allowed it, the workout of Health that
-/// runs alongside. When it ends, its record goes to the phone's diary. Used from the main thread only.
+/// the wrist and the beeps that go with its cues, and, when the person allowed it, the workout of
+/// Health that runs alongside. When it ends, its record goes to the phone's diary. Used from the main thread only.
 final class SessionModel: ObservableObject {
     let timeline: WorkoutTimeline
 
@@ -35,6 +35,9 @@ final class SessionModel: ObservableObject {
     private let withHealth: Bool
     private var health: HealthSession?
 
+    /// "Pi, pi, pi, piii" at the end of each stretch.
+    private let beeper = Beeper()
+
     /// True once the session got past its opening "get ready": only then is there something to keep.
     private var exerciseBegun = false
 
@@ -56,6 +59,7 @@ final class SessionModel: ObservableObject {
 
     func start() {
         engine.start()
+        beeper.prepare()
         if withHealth, let started = HealthSession(startingAt: Date()) {
             started.onVitals = { [weak self] vitals in
                 self?.vitals = vitals
@@ -72,6 +76,9 @@ final class SessionModel: ObservableObject {
     func tick(visible: Bool = true) {
         for cue in engine.advance() {
             Haptics.play(WorkoutCueScript.signal(for: cue, in: timeline))
+            if let beep = WorkoutCueScript.beep(for: cue, in: timeline) {
+                beeper.play(beep)
+            }
         }
 
         let reading = engine.state()
@@ -96,6 +103,12 @@ final class SessionModel: ObservableObject {
         let soFar = vitals
         let day = planDay
         let built = builtWorkout
+
+        // The last stretch ends with its long beep at this very moment: it is left to sound.
+        let beeper = self.beeper
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            beeper.rest()
+        }
 
         if begun {
             PhoneLink.shared.keep(WatchSessionMessage(

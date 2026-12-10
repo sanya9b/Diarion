@@ -94,44 +94,63 @@ final class PoseFilmTests: XCTestCase {
 
     // MARK: - What a stretch shows
 
-    func testTheCountdownStandsForThreeSecondsAtEachEnd() {
+    func testTheExerciseStandsInTheDialFromTheFirstSecond() {
         // Thirty seconds of an exercise.
-        XCTAssertEqual(StretchFace.at(elapsed: 0, remaining: 30), .countdown)
-        XCTAssertEqual(StretchFace.at(elapsed: 2.9, remaining: 27.1), .countdown, "the digits 30, 29, 28")
-        XCTAssertEqual(StretchFace.at(elapsed: 3, remaining: 27), .film(at: 0), "the film begins at its beginning")
-        XCTAssertEqual(StretchFace.at(elapsed: 15, remaining: 15), .film(at: 12))
-        XCTAssertEqual(StretchFace.at(elapsed: 26.5, remaining: 3.5), .film(at: 23.5))
-        XCTAssertEqual(StretchFace.at(elapsed: 27, remaining: 3), .countdown, "the digits 3, 2, 1")
-        XCTAssertEqual(StretchFace.at(elapsed: 30, remaining: 0), .countdown)
+        XCTAssertEqual(StretchFace.at(elapsed: 0, remaining: 30, of: 30), .film(at: 0), "the film begins with the stretch")
+        XCTAssertEqual(StretchFace.at(elapsed: 2.9, remaining: 27.1, of: 30), .film(at: 2.9))
+        XCTAssertEqual(StretchFace.at(elapsed: 15, remaining: 15, of: 30), .film(at: 15))
+        XCTAssertEqual(StretchFace.at(elapsed: 26.5, remaining: 3.5, of: 30), .film(at: 26.5), "the digits still read four")
     }
 
-    func testAShortStretchIsCountdownAllTheWay() {
-        // Seven seconds leave one second between the countdowns: not worth the change of picture.
-        for tenth in 0...70 {
+    func testTheLastThreeSecondsAreCountedWithoutTheExercise() {
+        XCTAssertEqual(StretchFace.at(elapsed: 27, remaining: 3, of: 30), .finalCount(3), "the count begins when the digits read three")
+        XCTAssertEqual(StretchFace.at(elapsed: 27.9, remaining: 2.1, of: 30), .finalCount(3))
+        XCTAssertEqual(StretchFace.at(elapsed: 28, remaining: 2, of: 30), .finalCount(2))
+        XCTAssertEqual(StretchFace.at(elapsed: 28.5, remaining: 1.5, of: 30), .finalCount(2))
+        XCTAssertEqual(StretchFace.at(elapsed: 29, remaining: 1, of: 30), .finalCount(1))
+        XCTAssertEqual(StretchFace.at(elapsed: 29.95, remaining: 0.05, of: 30), .finalCount(1))
+        XCTAssertEqual(StretchFace.at(elapsed: 30, remaining: 0, of: 30), .finalCount(1), "the stretch ends on one, never on nought")
+    }
+
+    func testARestIsCountedTheSameWay() {
+        // Ten seconds of rest: seven of the exercise that comes, then three, two, one.
+        XCTAssertEqual(StretchFace.at(elapsed: 2, remaining: 8, of: 10), .film(at: 2))
+        XCTAssertEqual(StretchFace.at(elapsed: 6.9, remaining: 3.1, of: 10), .film(at: 6.9))
+        XCTAssertEqual(StretchFace.at(elapsed: 7, remaining: 3, of: 10), .finalCount(3))
+    }
+
+    func testFiveSecondsAreTheShortestStretchThatIsCounted() {
+        // The engine counts "three, two, one" from five seconds up, and the dial with it.
+        XCTAssertEqual(StretchFace.at(elapsed: 1, remaining: 4, of: 5), .film(at: 1))
+        XCTAssertEqual(StretchFace.at(elapsed: 2, remaining: 3, of: 5), .finalCount(3))
+
+        for tenth in 0...40 {
             let elapsed = Double(tenth) / 10
-            XCTAssertEqual(StretchFace.at(elapsed: elapsed, remaining: 7 - elapsed), .countdown)
+            XCTAssertEqual(StretchFace.at(elapsed: elapsed, remaining: 4 - elapsed, of: 4), .film(at: elapsed),
+                           "four seconds have no count, and no sounds either")
         }
     }
 
-    func testEightSecondsAreTheShortestStretchWithAFilm() {
-        XCTAssertEqual(StretchFace.at(elapsed: 3, remaining: 5), .film(at: 0))
-        XCTAssertEqual(StretchFace.at(elapsed: 4.5, remaining: 3.5), .film(at: 1.5))
-        XCTAssertEqual(StretchFace.at(elapsed: 5, remaining: 3), .countdown)
+    func testTheDialCountsExactlyWhereTheEngineDoes() throws {
+        let catalog = try Repository.catalog()
+        let workout = try XCTUnwrap(catalog.findWorkout("classic-circuit"))
+        let timeline = try WorkoutTimelineBuilder(catalog: catalog).build(workout: workout, level: .intermediate, options: WorkoutOptions())
+        let engine = try WorkoutSessionEngine(timeline: timeline)
+
+        for segment in timeline.segments {
+            let counted = engine.cues.contains { $0.kind == .countdown && $0.segmentIndex == segment.index }
+            let face = StretchFace.at(elapsed: Double(segment.durationSeconds) - 3, remaining: 3, of: segment.durationSeconds)
+
+            XCTAssertEqual(face == .finalCount(3), counted, "segment \(segment.index)")
+        }
     }
 
-    func testARestOfTenSecondsShowsFourOfWhatComes() {
-        XCTAssertEqual(StretchFace.at(elapsed: 2, remaining: 8), .countdown)
-        XCTAssertEqual(StretchFace.at(elapsed: 5, remaining: 5), .film(at: 2))
-        XCTAssertEqual(StretchFace.at(elapsed: 7, remaining: 3), .countdown)
+    func testAClockThatRanAHairOverStillShowsOne() {
+        XCTAssertEqual(StretchFace.at(elapsed: 30.02, remaining: -0.02, of: 30), .finalCount(1))
     }
 
-    func testAClockThatIsAHairShortStillShowsTheFilm() {
-        // Eight seconds counted by a clock come out as 7.99 as often as 8.
-        XCTAssertEqual(StretchFace.at(elapsed: 3.5, remaining: 4.49), .film(at: 0.5))
-    }
-
-    func testNumbersThatAreNotTimesAreACountdown() {
-        XCTAssertEqual(StretchFace.at(elapsed: .nan, remaining: 10), .countdown)
-        XCTAssertEqual(StretchFace.at(elapsed: 10, remaining: .infinity), .countdown)
+    func testNumbersThatAreNotTimesShowTheExerciseAtItsBeginning() {
+        XCTAssertEqual(StretchFace.at(elapsed: .nan, remaining: 10, of: 30), .film(at: 0))
+        XCTAssertEqual(StretchFace.at(elapsed: 10, remaining: .infinity, of: 30), .film(at: 0))
     }
 }

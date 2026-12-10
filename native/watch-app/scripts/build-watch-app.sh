@@ -96,9 +96,11 @@ case "$(print CFBundleIdentifier)" in
 esac
 
 # The catalogue and the words: without the first the watch has no list of workouts, without the
-# second it shows keys where words belong.
+# second it shows keys where words belong. And the two beeps of the last seconds of a stretch:
+# without them a session is silent, and nobody would know before it is on a wrist.
 for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Localizable.strings \
-                en.lproj/InfoPlist.strings uk.lproj/InfoPlist.strings; do
+                en.lproj/InfoPlist.strings uk.lproj/InfoPlist.strings \
+                beep-short.wav beep-long.wav; do
   if [ ! -s "$app/$resource" ]; then
     echo "$resource is missing from the bundle"
     failed=1

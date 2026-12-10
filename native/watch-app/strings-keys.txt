@@ -33,8 +33,7 @@ WorkoutSummaryDone
 # Health on the watch (spec 22, R16): the screen that asks before the system does, and the readings.
 WatchHealthTitle
 WatchHealthAbout
-WatchHealthAllow
-WatchHealthNotNow
+HealthConsentContinue
 WatchHealthOffNote
 WatchHeartRateFormat
 WatchCaloriesFormat

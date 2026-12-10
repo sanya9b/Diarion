@@ -79,12 +79,17 @@ struct SessionScreen: View {
     }
 }
 
-/// The current stretch of the session, and what it is. With a film from the phone (spec 22, D12;
-/// the owner's word, 2026-12-10) the countdown stands for the first three seconds of the stretch
-/// and for its last three, and between them the figure does the exercise; in a rest, the exercise
-/// that comes. Without a film the countdown stands all the way; with a still pose from a pack of
-/// an earlier build the ring makes room for it, as it did then.
+/// The current stretch of the session, and what it is (spec 22, D12; the owner's word, 2026-12-10,
+/// after build 66). A dial: the ring of the countdown, and inside it the figure doing the exercise
+/// from the first second of the stretch; in a rest, the exercise that comes. For the last three
+/// seconds the figure is taken away and the dial counts them in the accent, a third of the ring
+/// going out with each. Without a film from the phone the seconds stand inside the ring; with a
+/// still pose from a pack of an earlier build the ring makes room for it, as it did then.
 struct SessionProgressView: View {
+    /// How much of the ring's width the figure takes. Its frame is a square, and the ring's inside
+    /// is a circle: at this size the corners of the frame, where a figure seldom reaches, are cut.
+    private static let figureScale: CGFloat = 0.82
+
     let timeline: WorkoutTimeline
     let state: WorkoutSessionState
     /// Beats a minute, when Health measures them.
@@ -128,73 +133,130 @@ struct SessionProgressView: View {
         }
     }
 
-    /// What stands over the name: the countdown, the film, or the countdown beside a still pose.
+    /// What stands over the name: the dial, alone or beside a still pose.
     @ViewBuilder
     private var top: some View {
         switch picture {
         case .film(let film)?:
-            ZStack {
-                if let time = filmTime {
-                    moving(film, at: time)
-                        .transition(.opacity)
-                } else {
-                    ring(beside: false)
-                        .transition(.opacity)
-                }
-            }
-            // The one changes into the other gently; nothing else here is animated.
-            .animation(.easeOut(duration: 0.25), value: filmTime != nil)
+            dial(film: film, small: false)
         case .still(let pose)?:
             HStack(spacing: 6) {
-                ring(beside: true)
+                dial(film: nil, small: true)
                 square(of: pose, mirrored: false)
             }
         case .none:
-            ring(beside: false)
+            dial(film: nil, small: false)
         }
     }
 
-    /// How far into the film the screen is; nil while the countdown stands: for the first three
-    /// seconds of the stretch, for its last three, and all through a pause, when a person wants to
-    /// see how much is left.
+    /// The digit of the last count, 3, 2 or 1; nil before it.
+    private var finalCount: Int? {
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots: `-final 2` holds the count at two. A screenshot cannot wait
+        // for the right second.
+        if SessionProgressView.shownFinalCount > 0 {
+            return min(StretchFace.finalSeconds, SessionProgressView.shownFinalCount)
+        }
+        #endif
+
+        guard let segment = state.segment else {
+            return nil
+        }
+        if case .finalCount(let count) = StretchFace.at(
+            elapsed: state.segmentElapsedSeconds, remaining: state.segmentRemainingSeconds, of: segment.durationSeconds) {
+            return count
+        }
+        return nil
+    }
+
+    /// How far into the film the dial is; nil when the seconds stand inside the ring instead: in
+    /// the last count, and all through a pause, when a person wants to see how much is left.
     private var filmTime: Double? {
-        guard state.phase != .paused else {
+        guard state.phase != .paused, finalCount == nil else {
             return nil
         }
 
         #if targetEnvironment(simulator)
-        // For the screens CI shoots: the film or the countdown as asked for, not as the clock says.
+        // For the screens CI shoots: the film or the seconds as asked for, not as the clock says.
         if PoseShelf.showsStandIns {
             return PoseShelf.showsFilmFace ? 1 : nil
         }
         #endif
 
-        switch StretchFace.at(elapsed: state.segmentElapsedSeconds, remaining: state.segmentRemainingSeconds) {
-        case .countdown: return nil
-        case .film(let time): return time
+        return max(0, state.segmentElapsedSeconds)
+    }
+
+    /// The ring of the countdown and what stands inside it.
+    private func dial(film: ShelfFilm?, small: Bool) -> some View {
+        let width: CGFloat = small ? 5 : 6
+        let count = finalCount
+        let time = film == nil ? nil : filmTime
+
+        return ZStack {
+            ring(width: width, count: count)
+
+            // The figure and the digits change into one another gently. The ring does not: its
+            // steps are steps.
+            ZStack {
+                if let film, let time {
+                    figure(film, at: time, inside: width)
+                        .transition(.opacity)
+                } else {
+                    digits(count: count, small: small)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: time != nil)
+        }
+        .padding(small ? 4 : 5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(secondsLeft))
+    }
+
+    /// The ring. Before the last count it empties as the stretch runs. In the count it is three
+    /// arcs in the accent, and one goes out with each second: the same way round as it emptied.
+    @ViewBuilder
+    private func ring(width: CGFloat, count: Int?) -> some View {
+        if let count {
+            ZStack {
+                ForEach(0..<StretchFace.finalSeconds, id: \.self) { step in
+                    Circle()
+                        .trim(from: (Double(step) + 0.035) / 3, to: (Double(step) + 0.965) / 3)
+                        .stroke(step < count ? Brand.coral : Brand.midnight,
+                                style: StrokeStyle(lineWidth: width, lineCap: .butt))
+                }
+            }
+            .rotationEffect(.degrees(-90))
+        } else {
+            ZStack {
+                Circle()
+                    .stroke(Brand.midnight, lineWidth: width)
+                Circle()
+                    .trim(from: 0, to: remainingShare)
+                    .stroke(isWork ? Brand.earth : Brand.ocean, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
         }
     }
 
-    /// The figure doing the exercise, and under it a thin line that empties as the stretch runs:
-    /// the time without its digits. The other side of a two-sided exercise is the same film
-    /// mirrored. A person who asked for less motion sees the telling moment of it, still.
-    private func moving(_ film: ShelfFilm, at time: Double) -> some View {
-        square(of: reduceMotion ? film.still : film.frame(at: time), mirrored: state.isSecondSide)
-            .padding(.bottom, 6)
-            // Under the picture and as wide as it is.
-            .overlay(alignment: .bottom) {
-                Capsule()
-                    .fill(Brand.midnight)
-                    .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(isWork ? Brand.earth : Brand.ocean)
-                            .scaleEffect(x: remainingShare, y: 1, anchor: .leading)
-                    }
-                    .frame(height: 3)
-                    .padding(.horizontal, 8)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(secondsLeft))
+    /// The seconds inside the ring; in the last count, its digit in the accent.
+    private func digits(count: Int?, small: Bool) -> some View {
+        Text(count.map { String($0) } ?? secondsLeft)
+            .font(.system(size: small ? 26 : (count == nil ? 38 : 46), weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(count == nil ? Color.primary : Brand.coral)
+    }
+
+    /// The figure doing the exercise, inside the ring. The other side of a two-sided exercise is
+    /// the same film mirrored. A person who asked for less motion sees the telling moment of it,
+    /// still.
+    private func figure(_ film: ShelfFilm, at time: Double, inside width: CGFloat) -> some View {
+        let scale = SessionProgressView.figureScale
+        return Image(uiImage: reduceMotion ? film.still : film.frame(at: time))
+            .resizable()
+            .scaledToFit()
+            .scaleEffect(x: state.isSecondSide ? -scale : scale, y: scale)
+            .clipShape(Circle().inset(by: width + 2))
     }
 
     /// A square of its own, whatever the picture's shape.
@@ -208,23 +270,6 @@ struct SessionProgressView: View {
                     .scaleEffect(x: mirrored ? -1 : 1, y: 1)
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    /// The ring of the countdown with the seconds in it; smaller when a still pose stands beside it.
-    private func ring(beside: Bool) -> some View {
-        let width: CGFloat = beside ? 6 : 8
-        return ZStack {
-            Circle()
-                .stroke(Brand.midnight, lineWidth: width)
-            Circle()
-                .trim(from: 0, to: remainingShare)
-                .stroke(isWork ? Brand.earth : Brand.ocean, style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text(secondsLeft)
-                .font(.system(size: beside ? 26 : 38, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-        }
-        .padding(beside ? 4 : 6)
     }
 
     private var isWork: Bool {
@@ -242,6 +287,11 @@ struct SessionProgressView: View {
     private var secondsLeft: String {
         String(Int(max(0, state.segmentRemainingSeconds).rounded(.up)))
     }
+
+    #if targetEnvironment(simulator)
+    /// `-final 3` at launch: the last count held at that digit, for the screens CI shoots.
+    private static let shownFinalCount = UserDefaults.standard.integer(forKey: "final")
+    #endif
 
     /// The exercise being done; for a rest or the "get ready", the word for that.
     private var title: String {

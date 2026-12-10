@@ -483,7 +483,8 @@ the Sleep block's own fields, the steps as a row in the Health block) and uses i
 to look for a link between sleep, steps and mood. Turning a switch off deletes those rows.
 The iPhone app writes nothing to Health.
 
-2. Apple Watch app: with the user's permission, asked on the watch before the first workout, a
+2. Apple Watch app: with the user's permission, asked on the watch before the first workout (a
+short explanation with a single Continue button, then the system sheet), a
 workout done in the Diarion watch app runs as a workout session and is saved to Health as a
 workout (functional strength training), so that it counts in the Activity rings. During it the app
 reads heart rate and active energy to show them, and keeps the average heart rate and the calories
@@ -498,9 +499,9 @@ network requests of its own.
 To test on iPhone: Settings > Data > "Apple Health" > turn on Sleep > Continue > allow in the
 system sheet; the first screen then shows when the night began and ended, and its length, in its
 Sleep block. To test on Apple
-Watch: open Diarion on the watch, pick a workout, allow Health when
-asked, start; the heart rate appears on the session screen and the workout appears in the Fitness
-app afterwards.
+Watch: open Diarion on the watch, pick a workout, tap Start, tap Continue on the app's own
+screen and allow Health in the system sheet; the heart rate appears on the session screen and the
+workout appears in the Fitness app afterwards.
 
 Що лишається власнику перед поданням:
 
@@ -510,6 +511,6 @@ app afterwards.
    перевіряє власник, читаючи анкету, а не цей файл.
 2. Опис у магазині: згадати Apple Health (вимога 2.5.1). Готовий блок обома мовами — у
    `store/app-store-listing.md`, §9.
-3. Екран згоди на годиннику сьогодні має дві кнопки, «Дозволити» й «Не зараз». Настанова Apple для
-   екрана перед системним запитом радить одну кнопку «Далі» й жодної відмови на власному екрані
-   (спека 23, питання 10). На телефоні так уже зроблено; для годинника рішення за власником.
+3. Екран згоди на годиннику, як і картка на телефоні, має одну кнопку «Далі», що веде в системний
+   запит (настанова Apple для екрана перед системним запитом; слово власника 2026-12-10). На
+   годиннику цього ще ніхто не бачив: перед поданням пройти перший старт тренування на зап'ястку.

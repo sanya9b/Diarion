@@ -3617,14 +3617,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WatchHealthAbout", resourceCulture) ?? string.Empty; }
         }
 
-        public static string WatchHealthAllow {
-            get { return ResourceManager.GetString("WatchHealthAllow", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string WatchHealthNotNow {
-            get { return ResourceManager.GetString("WatchHealthNotNow", resourceCulture) ?? string.Empty; }
-        }
-
         public static string WatchHealthOffNote {
             get { return ResourceManager.GetString("WatchHealthOffNote", resourceCulture) ?? string.Empty; }
         }

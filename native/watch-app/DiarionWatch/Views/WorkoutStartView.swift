@@ -55,19 +55,15 @@ struct WorkoutStartView: View {
                 note("WatchReadOnly")
             }
         }
-        .sheet(isPresented: $askingAboutHealth) {
-            HealthConsentView(
-                onAllow: {
-                    app.allowHealth {
-                        askingAboutHealth = false
-                        app.start(workout)
-                    }
-                },
-                onNotNow: {
-                    app.health = .declined
+        // Over the whole screen, with no way round it: the one button leads to the system's sheet,
+        // and a "no" is said there.
+        .fullScreenCover(isPresented: $askingAboutHealth) {
+            HealthConsentView {
+                app.allowHealth {
                     askingAboutHealth = false
                     app.start(workout)
-                })
+                }
+            }
         }
     }
 
@@ -134,10 +130,12 @@ struct WorkoutStartView: View {
 }
 
 /// The app's own word about Health, before the system's sheet: what the person gets for a yes, in
-/// one sentence, and a "not now" that costs nothing but that.
+/// one sentence, and one button that leads to the system's question. Apple's guideline for a screen
+/// shown before a permission request (HIG, Privacy) asks for exactly one button, not named "Allow",
+/// and no way to leave without the system's sheet; the "no" is said there, and the switch under the
+/// start button takes it back at any time. The same as the phone's card (spec 23, D3).
 struct HealthConsentView: View {
-    let onAllow: () -> Void
-    let onNotNow: () -> Void
+    let onContinue: () -> Void
 
     var body: some View {
         ScrollView {
@@ -146,18 +144,14 @@ struct HealthConsentView: View {
                     .font(.headline)
                 Text(WatchText.string("WatchHealthAbout"))
                     .font(.footnote)
-                Button(action: onAllow) {
-                    Text(WatchText.string("WatchHealthAllow"))
+                Button(action: onContinue) {
+                    Text(WatchText.string("HealthConsentContinue"))
                         .font(.headline)
                         .foregroundStyle(Brand.midnight)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Brand.earth)
-                Button(action: onNotNow) {
-                    Text(WatchText.string("WatchHealthNotNow"))
-                        .frame(maxWidth: .infinity)
-                }
             }
         }
     }

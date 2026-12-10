@@ -2995,12 +2995,6 @@
   <data name="WatchHealthAbout" xml:space="preserve">
     <value>With access to Health the workout keeps running when your wrist is down, shows your heart rate and is saved to Health with its calories.</value>
   </data>
-  <data name="WatchHealthAllow" xml:space="preserve">
-    <value>Allow</value>
-  </data>
-  <data name="WatchHealthNotNow" xml:space="preserve">
-    <value>Not now</value>
-  </data>
   <data name="WatchHealthOffNote" xml:space="preserve">
     <value>Without it the watch puts the workout to sleep when the screen goes dark.</value>
   </data>

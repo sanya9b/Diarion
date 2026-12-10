@@ -85,34 +85,29 @@ public struct PoseFilm: Sendable, Equatable {
     }
 }
 
-/// What the screen of a stretch shows at a moment of it (the owner's word, 2026-12-10): the
-/// countdown for the first three seconds and for the last three, and between them the exercise
-/// being done.
+/// What the dial of a stretch shows at a moment of it (the owner's word, 2026-12-10, after build
+/// 66): the exercise being done stands inside the ring of the countdown from the first second; for
+/// the last three seconds it is taken away, and the dial counts them: three, two, one.
 public enum StretchFace: Equatable, Sendable {
-    case countdown
-    /// The film, this many seconds into it.
+    /// The exercise, this many seconds into its film.
     case film(at: Double)
+    /// The last seconds of the stretch: the digit the dial shows, 3, 2 or 1.
+    case finalCount(Int)
 
-    /// How long the countdown stands at each end of a stretch.
-    public static let edgeSeconds = 3.0
+    /// How many seconds the dial counts at the end of a stretch.
+    public static let finalSeconds = 3
 
-    /// Less film than this between the two countdowns is not worth the change of picture: such a
-    /// stretch shows the countdown all the way.
-    public static let leastFilmSeconds = 2.0
-
-    /// The face of a stretch that has run for `elapsed` seconds and has `remaining` to go. The last
-    /// countdown begins when the digits read three.
-    public static func at(elapsed: Double, remaining: Double) -> StretchFace {
+    /// The face of a stretch of so many seconds that has run for `elapsed` of them and has
+    /// `remaining` to go. The count begins when the digits read three. Only a stretch the engine
+    /// counts down has one ("three, two, one" needs room): the dial and the sounds go together.
+    public static func at(elapsed: Double, remaining: Double, of seconds: Int) -> StretchFace {
         guard elapsed.isFinite, remaining.isFinite else {
-            return .countdown
+            return .film(at: 0)
         }
 
-        // A hair of give: the two numbers come from a clock, and eight seconds must not come out
-        // as a hair less than eight.
-        let between = elapsed + remaining - 2 * edgeSeconds
-        guard between >= leastFilmSeconds - 0.05, elapsed >= edgeSeconds, remaining > edgeSeconds else {
-            return .countdown
+        if seconds >= WorkoutSessionEngine.countdownMinimumSeconds, remaining <= Double(finalSeconds) {
+            return .finalCount(min(finalSeconds, max(1, Int(remaining.rounded(.up)))))
         }
-        return .film(at: elapsed - edgeSeconds)
+        return .film(at: max(0, elapsed))
     }
 }

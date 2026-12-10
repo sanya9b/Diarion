@@ -17,8 +17,9 @@ public final class WorkoutSessionEngine {
     /// "Halfway" in a shorter exercise would collide with its start or its countdown.
     private static let halfwayMinimumSeconds = 20
 
-    /// A segment shorter than this has no room for "three, two, one".
-    private static let countdownMinimumSeconds = 5
+    /// A segment shorter than this has no room for "three, two, one". The dial of the watch and its
+    /// sounds ask for the same number (`StretchFace`, `WorkoutCueScript.beep`), so it is not private.
+    static let countdownMinimumSeconds = 5
 
     public let timeline: WorkoutTimeline
 

@@ -96,4 +96,62 @@ final class WorkoutCueScriptTests: XCTestCase {
             XCTAssertEqual(WorkoutCueScript.signal(for: cue, in: engine.timeline), .silent)
         }
     }
+
+    // MARK: - The beeps of the last seconds (the watch's own)
+
+    private func beeps(_ engine: WorkoutSessionEngine, of segment: WorkoutSegment) -> [WorkoutBeep] {
+        engine.cues.filter { $0.segmentIndex == segment.index }
+            .compactMap { WorkoutCueScript.beep(for: $0, in: engine.timeline) }
+    }
+
+    func testAStretchEndsWithThreeShortBeepsAndALongOne() throws {
+        let engine = try classic()
+        let prepare = engine.timeline.segments[0]
+        let work = try segment(engine, "jumping-jacks", .work)
+        let rest = try segment(engine, "glute-bridge", .rest)
+
+        for one in [prepare, work, rest] {
+            XCTAssertEqual(beeps(engine, of: one), [.short, .short, .short, .long])
+        }
+    }
+
+    func testTheBeepsFallOnTheLastThreeSecondsAndTheEnd() throws {
+        let engine = try classic()
+        let work = try segment(engine, "jumping-jacks", .work)
+
+        let sounding = engine.cues.filter { $0.segmentIndex == work.index && WorkoutCueScript.beep(for: $0, in: engine.timeline) != nil }
+
+        XCTAssertEqual(sounding.map { $0.atSeconds }, [work.endSeconds - 3, work.endSeconds - 2, work.endSeconds - 1, work.endSeconds])
+    }
+
+    func testNothingElseBeeps() throws {
+        let engine = try classic(WorkoutOptions(warmup: true, stretch: true))
+
+        let others = engine.cues.filter { $0.kind != .countdown && $0.kind != .segmentEnded }
+
+        XCTAssertFalse(others.isEmpty)
+        XCTAssertTrue(others.allSatisfy { WorkoutCueScript.beep(for: $0, in: engine.timeline) == nil })
+    }
+
+    func testEveryCountedStretchOfASessionEndsWithTheLongBeep() throws {
+        let engine = try classic(WorkoutOptions(warmup: true, stretch: true))
+
+        for one in engine.timeline.segments {
+            let counted = engine.cues.contains { $0.kind == .countdown && $0.segmentIndex == one.index }
+
+            XCTAssertEqual(beeps(engine, of: one), counted ? [.short, .short, .short, .long] : [], "segment \(one.index)")
+        }
+    }
+
+    func testACueOfNoSegmentDoesNotBeep() throws {
+        let engine = try classic()
+        let stray = WorkoutCue(kind: .segmentEnded, segmentIndex: 999, exerciseId: "squat", count: nil, atSeconds: 5)
+        let strayCount = WorkoutCue(kind: .countdown, segmentIndex: -1, exerciseId: nil, count: 3, atSeconds: 0)
+        let oddCount = WorkoutCue(kind: .countdown, segmentIndex: 1, exerciseId: nil, count: 7, atSeconds: 5)
+        let noCount = WorkoutCue(kind: .countdown, segmentIndex: 1, exerciseId: nil, count: nil, atSeconds: 5)
+
+        for cue in [stray, strayCount, oddCount, noCount] {
+            XCTAssertNil(WorkoutCueScript.beep(for: cue, in: engine.timeline))
+        }
+    }
 }
