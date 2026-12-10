@@ -8,7 +8,10 @@
 #   Without settings the build is unsigned (CODE_SIGNING_ALLOWED=NO): the short loop and the unsigned IPA.
 #   For App Store Connect pass manual signing, e.g.
 #     build-watch-app.sh watchos CODE_SIGN_STYLE=Manual 'CODE_SIGN_IDENTITY=Apple Distribution: …' \
-#       'PROVISIONING_PROFILE_SPECIFIER=Diarion Watch App Store' DEVELOPMENT_TEAM=9XZ2FQC6B7
+#       'WATCH_APP_PROFILE=Diarion Watch App Store' \
+#       'WATCH_WIDGETS_PROFILE=Diarion Watch Widgets App Store' DEVELOPMENT_TEAM=9XZ2FQC6B7
+#   The two profiles are named apart because the app and its widget extension (the watch-face
+#   complication) each have their own; project.yml gives each target its name.
 #   The app that xcodebuild signed goes into the phone app as it is: MSBuild seals it inside
 #   Diarion.app and does not sign it again.
 set -euo pipefail
@@ -147,10 +150,46 @@ if [ "$sdk" = "watchos" ]; then
   esac
 fi
 
-# Anything here MSBuild would find and sign again with the phone app's identity; an app of plain
-# SwiftUI has nothing of the kind.
-nested="$(find "$app" \( -name '*.dylib' -o -name '*.framework' -o -name '*.appex' \) -print)"
-echo "Nested code: ${nested:-none}"
+# The widget extension with the watch-face complication (spec 22, D15): in PlugIns, a WidgetKit
+# extension of the watch app's own versions, with its words in both languages.
+appex="$app/PlugIns/DiarionWatchWidgets.appex"
+if [ ! -f "$appex/Info.plist" ]; then
+  echo "PlugIns/DiarionWatchWidgets.appex is missing from the bundle"
+  failed=1
+else
+  appex_print() { /usr/libexec/PlistBuddy -c "Print $1" "$appex/Info.plist" 2>/dev/null || true; }
+  echo "Widget extension: $(appex_print CFBundleIdentifier) $(appex_print CFBundleShortVersionString) ($(appex_print CFBundleVersion)), $(appex_print NSExtension:NSExtensionPointIdentifier)"
+  if [ "$(appex_print CFBundleIdentifier)" != "$(print CFBundleIdentifier).widgets" ]; then
+    echo "The widget extension's bundle id must be the watch app's and '.widgets'"
+    failed=1
+  fi
+  if [ "$(appex_print NSExtension:NSExtensionPointIdentifier)" != "com.apple.widgetkit-extension" ]; then
+    echo "The widget extension does not say it is a WidgetKit extension"
+    failed=1
+  fi
+  for key in CFBundleShortVersionString CFBundleVersion; do
+    if [ "$(appex_print "$key")" != "$(print "$key")" ]; then
+      echo "$key of the widget extension is '$(appex_print "$key")', the watch app's is '$(print "$key")'"
+      failed=1
+    fi
+  done
+  for language in en uk; do
+    strings="$appex/$language.lproj/Localizable.strings"
+    title="$(plutil -extract WorkoutsTitle raw -o - "$strings" 2>/dev/null || true)"
+    about="$(plutil -extract WatchComplicationAbout raw -o - "$strings" 2>/dev/null || true)"
+    echo "$language.lproj of the widget extension: '$title' / '$about'"
+    if [ -z "$title" ] || [ -z "$about" ]; then
+      echo "$language.lproj/Localizable.strings of the widget extension lacks its words: a face would show a key"
+      failed=1
+    fi
+  done
+fi
+
+# MSBuild signs again, with the phone app's identity, the dylibs, metallibs and frameworks it
+# finds in the bundle (ComputeCodesignItems of the iOS SDK); an app and an extension of plain
+# SwiftUI have none. The extension itself it leaves as xcodebuild signed it.
+nested="$(find "$app" \( -name '*.dylib' -o -name '*.framework' -o -name '*.metallib' \) -print)"
+echo "Code MSBuild would sign again: ${nested:-none}"
 
 # For the record of a signed build: which profile it carries and what it is entitled to.
 entitlements="$dir/DiarionWatch.entitlements"
@@ -163,6 +202,19 @@ if [ -f "$app/embedded.mobileprovision" ]; then
   /usr/libexec/PlistBuddy -c 'Print' "$entitlements"
   if [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' "$entitlements" 2>/dev/null || true)" != "true" ]; then
     echo "The signed app is not entitled to HealthKit: a workout session would be refused on the watch"
+    failed=1
+  fi
+  # The widget extension is signed for its own identifier, with its own profile.
+  if [ -f "$appex/embedded.mobileprovision" ]; then
+    echo "Widget extension's provisioning profile: $(security cms -D -i "$appex/embedded.mobileprovision" | /usr/libexec/PlistBuddy -c 'Print Name' /dev/stdin)"
+    codesign -d --entitlements - --xml "$appex" > "$dir/DiarionWatchWidgets.entitlements"
+    case "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$dir/DiarionWatchWidgets.entitlements" 2>/dev/null || true)" in
+      *.org.diarion.app.watchkitapp.widgets) ;;
+      *) echo "The widget extension is not signed for org.diarion.app.watchkitapp.widgets"; failed=1 ;;
+    esac
+    codesign --verify --strict -vv "$appex"
+  else
+    echo "The signed watch app carries a widget extension without a provisioning profile"
     failed=1
   fi
   codesign --verify --strict -vv "$app"

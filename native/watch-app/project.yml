@@ -4,6 +4,8 @@
 #
 # One target, the way Xcode has made watch apps since Xcode 14: an application for watchOS with its
 # own executable, no WatchKit extension and no stub, so an IPA needs no WatchKitSupport2 folder.
+# Beside it, the widget extension that holds the watch-face complication (spec 22, D15); the app
+# carries it in PlugIns.
 #
 # Three things here are for ever once a build is uploaded to App Store Connect:
 #   - the bundle id org.diarion.app.watchkitapp (it must begin with the phone app's id and a dot);
@@ -46,8 +48,15 @@ targets:
     # catalogue and the two Localizable.strings there before the project is generated.
     sources:
       - path: DiarionWatch
+      # What the complication is made of: shared with the widget extension.
+      - path: Shared
     dependencies:
       - package: DiarionWatchCore
+      # The widget extension with the complication. Its own target signs it, with its own profile,
+      # so it is not signed again when it is copied into PlugIns.
+      - target: DiarionWatchWidgets
+        embed: true
+        codeSign: false
     info:
       path: DiarionWatch/Info.plist
       properties:
@@ -89,7 +98,42 @@ targets:
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Manual
+        # Each target has a provisioning profile of its own, so the profile cannot be one setting
+        # on the command line: a signed build passes WATCH_APP_PROFILE and WATCH_WIDGETS_PROFILE,
+        # the names of the two profiles; in an unsigned build both are empty.
+        PROVISIONING_PROFILE_SPECIFIER: $(WATCH_APP_PROFILE)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # The watch-face complication (spec 22, D15): a WidgetKit extension inside the watch app. Its
+  # bundle id is for ever, like the app's, and begins with the watch app's id and a dot. It has no
+  # capability of its own, so there is no entitlements file: what its profile grants is enough.
+  DiarionWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    # DiarionWatchWidgets/Resources is not in the repository: scripts/gen-watch-resources.py writes
+    # the two Localizable.strings there before the project is generated.
+    sources:
+      - path: DiarionWatchWidgets
+      - path: Shared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: DiarionWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Diarion
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.diarion.app.watchkitapp.widgets
+        PRODUCT_NAME: DiarionWatchWidgets
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Manual
+        PROVISIONING_PROFILE_SPECIFIER: $(WATCH_WIDGETS_PROFILE)
 schemes:
   DiarionWatch:
     build:

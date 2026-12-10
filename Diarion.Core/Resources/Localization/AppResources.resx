@@ -3019,6 +3019,9 @@
   <data name="WatchReadOnly" xml:space="preserve">
     <value>Training needs a subscription. You can subscribe in the app on iPhone.</value>
   </data>
+  <data name="WatchComplicationAbout" xml:space="preserve">
+    <value>Open your workouts right from the watch face.</value>
+  </data>
   <data name="HealthShareUsage" xml:space="preserve">
     <value>Diarion reads the heart rate and the calories of the workouts you do with it, to show them during a workout and in your diary.</value>
   </data>

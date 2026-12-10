@@ -3019,6 +3019,9 @@
   <data name="WatchReadOnly" xml:space="preserve">
     <value>Щоб тренуватися, потрібна підписка. Оформити її можна в застосунку на iPhone.</value>
   </data>
+  <data name="WatchComplicationAbout" xml:space="preserve">
+    <value>Відкривайте тренування просто з циферблата.</value>
+  </data>
   <data name="HealthShareUsage" xml:space="preserve">
     <value>Diarion читає пульс і калорії тренувань, які ви робите з ним, щоб показати їх під час тренування й у щоденнику.</value>
   </data>

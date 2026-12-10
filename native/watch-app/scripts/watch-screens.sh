@@ -120,6 +120,9 @@ for language in uk en; do
   # stand-in picture shows where the figure goes, with a short name and with the longest one.
   shoot "$language-19-pose" "${locale[@]}" -poses 1 -screen session
   shoot "$language-20-pose-long-name" "${locale[@]}" -poses 1 -screen session -skips 16
+  # What the watch-face complication is made of, on a screen of the app: nothing can put a
+  # complication on a simulator's face from a script.
+  shoot "$language-21-complication" "${locale[@]}" -screen complication
 done
 
 # A watch in English whose phone app speaks Ukrainian: the watch app follows the phone app.

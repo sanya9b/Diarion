@@ -11,13 +11,19 @@ project is generated, writes into DiarionWatch/Resources (never committed):
   en.lproj/InfoPlist.strings      what the system's Health sheet says the app wants
   uk.lproj/InfoPlist.strings
 
+and into DiarionWatchWidgets/Resources (never committed either) the few strings the widget
+extension shows on a watch face, which it looks up in its own bundle:
+
+  en.lproj/Localizable.strings
+  uk.lproj/Localizable.strings
+
 A name of an exercise or a workout goes under "exercise.<id>" / "workout.<id>", so the watch needs
 no copy of the rule that turns an id into a resource key. The strings of the watch's own screens,
 listed in strings-keys.txt, keep their .resx names. A catalogue id without a name in either
 language, or a listed key missing from either file, stops the build: the watch must not show an id
 where a word belongs.
 
-Usage: gen-watch-resources.py [output directory]
+Usage: gen-watch-resources.py [output directory [the widget extension's output directory]]
 """
 
 import json
@@ -42,6 +48,11 @@ INFO_PLIST = {
     "NSHealthShareUsageDescription": "HealthShareUsage",
     "NSHealthUpdateUsageDescription": "HealthUpdateUsage",
 }
+
+
+# The listed strings the widget extension shows: the complication's name and word, and what the
+# list of complications says it is for (spec 22, D15).
+WIDGET_KEYS = ("WorkoutsTitle", "WatchComplicationAbout")
 
 
 def listed_keys():
@@ -69,6 +80,7 @@ def strings_literal(text):
 
 def main():
     output = Path(sys.argv[1]) if len(sys.argv) > 1 else WATCH_APP / "DiarionWatch" / "Resources"
+    widgets = Path(sys.argv[2]) if len(sys.argv) > 2 else WATCH_APP / "DiarionWatchWidgets" / "Resources"
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
 
     wanted = [(key, key) for key in listed_keys()]
@@ -81,6 +93,11 @@ def main():
     twice = sorted({name for name in names if names.count(name) > 1})
     if twice:
         print("Listed twice: " + ", ".join(twice), file=sys.stderr)
+        return 1
+
+    unlisted = [key for key in WIDGET_KEYS if key not in names]
+    if unlisted:
+        print("The widget extension shows strings that strings-keys.txt does not list: " + ", ".join(unlisted), file=sys.stderr)
         return 1
 
     missing = []
@@ -114,6 +131,14 @@ def main():
             with open(folder / file, "w", encoding="utf-8", newline="\n") as strings:
                 strings.write("\n".join(header + lines) + "\n")
             print(f"{language}: {len(lines)} strings in {file}")
+
+        # The widget extension looks its words up in its own bundle.
+        folder = widgets / f"{language}.lproj"
+        folder.mkdir(parents=True, exist_ok=True)
+        lines = [f'"{strings_literal(name)}" = "{strings_literal(text)}";' for name, text in table if name in WIDGET_KEYS]
+        with open(folder / "Localizable.strings", "w", encoding="utf-8", newline="\n") as strings:
+            strings.write("\n".join(header + lines) + "\n")
+        print(f"{language}: {len(lines)} strings for the widget extension")
 
     print(f"catalogue: {len(catalog['exercises'])} exercises, {len(catalog['workouts'])} workouts -> {output}")
     return 0

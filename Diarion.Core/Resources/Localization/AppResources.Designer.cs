@@ -3649,6 +3649,10 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WatchReadOnly", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WatchComplicationAbout {
+            get { return ResourceManager.GetString("WatchComplicationAbout", resourceCulture) ?? string.Empty; }
+        }
+
         public static string HealthShareUsage {
             get { return ResourceManager.GetString("HealthShareUsage", resourceCulture) ?? string.Empty; }
         }

@@ -49,6 +49,9 @@ WatchReadOnly
 WorkoutDayPlanCaption
 WorkoutFilterOwn
 WorkoutsTabPrograms
+# The watch-face complication (spec 22, D15): what the list of complications says it is for. Its
+# name in that list and the word on a face are WorkoutsTitle.
+WatchComplicationAbout
 # What the system's own Health sheet says the app wants; the build also writes these two into
 # InfoPlist.strings as NSHealthShareUsageDescription and NSHealthUpdateUsageDescription.
 HealthShareUsage

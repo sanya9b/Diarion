@@ -19,6 +19,20 @@ struct RootView: View {
     @EnvironmentObject private var app: AppModel
 
     var body: some View {
+        #if targetEnvironment(simulator)
+        // For the pictures CI takes: what the watch-face complication is made of, on a screen.
+        if UserDefaults.standard.string(forKey: "screen") == "complication" {
+            ComplicationPreview()
+        } else {
+            screens
+        }
+        #else
+        screens
+        #endif
+    }
+
+    @ViewBuilder
+    private var screens: some View {
         if let session = app.session {
             SessionScreen(session: session)
         } else if let library = app.library {
