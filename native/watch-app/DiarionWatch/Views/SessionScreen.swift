@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import UIKit
 import DiarionWatchCore
 
 /// A session being done: the countdown in the middle, the controls one swipe to the left, as in the
@@ -58,7 +59,9 @@ struct SessionScreen: View {
                     })
                     .tag(SessionScreen.controlsPage)
 
-                SessionProgressView(timeline: session.timeline, state: session.state, heartRate: session.vitals.heartRate)
+                SessionProgressView(
+                    timeline: session.timeline, state: session.state, heartRate: session.vitals.heartRate,
+                    pose: session.state.segment.flatMap { app.poses.image(of: $0.exerciseId) })
                     .tag(SessionScreen.progressPage)
             }
             .confirmationDialog(
@@ -76,27 +79,33 @@ struct SessionScreen: View {
     }
 }
 
-/// The countdown of the current stretch of the session, and what it is.
+/// The countdown of the current stretch of the session, and what it is. With a pose from the phone
+/// (spec 22, D12) the ring makes room for it: the countdown on the left, the figure in the pose of
+/// the exercise on the right; in a rest, of the exercise that comes.
 struct SessionProgressView: View {
     let timeline: WorkoutTimeline
     let state: WorkoutSessionState
     /// Beats a minute, when Health measures them.
     let heartRate: Double?
+    /// The pose of the exercise the stretch names; nil when the phone has sent none.
+    let pose: UIImage?
 
     var body: some View {
         VStack(spacing: 2) {
-            ZStack {
-                Circle()
-                    .stroke(Brand.midnight, lineWidth: 8)
-                Circle()
-                    .trim(from: 0, to: remainingShare)
-                    .stroke(isWork ? Brand.earth : Brand.ocean, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(secondsLeft)
-                    .font(.system(size: 38, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
+            HStack(spacing: 6) {
+                ring
+                if let pose {
+                    // A square of its own beside the ring, whatever the picture's shape.
+                    Color.black
+                        .aspectRatio(1, contentMode: .fit)
+                        .overlay {
+                            Image(uiImage: pose)
+                                .resizable()
+                                .scaledToFit()
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
             }
-            .padding(6)
             .opacity(state.phase == .paused ? 0.45 : 1)
 
             Text(title)
@@ -126,6 +135,26 @@ struct SessionProgressView: View {
                 .padding(.leading, 4)
             }
         }
+    }
+
+    /// The ring of the countdown with the seconds in it; smaller when a pose stands beside it.
+    private var ring: some View {
+        ZStack {
+            Circle()
+                .stroke(Brand.midnight, lineWidth: ringWidth)
+            Circle()
+                .trim(from: 0, to: remainingShare)
+                .stroke(isWork ? Brand.earth : Brand.ocean, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(secondsLeft)
+                .font(.system(size: pose == nil ? 38 : 26, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+        }
+        .padding(pose == nil ? 6 : 4)
+    }
+
+    private var ringWidth: CGFloat {
+        pose == nil ? 8 : 6
     }
 
     private var isWork: Bool {

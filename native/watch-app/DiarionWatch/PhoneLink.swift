@@ -6,7 +6,9 @@ import DiarionWatchCore
 /// away; its record is kept here until the system says the phone has it. The system carries a
 /// record by itself once it is handed over, with the app closed too, and the phone's diary takes it
 /// in the next time the phone app runs. The other way comes what the watch follows the phone in:
-/// the level, the app's language and which workouts may be started.
+/// the level, the app's language and which workouts may be started, and the static poses of the
+/// exercises as one file; the watch says which pack of poses it holds, so that the phone sends one
+/// only when the watch lacks it.
 ///
 /// Used from the main thread; WatchConnectivity calls its delegate on a queue of its own, and what
 /// comes from there is passed on to the main thread.
@@ -20,6 +22,13 @@ final class PhoneLink: NSObject {
     /// Called on the main thread with every state the phone sends, and at the opening with the one
     /// that came while the app was not running.
     var onState: ((PhoneState) -> Void)?
+
+    /// Called on the main thread with a pack of poses that has just come, already moved to a place
+    /// of the app's own.
+    var onPoses: ((URL) -> Void)?
+
+    /// The pack of poses the watch holds, as the phone is to know it.
+    private var posesHeld: String?
 
     private static func keptOutbox() -> [String: String] {
         UserDefaults.standard.dictionary(forKey: outboxKey) as? [String: String] ?? [:]
@@ -65,6 +74,33 @@ final class PhoneLink: NSObject {
         #endif
     }
 
+    /// Tells the phone which pack of poses the watch holds; nil for none. Said again when the line
+    /// opens, since nothing can be said before.
+    func say(posesHeld name: String?) {
+        posesHeld = name
+        tellPoses()
+    }
+
+    private func tellPoses() {
+        #if !targetEnvironment(simulator)
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
+            return
+        }
+
+        let session = WCSession.default
+        let said = session.applicationContext[PosePack.contextKey] as? String
+        guard said != posesHeld else {
+            return
+        }
+
+        var context: [String: Any] = [:]
+        if let held = posesHeld {
+            context[PosePack.contextKey] = held
+        }
+        try? session.updateApplicationContext(context)
+        #endif
+    }
+
     private func delivered(id: String, json: String) {
         outbox.delivered(id: id, json: json)
         store()
@@ -94,6 +130,26 @@ extension PhoneLink: WCSessionDelegate {
         take(session.receivedApplicationContext)
         DispatchQueue.main.async {
             self.send()
+            self.tellPoses()
+        }
+    }
+
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        // The system deletes the file as soon as this returns, so it is moved here and now, on the
+        // system's own queue; what it is gets looked at on the main thread.
+        guard file.metadata?[PosePack.metadataKey] is String, let staged = PoseShelf.stagingPlace() else {
+            return
+        }
+
+        try? FileManager.default.removeItem(at: staged)
+        do {
+            try FileManager.default.moveItem(at: file.fileURL, to: staged)
+        } catch {
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.onPoses?(staged)
         }
     }
 

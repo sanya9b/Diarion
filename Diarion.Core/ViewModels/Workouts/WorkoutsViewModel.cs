@@ -222,6 +222,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
     private readonly IExercisePictureStore _pictures;
+    private readonly WatchPoses? _watchPoses;
     private readonly TimeProvider _time;
     private readonly List<WorkoutProgramChoice> _shipped = new();
     private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
@@ -251,7 +252,8 @@ public partial class WorkoutsViewModel : BaseViewModel
         INavigationService navigation,
         IDialogService dialogs,
         IExercisePictureStore pictures,
-        TimeProvider time)
+        TimeProvider time,
+        WatchPoses? watchPoses = null)
     {
         _catalog = catalog;
         _builder = builder;
@@ -263,6 +265,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         _dialogs = dialogs;
         _pictures = pictures;
         _time = time;
+        _watchPoses = watchPoses;
 
         Title = AppResources.WorkoutsTitle;
 
@@ -611,6 +614,25 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// </summary>
     public IReadOnlyList<string> MissingPictures =>
         _catalog.Exercises.Where(e => e.Animated && !_files.ContainsKey(e.Id)).Select(e => e.Id).ToList();
+
+    /// <summary>
+    /// The exercises whose pose for the watch is still to be drawn (spec 22, D12): the same figure
+    /// in the same colours, on black and at the watch's size. Empty when no watch with the app on
+    /// it is paired with this phone, so nothing is drawn for a watch that is not there.
+    /// </summary>
+    public IReadOnlyList<string> MissingWatchPoses =>
+        _watchPoses is null || Figure is null ? [] : _watchPoses.ToDraw(WatchLook());
+
+    /// <summary>Takes the poses the screen has drawn for the watch (PNG, by exercise) and has them kept.</summary>
+    public Task KeepWatchPosesAsync(IReadOnlyDictionary<string, byte[]> pictures) =>
+        _watchPoses is null || Figure is null ? Task.CompletedTask : _watchPoses.KeepAsync(WatchLook(), pictures);
+
+    /// <summary>
+    /// The drawing is done for now: the poses that are kept go to the watch as one pack, unless
+    /// the watch holds exactly that pack already.
+    /// </summary>
+    public Task SendWatchPosesAsync() =>
+        _watchPoses is null || Figure is null ? Task.CompletedTask : _watchPoses.SendAsync(WatchLook());
 
     /// <summary>What the screen was opened for, if for more than itself; see <see cref="WorkoutRoutes.IntentParameter"/>.</summary>
     public string? Intent { get; set; }
@@ -1432,4 +1454,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// pictures of the old one are no longer shown.
     /// </summary>
     private string Look() => ExercisePictureLook.Of(Figure, SkinColor, HairColor, ShirtColor, ShortsColor, PictureStyle);
+
+    /// <summary>The look of the poses for the watch: the person's figure and colours, in the watch's style.</summary>
+    private string WatchLook() => ExercisePictureLook.Of(Figure, SkinColor, HairColor, ShirtColor, ShortsColor, WatchPoses.Style);
 }

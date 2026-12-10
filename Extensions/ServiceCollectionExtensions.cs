@@ -176,9 +176,20 @@ public static class ServiceCollectionExtensions
 #if IOS
         services.AddSingleton<IosWatchLink>();
         services.AddSingleton<IWatchStateSink>(provider => provider.GetRequiredService<IosWatchLink>());
+        services.AddSingleton<IWatchPoseSink>(provider => provider.GetRequiredService<IosWatchLink>());
 #else
         services.AddSingleton<IWatchStateSink, NullWatchStateSink>();
+        services.AddSingleton<IWatchPoseSink, NullWatchPoseSink>();
 #endif
+        // The static poses the watch shows beside the countdown (spec 22, D12): the person's own
+        // figure, drawn on the phone at the watch's size and kept apart from the lists' pictures.
+        services.AddSingleton(provider => new WatchPoses(
+            new ExercisePictureStore(
+                Path.Combine(FileSystem.CacheDirectory, "watch-poses", "pictures"), AppInfo.BuildString),
+            provider.GetRequiredService<IWatchPoseSink>(),
+            provider.GetRequiredService<IWorkoutCatalog>(),
+            Path.Combine(FileSystem.CacheDirectory, "watch-poses"),
+            AppInfo.BuildString));
         // The small pictures of exercises in the list before a session: drawn on the phone from the
         // person's own figure and kept in the cache, never past the build that drew them.
         services.AddSingleton<IExercisePictureStore>(_ => new ExercisePictureStore(

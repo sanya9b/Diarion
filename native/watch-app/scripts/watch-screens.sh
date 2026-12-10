@@ -87,6 +87,10 @@ for language in uk en; do
   shoot "$language-16-plan-and-own" "${locale[@]}" -phonePlan core -phoneBuilt 1
   shoot "$language-17-own-start" "${locale[@]}" -phoneBuilt 1 -own 1 -screen start
   shoot "$language-18-plan-start" "${locale[@]}" -phonePlan classic-circuit -screen start
+  # The countdown with a pose beside it. The simulator has no phone to send the poses, so a
+  # stand-in picture shows where the figure goes, with a short name and with the longest one.
+  shoot "$language-19-pose" "${locale[@]}" -poses 1 -screen session
+  shoot "$language-20-pose-long-name" "${locale[@]}" -poses 1 -screen session -skips 16
 done
 
 # A watch in English whose phone app speaks Ukrainian: the watch app follows the phone app.

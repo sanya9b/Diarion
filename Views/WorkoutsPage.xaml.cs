@@ -4,6 +4,7 @@ using Diarion.Converters;
 using Diarion.Models.Workouts;
 using Diarion.Resources.Localization;
 using Diarion.Resources.Styles;
+using Diarion.Services.Workouts;
 using Diarion.ViewModels.Workouts;
 
 namespace Diarion.Views;
@@ -736,10 +737,22 @@ public partial class WorkoutsPage : ContentPage
     /// model to be kept. That figure stands where nobody sees it and is gone when it is done; with
     /// every picture already kept it is not even made. A few pictures at a time, each lot shown as
     /// it comes: a first visit fills the tiles row by row.
+    /// <para>
+    /// The same figure then draws the poses for the watch (spec 22, D12), on black and at the
+    /// watch's size, and they go to the watch as one pack. Nothing is drawn for a watch that is
+    /// not there.
+    /// </para>
     /// </summary>
     private async Task DrawMissingPicturesAsync()
     {
-        if (_drawing || _viewModel.Figure is null || _viewModel.MissingPictures.Count == 0) return;
+        if (_drawing || _viewModel.Figure is null) return;
+
+        if (_viewModel.MissingPictures.Count == 0 && _viewModel.MissingWatchPoses.Count == 0)
+        {
+            // Nothing to draw. Poses drawn on an earlier visit may still be owed to the watch.
+            await _viewModel.SendWatchPosesAsync();
+            return;
+        }
 
         _drawing = true;
         var painter = MakeFigure(WorkoutPictures.Surface);
@@ -747,40 +760,54 @@ public partial class WorkoutsPage : ContentPage
         PainterHost.Content = painter;
         try
         {
-            var asked = new HashSet<string>(StringComparer.Ordinal);
-            while (true)
-            {
-                var lot = new List<string>();
-                foreach (var id in _viewModel.MissingPictures)
-                {
-                    if (lot.Count == PicturesAtOnce) break;
-                    if (asked.Add(id)) lot.Add(id);
-                }
-
-                if (lot.Count == 0) break;
-
-                var look = Look();
-                var pictures = await painter.ShootAsync(lot, WorkoutPictures.Pixels(), WorkoutPictures.Background());
-
-                // A figure changed meanwhile (the person came back from the settings): what was
-                // drawn is of the old one. Everything is asked again, of the new.
-                if (look != Look())
-                {
-                    asked.Clear();
-                    continue;
-                }
-
-                // The page cannot draw, or is too slow for this phone: the rest would fare no better.
-                if (pictures.Count == 0) break;
-
-                await _viewModel.KeepPicturesAsync(pictures);
-            }
+            await DrawAsync(
+                painter, () => _viewModel.MissingPictures, WorkoutPictures.Pixels(), WorkoutPictures.Background(),
+                _viewModel.KeepPicturesAsync);
+            await DrawAsync(
+                painter, () => _viewModel.MissingWatchPoses, WatchPoses.Pixels, Color.FromArgb(WatchPoses.Background),
+                _viewModel.KeepWatchPosesAsync);
+            await _viewModel.SendWatchPosesAsync();
         }
         finally
         {
             PainterHost.Content = null;
             painter.Handler?.DisconnectHandler();
             _drawing = false;
+        }
+    }
+
+    /// <summary>Asks the figure for what is missing, a few pictures at a time, and has each lot kept as it comes.</summary>
+    private async Task DrawAsync(
+        ExerciseFigureView painter, Func<IReadOnlyList<string>> missing, int pixels, Color background,
+        Func<IReadOnlyDictionary<string, byte[]>, Task> keep)
+    {
+        var asked = new HashSet<string>(StringComparer.Ordinal);
+        while (true)
+        {
+            var lot = new List<string>();
+            foreach (var id in missing())
+            {
+                if (lot.Count == PicturesAtOnce) break;
+                if (asked.Add(id)) lot.Add(id);
+            }
+
+            if (lot.Count == 0) break;
+
+            var look = Look();
+            var pictures = await painter.ShootAsync(lot, pixels, background);
+
+            // A figure changed meanwhile (the person came back from the settings): what was
+            // drawn is of the old one. Everything is asked again, of the new.
+            if (look != Look())
+            {
+                asked.Clear();
+                continue;
+            }
+
+            // The page cannot draw, or is too slow for this phone: the rest would fare no better.
+            if (pictures.Count == 0) break;
+
+            await keep(pictures);
         }
     }
 

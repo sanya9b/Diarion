@@ -13,6 +13,9 @@ final class AppModel: ObservableObject {
     /// Nil when the catalogue could not be read. The build checks that the file is in the bundle.
     let library: WorkoutLibrary?
 
+    /// The static poses of the exercises, as the phone drew and sent them (spec 22, D12).
+    let poses = PoseShelf()
+
     /// What the phone last said (spec 22, R15): the level, the app's language, which workouts may be
     /// started, the workouts from the builder and the plan's next day. Kept, so that the watch knows
     /// it with the phone away; nil until the phone has spoken.
@@ -57,6 +60,10 @@ final class AppModel: ObservableObject {
         PhoneLink.shared.onState = { [weak self] state in
             self?.take(state)
         }
+        PhoneLink.shared.onPoses = { [weak self] file in
+            self?.takePoses(at: file)
+        }
+        PhoneLink.shared.say(posesHeld: poses.packName)
         PhoneLink.shared.open()
         #if targetEnvironment(simulator)
         openScreenAskedFor()
@@ -102,6 +109,15 @@ final class AppModel: ObservableObject {
         if let data = try? JSONEncoder().encode(state), let json = String(data: data, encoding: .utf8) {
             UserDefaults.standard.set(json, forKey: AppModel.phoneKey)
         }
+    }
+
+    /// A pack of poses has come from the phone: it takes the place of the one held, and the phone is
+    /// told which pack the watch holds now.
+    private func takePoses(at file: URL) {
+        if poses.take(fileAt: file) {
+            objectWillChange.send()
+        }
+        PhoneLink.shared.say(posesHeld: poses.packName)
     }
 
     /// The workouts from the phone app's builder that this watch can do as written, in the phone's order.

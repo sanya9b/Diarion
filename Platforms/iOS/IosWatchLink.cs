@@ -14,14 +14,16 @@ namespace Diarion.Services.Workouts;
 /// <para>
 /// To the watch: the state it follows the phone in (<see cref="WatchStateMessage"/>), as the
 /// "application context" of WatchConnectivity, where the latest stands for all before it and
-/// waits for the watch app's next run.
+/// waits for the watch app's next run. And the static poses of the exercises (<see cref="WatchPoses"/>),
+/// as one file that the system carries in the background; the watch says which pack it holds, as
+/// its own application context.
 /// </para>
 /// </summary>
 /// <remarks>
 /// The three methods about activation are required of an iOS app by WatchConnectivity: without
 /// them the app would be shut down when the person changes to another watch.
 /// </remarks>
-public sealed class IosWatchLink : WCSessionDelegate, IWatchStateSink
+public sealed class IosWatchLink : WCSessionDelegate, IWatchStateSink, IWatchPoseSink
 {
     private readonly WatchSessionInbox _inbox;
     private readonly object _gate = new();
@@ -81,6 +83,54 @@ public sealed class IosWatchLink : WCSessionDelegate, IWatchStateSink
             using var context = new NSDictionary<NSString, NSObject>(key, text);
             session.UpdateApplicationContext(context, out _);
         }
+    }
+
+    /// <summary>True when a watch with the app on it is paired; known only on an open line.</summary>
+    public bool IsWatchThere
+    {
+        get
+        {
+            if (!WCSession.IsSupported) return false;
+
+            var session = WCSession.DefaultSession;
+            return session.ActivationState == WCSessionActivationState.Activated && session.Paired && session.WatchAppInstalled;
+        }
+    }
+
+    /// <summary>The pack of poses the watch says it holds; null when it has said none.</summary>
+    public string? PackOnWatch
+    {
+        get
+        {
+            if (!WCSession.IsSupported) return null;
+
+            var session = WCSession.DefaultSession;
+            if (session.ActivationState != WCSessionActivationState.Activated) return null;
+
+            using var key = new NSString(WatchPosePack.ContextKey);
+            return (session.ReceivedApplicationContext?[key] as NSString)?.ToString();
+        }
+    }
+
+    /// <summary>Hands a pack of poses to the system, which carries it to the watch in the background.</summary>
+    public bool Send(string file, string pack)
+    {
+        if (!IsWatchThere) return false;
+
+        var session = WCSession.DefaultSession;
+
+        // One pack on its way is enough: an older one still waiting would arrive only to be replaced.
+        foreach (var earlier in session.OutstandingFileTransfers)
+        {
+            earlier.Cancel();
+        }
+
+        using var key = new NSString(WatchPosePack.MetadataKey);
+        using var name = new NSString(pack);
+        using var metadata = new NSDictionary<NSString, NSObject>(key, name);
+        using var url = NSUrl.FromFilename(file);
+        session.TransferFile(url, metadata);
+        return true;
     }
 
     public override void ActivationDidComplete(WCSession session, WCSessionActivationState activationState, NSError? error) => Push();
