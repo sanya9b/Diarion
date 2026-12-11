@@ -83,6 +83,34 @@ public struct PoseFilm: Sendable, Equatable {
     public func frame(at time: Double) -> Int {
         PoseFilm.frame(at: time, of: frames, lasting: seconds)
     }
+
+    /// Where a film stands at a moment: the frame that is on, the frame that comes after it (the
+    /// film goes round), and how far the film has come from the one to the other, from nought up
+    /// to one. The dial shows the second through the first by that much, so that a movement flows
+    /// where its frames alone would step (the owner's word, 2026-12-11: the animation on the
+    /// watch lagged badly).
+    public struct Place: Equatable, Sendable {
+        public let frame: Int
+        public let next: Int
+        public let share: Double
+
+        public init(frame: Int, next: Int, share: Double) {
+            self.frame = frame
+            self.next = next
+            self.share = share
+        }
+    }
+
+    /// Where a film of so many frames that takes so long stands, this many seconds into it.
+    public static func place(at time: Double, of frames: Int, lasting seconds: Double) -> Place {
+        guard frames > 1, seconds > 0, time.isFinite, time > 0 else {
+            return Place(frame: 0, next: 0, share: 0)
+        }
+
+        let along = time.truncatingRemainder(dividingBy: seconds) / seconds * Double(frames)
+        let frame = min(frames - 1, max(0, Int(along)))
+        return Place(frame: frame, next: (frame + 1) % frames, share: min(1, max(0, along - Double(frame))))
+    }
 }
 
 /// What the dial of a stretch shows at a moment of it (the owner's word, 2026-12-10, after build

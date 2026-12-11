@@ -12,9 +12,12 @@ struct ShelfFilm {
     /// The frame a still picture of the exercise shows, counted from nought.
     let poster: Int
 
-    /// The frame that is on, this many seconds into the film. The film goes round.
-    func frame(at time: Double) -> UIImage {
-        frames[PoseFilm.frame(at: time, of: frames.count, lasting: seconds)]
+    /// The film this many seconds into it: the frame that is on, the one that comes after it, and
+    /// how far the film has come from the first to the second, from nought up to one. The film
+    /// goes round.
+    func moment(at time: Double) -> (on: UIImage, next: UIImage, share: Double) {
+        let place = PoseFilm.place(at: time, of: frames.count, lasting: seconds)
+        return (frames[place.frame], frames[place.next], place.share)
     }
 
     /// The telling moment of the exercise, for a person who asked for less motion.

@@ -14,6 +14,11 @@ final class SessionModel: ObservableObject {
     /// Where the session stands, as of the last tick that was worth redrawing.
     @Published private(set) var state: WorkoutSessionState
 
+    /// When `state` was read. Between two ticks the dial runs the film of the exercise on from
+    /// there by the screen's own clock: the ticks come ten times a second, and a movement drawn
+    /// only that often steps.
+    private(set) var stateReadAt = Date()
+
     /// What HealthKit has measured; empty without Health.
     @Published private(set) var vitals = WorkoutVitals()
 
@@ -84,6 +89,7 @@ final class SessionModel: ObservableObject {
         let reading = engine.state()
         exerciseBegun = exerciseBegun || reading.exerciseBegun
         if visible ? reading != state : !reading.looksAlike(state) {
+            stateReadAt = Date()
             state = reading
         }
 

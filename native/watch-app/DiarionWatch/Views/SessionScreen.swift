@@ -60,7 +60,8 @@ struct SessionScreen: View {
                     .tag(SessionScreen.controlsPage)
 
                 SessionProgressView(
-                    timeline: session.timeline, state: session.state, heartRate: session.vitals.heartRate,
+                    timeline: session.timeline, state: session.state, readAt: session.stateReadAt,
+                    heartRate: session.vitals.heartRate,
                     picture: session.state.segment.flatMap { app.poses.picture(of: $0.exerciseId) })
                     .tag(SessionScreen.progressPage)
             }
@@ -92,8 +93,18 @@ struct SessionProgressView: View {
     /// is a circle: at this size the corners of the frame, where a figure seldom reaches, are cut.
     private static let figureScale: CGFloat = 0.82
 
+    /// How often the film is drawn at most. Thirty times a second flows, and spares the battery
+    /// what sixty would cost.
+    private static let filmStep: TimeInterval = 1.0 / 30
+
+    /// How long a film runs on past the last reading of the session at most. The readings come
+    /// ten times a second; where they have stopped, the film does not run away from the countdown.
+    private static let longestRunOn: TimeInterval = 1.5
+
     let timeline: WorkoutTimeline
     let state: WorkoutSessionState
+    /// When `state` was read: the film runs on from there between two readings.
+    let readAt: Date
     /// Beats a minute, when Health measures them.
     let heartRate: Double?
     /// What the shelf has of the exercise the stretch names; nil when it has nothing.
@@ -254,11 +265,58 @@ struct SessionProgressView: View {
     /// still.
     private func figure(_ film: ShelfFilm, at time: Double, inside width: CGFloat) -> some View {
         let scale = SessionProgressView.figureScale
-        return Image(uiImage: reduceMotion ? film.still : film.frame(at: time))
-            .resizable()
-            .scaledToFit()
+        return moving(film, from: time)
             .scaleEffect(x: state.isSecondSide ? -scale : scale, y: scale)
             .clipShape(Circle().inset(by: width + 2))
+    }
+
+    /// The film in motion (the owner's word, 2026-12-11, after build 69: the animation on the
+    /// watch lagged badly). The session is read ten times a second, and a film turned over only
+    /// then steps; so the screen's own clock runs the film on from the last reading, thirty times
+    /// a second, and each frame is shown through the one before it.
+    @ViewBuilder
+    private func moving(_ film: ShelfFilm, from time: Double) -> some View {
+        if reduceMotion {
+            cell(film.still)
+        } else if isFilmHeld {
+            blend(film, at: time)
+        } else {
+            TimelineView(.animation(minimumInterval: SessionProgressView.filmStep)) { clock in
+                blend(film, at: time + SessionProgressView.runOn(since: readAt, at: clock.date))
+            }
+        }
+    }
+
+    /// Two frames of the film: the one that is on, and over it the one that comes, as far in as
+    /// the film has come from the first to the second.
+    private func blend(_ film: ShelfFilm, at time: Double) -> some View {
+        let moment = film.moment(at: time)
+        return ZStack {
+            cell(moment.on)
+            cell(moment.next)
+                .opacity(moment.share)
+        }
+    }
+
+    /// One frame, as large as the dial lets it be.
+    private func cell(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFit()
+    }
+
+    /// How long ago the session was read, as far as a film may run on from there.
+    private static func runOn(since readAt: Date, at moment: Date) -> Double {
+        min(longestRunOn, max(0, moment.timeIntervalSince(readAt)))
+    }
+
+    /// True where the film is held at one moment for a screenshot: on a simulator, when asked.
+    private var isFilmHeld: Bool {
+        #if targetEnvironment(simulator)
+        return PoseShelf.heldFilmTime > 0
+        #else
+        return false
+        #endif
     }
 
     /// A square of its own, whatever the picture's shape.

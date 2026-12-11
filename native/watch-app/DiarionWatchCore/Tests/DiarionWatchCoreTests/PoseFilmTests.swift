@@ -86,6 +86,41 @@ final class PoseFilmTests: XCTestCase {
         }
     }
 
+    func testBetweenTwoFramesTheFilmSaysHowFarItHasCome() {
+        // Eight frames in two seconds: a quarter of a second each.
+        XCTAssertEqual(PoseFilm.place(at: 0.25, of: 8, lasting: 2), PoseFilm.Place(frame: 1, next: 2, share: 0))
+        XCTAssertEqual(PoseFilm.place(at: 0.375, of: 8, lasting: 2), PoseFilm.Place(frame: 1, next: 2, share: 0.5))
+
+        let late = PoseFilm.place(at: 0.45, of: 8, lasting: 2)
+        XCTAssertEqual(late.frame, 1)
+        XCTAssertEqual(late.next, 2)
+        XCTAssertEqual(late.share, 0.8, accuracy: 0.0001)
+    }
+
+    func testAfterTheLastFrameTheFirstComesThroughIt() {
+        XCTAssertEqual(PoseFilm.place(at: 1.875, of: 8, lasting: 2), PoseFilm.Place(frame: 7, next: 0, share: 0.5))
+        XCTAssertEqual(PoseFilm.place(at: 20.375, of: 8, lasting: 2), PoseFilm.Place(frame: 1, next: 2, share: 0.5),
+                       "round and round for as long as the exercise lasts")
+    }
+
+    func testThePlaceOfAFilmIsAlwaysOneItHas() {
+        let still = PoseFilm.Place(frame: 0, next: 0, share: 0)
+        XCTAssertEqual(PoseFilm.place(at: 0, of: 8, lasting: 2), still)
+        XCTAssertEqual(PoseFilm.place(at: -1, of: 8, lasting: 2), still)
+        XCTAssertEqual(PoseFilm.place(at: .nan, of: 8, lasting: 2), still)
+        XCTAssertEqual(PoseFilm.place(at: .infinity, of: 8, lasting: 2), still)
+        XCTAssertEqual(PoseFilm.place(at: 1, of: 1, lasting: 2), still, "one frame is a still")
+        XCTAssertEqual(PoseFilm.place(at: 1, of: 8, lasting: 0), still)
+        for step in 0..<400 {
+            let place = PoseFilm.place(at: Double(step) * 0.033, of: 64, lasting: 7)
+            XCTAssertTrue((0..<64).contains(place.frame))
+            XCTAssertTrue((0..<64).contains(place.next))
+            XCTAssertTrue((0...1).contains(place.share))
+            XCTAssertEqual(place.frame, PoseFilm.frame(at: Double(step) * 0.033, of: 64, lasting: 7),
+                           "the frame that is on is the one the film had before")
+        }
+    }
+
     func testAFilmAnswersForItself() throws {
         let film = try XCTUnwrap(PoseFilm(data: try example()))
 

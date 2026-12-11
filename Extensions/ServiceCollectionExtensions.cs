@@ -214,12 +214,15 @@ public static class ServiceCollectionExtensions
         // The films the watch shows between the countdowns of an exercise (spec 22, D12): the
         // person's own figure, drawn on the phone at the watch's size and kept apart from the
         // lists' pictures.
+        // A sandbox run keeps them in the sandbox. On Windows the build's number never changes, so
+        // films kept in the app's own cache were handed over again where they should have been
+        // drawn anew, and drawing them anew is what such a run is for (the pack in the watch app).
+        var watchPoses = Path.Combine(DebugSandbox.CacheDirectory ?? FileSystem.CacheDirectory, "watch-poses");
         services.AddSingleton(provider => new WatchPoses(
-            new ExercisePictureStore(
-                Path.Combine(FileSystem.CacheDirectory, "watch-poses", "pictures"), AppInfo.BuildString),
+            new ExercisePictureStore(Path.Combine(watchPoses, "pictures"), AppInfo.BuildString),
             provider.GetRequiredService<IWatchPoseSink>(),
             provider.GetRequiredService<IWorkoutCatalog>(),
-            Path.Combine(FileSystem.CacheDirectory, "watch-poses"),
+            watchPoses,
             AppInfo.BuildString));
         // The small pictures of exercises in the list before a session: drawn on the phone from the
         // person's own figure and kept in the cache, never past the build that drew them.

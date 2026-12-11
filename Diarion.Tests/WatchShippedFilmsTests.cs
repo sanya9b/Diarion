@@ -20,9 +20,10 @@ namespace Diarion.Tests;
 /// exercise or the figure's model changes, motions and all: these tests say so. To draw it anew,
 /// on Windows: build Debug, start Diarion.exe with <c>DIARION_SANDBOX_DIR</c> set to an empty
 /// folder and <c>DIARION_SANDBOX_WATCH=1</c>, open the workouts screen and leave it in front until
-/// <c>watch-poses.bin</c> appears in that folder (about two minutes), copy it over the file named
+/// <c>watch-poses.bin</c> appears in that folder (about three minutes), copy it over the file named
 /// above, and put the model's new SHA-256 into <c>native/watch-app/films-drawn-from.txt</c>. A
-/// fresh sandbox has the figure and the colours nobody has chosen yet, which is what ships.
+/// fresh sandbox has the figure and the colours nobody has chosen yet, which is what ships, and
+/// keeps the films it draws in its own folder: an empty folder always draws them anew.
 /// </para>
 /// </summary>
 public class WatchShippedFilmsTests
@@ -71,6 +72,25 @@ public class WatchShippedFilmsTests
             var (width, height) = JpegSize(film, info!.PictureOffset);
             height.Should().Be(WatchPoses.Pixels, "the frames of {0} are of the watch's size", id);
             width.Should().Be(info.Frames * height, "the watch cuts the picture of {0} into {1} square frames", id, info.Frames);
+        }
+    }
+
+    [Fact]
+    public void EveryFilm_HasTheFramesAMovementFlowsWith()
+    {
+        // The page draws fifteen frames for a second of a movement, no fewer than twelve and no
+        // more than a film holds (FILM_RATE, FILM_LEAST and FILM_MOST of tools/figure/web/src/viewer.js).
+        // A pack drawn before that, at eight a second and twenty-four at most, stepped on the
+        // watch like a slide show (the owner's word, 2026-12-11). The length here is the film's
+        // own, rounded to the millisecond, so a frame either way is the same film.
+        foreach (var (id, film) in Films())
+        {
+            var info = WatchFilm.Read(film)!;
+            var expected = Math.Clamp(
+                (int)Math.Round(info.Milliseconds / 1000.0 * 15, MidpointRounding.AwayFromZero), 12, WatchFilm.MostFrames);
+
+            info.Frames.Should().BeInRange(expected - 1, expected + 1,
+                "{0} takes {1} ms, and the watch shows it at fifteen frames a second; {2}", id, info.Milliseconds, HowTo);
         }
     }
 
