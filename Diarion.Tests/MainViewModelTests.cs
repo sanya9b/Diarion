@@ -130,7 +130,11 @@ public class MainViewModelTests
             _moodIconSetsMock.Object,
             new QuickNoteViewModel(new Mock<INoteService>().Object),
             new WorkoutDayViewModel(_workoutServiceMock.Object, _navigationServiceMock.Object, TimeProvider.System),
-            new HealthDayViewModel(_healthMock.Object, _healthDaysMock.Object, TimeProvider.System));
+            new HealthDayViewModel(
+                _healthMock.Object,
+                _healthDaysMock.Object,
+                new Diarion.Services.Health.MeasuredSleep(_healthMock.Object, _healthDaysMock.Object),
+                TimeProvider.System));
     }
 
     /// <summary>Apple Health is on and has, for every day asked, a night from 23:15 to 06:50 and 8,432 steps.</summary>
@@ -140,14 +144,13 @@ public class MainViewModelTests
         _healthMock.Setup(h => h.GetStepsTodayAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(3210);
         _healthDaysMock
             .Setup(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .ReturnsAsync((DateTime first, DateTime _) => new[]
-            {
-                new HealthDay
+            .ReturnsAsync((DateTime first, DateTime last) => Enumerable.Range(0, (last.Date - first.Date).Days + 1)
+                .Select(offset => new HealthDay
                 {
-                    Id = HealthDay.KeyOf(first), SleepHours = 7.2,
+                    Id = HealthDay.KeyOf(first.Date.AddDays(offset)), SleepHours = 7.2,
                     SleepStartMinute = 23 * 60 + 15, SleepEndMinute = 6 * 60 + 50, Steps = 8432,
-                },
-            });
+                })
+                .ToArray());
     }
 
     [Fact]

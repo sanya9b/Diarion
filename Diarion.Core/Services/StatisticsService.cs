@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Services.Health;
 
 namespace Diarion.Services;
 
@@ -11,51 +12,87 @@ public class StatisticsService : IStatisticsService
     private readonly IDiaryService _diaryService;
     private readonly ITodoService _todoService;
     private readonly IFinanceService _financeService;
+    private readonly IMeasuredSleep? _measuredSleep;
 
-    public StatisticsService(IDiaryService diaryService, ITodoService todoService, IFinanceService financeService)
+    private static readonly IReadOnlyDictionary<DateTime, MeasuredNight> NoMeasuredNights =
+        new Dictionary<DateTime, MeasuredNight>();
+
+    /// <param name="measuredSleep">The nights Apple Health measured; null where nothing is measured.</param>
+    public StatisticsService(
+        IDiaryService diaryService,
+        ITodoService todoService,
+        IFinanceService financeService,
+        IMeasuredSleep? measuredSleep = null)
     {
         _diaryService = diaryService;
         _todoService = todoService;
         _financeService = financeService;
+        _measuredSleep = measuredSleep;
     }
 
     public async Task<SleepStatistics> GetSleepStatisticsAsync(StatsRange range)
     {
         range = range.Normalized();
         var entries = await _diaryService.GetDiaryEntriesForStatsAsync(range.Start, range.End);
-        var entriesList = entries.ToList();
 
-        var validSleepEntries = entriesList.Where(x => x.HasSleepStart && x.HasSleepEnd).ToList();
-        var validQualityEntries = entriesList.Where(x => x.SleepQuality > 0).ToList();
+        return BuildSleep(range, entries.ToList(), NoMeasuredNights);
+    }
 
-        double averageQuality = validQualityEntries.Count > 0
-            ? validQualityEntries.Average(x => x.SleepQuality)
-            : 0;
+    public async Task<SleepStatistics> GetShownSleepStatisticsAsync(StatsRange range)
+    {
+        range = range.Normalized();
+        var entries = await _diaryService.GetDiaryEntriesForStatsAsync(range.Start, range.End);
+        var measured = _measuredSleep is null
+            ? NoMeasuredNights
+            : await _measuredSleep.GetNightsAsync(range.Start, range.End);
 
-        TimeSpan averageDuration = TimeSpan.Zero;
+        return BuildSleep(range, entries.ToList(), measured);
+    }
+
+    /// <summary>
+    /// The nights of the window by the one rule there is for a night (<see cref="ShownNight"/>):
+    /// what the person typed, and where they typed nothing, what was measured. With no measured
+    /// nights given these are the typed nights alone.
+    /// </summary>
+    private static SleepStatistics BuildSleep(
+        StatsRange range, List<DiaryEntryStatsDto> entries, IReadOnlyDictionary<DateTime, MeasuredNight> measured)
+    {
         var dataPoints = new List<SleepDataPoint>();
+        double totalHours = 0;
+        double totalQuality = 0;
+        var rated = 0;
 
-        if (validSleepEntries.Count > 0)
+        void Count(DateTime date, TimeSpan? length, int quality)
         {
-            double totalHours = 0;
-            foreach (var x in validSleepEntries.OrderBy(e => e.Date))
+            if (quality > 0)
             {
-                var duration = x.SleepEnd!.Value - x.SleepStart!.Value;
-                if (duration.TotalHours < 0)
-                {
-                    duration = duration.Add(TimeSpan.FromHours(24));
-                }
-                totalHours += duration.TotalHours;
-
-                dataPoints.Add(new SleepDataPoint
-                {
-                    Date = x.Date,
-                    Duration = duration,
-                    Quality = x.SleepQuality
-                });
+                totalQuality += quality;
+                rated++;
             }
-            averageDuration = TimeSpan.FromHours(totalHours / validSleepEntries.Count);
+
+            if (length is { } duration)
+            {
+                totalHours += duration.TotalHours;
+                dataPoints.Add(new SleepDataPoint { Date = date, Duration = duration, Quality = quality });
+            }
         }
+
+        var written = new HashSet<DateTime>();
+        foreach (var x in entries.OrderBy(e => e.Date))
+        {
+            measured.TryGetValue(x.Date.Date, out var night);
+            written.Add(x.Date.Date);
+            Count(x.Date, ShownNight.Length(x.SleepStart, x.SleepEnd, night), ShownNight.Quality(x.SleepQuality, night));
+        }
+
+        // A day nothing was written on still had its night, when one was measured.
+        foreach (var (day, night) in measured.Where(m => !written.Contains(m.Key)).OrderBy(m => m.Key))
+        {
+            Count(day, ShownNight.Length(null, null, night), night.Stars);
+        }
+
+        var averageDuration = dataPoints.Count > 0 ? TimeSpan.FromHours(totalHours / dataPoints.Count) : TimeSpan.Zero;
+        var averageQuality = rated > 0 ? totalQuality / rated : 0;
 
         // Fill gaps with 0 duration for chart (O(days) lookup via a date-keyed map)
         var byDate = new Dictionary<DateTime, SleepDataPoint>();

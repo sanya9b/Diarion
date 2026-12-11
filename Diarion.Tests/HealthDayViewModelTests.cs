@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Diarion.Models;
@@ -44,13 +45,13 @@ public class HealthDayViewModelTests : IDisposable
         _health.Setup(h => h.IsEnabled(It.IsAny<HealthMetric>())).Returns((HealthMetric m) => _enabled[m]);
         _health.Setup(h => h.GetStepsTodayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => _stepsToday);
         _days.Setup(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-             .ReturnsAsync((DateTime first, DateTime _) => RowsOf(first));
+             .ReturnsAsync((DateTime first, DateTime last) => RowsOf(first, last));
     }
 
     public void Dispose() => AppResources.Culture = _cultureBefore;
 
-    private IReadOnlyList<HealthDay> RowsOf(DateTime day) =>
-        _rows.TryGetValue(day, out var row) ? new[] { row } : Array.Empty<HealthDay>();
+    private IReadOnlyList<HealthDay> RowsOf(DateTime first, DateTime last) =>
+        _rows.Where(row => row.Key >= first && row.Key <= last).OrderBy(row => row.Key).Select(row => row.Value).ToList();
 
     private HealthDayViewModel Create()
     {
@@ -59,7 +60,8 @@ public class HealthDayViewModelTests : IDisposable
         SynchronizationContext.SetSynchronizationContext(null);
         try
         {
-            return new HealthDayViewModel(_health.Object, _days.Object, new HealthTestClock(Today.AddHours(10)));
+            return new HealthDayViewModel(
+                _health.Object, _days.Object, new MeasuredSleep(_health.Object, _days.Object), new HealthTestClock(Today.AddHours(10)));
         }
         finally
         {
@@ -108,6 +110,26 @@ public class HealthDayViewModelTests : IDisposable
         day.SleepStart.Should().Be(new TimeSpan(0, 30, 0));
         day.SleepEnd.Should().Be(new TimeSpan(7, 5, 0));
         day.Steps.Should().Be("3,210");
+    }
+
+    [Fact]
+    public async Task TheNight_HasTheStarsItsScoreGives_AndNoneWithoutItsTimes()
+    {
+        // 7.42 hours asleep between 23:15 and 06:50, and no earlier bedtimes to say "usually":
+        // ninety points, four stars (spec 23, D19).
+        Row(Today.AddDays(-2), sleepHours: 7.42);
+        Row(Today.AddDays(-4), sleepHours: 7.5, from: null, to: null);
+        var day = Create();
+
+        await day.LoadAsync(Today.AddDays(-2));
+        day.SleepQuality.Should().Be(4);
+
+        await day.LoadAsync(Today.AddDays(-4));
+        day.SleepQuality.Should().Be(0, "a night kept without its times has no score");
+
+        _enabled[HealthMetric.Sleep] = false;
+        await day.LoadAsync(Today.AddDays(-2));
+        day.SleepQuality.Should().Be(0);
     }
 
     [Fact]

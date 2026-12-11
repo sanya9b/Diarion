@@ -88,6 +88,17 @@ public class SnapshotBuilderTests
     }
 
     [Fact]
+    public async Task The_snapshot_reads_the_typed_nights_and_never_sleep_as_the_day_screen_shows_it()
+    {
+        // Sleep as the day screen shows it holds the nights Apple Health measured (spec 23, D18).
+        // The snapshot is what the cloud report sends: it reads the typed nights and nothing else.
+        await BuildAsync();
+
+        _statistics.Verify(s => s.GetSleepStatisticsAsync(It.IsAny<StatsRange>()), Times.Once);
+        _statistics.Verify(s => s.GetShownSleepStatisticsAsync(It.IsAny<StatsRange>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Header_names_the_period_the_caller_asked_for()
     {
         var snapshot = await BuildAsync();

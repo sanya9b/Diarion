@@ -112,6 +112,46 @@ public class HealthCorrelationTests
 
     // ---- sleep -----------------------------------------------------------------
 
+    /// <summary>A measured night with its two ends: so many hours asleep between 23:00 and <paramref name="end"/>.</summary>
+    private static HealthDay Night(int i, double hours, TimeSpan end) =>
+        new()
+        {
+            Id = HealthDay.KeyOf(DateFor(i)),
+            SleepHours = hours,
+            SleepStartMinute = 23 * 60,
+            SleepEndMinute = (int)end.TotalMinutes,
+        };
+
+    [Fact]
+    public async Task AMeasuredNight_IsCountedFromFallingAsleepToWaking_NotByItsHoursAsleep()
+    {
+        // The hours asleep fall as the mood climbs; the night itself, 23:00 to waking, grows. The
+        // night's length is what the day screen shows, so it is what is counted (D18).
+        var health = new FakeDays(Enumerable.Range(0, Days).Select(i =>
+            Night(i, hours: 7 - i / 6 * 0.5, end: TimeSpan.FromHours(5 + i / 6))));
+
+        var found = await Build(health).GetMoodCorrelationsAsync(Window);
+
+        var sleep = Find(found, CorrelationService.Factors.SleepDuration);
+        sleep!.SampleSize.Should().Be(Days);
+        sleep.Coefficient.Should().BeGreaterThan(0.7, "from 23:00 to waking: six hours, then seven, eight, nine");
+    }
+
+    [Fact]
+    public async Task TheStarsOfAMeasuredNight_JoinTheSleepQuality_WhereThePersonSetNone()
+    {
+        // Nobody set a star. The measured nights get longer with the mood, and their score with them.
+        var health = new FakeDays(Enumerable.Range(0, Days).Select(i =>
+            Night(i, hours: 5 + i / 6, end: TimeSpan.FromHours(4 + i / 6) + TimeSpan.FromMinutes(10))));
+
+        var found = await Build(health).GetMoodCorrelationsAsync(Window);
+
+        var quality = Find(found, CorrelationService.Factors.SleepQuality);
+        quality.Should().NotBeNull("the stars a measured night's score gives are the day's sleep quality (D19)");
+        quality!.SampleSize.Should().Be(Days);
+        quality.Coefficient.Should().BeGreaterThan(0.5);
+    }
+
     [Fact]
     public async Task MeasuredSleep_FillsTheDaysNobodyTypedASleepTimeFor()
     {

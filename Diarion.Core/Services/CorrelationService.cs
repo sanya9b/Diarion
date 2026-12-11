@@ -119,7 +119,7 @@ public class CorrelationService : ICorrelationService
         factors.AddRange(await BuildTaskFactorAsync(start, range.End));
         factors.AddRange(await BuildSpendFactorAsync(start, range.End));
         factors.AddRange(await BuildWorkoutFactorsAsync(start, range.End));
-        await AddHealthAsync(factors, start, range.End);
+        await AddHealthAsync(factors, entries, start, range.End);
 
         return (moodByDate, factors);
     }
@@ -388,42 +388,62 @@ public class CorrelationService : ICorrelationService
     /// <summary>
     /// What Apple Health measured (spec 23), read from the database and never from Health itself.
     ///
-    /// Sleep joins the series that is already there (D5): a day whose sleep the person typed keeps
-    /// the typed hours, and only the other days take the measured ones. One factor, so there are
-    /// not two hypotheses about the same thing, and its fourteen days fill up sooner.
+    /// Sleep joins the series that are already there (D5, D18): a day whose night the person typed
+    /// keeps the typed one, and the other days take the measured one, counted the way the day
+    /// screen counts it (<see cref="ShownNight"/>): from falling asleep to waking. The stars a
+    /// measured night's score gives (D19) join the sleep quality the same way. One factor each, so
+    /// there are not two hypotheses about the same thing, and its fourteen days fill up sooner.
     ///
     /// Steps are a series of their own, of the days that have a count (D7): a day without one is a
     /// day the phone stayed at home, not a day of standing still.
     /// </summary>
     private async Task AddHealthAsync(
-        List<(string Key, Dictionary<DateTime, double> Values)> factors, DateTime start, DateTime end)
+        List<(string Key, Dictionary<DateTime, double> Values)> factors,
+        IReadOnlyList<DiaryEntryStatsDto> entries,
+        DateTime start,
+        DateTime end)
     {
         if (_healthDays is null)
         {
             return;
         }
 
-        var days = await _healthDays.GetRangeAsync(start, end);
+        // Further back than the window: the score of a night looks at the bedtimes before it.
+        var days = await _healthDays.GetRangeAsync(start.AddDays(-SleepScore.BedtimeNights), end);
         if (days is not { Count: > 0 })
         {
             return;
         }
 
         var sleep = factors.First(f => f.Key == Factors.SleepDuration).Values;
-        var steps = new Dictionary<DateTime, double>();
-
-        foreach (var day in days)
+        var quality = factors.First(f => f.Key == Factors.SleepQuality).Values;
+        var typed = new Dictionary<DateTime, DiaryEntryStatsDto>();
+        foreach (var e in entries)
         {
-            var d = day.Date;
+            typed[e.Date.Date] = e;
+        }
 
-            if (day.SleepHours is { } hours && !sleep.ContainsKey(d))
+        foreach (var (d, night) in MeasuredSleep.Nights(days, start, end))
+        {
+            typed.TryGetValue(d, out var entry);
+
+            if (!sleep.ContainsKey(d) && ShownNight.Length(entry?.SleepStart, entry?.SleepEnd, night) is { } length)
             {
-                sleep[d] = hours;
+                sleep[d] = length.TotalHours;
             }
 
-            if (day.Steps is { } count)
+            if (!quality.ContainsKey(d) && night.Stars > 0)
             {
-                steps[d] = count;
+                quality[d] = night.Stars;
+            }
+        }
+
+        var steps = new Dictionary<DateTime, double>();
+        foreach (var day in days)
+        {
+            if (day.Steps is { } count && day.Date >= start.Date && day.Date <= end.Date)
+            {
+                steps[day.Date] = count;
             }
         }
 

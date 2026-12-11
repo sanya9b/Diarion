@@ -20,12 +20,19 @@ public static class PeriodReviewCalculator
     /// at. All of them, not those of the two windows: when the first one was done decides whether
     /// a window without a workout is a zero or not yet a number.
     /// </param>
+    /// <param name="sleep">
+    /// Sleep of the window as the day screen shows it, the nights Apple Health measured among the
+    /// typed ones (spec 23, D18), or null to take the snapshot's, which holds the typed alone.
+    /// </param>
+    /// <param name="previousSleep">The same for the window before.</param>
     public static PeriodReview Compare(
         PeriodSnapshot current,
         PeriodSnapshot previous,
         StatsRange range,
         StatsRange previousRange,
-        IEnumerable<WorkoutSessionRecord>? workouts = null)
+        IEnumerable<WorkoutSessionRecord>? workouts = null,
+        SnapshotSleep? sleep = null,
+        SnapshotSleep? previousSleep = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(previous);
@@ -62,8 +69,8 @@ public static class PeriodReviewCalculator
             DayCount = range.Days,
             DaysWritten = new ReviewMetric(DaysWritten(current), DaysWritten(previous)),
             Mood = new ReviewMetric(MeanValence(current), MeanValence(previous)),
-            SleepHours = new ReviewMetric(MeanSleepHours(current), MeanSleepHours(previous)),
-            SleepQuality = new ReviewMetric(MeanSleepQuality(current), MeanSleepQuality(previous)),
+            SleepHours = new ReviewMetric(MeanSleepHours(sleep ?? current.Sleep), MeanSleepHours(previousSleep ?? previous.Sleep)),
+            SleepQuality = new ReviewMetric(MeanSleepQuality(sleep ?? current.Sleep), MeanSleepQuality(previousSleep ?? previous.Sleep)),
             HabitCompletion = new ReviewMetric(HabitCompletion(current), HabitCompletion(previous)),
             TasksCompleted = new ReviewMetric(TasksCompleted(current), TasksCompleted(previous)),
             TasksTotal = new ReviewMetric(TasksTotal(current), TasksTotal(previous)),
@@ -117,11 +124,11 @@ public static class PeriodReviewCalculator
     private static double? MeanValence(PeriodSnapshot snapshot) =>
         Mean(snapshot.Mood.Daily.Select(d => d.Valence));
 
-    private static double? MeanSleepHours(PeriodSnapshot snapshot) =>
-        Mean(snapshot.Sleep.Daily.Select(n => n.Hours));
+    private static double? MeanSleepHours(SnapshotSleep sleep) =>
+        Mean(sleep.Daily.Select(n => n.Hours));
 
-    private static double? MeanSleepQuality(PeriodSnapshot snapshot) =>
-        Mean(snapshot.Sleep.Daily.Select(n => n.Quality));
+    private static double? MeanSleepQuality(SnapshotSleep sleep) =>
+        Mean(sleep.Daily.Select(n => n.Quality));
 
     private static double? Mean(IEnumerable<double?> values)
     {

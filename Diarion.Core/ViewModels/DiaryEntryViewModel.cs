@@ -473,23 +473,15 @@ public partial class DiaryEntryViewModel : ObservableObject
     {
         get
         {
-            if (ShownSleepStart is { } start && ShownSleepEnd is { } end)
+            // The one rule for a night's length, the same the statistics count by.
+            var measured = new Diarion.Services.Health.MeasuredNight(
+                _measuredSleepStart, _measuredSleepEnd, _measuredSleepHours ?? 0, null);
+            if (Diarion.Services.Health.ShownNight.Length(SleepStart, SleepEnd, measured) is not { } duration)
             {
-                var duration = end - start;
-                if (duration.TotalHours < 0)
-                {
-                    duration = duration.Add(TimeSpan.FromHours(24));
-                }
-                return $"{duration.Hours:00} {Diarion.Resources.Localization.AppResources.HoursShort} {duration.Minutes:00} {Diarion.Resources.Localization.AppResources.MinutesShort}";
+                return string.Empty;
             }
 
-            if (!SleepStart.HasValue && !SleepEnd.HasValue && _measuredSleepHours is > 0)
-            {
-                var minutes = (int)Math.Round(_measuredSleepHours.Value * 60, MidpointRounding.AwayFromZero);
-                return $"{minutes / 60:00} {Diarion.Resources.Localization.AppResources.HoursShort} {minutes % 60:00} {Diarion.Resources.Localization.AppResources.MinutesShort}";
-            }
-
-            return string.Empty;
+            return $"{(int)duration.TotalHours:00} {Diarion.Resources.Localization.AppResources.HoursShort} {duration.Minutes:00} {Diarion.Resources.Localization.AppResources.MinutesShort}";
         }
     }
 
@@ -497,6 +489,7 @@ public partial class DiaryEntryViewModel : ObservableObject
     private TimeSpan? _measuredSleepStart;
     private TimeSpan? _measuredSleepEnd;
     private double? _measuredSleepHours;
+    private int _measuredSleepQuality;
 
     /// <summary>
     /// The properties a measured night changes. None of them is the entry's own, so the day screen
@@ -508,6 +501,7 @@ public partial class DiaryEntryViewModel : ObservableObject
         nameof(ShownSleepStart), nameof(HasShownSleepStart), nameof(IsShownSleepStartEmpty), nameof(SleepStartTime),
         nameof(ShownSleepEnd), nameof(HasShownSleepEnd), nameof(IsShownSleepEndEmpty), nameof(SleepEndTime),
         nameof(SleepDurationText),
+        nameof(ShownSleepQuality),
     ];
 
     /// <summary>
@@ -516,9 +510,11 @@ public partial class DiaryEntryViewModel : ObservableObject
     /// nothing is typed and never written into the entry: it is kept with Health's days, which the
     /// copy in iCloud leaves out, and a time the person types takes its place. Nulls take it away.
     /// </summary>
-    public void ShowMeasuredSleep(TimeSpan? start, TimeSpan? end, double? hours)
+    /// <param name="quality">The stars the night's score gives (D19); nought for none.</param>
+    public void ShowMeasuredSleep(TimeSpan? start, TimeSpan? end, double? hours, int quality = 0)
     {
-        if (_measuredSleepStart == start && _measuredSleepEnd == end && Nullable.Equals(_measuredSleepHours, hours))
+        if (_measuredSleepStart == start && _measuredSleepEnd == end && Nullable.Equals(_measuredSleepHours, hours)
+            && _measuredSleepQuality == quality)
         {
             return;
         }
@@ -526,6 +522,7 @@ public partial class DiaryEntryViewModel : ObservableObject
         _measuredSleepStart = start;
         _measuredSleepEnd = end;
         _measuredSleepHours = hours;
+        _measuredSleepQuality = quality;
         foreach (var name in MeasuredSleepProperties)
         {
             OnPropertyChanged(name);
@@ -543,9 +540,33 @@ public partial class DiaryEntryViewModel : ObservableObject
     public bool IsShownSleepEndEmpty => !ShownSleepEnd.HasValue;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShownSleepQuality))]
     private int _sleepQuality;
 
     partial void OnSleepQualityChanged(int value) => Model.SleepQuality = value;
+
+    /// <summary>
+    /// What the stars of the night show: those the person set, else those the measured night's
+    /// score gives (spec 23, D19; the owner's word, 2026-12-11). Stars tapped are the person's
+    /// own. The number the stars already show, handed back by a two-way binding, is not taken as
+    /// tapped: see <see cref="SleepStartTime"/>.
+    /// </summary>
+    public int ShownSleepQuality
+    {
+        get => SleepQuality > 0 ? SleepQuality : _measuredSleepQuality;
+        set
+        {
+            if (value == ShownSleepQuality)
+            {
+                return;
+            }
+
+            SleepQuality = value;
+
+            // Stars taken away leave the measured ones showing: the control is told what stands now.
+            OnPropertyChanged();
+        }
+    }
 
     [ObservableProperty]
     private string _sleepNotes = string.Empty;

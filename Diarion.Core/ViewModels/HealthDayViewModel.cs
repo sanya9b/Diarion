@@ -30,16 +30,18 @@ public partial class HealthDayViewModel : ObservableObject
 
     private readonly IHealthSyncService _health;
     private readonly IHealthDayStore _days;
+    private readonly IMeasuredSleep _measuredSleep;
     private readonly TimeProvider _time;
 
     // The thread the screen lives on: Health says "changed" from wherever its reading ended.
     private readonly SynchronizationContext? _screen;
     private int _load;
 
-    public HealthDayViewModel(IHealthSyncService health, IHealthDayStore days, TimeProvider time)
+    public HealthDayViewModel(IHealthSyncService health, IHealthDayStore days, IMeasuredSleep measuredSleep, TimeProvider time)
     {
         _health = health;
         _days = days;
+        _measuredSleep = measuredSleep;
         _time = time;
         _screen = SynchronizationContext.Current;
 
@@ -61,6 +63,12 @@ public partial class HealthDayViewModel : ObservableObject
     /// earlier build stored and Health has not been read again for.
     /// </summary>
     public double? SleepHours { get; private set; }
+
+    /// <summary>
+    /// The stars that night's score gives (spec 23, D19), for the day's entry to show where the
+    /// person set none; nought when there is no night, or it was kept without its times.
+    /// </summary>
+    public int SleepQuality { get; private set; }
 
     /// <summary>"8,432" for the day, in the app's language; empty when there is nothing to show.</summary>
     [ObservableProperty]
@@ -85,32 +93,27 @@ public partial class HealthDayViewModel : ObservableObject
         TimeSpan? sleepStart = null;
         TimeSpan? sleepEnd = null;
         double? sleepHours = null;
+        var sleepQuality = 0;
         var steps = string.Empty;
         try
         {
-            var sleepOn = _health.IsEnabled(HealthMetric.Sleep);
-            var stepsOn = _health.IsEnabled(HealthMetric.Steps);
-            if (sleepOn || stepsOn)
+            // Empty where sleep is not read from Health: the switch is asked there.
+            if ((await _measuredSleep.GetNightsAsync(day, day)).TryGetValue(day, out var night))
             {
-                var row = (await _days.GetRangeAsync(day, day)).FirstOrDefault();
+                sleepHours = night.Hours;
+                sleepStart = night.Start;
+                sleepEnd = night.End;
+                sleepQuality = night.Stars;
+            }
 
-                if (sleepOn && row?.SleepHours is { } hours && hours > 0)
+            if (_health.IsEnabled(HealthMetric.Steps))
+            {
+                var count = day == _time.GetLocalNow().Date
+                    ? await StepsTodayAsync()
+                    : (await _days.GetRangeAsync(day, day)).FirstOrDefault()?.Steps;
+                if (count is > 0)
                 {
-                    sleepHours = hours;
-                    if (row.SleepStartMinute is { } from && row.SleepEndMinute is { } to)
-                    {
-                        sleepStart = TimeSpan.FromMinutes(from);
-                        sleepEnd = TimeSpan.FromMinutes(to);
-                    }
-                }
-
-                if (stepsOn)
-                {
-                    var count = day == _time.GetLocalNow().Date ? await StepsTodayAsync() : row?.Steps;
-                    if (count is > 0)
-                    {
-                        steps = count.Value.ToString("N0", Culture);
-                    }
+                    steps = count.Value.ToString("N0", Culture);
                 }
             }
         }
@@ -129,6 +132,7 @@ public partial class HealthDayViewModel : ObservableObject
         SleepStart = sleepStart;
         SleepEnd = sleepEnd;
         SleepHours = sleepHours;
+        SleepQuality = sleepQuality;
         Steps = steps;
         Loaded?.Invoke(this, EventArgs.Empty);
     }

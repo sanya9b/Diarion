@@ -62,7 +62,7 @@
 
             <Grid ColumnDefinitions="100, *" ColumnSpacing="12">
                 <Label Grid.Column="0" Text="{x:Static localization:AppResources.SleepQualityLabel}" VerticalOptions="Center" FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                <controls:RatingView Grid.Column="1" Value="{Binding SleepQuality}" MaxValue="5" VerticalOptions="Center" HorizontalOptions="Start" />
+                <controls:RatingView Grid.Column="1" Value="{Binding ShownSleepQuality}" MaxValue="5" VerticalOptions="Center" HorizontalOptions="Start" />
             </Grid>
 
             <!-- Text Field for Notes -->

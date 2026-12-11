@@ -150,7 +150,8 @@ public sealed class SnapshotBuilder : ISnapshotBuilder
     private static string CurrentLanguage()
         => (AppResources.Culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
 
-    private static SnapshotSleep BuildSleep(SleepStatistics stats) => new()
+    /// <summary>Sleep statistics in the snapshot's shape. Public for the period review, which reads sleep by itself.</summary>
+    public static SnapshotSleep BuildSleep(SleepStatistics stats) => new()
     {
         AverageHours = Math.Round(stats.AverageSleepDuration.TotalHours, 2),
         AverageQuality = Math.Round(stats.AverageSleepQuality, 2),

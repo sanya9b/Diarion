@@ -175,6 +175,71 @@ public class DiaryEntryViewModelTests
         raised.Should().BeEmpty();
     }
 
+    // ---- the stars the measured night's score gives (spec 23, D19) ----
+
+    [Fact]
+    public void TheStarsOfAMeasuredNight_AreShownWhereThePersonSetNone_AndAreNotWrittenIntoTheEntry()
+    {
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2, 4);
+
+        viewModel.ShownSleepQuality.Should().Be(4);
+        viewModel.SleepQuality.Should().Be(0, "nobody set a star");
+        viewModel.SyncToModel();
+        model.SleepQuality.Should().Be(0);
+    }
+
+    [Fact]
+    public void StarsThePersonSets_ComeFirst_AndTakenAwayLeaveTheMeasuredOnes()
+    {
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2, 4);
+
+        viewModel.ShownSleepQuality = 2;
+
+        viewModel.SleepQuality.Should().Be(2);
+        viewModel.ShownSleepQuality.Should().Be(2);
+        model.SleepQuality.Should().Be(2);
+
+        var raised = new System.Collections.Generic.List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        viewModel.ShownSleepQuality = 0;
+
+        viewModel.SleepQuality.Should().Be(0);
+        viewModel.ShownSleepQuality.Should().Be(4, "the measured stars show again");
+        raised.Should().Contain(nameof(DiaryEntryViewModel.ShownSleepQuality), "the stars on screen are told what stands now");
+    }
+
+    [Fact]
+    public void TheStarsTheFieldAlreadyShows_HandedBack_AreNotTakenAsSet()
+    {
+        // A two-way binding hands the value it was just given straight back, as with the times.
+        var model = new DiaryEntry();
+        var viewModel = new DiaryEntryViewModel(model);
+        viewModel.ShowMeasuredSleep(MeasuredStart, MeasuredEnd, 7.2, 4);
+
+        viewModel.ShownSleepQuality = 4;
+
+        viewModel.SleepQuality.Should().Be(0);
+        model.SleepQuality.Should().Be(0);
+    }
+
+    [Fact]
+    public void WithoutAMeasuredNight_TheStarsAreThePersonsOwn()
+    {
+        var viewModel = new DiaryEntryViewModel(new DiaryEntry { SleepQuality = 3 });
+
+        viewModel.ShownSleepQuality.Should().Be(3);
+
+        viewModel.ShownSleepQuality = 0;
+
+        viewModel.SleepQuality.Should().Be(0);
+        viewModel.ShownSleepQuality.Should().Be(0);
+    }
+
     [Fact]
     public void SleepTrackerProperties_ShouldUpdateModelCorrectly()
     {

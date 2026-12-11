@@ -296,7 +296,7 @@ public partial class MainViewModel : BaseViewModel
     {
         if (entry is not null && _entryDay is { } day && HealthDay?.Day == day)
         {
-            entry.ShowMeasuredSleep(HealthDay.SleepStart, HealthDay.SleepEnd, HealthDay.SleepHours);
+            entry.ShowMeasuredSleep(HealthDay.SleepStart, HealthDay.SleepEnd, HealthDay.SleepHours, HealthDay.SleepQuality);
         }
     }
 

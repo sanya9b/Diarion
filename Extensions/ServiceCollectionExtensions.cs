@@ -76,6 +76,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStatisticsService, StatisticsService>();
         // Spec 23: what Apple Health measured, a row per day. The correlations read it from here.
         services.AddSingleton<Diarion.Services.Health.IHealthDayStore, Diarion.Services.Health.HealthDayStore>();
+        // The measured nights as the day screen shows them, each with its score: the day screen,
+        // the sleep statistics and the period review count the same night (spec 23, D18 and D19).
+        services.AddSingleton<Diarion.Services.Health.IMeasuredSleep, Diarion.Services.Health.MeasuredSleep>();
         // Sleep and steps come into it from Health, a switch per metric, where there is a Health:
         // the HEALTHKIT symbol is the iPhone build's (Diarion.csproj), everywhere else the source
         // is empty and the card in Profile is not shown.

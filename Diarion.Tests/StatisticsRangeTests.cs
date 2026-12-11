@@ -214,6 +214,8 @@ public class StatisticsRangeTests
              .ReturnsAsync(new MoodStatistics());
         stats.Setup(s => s.GetSleepStatisticsAsync(It.IsAny<StatsRange>()))
              .ReturnsAsync(new SleepStatistics());
+        stats.Setup(s => s.GetShownSleepStatisticsAsync(It.IsAny<StatsRange>()))
+             .ReturnsAsync(new SleepStatistics());
         stats.Setup(s => s.GetTodoStatisticsAsync(It.IsAny<StatsRange>()))
              .ReturnsAsync(new TodoStatistics());
         stats.Setup(s => s.GetFinanceStatisticsAsync(It.IsAny<StatsRange>(), It.IsAny<Guid?>()))
@@ -413,7 +415,7 @@ public class StatisticsRangeTests
 
         await vm.LoadStatisticsAsync();
 
-        stats.Verify(s => s.GetSleepStatisticsAsync(LastMarch), Times.Once);
+        stats.Verify(s => s.GetShownSleepStatisticsAsync(LastMarch), Times.Once);
     }
 
     [Fact]

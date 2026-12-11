@@ -6,6 +6,7 @@ using Diarion.Models;
 using Diarion.Models.Ai.Reports;
 using Diarion.Models.Reports;
 using Diarion.Models.Workouts;
+using Diarion.Services;
 using Diarion.Services.Ai.Reports;
 using Diarion.Services.Reports;
 using Diarion.Services.Workouts;
@@ -87,7 +88,12 @@ public class PeriodReviewServiceTests
             new() { Date = week.End, ActiveSeconds = 420, ExercisesPlanned = 12, ExercisesDone = 12 }
         });
 
-        var review = await new PeriodReviewService(builder.Object, workouts.Object).BuildAsync(week);
+        // Sleep as the day screen shows it is read beside the snapshots, a window at a time.
+        var statistics = new Mock<IStatisticsService>(MockBehavior.Strict);
+        statistics.Setup(s => s.GetShownSleepStatisticsAsync(week)).ReturnsAsync(new SleepStatistics());
+        statistics.Setup(s => s.GetShownSleepStatisticsAsync(before)).ReturnsAsync(new SleepStatistics());
+
+        var review = await new PeriodReviewService(builder.Object, workouts.Object, statistics.Object).BuildAsync(week);
 
         review.Range.Should().Be(week);
         review.PreviousRange.Should().Be(before);
@@ -96,5 +102,6 @@ public class PeriodReviewServiceTests
         review.WorkoutMinutes.Should().Be(new ReviewMetric(15, 5));
         builder.VerifyAll();
         workouts.VerifyAll();
+        statistics.VerifyAll();
     }
 }
