@@ -8,7 +8,8 @@ name: Swift watch app
 #
 # The rules are tested against the phone app's catalogue, its reference timelines and the examples of
 # the messages the watch sends to the phone, so a change to any of those runs this too: the two
-# implementations must not drift apart unnoticed. The words
+# implementations must not drift apart unnoticed. So does a change to the figure: the watch draws
+# the phone app's own model, and its reading of it is tested against that very file. The words
 # of the watch come from the phone app's dictionary at build time; a change of the dictionary alone
 # does not run this (it changes with nearly every phone change): Diarion.Tests/WatchStringsTests.cs
 # holds the dictionary to the list of keys the watch needs.
@@ -20,6 +21,9 @@ on:
       - 'Diarion.Core/Resources/Workouts/workout-catalog.json'
       - 'Diarion.Tests/Fixtures/workout-timelines/**'
       - 'Diarion.Tests/Fixtures/watch-messages/**'
+      - 'Diarion.Tests/Fixtures/watch-figure/**'
+      - 'Resources/Raw/figure/figure-*.glb'
+      - 'tools/figure/web/src/viewer.js'
       - '.github/workflows/swift-watch.yml'
   pull_request:
     paths:
@@ -27,8 +31,16 @@ on:
       - 'Diarion.Core/Resources/Workouts/workout-catalog.json'
       - 'Diarion.Tests/Fixtures/workout-timelines/**'
       - 'Diarion.Tests/Fixtures/watch-messages/**'
+      - 'Diarion.Tests/Fixtures/watch-figure/**'
+      - 'Resources/Raw/figure/figure-*.glb'
+      - 'tools/figure/web/src/viewer.js'
       - '.github/workflows/swift-watch.yml'
   workflow_dispatch:
+    inputs:
+      screens:
+        description: 'Shoot only the screens whose name matches this pattern (grep -E), e.g. "film|dimmed"; empty for all'
+        required: false
+        default: ''
 
 jobs:
   watch:
@@ -75,6 +87,8 @@ jobs:
       # or would not boot leaves the build green and the artifact empty.
       continue-on-error: true
       timeout-minutes: 25
+      env:
+        WATCH_SCREENS: ${{ inputs.screens }}
       run: bash native/watch-app/scripts/watch-screens.sh native/watch-app/build/Release-watchsimulator/DiarionWatch.app watch-screens
 
     - name: Upload the screens

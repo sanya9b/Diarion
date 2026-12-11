@@ -99,10 +99,12 @@ esac
 # second it shows keys where words belong. And the two beeps of the last seconds of a stretch:
 # without them a session is silent, and nobody would know before it is on a wrist. And the films
 # of the exercises: without them no figure moves on the watch until the phone has drawn and sent
-# its own.
+# its own. And the figure's model with the telling moments of its movements: the watch draws the
+# figure itself from it, and without it falls back on the films, which jerk.
 for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Localizable.strings \
                 en.lproj/InfoPlist.strings uk.lproj/InfoPlist.strings \
-                beep-short.wav beep-long.wav exercise-films.bin; do
+                beep-short.wav beep-long.wav exercise-films.bin \
+                figure-b.glb figure-posters.json; do
   if [ ! -s "$app/$resource" ]; then
     echo "$resource is missing from the bundle"
     failed=1
@@ -114,6 +116,10 @@ if ! cmp -s "$app/workout-catalog.json" "$dir/../../Diarion.Core/Resources/Worko
 fi
 if ! cmp -s "$app/exercise-films.bin" "$dir/DiarionWatch/Films/exercise-films.bin"; then
   echo "The films in the bundle are not the films of the repository"
+  failed=1
+fi
+if ! cmp -s "$app/figure-b.glb" "$dir/../../Resources/Raw/figure/figure-b.glb"; then
+  echo "The figure in the bundle is not the phone app's figure"
   failed=1
 fi
 for language in en uk; do

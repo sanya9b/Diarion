@@ -64,16 +64,25 @@ struct SessionScreen: View {
     }
 
     /// A few seconds into a stretch, has the film of the exercise after this one cut, so that it
-    /// stands ready when its turn comes.
+    /// stands ready when its turn comes. Not where the watch draws the figure itself: no film is
+    /// shown there.
     private func prepareTheFilmThatComes() {
         let state = session.state
         guard session.result == nil,
               state.segmentElapsedSeconds >= SessionScreen.secondsBeforeTheNextFilm,
-              let next = state.nextExerciseId else {
+              let next = state.nextExerciseId,
+              app.figure?.movement(of: next) == nil else {
             return
         }
 
         app.poses.prepare(next)
+    }
+
+    /// The film of an exercise, where the watch does not draw the figure itself: the films are
+    /// what is left to show when the figure's model could not be read, and cutting one is work
+    /// and memory the live figure does not need.
+    private func film(of exerciseId: String) -> ShelfPicture? {
+        app.figure?.movement(of: exerciseId) == nil ? app.poses.picture(of: exerciseId) : nil
     }
 
     @ViewBuilder
@@ -102,7 +111,8 @@ struct SessionScreen: View {
                 SessionProgressView(
                     timeline: session.timeline, state: session.state, readAt: session.stateReadAt,
                     heartRate: session.vitals.heartRate,
-                    picture: session.state.segment.flatMap { app.poses.picture(of: $0.exerciseId) },
+                    stage: app.figure,
+                    picture: session.state.segment.flatMap { film(of: $0.exerciseId) },
                     quiet: isQuiet)
                     .tag(SessionScreen.progressPage)
             }
@@ -125,10 +135,11 @@ struct SessionScreen: View {
 /// after build 66). A dial: the ring of the countdown, and inside it the figure doing the exercise
 /// from the first second of the stretch; in a rest, the exercise that comes. For the last three
 /// seconds the figure is taken away and the dial counts them in the accent, a third of the ring
-/// going out with each. The films ship with the app, and the person's own figure, once the phone
-/// has sent it, stands in their place (`PoseShelf`). For an exercise with no film the seconds
-/// stand inside the ring; with a still pose from a pack of an early build the ring makes room for
-/// it, as it did then.
+/// going out with each. The figure is drawn by the watch itself, from the phone app's own model
+/// (`FigureStage`; the owner's word, 2026-12-11: the films jerked). Where the model could not be
+/// read the films stand in: those that ship with the app, or the person's own figure once the
+/// phone has sent it (`PoseShelf`). For an exercise with neither the seconds stand inside the
+/// ring; with a still pose from a pack of an early build the ring makes room for it, as it did then.
 struct SessionProgressView: View {
     /// How much of the ring's width the figure takes. Its frame is a square, and the ring's inside
     /// is a circle: at this size the corners of the frame, where a figure seldom reaches, are cut.
@@ -148,7 +159,11 @@ struct SessionProgressView: View {
     let readAt: Date
     /// Beats a minute, when Health measures them.
     let heartRate: Double?
-    /// What the shelf has of the exercise the stretch names; nil when it has nothing.
+    /// The figure the watch draws itself; nil until its model has been read, and when it could
+    /// not be.
+    let stage: FigureStage?
+    /// What the shelf has of the exercise the stretch names; nil when it has nothing, and when
+    /// the stage shows the exercise.
     let picture: ShelfPicture?
     /// True while the screen is dimmed or covered: the system draws it about once a second then,
     /// and the dial shows a pose a second in the film's place.
@@ -193,16 +208,20 @@ struct SessionProgressView: View {
     /// What stands over the name: the dial, alone or beside a still pose.
     @ViewBuilder
     private var top: some View {
-        switch picture {
-        case .film(let film)?:
-            dial(film: film, small: false)
-        case .still(let pose)?:
-            HStack(spacing: 6) {
-                dial(film: nil, small: true)
-                square(of: pose, mirrored: false)
+        if let stage, let movement = state.segment.flatMap({ stage.movement(of: $0.exerciseId) }) {
+            dial(film: nil, live: (stage, movement), small: false)
+        } else {
+            switch picture {
+            case .film(let film)?:
+                dial(film: film, live: nil, small: false)
+            case .still(let pose)?:
+                HStack(spacing: 6) {
+                    dial(film: nil, live: nil, small: true)
+                    square(of: pose, mirrored: false)
+                }
+            case .none:
+                dial(film: nil, live: nil, small: false)
             }
-        case .none:
-            dial(film: nil, small: false)
         }
     }
 
@@ -243,11 +262,13 @@ struct SessionProgressView: View {
         return max(0, state.segmentElapsedSeconds)
     }
 
-    /// The ring of the countdown and what stands inside it.
-    private func dial(film: ShelfFilm?, small: Bool) -> some View {
+    /// The ring of the countdown and what stands inside it: the figure the watch draws, or a
+    /// film of it, or the seconds.
+    private func dial(film: ShelfFilm?, live: (stage: FigureStage, movement: FigureStage.Movement)?,
+                      small: Bool) -> some View {
         let width: CGFloat = small ? 5 : 6
         let count = finalCount
-        let time = film == nil ? nil : filmTime
+        let time = film == nil && live == nil ? nil : filmTime
 
         return ZStack {
             ring(width: width, count: count)
@@ -255,7 +276,16 @@ struct SessionProgressView: View {
             // The figure and the digits change into one another gently. The ring does not: its
             // steps are steps.
             ZStack {
-                if let film, let time {
+                if let live {
+                    // The stage stays where it is all through the session and is only hidden for
+                    // the digits: a picture taken down and put up again at every stretch would
+                    // be made anew each time.
+                    alive(live.stage, doing: live.movement, shown: time != nil, inside: width)
+                    if time == nil {
+                        digits(count: count, small: small)
+                            .transition(.opacity)
+                    }
+                } else if let film, let time {
                     figure(film, at: time, inside: width)
                         .transition(.opacity)
                 } else {
@@ -304,9 +334,63 @@ struct SessionProgressView: View {
             .foregroundStyle(count == nil ? Color.primary : Brand.coral)
     }
 
-    /// The figure doing the exercise, inside the ring. The other side of a two-sided exercise is
-    /// the same film mirrored. A person who asked for less motion sees the telling moment of it,
-    /// still.
+    /// The figure the watch draws itself, inside the ring (the owner's word, 2026-12-11: the
+    /// films jerked). It moves at every frame the screen draws. The other side of a two-sided
+    /// exercise is the same picture mirrored, as on the phone. A person who asked for less motion
+    /// sees the telling moment of the movement, still; a dimmed dial, one pose of it a second.
+    private func alive(_ stage: FigureStage, doing movement: FigureStage.Movement, shown: Bool,
+                       inside width: CGFloat) -> some View {
+        let held = heldShare(of: movement, on: stage)
+        return GeometryReader { space in
+            let side = min(space.size.width, space.size.height) * SessionProgressView.figureScale
+            LiveFigure(
+                stage: stage,
+                request: FigureStage.Request(movement: movement, held: held),
+                running: shown && held == nil)
+                .equatable()
+                .frame(width: side, height: side)
+                .scaleEffect(x: isMirrored ? -1 : 1, y: 1)
+                .position(x: space.size.width / 2, y: space.size.height / 2)
+        }
+        .clipShape(Circle().inset(by: width + 2))
+        .opacity(shown ? 1 : 0)
+    }
+
+    /// The share of its movement the live figure stands still at; nil while it runs.
+    private func heldShare(of movement: FigureStage.Movement, on stage: FigureStage) -> Double? {
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots: the movement held at the moment asked for, as a film is.
+        if PoseShelf.heldFilmTime > 0 {
+            let seconds = stage.seconds(of: movement)
+            return seconds > 0 ? PoseShelf.heldFilmTime.truncatingRemainder(dividingBy: seconds) / seconds : 0
+        }
+        #endif
+
+        if reduceMotion {
+            return movement.poster
+        }
+        if quiet {
+            return FigureStill.quietShare(
+                inSecond: Int(max(0, state.segmentElapsedSeconds)),
+                lasting: stage.seconds(of: movement), poster: movement.poster)
+        }
+        return nil
+    }
+
+    /// True for the second side of an exercise done one side at a time.
+    private var isMirrored: Bool {
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots: `-mirrored 1` at launch shows the second side at once.
+        if UserDefaults.standard.bool(forKey: "mirrored") {
+            return true
+        }
+        #endif
+        return state.isSecondSide
+    }
+
+    /// A film of the figure doing the exercise, inside the ring: what is shown where the watch
+    /// cannot draw the figure itself. The other side of a two-sided exercise is the same film
+    /// mirrored. A person who asked for less motion sees the telling moment of it, still.
     private func figure(_ film: ShelfFilm, at time: Double, inside width: CGFloat) -> some View {
         let scale = SessionProgressView.figureScale
         return moving(film, from: time)

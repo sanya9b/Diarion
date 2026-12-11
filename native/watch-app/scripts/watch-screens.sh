@@ -7,6 +7,8 @@
 # Usage: watch-screens.sh <DiarionWatch.app built for the simulator> <output folder>
 #   WATCH_DEVICE="Apple Watch SE" picks a simulator by a part of its name; without it the smallest
 #   screen there is, where a layout breaks first.
+#   WATCH_SCREENS="film|dimmed" shoots only the screens whose name matches (grep -E): a look at
+#   one thing costs a few minutes then, not the whole set.
 set -euo pipefail
 
 app="${1:?usage: watch-screens.sh <DiarionWatch.app> <output folder>}"
@@ -130,6 +132,9 @@ shoot_once() {
 shoot() {
   local name="$1"
   shift
+  if [ -n "${WATCH_SCREENS:-}" ] && ! printf '%s\n' "$name" | grep -Eq "${WATCH_SCREENS}"; then
+    return 0
+  fi
   if shoot_once "$name" "$@"; then
     return 0
   fi
@@ -166,14 +171,18 @@ for language in uk en; do
   shoot "$language-16-plan-and-own" "${locale[@]}" -phonePlan core -phoneBuilt 1
   shoot "$language-17-own-start" "${locale[@]}" -phoneBuilt 1 -own 1 -screen start
   shoot "$language-18-plan-start" "${locale[@]}" -phonePlan classic-circuit -screen start
-  # The figure doing the exercise inside the ring of the countdown, from the films that ship in
-  # the app; the session screens above show it too, at whatever moment the clock had come to.
-  # `-film <seconds>` holds a film that far into it: the jumping jack at its tallest, arms up,
-  # where the ring would cut a figure first; then the push-up and the plank, done lying, the
-  # widest figures there are.
+  # The figure doing the exercise inside the ring of the countdown, drawn by the watch itself
+  # from the phone app's model; the session screens above show it too, at whatever moment the
+  # clock had come to (two of them shot at different moments show that it moves).
+  # `-film <seconds>` holds the movement that far into it: the jumping jack at its tallest, arms
+  # up, where the ring would cut a figure first; then the push-up and the plank, done lying, the
+  # widest figures there are; then the side plank on its second side, which is the first one
+  # mirrored (`-mirrored 1`), and the same on its first side to tell the two apart.
   shoot "$language-19-film-arms-up" "${locale[@]}" -film 0.66 -screen session
   shoot "$language-20-film-floor" "${locale[@]}" -film 1 -screen session -skips 4
   shoot "$language-22-film-plank" "${locale[@]}" -film 1 -screen session -skips 14
+  shoot "$language-26-film-side" "${locale[@]}" -film 1 -screen session -skips 22
+  shoot "$language-27-film-second-side" "${locale[@]}" -film 1 -screen session -skips 22 -mirrored 1
   # The last three seconds of a stretch: the figure is gone, the ring is three arcs in the accent
   # and the digit stands inside. `-final 3` holds the count at three; at one, two arcs are out.
   shoot "$language-23-final-three" "${locale[@]}" -screen session -final 3

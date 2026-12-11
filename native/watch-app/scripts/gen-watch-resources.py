@@ -6,6 +6,8 @@ dictionary: the phone app's .resx files. This script, run by build-watch-app.sh 
 project is generated, writes into DiarionWatch/Resources (never committed):
 
   workout-catalog.json            the phone app's catalogue, byte for byte
+  figure-b.glb                    the phone app's figure, byte for byte: the watch draws it itself
+  figure-posters.json             the telling moment of each movement, from the phone's page
   en.lproj/Localizable.strings    the neutral .resx
   uk.lproj/Localizable.strings    the Ukrainian .resx
   en.lproj/InfoPlist.strings      what the system's Health sheet says the app wants
@@ -27,6 +29,7 @@ Usage: gen-watch-resources.py [output directory [the widget extension's output d
 """
 
 import json
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -38,6 +41,14 @@ KEYS = WATCH_APP / "strings-keys.txt"
 CATALOG = REPOSITORY / "Diarion.Core" / "Resources" / "Workouts" / "workout-catalog.json"
 LOCALIZATION = REPOSITORY / "Diarion.Core" / "Resources" / "Localization"
 LANGUAGES = {"en": LOCALIZATION / "AppResources.resx", "uk": LOCALIZATION / "AppResources.uk.resx"}
+
+# The figure the watch draws itself (spec 22, D12): the model of the figure as it is before a
+# person changes anything about it, and the page that says which moment of a movement tells the
+# exercise apart in a still picture.
+FIGURE = REPOSITORY / "Resources" / "Raw" / "figure" / "figure-b.glb"
+FIGURE_PAGE = REPOSITORY / "tools" / "figure" / "web" / "src" / "viewer.js"
+# Fewer telling moments than this is not the table of the page but a page this script misreads.
+FEWEST_POSTERS = 60
 
 EXERCISE_PREFIX = "WorkoutCatalogExercise"
 WORKOUT_PREFIX = "WorkoutCatalogWorkout"
@@ -72,6 +83,19 @@ def read_resx(path):
         value = data.find("value")
         values[data.get("name")] = "" if value is None or value.text is None else value.text
     return values
+
+
+def figure_posters():
+    """The POSTERS table of the phone's page: for a movement, the share of it a still picture shows."""
+    page = FIGURE_PAGE.read_text(encoding="utf-8")
+    start = page.index("const POSTERS = {")
+    table = page[start:page.index("\n};", start)]
+    shares = {}
+    for line in table.splitlines()[1:]:
+        entry = re.match(r"\s*(?:'([^']+)'|([A-Za-z][A-Za-z0-9]*))\s*:\s*([0-9]+(?:\.[0-9]+)?)\s*,", line)
+        if entry:
+            shares[entry.group(1) or entry.group(2)] = float(entry.group(3))
+    return shares
 
 
 def strings_literal(text):
@@ -119,8 +143,20 @@ def main():
             print("  " + line, file=sys.stderr)
         return 1
 
+    posters = figure_posters()
+    wrong = sorted(name for name, share in posters.items() if not 0 <= share <= 1)
+    if len(posters) < FEWEST_POSTERS or wrong:
+        print(f"The telling moments of the figure's movements do not read from {FIGURE_PAGE.name}: "
+              f"{len(posters)} found, out of range: {', '.join(wrong) or 'none'}", file=sys.stderr)
+        return 1
+
     output.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(CATALOG, output / "workout-catalog.json")
+    shutil.copyfile(FIGURE, output / "figure-b.glb")
+    with open(output / "figure-posters.json", "w", encoding="utf-8", newline="\n") as file:
+        json.dump(posters, file, indent=1, sort_keys=True)
+        file.write("\n")
+    print(f"figure: {FIGURE.stat().st_size} bytes of model, {len(posters)} telling moments")
     for language, table in tables.items():
         folder = output / f"{language}.lproj"
         folder.mkdir(exist_ok=True)

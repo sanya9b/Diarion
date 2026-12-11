@@ -13,8 +13,14 @@ final class AppModel: ObservableObject {
     /// Nil when the catalogue could not be read. The build checks that the file is in the bundle.
     let library: WorkoutLibrary?
 
-    /// The films of the exercises, as the phone drew and sent them (spec 22, D12).
+    /// The films of the exercises, as the phone drew and sent them (spec 22, D12): shown where
+    /// the watch cannot draw the figure itself.
     let poses = PoseShelf()
+
+    /// The figure the watch draws itself (spec 22, D12; the owner's word, 2026-12-11: the films
+    /// jerked). Nil until its model has been read, a moment after the launch, and for good when
+    /// the model is not in the bundle or does not read.
+    @Published private(set) var figure: FigureStage?
 
     /// What the phone last said (spec 22, R15): the level, the app's language, which workouts may be
     /// started, the workouts from the builder and the plan's next day. Kept, so that the watch knows
@@ -65,9 +71,25 @@ final class AppModel: ObservableObject {
         }
         PhoneLink.shared.say(posesHeld: poses.packName)
         PhoneLink.shared.open()
+        raiseTheFigure()
         #if targetEnvironment(simulator)
         openScreenAskedFor()
         #endif
+    }
+
+    /// Reads the figure's model and builds its stage, off the main thread: three megabytes of
+    /// model are a moment's work, and the list of programs should not wait for it.
+    private func raiseTheFigure() {
+        guard let catalog = library?.catalog else {
+            return
+        }
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let stage = FigureStage.raise(for: catalog)
+            DispatchQueue.main.async {
+                self?.figure = stage
+            }
+        }
     }
 
     private static func keptLevel() -> WorkoutLevel {

@@ -31,9 +31,15 @@ public struct ExerciseDefinition: Decodable, Equatable, Sendable {
     public let harder: String?
     /// No jumping and no stamping.
     public let quiet: Bool
+    /// The movement of the figure's model that shows the exercise; nil when the file names none.
+    public let clip: String?
+    /// Where the camera stands for the exercise; nil when the file does not say.
+    public let camera: ExerciseCamera?
+    /// True when the figure's model has the movement: only then is the figure shown doing it.
+    public let animated: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, group, sides, easier, harder, quiet
+        case id, group, sides, easier, harder, quiet, clip, camera, animated
     }
 
     public init(from decoder: Decoder) throws {
@@ -44,6 +50,21 @@ public struct ExerciseDefinition: Decodable, Equatable, Sendable {
         easier = try values.decodeIfPresent(String.self, forKey: .easier)
         harder = try values.decodeIfPresent(String.self, forKey: .harder)
         quiet = try values.decodeIfPresent(Bool.self, forKey: .quiet) ?? false
+        clip = try values.decodeIfPresent(String.self, forKey: .clip)
+        camera = try values.decodeIfPresent(ExerciseCamera.self, forKey: .camera)
+        animated = try values.decodeIfPresent(Bool.self, forKey: .animated) ?? false
+    }
+}
+
+/// Where the camera stands for an exercise, in degrees: yaw nought is the front of the figure and
+/// ninety its left side; pitch is how far above the level of its middle.
+public struct ExerciseCamera: Decodable, Equatable, Sendable {
+    public let yaw: Double
+    public let pitch: Double
+
+    public init(yaw: Double, pitch: Double) {
+        self.yaw = yaw
+        self.pitch = pitch
     }
 }
 
@@ -122,6 +143,8 @@ public struct WorkoutCatalog: Sendable {
     public static let schemaVersion = 1
 
     public let timing: WorkoutTimingRules
+    /// Every exercise of the file, in the file's order.
+    public let exercises: [ExerciseDefinition]
     /// The exercises of the warm-up, in the order they are done.
     public let warmupExercises: [String]
     /// The exercises of the stretch, in the order they are done.
@@ -202,6 +225,7 @@ public struct WorkoutCatalog: Sendable {
         }
 
         self.timing = file.timing
+        self.exercises = file.exercises
         self.warmupExercises = file.blocks.warmup
         self.stretchExercises = file.blocks.stretch
         self.workouts = file.workouts
