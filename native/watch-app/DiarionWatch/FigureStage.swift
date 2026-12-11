@@ -230,51 +230,54 @@ final class FigureStage: NSObject, SCNSceneRendererDelegate {
         }
         nodes = made
 
-        let bones = model.joints.map { made[$0] }
-        let binds = model.inverseBinds.map { NSValue(scnMatrix4: SCNMatrix4($0)) }
-        for part in model.parts {
-            let geometry = SCNGeometry(
-                sources: [
-                    SCNGeometrySource(
-                        data: part.positions, semantic: .vertex, vectorCount: part.vertexCount,
-                        usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4,
-                        dataOffset: 0, dataStride: 12),
-                    SCNGeometrySource(
-                        data: part.normals, semantic: .normal, vectorCount: part.vertexCount,
-                        usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4,
-                        dataOffset: 0, dataStride: 12)
-                ],
-                elements: [
-                    SCNGeometryElement(
-                        data: part.triangles, primitiveType: .triangles,
-                        primitiveCount: part.triangleCount, bytesPerIndex: 4)
-                ])
-
-            // Drawn from both sides, as on the phone: a sleeve stands off the arm, and an arm
-            // that reaches for the camera shows the inside of it.
+        // The body is one mesh hung on the skeleton once, its surfaces the parts of that mesh
+        // that are drawn in one colour each (`FigureModel.Body`).
+        let whole = model.body()
+        let geometry = SCNGeometry(
+            sources: [
+                SCNGeometrySource(
+                    data: whole.positions, semantic: .vertex, vectorCount: whole.vertexCount,
+                    usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4,
+                    dataOffset: 0, dataStride: 12),
+                SCNGeometrySource(
+                    data: whole.normals, semantic: .normal, vectorCount: whole.vertexCount,
+                    usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4,
+                    dataOffset: 0, dataStride: 12)
+            ],
+            elements: whole.surfaces.map { surface in
+                SCNGeometryElement(
+                    data: surface.triangles, primitiveType: .triangles,
+                    primitiveCount: surface.triangleCount, bytesPerIndex: 4)
+            })
+        // Drawn from both sides, as on the phone: a sleeve stands off the arm, and an arm that
+        // reaches for the camera shows the inside of it.
+        geometry.materials = whole.surfaces.map { surface in
             let material = SCNMaterial()
+            material.name = surface.name
             material.lightingModel = .lambert
-            material.diffuse.contents = FigureStage.color(part.color)
+            material.diffuse.contents = FigureStage.color(surface.color)
             material.isDoubleSided = true
-            geometry.materials = [material]
-
-            let body = SCNNode(geometry: geometry)
-            body.name = part.surface
-            body.skinner = SCNSkinner(
-                baseGeometry: geometry, bones: bones, boneInverseBindTransforms: binds,
-                boneWeights: SCNGeometrySource(
-                    data: part.jointWeights, semantic: .boneWeights, vectorCount: part.vertexCount,
-                    usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4,
-                    dataOffset: 0, dataStride: 16),
-                boneIndices: SCNGeometrySource(
-                    data: part.jointIndices, semantic: .boneIndices, vectorCount: part.vertexCount,
-                    usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2,
-                    dataOffset: 0, dataStride: 8))
-            // Where the body was modelled says nothing about where a plank puts it: the body is
-            // never left out of a frame for standing outside the picture.
-            body.boundingBox = (min: SCNVector3(x: -8, y: -8, z: -8), max: SCNVector3(x: 8, y: 8, z: 8))
-            scene.rootNode.addChildNode(body)
+            return material
         }
+
+        let body = SCNNode(geometry: geometry)
+        body.name = "body"
+        body.skinner = SCNSkinner(
+            baseGeometry: geometry,
+            bones: model.joints.map { made[$0] },
+            boneInverseBindTransforms: model.inverseBinds.map { NSValue(scnMatrix4: SCNMatrix4($0)) },
+            boneWeights: SCNGeometrySource(
+                data: whole.jointWeights, semantic: .boneWeights, vectorCount: whole.vertexCount,
+                usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4,
+                dataOffset: 0, dataStride: 16),
+            boneIndices: SCNGeometrySource(
+                data: whole.jointIndices, semantic: .boneIndices, vectorCount: whole.vertexCount,
+                usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2,
+                dataOffset: 0, dataStride: 8))
+        // Where the body was modelled says nothing about where a plank puts it: the body is
+        // never left out of a frame for standing outside the picture.
+        body.boundingBox = (min: SCNVector3(x: -8, y: -8, z: -8), max: SCNVector3(x: 8, y: 8, z: 8))
+        scene.rootNode.addChildNode(body)
 
         let allSides = SCNLight()
         allSides.type = .ambient

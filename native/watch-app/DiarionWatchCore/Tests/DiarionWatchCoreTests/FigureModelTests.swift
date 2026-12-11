@@ -84,6 +84,42 @@ final class FigureModelTests: XCTestCase {
         }
     }
 
+    func testTheBodyInOnePieceIsItsSurfacesEndToEnd() throws {
+        func numbers(_ data: Data) -> [UInt32] {
+            data.withUnsafeBytes { raw in
+                (0..<data.count / 4).map { raw.loadUnaligned(fromByteOffset: $0 * 4, as: UInt32.self) }
+            }
+        }
+
+        for letter in ["a", "b"] {
+            let figure = try model(letter)
+            let body = figure.body()
+            XCTAssertEqual(body.vertexCount, figure.parts.reduce(0) { $0 + $1.vertexCount }, letter)
+            XCTAssertEqual(body.positions.count, body.vertexCount * 12, letter)
+            XCTAssertEqual(body.normals.count, body.vertexCount * 12, letter)
+            XCTAssertEqual(body.jointIndices.count, body.vertexCount * 8, letter)
+            XCTAssertEqual(body.jointWeights.count, body.vertexCount * 16, letter)
+            XCTAssertEqual(body.surfaces.map { $0.name }, figure.parts.map { $0.surface }, letter)
+
+            var before = 0
+            for (surface, part) in zip(body.surfaces, figure.parts) {
+                let what = "\(letter): \(part.surface)"
+                XCTAssertEqual(surface.triangleCount, part.triangleCount, what)
+                XCTAssertEqual(surface.color, part.color, what)
+                // The triangles of a surface are its own, counted from where its vertices begin.
+                XCTAssertEqual(numbers(surface.triangles), numbers(part.triangles).map { $0 + UInt32(before) }, what)
+
+                // And its vertices lie in the row where its triangles look for them.
+                let last = before + part.vertexCount
+                XCTAssertEqual(body.positions.subdata(in: before * 12..<last * 12), part.positions, what)
+                XCTAssertEqual(body.normals.subdata(in: before * 12..<last * 12), part.normals, what)
+                XCTAssertEqual(body.jointIndices.subdata(in: before * 8..<last * 8), part.jointIndices, what)
+                XCTAssertEqual(body.jointWeights.subdata(in: before * 16..<last * 16), part.jointWeights, what)
+                before = last
+            }
+        }
+    }
+
     func testEveryExerciseTheCatalogueCallsAnimatedHasItsMovementInBothFigures() throws {
         let catalog = try Repository.catalog()
         let animated = catalog.exercises.filter { $0.animated }

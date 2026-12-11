@@ -125,6 +125,43 @@ shoot_once() {
   return "$shot"
 }
 
+# film <file name> <seconds> <launch arguments...>: a recording of the screen while the figure
+# moves, the only look at the movement itself there is before a wrist. The simulator writes a
+# frame whenever the screen changes, so the frames of the file say how often the figure moved.
+# A recording that does not come is passed over: the screens after it are still worth having.
+film() {
+  local name="$1"
+  local seconds="$2"
+  shift 2
+  if [ -n "${WATCH_SCREENS:-}" ] && ! printf '%s\n' "$name" | grep -Eq "${WATCH_SCREENS}"; then
+    return 0
+  fi
+  if ! within 60 xcrun simctl launch "$udid" "$bundle" "$@"; then
+    echo "::warning::$name: the app did not launch, nothing was recorded"
+    revive
+    return 0
+  fi
+  sleep 5
+  xcrun simctl io "$udid" recordVideo --codec h264 --force "$out/$name.mov" &
+  local recorder=$!
+  sleep "$seconds"
+  # An interrupt is how the recorder is told to finish the file.
+  kill -INT "$recorder" 2>/dev/null || true
+  local waited=0
+  while kill -0 "$recorder" 2>/dev/null; do
+    if [ "$waited" -ge 30 ]; then
+      kill -9 "$recorder" 2>/dev/null || true
+      echo "::warning::$name: the recording did not finish"
+      break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$recorder" 2>/dev/null || true
+  within 30 xcrun simctl terminate "$udid" "$bundle" || true
+  sleep 1
+}
+
 # shoot <file name> <launch arguments...>
 # A screen that was not shot is tried once more, after the simulator has been looked at and, where
 # it went down, booted again. One that fails twice is passed over with a warning: the screens after
@@ -183,6 +220,10 @@ for language in uk en; do
   shoot "$language-22-film-plank" "${locale[@]}" -film 1 -screen session -skips 14
   shoot "$language-26-film-side" "${locale[@]}" -film 1 -screen session -skips 22
   shoot "$language-27-film-second-side" "${locale[@]}" -film 1 -screen session -skips 22 -mirrored 1
+  # The figure in motion, recorded: the jumping jack, the quickest movement of the first program.
+  if [ "$language" = "uk" ]; then
+    film "$language-28-moving" 6 "${locale[@]}" -screen session
+  fi
   # The last three seconds of a stretch: the figure is gone, the ring is three arcs in the accent
   # and the digit stands inside. `-final 3` holds the count at three; at one, two arcs are out.
   shoot "$language-23-final-three" "${locale[@]}" -screen session -final 3

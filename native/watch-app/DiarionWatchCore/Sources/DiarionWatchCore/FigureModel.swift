@@ -46,6 +46,34 @@ public struct FigureModel: @unchecked Sendable {
         public let triangleCount: Int
     }
 
+    /// The whole body as one mesh: the vertices of every surface in one row, and each surface's
+    /// triangles counting the vertices of that row. It is what a renderer is given, so that the
+    /// body hangs on the skeleton once and not surface by surface: drawn as seven meshes of
+    /// their own, the two smallest, every vertex of which hangs on one joint, came out of
+    /// SceneKit with threads drawn from the eyes to the middle of the floor.
+    public struct Body: @unchecked Sendable {
+        /// What is drawn in one colour.
+        public struct Surface: @unchecked Sendable {
+            public let name: String
+            /// Red, green and blue in linear light.
+            public let color: SIMD3<Float>
+            /// 32-bit numbers, three a triangle: places in the body's row of vertices.
+            public let triangles: Data
+            public let triangleCount: Int
+        }
+
+        public let vertexCount: Int
+        /// Three floats a vertex.
+        public let positions: Data
+        /// Three floats a vertex.
+        public let normals: Data
+        /// Four 16-bit numbers a vertex: places in `FigureModel.joints`.
+        public let jointIndices: Data
+        /// Four floats a vertex.
+        public let jointWeights: Data
+        public let surfaces: [Surface]
+    }
+
     public let nodes: [Node]
     /// The nodes that are joints of the skeleton, in the order the surfaces count them.
     public let joints: [Int]
@@ -142,6 +170,36 @@ public struct FigureModel: @unchecked Sendable {
         }
         self.clipNames = names
         self.clipPlaces = places
+    }
+
+    /// The surfaces put end to end as one mesh.
+    public func body() -> Body {
+        var positions = Data()
+        var normals = Data()
+        var jointIndices = Data()
+        var jointWeights = Data()
+        var surfaces: [Body.Surface] = []
+        var before = 0
+        for part in parts {
+            positions.append(part.positions)
+            normals.append(part.normals)
+            jointIndices.append(part.jointIndices)
+            jointWeights.append(part.jointWeights)
+
+            let shift = UInt32(before)
+            let places: [UInt32] = part.triangles.withUnsafeBytes { raw in
+                (0..<part.triangleCount * 3).map { place in
+                    raw.loadUnaligned(fromByteOffset: place * 4, as: UInt32.self) + shift
+                }
+            }
+            surfaces.append(Body.Surface(
+                name: part.surface, color: part.color,
+                triangles: FigureModel.bytes(of: places), triangleCount: part.triangleCount))
+            before += part.vertexCount
+        }
+        return Body(
+            vertexCount: before, positions: positions, normals: normals,
+            jointIndices: jointIndices, jointWeights: jointWeights, surfaces: surfaces)
     }
 
     /// True when the model has a movement of this name.
