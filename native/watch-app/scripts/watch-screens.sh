@@ -72,23 +72,73 @@ within() {
   wait "$pid"
 }
 
-# shoot <file name> <launch arguments...>
-# A screen that would not launch or would not be shot is passed over with a warning: the screens
-# after it are still worth having.
-shoot() {
+# what_went_down: the newest crash reports of the runner. A simulator that goes down in the middle
+# of the set says nothing itself (two runs of 2026-12-11 lost every screen after the twenty-second
+# that way); the report of the process that died is the only trace there is.
+what_went_down() {
+  local reports="$HOME/Library/Logs/DiagnosticReports"
+  echo "The newest crash reports on the runner:"
+  ls -t "$reports" 2>/dev/null | head -8 || true
+  local newest
+  newest="$(ls -t "$reports"/*.ips 2>/dev/null | head -1 || true)"
+  if [ -n "$newest" ]; then
+    echo "--- the beginning of $newest"
+    head -c 2500 "$newest" || true
+    echo
+  fi
+}
+
+# revive: says what went down, and boots the simulator again when it is no longer up.
+revive() {
+  what_went_down
+  local state
+  state="$(xcrun simctl list devices | grep "$udid" | head -1 || true)"
+  echo "The simulator now: $state"
+  case "$state" in
+    *"(Booted)"*) ;;
+    *)
+      within 120 xcrun simctl boot "$udid" || true
+      within 240 xcrun simctl bootstatus "$udid" -b || true
+      ;;
+  esac
+}
+
+# shoot_once <file name> <launch arguments...>: fails when the screen was not shot.
+shoot_once() {
   local name="$1"
   shift
   if ! within 60 xcrun simctl launch "$udid" "$bundle" "$@"; then
-    echo "::warning::$name: the app did not launch, the screen was not shot"
-    return 0
+    echo "$name: the app did not launch"
+    return 1
   fi
   sleep 7
+  local shot=0
   if ! within 40 xcrun simctl io "$udid" screenshot "$out/$name.png"; then
-    echo "::warning::$name: the screenshot did not come, the screen was not shot"
+    echo "$name: the screenshot did not come"
     rm -f "$out/$name.png"
+    shot=1
   fi
   within 30 xcrun simctl terminate "$udid" "$bundle" || true
   sleep 1
+  return "$shot"
+}
+
+# shoot <file name> <launch arguments...>
+# A screen that was not shot is tried once more, after the simulator has been looked at and, where
+# it went down, booted again. One that fails twice is passed over with a warning: the screens after
+# it are still worth having.
+shoot() {
+  local name="$1"
+  shift
+  if shoot_once "$name" "$@"; then
+    return 0
+  fi
+  revive
+  if shoot_once "$name" "$@"; then
+    return 0
+  fi
+  echo "::warning::$name: the screen was not shot"
+  revive
 }
 
 for language in uk en; do

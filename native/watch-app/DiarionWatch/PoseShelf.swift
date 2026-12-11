@@ -163,8 +163,10 @@ final class PoseShelf {
     }
 
     /// Cuts the picture of a film into its frames. The picture is unpacked once, into plain
-    /// pixels: a frame cut out of those costs nothing, where a frame cut out of the JPEG itself
-    /// would have it unpacked again each time the frame is drawn.
+    /// pixels, and each frame is copied out of those into a small picture of its own. A frame
+    /// that is only a window into the strip keeps the whole strip behind it, ten megabytes of a
+    /// long film, and what the drawing system then holds for each frame shown is its own affair;
+    /// a frame of its own is its two hundred pixels square and nothing more.
     private static func cut(_ film: PoseFilm) -> ShelfFilm? {
         guard let strip = UIImage(data: film.picture)?.cgImage else {
             return nil
@@ -177,8 +179,10 @@ final class PoseShelf {
         }
 
         var frames: [UIImage] = []
+        frames.reserveCapacity(film.frames)
         for index in 0..<film.frames {
-            guard let frame = pixels.cropping(to: CGRect(x: index * width, y: 0, width: width, height: height)) else {
+            guard let window = pixels.cropping(to: CGRect(x: index * width, y: 0, width: width, height: height)),
+                  let frame = plainPixels(of: window) else {
                 return nil
             }
             frames.append(UIImage(cgImage: frame))
