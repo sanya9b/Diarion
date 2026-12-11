@@ -97,6 +97,15 @@ final class PoseFilmTests: XCTestCase {
         XCTAssertEqual(late.share, 0.8, accuracy: 0.0001)
     }
 
+    func testAFilmWithFramesEnoughOfItsOwnIsShownAsItIs() {
+        // Sixty frames in two seconds: thirty a second, as often as the dial is drawn.
+        XCTAssertEqual(PoseFilm.place(at: 0.05, of: 60, lasting: 2), PoseFilm.Place(frame: 1, next: 2, share: 0))
+        // Forty-eight in two seconds are twenty-four a second: enough still.
+        XCTAssertEqual(PoseFilm.place(at: 0.06, of: 48, lasting: 2).share, 0)
+        // Forty-seven are not: the frame that comes shows through.
+        XCTAssertGreaterThan(PoseFilm.place(at: 0.06, of: 47, lasting: 2).share, 0)
+    }
+
     func testAfterTheLastFrameTheFirstComesThroughIt() {
         XCTAssertEqual(PoseFilm.place(at: 1.875, of: 8, lasting: 2), PoseFilm.Place(frame: 7, next: 0, share: 0.5))
         XCTAssertEqual(PoseFilm.place(at: 20.375, of: 8, lasting: 2), PoseFilm.Place(frame: 1, next: 2, share: 0.5),

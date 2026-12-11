@@ -78,7 +78,7 @@ public class WatchShippedFilmsTests
     [Fact]
     public void EveryFilm_HasTheFramesAMovementFlowsWith()
     {
-        // The page draws fifteen frames for a second of a movement, no fewer than twelve and no
+        // The page draws thirty frames for a second of a movement, no fewer than twelve and no
         // more than a film holds (FILM_RATE, FILM_LEAST and FILM_MOST of tools/figure/web/src/viewer.js).
         // A pack drawn before that, at eight a second and twenty-four at most, stepped on the
         // watch like a slide show (the owner's word, 2026-12-11). The length here is the film's
@@ -87,10 +87,11 @@ public class WatchShippedFilmsTests
         {
             var info = WatchFilm.Read(film)!;
             var expected = Math.Clamp(
-                (int)Math.Round(info.Milliseconds / 1000.0 * 15, MidpointRounding.AwayFromZero), 12, WatchFilm.MostFrames);
+                (int)Math.Round(info.Milliseconds / 1000.0 * 30, MidpointRounding.AwayFromZero), 12, WatchFilm.MostFrames);
 
             info.Frames.Should().BeInRange(expected - 1, expected + 1,
-                "{0} takes {1} ms, and the watch shows it at fifteen frames a second; {2}", id, info.Milliseconds, HowTo);
+                "{0} takes {1} ms, and a film has thirty frames for a second of it, up to the most a film holds; {2}",
+                id, info.Milliseconds, HowTo);
         }
     }
 

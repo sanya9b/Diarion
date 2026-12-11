@@ -85,10 +85,11 @@ public struct PoseFilm: Sendable, Equatable {
     }
 
     /// Where a film stands at a moment: the frame that is on, the frame that comes after it (the
-    /// film goes round), and how far the film has come from the one to the other, from nought up
-    /// to one. The dial shows the second through the first by that much, so that a movement flows
-    /// where its frames alone would step (the owner's word, 2026-12-11: the animation on the
-    /// watch lagged badly).
+    /// film goes round), and how far in the second is shown through the first, from nought up to
+    /// one. For a slow film that is how far it has come from the one to the other, so that the
+    /// movement flows where its frames alone would step (the owner's word, 2026-12-11: the
+    /// animation on the watch lagged badly). For a film with frames enough of its own it is
+    /// nought: see `flowingFramesASecond`.
     public struct Place: Equatable, Sendable {
         public let frame: Int
         public let next: Int
@@ -101,6 +102,11 @@ public struct PoseFilm: Sendable, Equatable {
         }
     }
 
+    /// A film with this many frames a second, or more, has frames enough of its own, and they
+    /// are shown as they are. Such a film is a quick movement, and two frames of a quick
+    /// movement laid over one another are two arms where there is one.
+    public static let flowingFramesASecond: Double = 24
+
     /// Where a film of so many frames that takes so long stands, this many seconds into it.
     public static func place(at time: Double, of frames: Int, lasting seconds: Double) -> Place {
         guard frames > 1, seconds > 0, time.isFinite, time > 0 else {
@@ -109,7 +115,12 @@ public struct PoseFilm: Sendable, Equatable {
 
         let along = time.truncatingRemainder(dividingBy: seconds) / seconds * Double(frames)
         let frame = min(frames - 1, max(0, Int(along)))
-        return Place(frame: frame, next: (frame + 1) % frames, share: min(1, max(0, along - Double(frame))))
+        let next = (frame + 1) % frames
+        guard Double(frames) / seconds < flowingFramesASecond else {
+            return Place(frame: frame, next: next, share: 0)
+        }
+
+        return Place(frame: frame, next: next, share: min(1, max(0, along - Double(frame))))
     }
 }
 

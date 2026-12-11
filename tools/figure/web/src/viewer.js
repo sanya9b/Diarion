@@ -589,12 +589,13 @@ function poseBox() {
 
 // A film is a clip gone through once, in a row of frames. This many frames for a second of the
 // clip, and no fewer and no more than these for a whole one. At eight a second the movement on
-// the watch stepped like a slide show (the owner's word, 2026-12-11); at fifteen, with each frame
-// shown through the one before it, it flows. The most is what the format of a film allows
-// (WatchFilm.MostFrames): a clip longer than four seconds is a slow one, and its frames stand
-// further apart. A pack of all the films is about ten megabytes, and it has to get to a watch
-// over Bluetooth.
-const FILM_RATE = 15;
+// the watch stepped like a slide show (the owner's word, 2026-12-11). Thirty is as often as the
+// watch draws: a quick movement, which is a short clip, has a frame for every drawing. The most
+// is what the format of a film allows (WatchFilm.MostFrames): a clip longer than two seconds is
+// a slower movement, its frames stand further apart, and the watch shows each of them through
+// the one before it. A pack of all the films is about thirteen megabytes, and it has to get to
+// a watch over Bluetooth.
+const FILM_RATE = 30;
 const FILM_LEAST = 12;
 const FILM_MOST = 64;
 const FILM_QUALITY = 0.8;
