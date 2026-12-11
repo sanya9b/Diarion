@@ -1,0 +1,7 @@
+# What the films in DiarionWatch/Films/exercise-films.bin were drawn from (spec 22, D12): the
+# SHA-256 of the figure's model, motions and all, as it was then. Diarion.Tests/WatchShippedFilmsTests.cs
+# fails when the model has changed since, and says how the films are drawn anew. A change to how
+# the page draws a figure (Resources/Raw/figure/figure.js) calls for the same, though nothing
+# checks that. After drawing, put the new number here:
+#   sha256sum Resources/Raw/figure/figure-b.glb
+figure-b.glb fad57c11dccb98827dde7b9c756cbf1c975e88facd41aced83d2116e63cc78e0

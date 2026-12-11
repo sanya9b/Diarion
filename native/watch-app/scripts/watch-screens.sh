@@ -116,16 +116,17 @@ for language in uk en; do
   shoot "$language-16-plan-and-own" "${locale[@]}" -phonePlan core -phoneBuilt 1
   shoot "$language-17-own-start" "${locale[@]}" -phoneBuilt 1 -own 1 -screen start
   shoot "$language-18-plan-start" "${locale[@]}" -phonePlan classic-circuit -screen start
-  # A stretch with the figure doing the exercise inside the ring of the countdown. The simulator
-  # has no phone to send the films, so a stand-in shows where the figure goes: with a short name,
-  # with the longest one, and in a rest, where it is the exercise that comes.
-  # `-film 1` holds the film on the screen whatever second it is.
-  shoot "$language-19-film" "${locale[@]}" -poses 1 -film 1 -screen session
-  shoot "$language-20-film-long-name" "${locale[@]}" -poses 1 -film 1 -screen session -skips 16
-  shoot "$language-22-film-rest" "${locale[@]}" -poses 1 -film 1 -screen session -skips 1
+  # The figure doing the exercise inside the ring of the countdown, from the films that ship in
+  # the app; the session screens above show it too, at whatever moment the clock had come to.
+  # `-film <seconds>` holds a film that far into it: the jumping jack at its tallest, arms up,
+  # where the ring would cut a figure first; then the push-up and the plank, done lying, the
+  # widest figures there are.
+  shoot "$language-19-film-arms-up" "${locale[@]}" -film 0.66 -screen session
+  shoot "$language-20-film-floor" "${locale[@]}" -film 1 -screen session -skips 4
+  shoot "$language-22-film-plank" "${locale[@]}" -film 1 -screen session -skips 14
   # The last three seconds of a stretch: the figure is gone, the ring is three arcs in the accent
   # and the digit stands inside. `-final 3` holds the count at three; at one, two arcs are out.
-  shoot "$language-23-final-three" "${locale[@]}" -poses 1 -film 1 -screen session -final 3
+  shoot "$language-23-final-three" "${locale[@]}" -screen session -final 3
   shoot "$language-24-final-one" "${locale[@]}" -screen session -skips 1 -final 1
   # What the watch-face complication is made of, on a screen of the app: nothing can put a
   # complication on a simulator's face from a script.

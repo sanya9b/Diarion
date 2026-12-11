@@ -83,8 +83,10 @@ struct SessionScreen: View {
 /// after build 66). A dial: the ring of the countdown, and inside it the figure doing the exercise
 /// from the first second of the stretch; in a rest, the exercise that comes. For the last three
 /// seconds the figure is taken away and the dial counts them in the accent, a third of the ring
-/// going out with each. Without a film from the phone the seconds stand inside the ring; with a
-/// still pose from a pack of an earlier build the ring makes room for it, as it did then.
+/// going out with each. The films ship with the app, and the person's own figure, once the phone
+/// has sent it, stands in their place (`PoseShelf`). For an exercise with no film the seconds
+/// stand inside the ring; with a still pose from a pack of an early build the ring makes room for
+/// it, as it did then.
 struct SessionProgressView: View {
     /// How much of the ring's width the figure takes. Its frame is a square, and the ring's inside
     /// is a circle: at this size the corners of the frame, where a figure seldom reaches, are cut.
@@ -94,7 +96,7 @@ struct SessionProgressView: View {
     let state: WorkoutSessionState
     /// Beats a minute, when Health measures them.
     let heartRate: Double?
-    /// What the phone has sent of the exercise the stretch names; nil when it has sent nothing.
+    /// What the shelf has of the exercise the stretch names; nil when it has nothing.
     let picture: ShelfPicture?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -177,9 +179,9 @@ struct SessionProgressView: View {
         }
 
         #if targetEnvironment(simulator)
-        // For the screens CI shoots: the film or the seconds as asked for, not as the clock says.
-        if PoseShelf.showsStandIns {
-            return PoseShelf.showsFilmFace ? 1 : nil
+        // For the screens CI shoots: the film held at the moment asked for, wherever the clock is.
+        if PoseShelf.heldFilmTime > 0 {
+            return PoseShelf.heldFilmTime
         }
         #endif
 

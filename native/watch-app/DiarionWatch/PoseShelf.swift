@@ -23,19 +23,29 @@ struct ShelfFilm {
     }
 }
 
-/// What the shelf has of an exercise: a film, or the still pose a pack of an earlier build held.
+/// What the shelf has of an exercise: a film, or the still pose a pack of an early build held.
 enum ShelfPicture {
     case film(ShelfFilm)
     case still(UIImage)
 }
 
-/// What the watch shows of an exercise (spec 22, D12): the person's own figure in the person's own
-/// colours doing the movement, drawn on the phone and sent as one pack of films. The pack lies in
-/// the app's own folder as it came; a film is read out of it, and cut into its frames, when a
-/// session first shows that exercise. Without a pack the session shows the countdown alone.
+/// What the watch shows of an exercise (spec 22, D12): a figure doing the movement. Two packs of
+/// films stand behind it. One ships inside the app: every exercise, done by the figure as it is
+/// before a person has changed anything about it, so the movement is there from the first launch
+/// and with no phone in reach. The other is the person's own figure in the person's own colours,
+/// drawn on the phone and sent as one file; it lies in the app's own folder as it came, and once
+/// it is there its films are the ones shown. A film is read out of its pack, and cut into its
+/// frames, when a session first shows that exercise.
 /// Used from the main thread only, except `stagingPlace`, which only names a file.
 final class PoseShelf {
+    /// The pack inside the app: `Films/exercise-films.bin` of the project.
+    static let shippedPack = (name: "exercise-films", kind: "bin")
+
+    /// The pack the phone sent; nil until one has come.
     private var pack: PosePack?
+
+    /// The pack that ships with the app.
+    private let shipped: PosePack?
 
     /// What was shown last, newest last. Two are kept, the exercise being done and the one that
     /// comes: a film is a few megabytes of pixels once it is cut.
@@ -46,30 +56,26 @@ final class PoseShelf {
 
     init() {
         pack = PoseShelf.read(PoseShelf.place(named: "poses.bin"))
+        shipped = PoseShelf.read(
+            Bundle.main.url(forResource: PoseShelf.shippedPack.name, withExtension: PoseShelf.shippedPack.kind))
     }
 
-    /// The name of the pack on the shelf; nil when there is none. The phone is told it, and sends
-    /// another pack only when this is not the one it would send.
+    /// The name of the pack the phone sent; nil when none has come. The phone is told it, and
+    /// sends another pack only when this is not the one it would send. The pack that ships with
+    /// the app has no say here: the phone is to send the person's own figure all the same.
     var packName: String? {
         pack?.name
     }
 
-    /// The film of an exercise, or its still pose from a pack of an earlier build; nil when the
-    /// phone has sent neither.
+    /// The film of an exercise; nil for an exercise neither pack has anything of.
     func picture(of exerciseId: String) -> ShelfPicture? {
-        #if targetEnvironment(simulator)
-        if PoseShelf.showsStandIns {
-            return PoseShelf.standInFilm.map { ShelfPicture.film($0) }
-        }
-        #endif
-
         if let kept = shown.first(where: { $0.id == exerciseId }) {
             return kept.picture
         }
         guard !missing.contains(exerciseId) else {
             return nil
         }
-        guard let data = pack?.picture(of: exerciseId), let picture = PoseShelf.picture(from: data) else {
+        guard let picture = find(exerciseId) else {
             missing.insert(exerciseId)
             return nil
         }
@@ -79,6 +85,25 @@ final class PoseShelf {
             shown.removeFirst()
         }
         return picture
+    }
+
+    /// The person's own film when the phone has sent one; else the film that ships with the app;
+    /// else the still pose that a pack of an early build held.
+    private func find(_ exerciseId: String) -> ShelfPicture? {
+        let own = PoseShelf.picture(of: exerciseId, in: pack)
+        if case .film? = own {
+            return own
+        }
+
+        return PoseShelf.picture(of: exerciseId, in: shipped) ?? own
+    }
+
+    private static func picture(of exerciseId: String, in pack: PosePack?) -> ShelfPicture? {
+        guard let data = pack?.picture(of: exerciseId) else {
+            return nil
+        }
+
+        return picture(from: data)
     }
 
     /// Takes a pack that has just arrived in place of the one on the shelf. False when the file is
@@ -169,7 +194,7 @@ final class PoseShelf {
     }
 
     /// Plain pixels to draw into, with no transparency: the films stand on black.
-    fileprivate static func canvas(width: Int, height: Int) -> CGContext? {
+    private static func canvas(width: Int, height: Int) -> CGContext? {
         CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
@@ -178,44 +203,9 @@ final class PoseShelf {
 
 #if targetEnvironment(simulator)
 extension PoseShelf {
-    /// For the screens CI shoots on a simulator, which has no phone to send a pack: `-poses 1` at
-    /// launch puts a stand-in film where the phone's would be, to show how the screen is laid out
-    /// with one. Never compiled for a watch.
-    static let showsStandIns = UserDefaults.standard.bool(forKey: "poses")
-
-    /// `-film 1` beside it: the screen shows the film whatever second of the stretch it is, and
-    /// without it the countdown. A screenshot cannot wait for the right second.
-    static let showsFilmFace = UserDefaults.standard.bool(forKey: "film")
-
-    /// A plain figure on black that bends its knees and straightens again, eight frames of it,
-    /// drawn here: nothing of the person's own figure exists on a simulator.
-    static let standInFilm: ShelfFilm? = {
-        let side = 200
-        var frames: [UIImage] = []
-        for step in 0..<8 {
-            guard let context = PoseShelf.canvas(width: side, height: side) else {
-                return nil
-            }
-
-            context.setFillColor(gray: 0, alpha: 1)
-            context.fill(CGRect(x: 0, y: 0, width: side, height: side))
-
-            // Down and up again. The drawing counts from the bottom: the feet stay where they
-            // are, and everything above them comes down by as much as the knees bend.
-            let bend = CGFloat(step <= 4 ? step : 8 - step) * 10
-            context.setFillColor(gray: 0.92, alpha: 1)
-            context.fillEllipse(in: CGRect(x: 82, y: 148 - bend, width: 36, height: 36))
-            context.fill(CGRect(x: 78, y: 86 - bend, width: 44, height: 58))
-            context.fill(CGRect(x: 78, y: 20, width: 16, height: 62 - bend))
-            context.fill(CGRect(x: 106, y: 20, width: 16, height: 62 - bend))
-
-            guard let frame = context.makeImage() else {
-                return nil
-            }
-            frames.append(UIImage(cgImage: frame))
-        }
-
-        return ShelfFilm(frames: frames, seconds: 2, poster: 4)
-    }()
+    /// For the screens CI shoots on a simulator: `-film 1.5` at launch holds every film at that
+    /// many seconds into it, wherever the clock has come to. A screenshot cannot wait for the
+    /// right moment of a movement. Nought when not asked for. Never compiled for a watch.
+    static let heldFilmTime = UserDefaults.standard.double(forKey: "film")
 }
 #endif

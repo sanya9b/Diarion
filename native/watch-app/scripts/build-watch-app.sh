@@ -97,10 +97,12 @@ esac
 
 # The catalogue and the words: without the first the watch has no list of workouts, without the
 # second it shows keys where words belong. And the two beeps of the last seconds of a stretch:
-# without them a session is silent, and nobody would know before it is on a wrist.
+# without them a session is silent, and nobody would know before it is on a wrist. And the films
+# of the exercises: without them no figure moves on the watch until the phone has drawn and sent
+# its own.
 for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Localizable.strings \
                 en.lproj/InfoPlist.strings uk.lproj/InfoPlist.strings \
-                beep-short.wav beep-long.wav; do
+                beep-short.wav beep-long.wav exercise-films.bin; do
   if [ ! -s "$app/$resource" ]; then
     echo "$resource is missing from the bundle"
     failed=1
@@ -108,6 +110,10 @@ for resource in workout-catalog.json en.lproj/Localizable.strings uk.lproj/Local
 done
 if ! cmp -s "$app/workout-catalog.json" "$dir/../../Diarion.Core/Resources/Workouts/workout-catalog.json"; then
   echo "The catalogue in the bundle is not the phone app's catalogue"
+  failed=1
+fi
+if ! cmp -s "$app/exercise-films.bin" "$dir/DiarionWatch/Films/exercise-films.bin"; then
+  echo "The films in the bundle are not the films of the repository"
   failed=1
 fi
 for language in en uk; do

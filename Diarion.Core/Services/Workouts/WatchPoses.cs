@@ -148,8 +148,10 @@ public static class WatchPosePack
 
 /// <summary>
 /// What the watch shows of an exercise between the countdowns at its two ends (spec 22, D12): a
-/// film of the person's own figure in the person's own colours (D17) doing the movement, so nothing
-/// of it ships with the app. The phone draws the films (<see cref="WatchFilm"/>) with the page that
+/// film of the person's own figure in the person's own colours (D17) doing the movement. The watch
+/// app ships with the films of the figure as it is before a person changes anything, so that the
+/// movement is there without the phone (<c>native/watch-app/DiarionWatch/Films</c>); these are the
+/// person's own, shown in their place. The phone draws the films (<see cref="WatchFilm"/>) with the page that
 /// draws the list's pictures, on black and at the watch's size, keeps them in its cache, and hands
 /// them to the watch as one pack. (They were still poses at first, hence the names here.)
 /// <para>

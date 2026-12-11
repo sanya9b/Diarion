@@ -7,10 +7,10 @@ import Foundation
 ///     {"pack":"…","pictures":[{"id":"plank","length":812},{"id":"squat","length":790}]}
 ///     …the bytes of the first picture, then of the second…
 ///
-/// The poses are the person's own figure in the person's own colours, so none of them ship with the
-/// app: the phone draws them and sends the whole set as one file. The phone writes it with
-/// `WatchPosePack.Write` of Diarion.Core; the two are held to the same example in
-/// `Diarion.Tests/Fixtures/watch-messages`.
+/// The person's own figure in the person's own colours is drawn on the phone, which sends the whole
+/// set as one file. The figure as it is before a person changes anything ships inside the watch app
+/// as a file of the same kind (`PoseShelf`). The phone writes a pack with `WatchPosePack.Write` of
+/// Diarion.Core; the two are held to the same example in `Diarion.Tests/Fixtures/watch-messages`.
 ///
 /// The bytes are kept as they came, which may be a file mapped into memory: a picture is copied out
 /// only when it is asked for.

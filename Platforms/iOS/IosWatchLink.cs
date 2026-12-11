@@ -119,13 +119,25 @@ public sealed class IosWatchLink : WCSessionDelegate, IWatchStateSink, IWatchPos
 
         var session = WCSession.DefaultSession;
 
-        // One pack on its way is enough: an older one still waiting would arrive only to be replaced.
+        using var key = new NSString(WatchPosePack.MetadataKey);
+
+        // One pack on its way is enough: another one still waiting would arrive only to be
+        // replaced. The same pack is left to arrive: handing it over again would send it back to
+        // the start each time the app is opened, and a pack is megabytes over Bluetooth.
+        var onItsWay = false;
         foreach (var earlier in session.OutstandingFileTransfers)
         {
+            if (!onItsWay && earlier.Transferring && (earlier.File?.Metadata?[key] as NSString)?.ToString() == pack)
+            {
+                onItsWay = true;
+                continue;
+            }
+
             earlier.Cancel();
         }
 
-        using var key = new NSString(WatchPosePack.MetadataKey);
+        if (onItsWay) return true;
+
         using var name = new NSString(pack);
         using var metadata = new NSDictionary<NSString, NSObject>(key, name);
         using var url = NSUrl.FromFilename(file);
