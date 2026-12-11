@@ -24,6 +24,12 @@ struct ShelfFilm {
     var still: UIImage {
         frames[min(max(poster, 0), frames.count - 1)]
     }
+
+    /// What a dimmed dial shows in this second of a stretch: one pose of the film
+    /// (`PoseFilm.quietFrame`).
+    func quiet(inSecond second: Int) -> UIImage {
+        frames[PoseFilm.quietFrame(inSecond: second, of: frames.count, lasting: seconds, poster: poster)]
+    }
 }
 
 /// What the shelf has of an exercise: a film, or the still pose a pack of an early build held.
@@ -38,8 +44,14 @@ enum ShelfPicture {
 /// and with no phone in reach. The other is the person's own figure in the person's own colours,
 /// drawn on the phone and sent as one file; it lies in the app's own folder as it came, and once
 /// it is there its films are the ones shown. A film is read out of its pack, and cut into its
-/// frames, when a session first shows that exercise.
-/// Used from the main thread only, except `stagingPlace`, which only names a file.
+/// frames, when a session first asks for that exercise, and for the exercise that comes a little
+/// ahead of its turn.
+///
+/// Used from the main thread only, except `stagingPlace`, which only names a file. The cutting
+/// itself is done on a queue of its own (the owner's word, 2026-12-11: the timer freezes and
+/// comes back): unpacking the picture of a long film takes a watch a moment, and on the main
+/// thread that moment is a countdown standing still. Until a film is cut the shelf has nothing
+/// of the exercise, and the dial shows its seconds.
 final class PoseShelf {
     /// The pack inside the app: `Films/exercise-films.bin` of the project.
     static let shippedPack = (name: "exercise-films", kind: "bin")
@@ -57,6 +69,18 @@ final class PoseShelf {
     /// Exercises the pack has nothing usable of: not looked up again on every redraw.
     private var missing: Set<String> = []
 
+    /// Exercises whose film is being cut at this moment.
+    private var cutting: Set<String> = []
+
+    /// The exercise the dial asked for last: its film is not the one that makes room for another.
+    private var onTheDial: String?
+
+    /// Counts the packs taken. A film cut out of a pack that was replaced meanwhile is not kept.
+    private var packsTaken = 0
+
+    /// Where films are cut, one after another.
+    private static let workshop = DispatchQueue(label: "org.diarion.watch.films", qos: .userInitiated)
+
     init() {
         pack = PoseShelf.read(PoseShelf.place(named: "poses.bin"))
         shipped = PoseShelf.read(
@@ -70,43 +94,72 @@ final class PoseShelf {
         pack?.name
     }
 
-    /// The film of an exercise; nil for an exercise neither pack has anything of.
+    /// The film of the exercise on the dial; nil for an exercise neither pack has anything of,
+    /// and for one whose film is still being cut: it is there a moment later, and the dial asks
+    /// again with every redraw.
     func picture(of exerciseId: String) -> ShelfPicture? {
+        onTheDial = exerciseId
         if let kept = shown.first(where: { $0.id == exerciseId }) {
             return kept.picture
         }
-        guard !missing.contains(exerciseId) else {
-            return nil
+
+        prepare(exerciseId)
+        return nil
+    }
+
+    /// Has the film of an exercise cut, when it is neither kept nor being cut already. Asked ahead
+    /// of the exercise's turn, the film stands ready when the dial wants it.
+    func prepare(_ exerciseId: String) {
+        guard !missing.contains(exerciseId), !cutting.contains(exerciseId),
+              !shown.contains(where: { $0.id == exerciseId }) else {
+            return
         }
-        guard let picture = find(exerciseId) else {
+
+        let own = pack?.picture(of: exerciseId)
+        let shipped = self.shipped?.picture(of: exerciseId)
+        guard own != nil || shipped != nil else {
             missing.insert(exerciseId)
-            return nil
+            return
+        }
+
+        cutting.insert(exerciseId)
+        let taken = packsTaken
+        PoseShelf.workshop.async { [weak self] in
+            let picture = PoseShelf.choose(own: own, shipped: shipped)
+            DispatchQueue.main.async {
+                self?.keep(exerciseId, cutAs: picture, fromPacks: taken)
+            }
+        }
+    }
+
+    /// A film has been cut: it is kept, and the oldest of the others makes room for it.
+    private func keep(_ exerciseId: String, cutAs picture: ShelfPicture?, fromPacks taken: Int) {
+        // A pack came meanwhile: what was being cut out of the old one is nobody's.
+        guard taken == packsTaken else {
+            return
+        }
+
+        cutting.remove(exerciseId)
+        guard let picture = picture else {
+            missing.insert(exerciseId)
+            return
         }
 
         shown.append((id: exerciseId, picture: picture))
-        if shown.count > 2 {
-            shown.removeFirst()
+        while shown.count > 2 {
+            shown.remove(at: shown.firstIndex(where: { $0.id != onTheDial }) ?? 0)
         }
-        return picture
     }
 
     /// The person's own film when the phone has sent one; else the film that ships with the app;
-    /// else the still pose that a pack of an early build held.
-    private func find(_ exerciseId: String) -> ShelfPicture? {
-        let own = PoseShelf.picture(of: exerciseId, in: pack)
-        if case .film? = own {
-            return own
+    /// else the still pose that a pack of an early build held. Run on the workshop's queue.
+    private static func choose(own: Data?, shipped: Data?) -> ShelfPicture? {
+        let ownPicture = own.flatMap { picture(from: $0) }
+        if case .film? = ownPicture {
+            return ownPicture
         }
 
-        return PoseShelf.picture(of: exerciseId, in: shipped) ?? own
-    }
-
-    private static func picture(of exerciseId: String, in pack: PosePack?) -> ShelfPicture? {
-        guard let data = pack?.picture(of: exerciseId) else {
-            return nil
-        }
-
-        return picture(from: data)
+        return shipped.flatMap { picture(from: $0) } ?? ownPicture
     }
 
     /// Takes a pack that has just arrived in place of the one on the shelf. False when the file is
@@ -127,6 +180,8 @@ final class PoseShelf {
         pack = PoseShelf.read(place)
         shown = []
         missing = []
+        cutting = []
+        packsTaken += 1
         return pack != nil
     }
 

@@ -9,8 +9,13 @@ struct SessionScreen: View {
     private static let controlsPage = 0
     private static let progressPage = 1
 
+    /// How far into a stretch the film of the exercise after it is cut. Not at the very start:
+    /// the film on the dial has only just begun to run then.
+    private static let secondsBeforeTheNextFilm: Double = 3
+
     @EnvironmentObject private var app: AppModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @ObservedObject var session: SessionModel
 
     @State private var page = SessionScreen.firstPage
@@ -33,7 +38,42 @@ struct SessionScreen: View {
         content
             .onReceive(ticks) { _ in
                 session.tick(visible: scenePhase == .active)
+                prepareTheFilmThatComes()
             }
+            .onChange(of: isLuminanceReduced) { _, dimmed in
+                // As in the watch's own workout app: a dimmed screen shows the countdown, not
+                // the buttons one swipe away from it.
+                if dimmed {
+                    page = SessionScreen.progressPage
+                }
+            }
+    }
+
+    /// True while the wrist is down or the screen is covered (the owner's word, 2026-12-11: the
+    /// watch should not go dark in a workout). No app can hold the screen of a watch lit. What
+    /// the system gives a workout is a dimmed screen that it draws about once a second; the dial
+    /// then shows one pose of the exercise a second, where a film would stand still.
+    private var isQuiet: Bool {
+        #if targetEnvironment(simulator)
+        // For the screens CI shoots: `-dimmed 1` at launch shows the dial as a dimmed screen has it.
+        if UserDefaults.standard.bool(forKey: "dimmed") {
+            return true
+        }
+        #endif
+        return scenePhase != .active || isLuminanceReduced
+    }
+
+    /// A few seconds into a stretch, has the film of the exercise after this one cut, so that it
+    /// stands ready when its turn comes.
+    private func prepareTheFilmThatComes() {
+        let state = session.state
+        guard session.result == nil,
+              state.segmentElapsedSeconds >= SessionScreen.secondsBeforeTheNextFilm,
+              let next = state.nextExerciseId else {
+            return
+        }
+
+        app.poses.prepare(next)
     }
 
     @ViewBuilder
@@ -62,7 +102,8 @@ struct SessionScreen: View {
                 SessionProgressView(
                     timeline: session.timeline, state: session.state, readAt: session.stateReadAt,
                     heartRate: session.vitals.heartRate,
-                    picture: session.state.segment.flatMap { app.poses.picture(of: $0.exerciseId) })
+                    picture: session.state.segment.flatMap { app.poses.picture(of: $0.exerciseId) },
+                    quiet: isQuiet)
                     .tag(SessionScreen.progressPage)
             }
             .confirmationDialog(
@@ -109,6 +150,9 @@ struct SessionProgressView: View {
     let heartRate: Double?
     /// What the shelf has of the exercise the stretch names; nil when it has nothing.
     let picture: ShelfPicture?
+    /// True while the screen is dimmed or covered: the system draws it about once a second then,
+    /// and the dial shows a pose a second in the film's place.
+    let quiet: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -278,6 +322,8 @@ struct SessionProgressView: View {
     private func moving(_ film: ShelfFilm, from time: Double) -> some View {
         if reduceMotion {
             cell(film.still)
+        } else if quiet {
+            cell(film.quiet(inSecond: Int(time)))
         } else if isFilmHeld {
             blend(film, at: time)
         } else {

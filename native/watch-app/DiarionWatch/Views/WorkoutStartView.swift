@@ -65,6 +65,13 @@ struct WorkoutStartView: View {
                 }
             }
         }
+        .onAppear {
+            // The film of the first exercise is cut while the person reads the screen, so that
+            // the figure stands on the dial from the first second of the session.
+            if let first = library.timeline(of: workout, level: app.level)?.segments.first?.exerciseId {
+                app.poses.prepare(first)
+            }
+        }
     }
 
     private func note(_ key: String) -> some View {

@@ -48,7 +48,11 @@ final class SessionModel: ObservableObject {
 
     init(timeline: WorkoutTimeline, name: String, planDay: PhonePlanDay?, builtWorkout: PhoneBuiltWorkout?,
          withHealth: Bool) throws {
-        let engine = try WorkoutSessionEngine(timeline: timeline)
+        // Counted by a clock nobody sets (the owner's word, 2026-12-11: the timer freezes and
+        // comes back). The watch's time of day is corrected from the phone now and then, and the
+        // engine holds a session where it was for as long as the time of day is behind it.
+        let clock = SteadyClock()
+        let engine = try WorkoutSessionEngine(timeline: timeline, now: clock.now)
         self.engine = engine
         self.timeline = timeline
         self.name = name
