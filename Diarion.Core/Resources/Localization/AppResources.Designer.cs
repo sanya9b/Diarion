@@ -93,7 +93,6 @@ namespace Diarion.Resources.Localization {
         public static string MoodHourEmpty => ResourceManager.GetString("MoodHourEmpty", resourceCulture) ?? string.Empty;
         public static string BlockReflectionLabel => ResourceManager.GetString("BlockReflectionLabel", resourceCulture) ?? string.Empty;
         public static string SettingsTabProfile => ResourceManager.GetString("SettingsTabProfile", resourceCulture) ?? string.Empty;
-        public static string SettingsTabScreen => ResourceManager.GetString("SettingsTabScreen", resourceCulture) ?? string.Empty;
         public static string SettingsTabData => ResourceManager.GetString("SettingsTabData", resourceCulture) ?? string.Empty;
         public static string AddTimeLabel => ResourceManager.GetString("AddTimeLabel", resourceCulture) ?? string.Empty;
         public static string TimeLabel => ResourceManager.GetString("TimeLabel", resourceCulture) ?? string.Empty;
@@ -130,7 +129,6 @@ namespace Diarion.Resources.Localization {
         public static string GenderOther => ResourceManager.GetString("GenderOther", resourceCulture) ?? string.Empty;
         public static string AgeLabel => ResourceManager.GetString("AgeLabel", resourceCulture) ?? string.Empty;
         public static string BirthDateLabel => ResourceManager.GetString("BirthDateLabel", resourceCulture) ?? string.Empty;
-        public static string BirthDateNotSet => ResourceManager.GetString("BirthDateNotSet", resourceCulture) ?? string.Empty;
         public static string BirthDateSetAction => ResourceManager.GetString("BirthDateSetAction", resourceCulture) ?? string.Empty;
         public static string BirthDateClearAction => ResourceManager.GetString("BirthDateClearAction", resourceCulture) ?? string.Empty;
         public static string BirthDatePrivacyHint => ResourceManager.GetString("BirthDatePrivacyHint", resourceCulture) ?? string.Empty;
@@ -163,8 +161,6 @@ namespace Diarion.Resources.Localization {
         public static string CycleLateFormat => ResourceManager.GetString("CycleLateFormat", resourceCulture);
         public static string CycleHighVariabilityNote => ResourceManager.GetString("CycleHighVariabilityNote", resourceCulture);
         public static string CycleDisclaimer => ResourceManager.GetString("CycleDisclaimer", resourceCulture);
-        public static string SaveProfileButton => ResourceManager.GetString("SaveProfileButton", resourceCulture) ?? string.Empty;
-        public static string ProfileSavedMessage => ResourceManager.GetString("ProfileSavedMessage", resourceCulture) ?? string.Empty;
         public static string DeleteButton => ResourceManager.GetString("DeleteButton", resourceCulture) ?? string.Empty;
         public static string DeleteConfirmTitle => ResourceManager.GetString("DeleteConfirmTitle", resourceCulture) ?? string.Empty;
         public static string DeleteConfirmMsg => ResourceManager.GetString("DeleteConfirmMsg", resourceCulture) ?? string.Empty;
@@ -1228,12 +1224,6 @@ namespace Diarion.Resources.Localization {
             }
         }
 
-        public static string StreakForgivingHint {
-            get {
-                return ResourceManager.GetString("StreakForgivingHint", resourceCulture);
-            }
-        }
-
         public static string StatsPeriod {
             get {
                 return ResourceManager.GetString("StatsPeriod", resourceCulture);
@@ -1502,7 +1492,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("MinutesShort", resourceCulture) ?? string.Empty; }
         }
 
-
         public static string SecurityLabel {
             get { return ResourceManager.GetString("SecurityLabel", resourceCulture) ?? string.Empty; }
         }
@@ -1671,8 +1660,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("TourStatsTabsText", resourceCulture) ?? string.Empty; }
         }
 
-
-
         public static string TourStatsInfluencesTitle {
             get { return ResourceManager.GetString("TourStatsInfluencesTitle", resourceCulture) ?? string.Empty; }
         }
@@ -1705,20 +1692,8 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("TourSettingsPromptsText", resourceCulture) ?? string.Empty; }
         }
 
-        public static string TourSettingsSaveTitle {
-            get { return ResourceManager.GetString("TourSettingsSaveTitle", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string TourSettingsSaveText {
-            get { return ResourceManager.GetString("TourSettingsSaveText", resourceCulture) ?? string.Empty; }
-        }
-
         public static string SettingsPromptsTitle {
             get { return ResourceManager.GetString("SettingsPromptsTitle", resourceCulture) ?? string.Empty; }
-        }
-
-        public static string SettingsPromptsHint {
-            get { return ResourceManager.GetString("SettingsPromptsHint", resourceCulture) ?? string.Empty; }
         }
 
         public static string SettingsReflectionHint {
@@ -2167,7 +2142,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("FactorDailySpend", resourceCulture) ?? string.Empty; }
         }
 
-
         public static string SettingsCurrencyLabel {
             get { return ResourceManager.GetString("SettingsCurrencyLabel", resourceCulture) ?? string.Empty; }
         }
@@ -2200,60 +2174,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("StatsNoHypothesisHoldsHintFormat", resourceCulture) ?? string.Empty; }
         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         public static string SearchTitle {
             get { return ResourceManager.GetString("SearchTitle", resourceCulture) ?? string.Empty; }
         }
@@ -2261,7 +2181,6 @@ public static string ClearAllDataSuccessMsg {
         public static string SearchPlaceholder {
             get { return ResourceManager.GetString("SearchPlaceholder", resourceCulture) ?? string.Empty; }
         }
-
 
         public static string SearchScopeAll {
             get { return ResourceManager.GetString("SearchScopeAll", resourceCulture) ?? string.Empty; }
@@ -2274,7 +2193,6 @@ public static string ClearAllDataSuccessMsg {
         public static string SearchScopeNotes {
             get { return ResourceManager.GetString("SearchScopeNotes", resourceCulture) ?? string.Empty; }
         }
-
 
         public static string SearchResultsCountFormat {
             get { return ResourceManager.GetString("SearchResultsCountFormat", resourceCulture) ?? string.Empty; }
@@ -2291,19 +2209,6 @@ public static string ClearAllDataSuccessMsg {
         public static string QuickMenuSearch {
             get { return ResourceManager.GetString("QuickMenuSearch", resourceCulture) ?? string.Empty; }
         }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         public static string SnapshotPreviewTitle {
             get { return ResourceManager.GetString("SnapshotPreviewTitle", resourceCulture) ?? string.Empty; }
@@ -2589,8 +2494,6 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("EmptyStateSearchHint", resourceCulture) ?? string.Empty; }
         }
 
-
-
         public static string EmotionNeutral {
             get { return ResourceManager.GetString("EmotionNeutral", resourceCulture) ?? string.Empty; }
         }
@@ -2726,9 +2629,6 @@ public static string ClearAllDataSuccessMsg {
         public static string MoodClear {
             get { return ResourceManager.GetString("MoodClear", resourceCulture) ?? string.Empty; }
         }
-
-
-
 
         public static string MoodHourPickerTitle {
             get { return ResourceManager.GetString("MoodHourPickerTitle", resourceCulture) ?? string.Empty; }
@@ -4683,6 +4583,154 @@ public static string ClearAllDataSuccessMsg {
 
         public static string StatsWorkoutHistoryShowAllFormat {
             get { return ResourceManager.GetString("StatsWorkoutHistoryShowAllFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsTabDiary {
+            get { return ResourceManager.GetString("SettingsTabDiary", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsSavedNote {
+            get { return ResourceManager.GetString("SettingsSavedNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsLanguageLabel {
+            get { return ResourceManager.GetString("SettingsLanguageLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsThemeLabel {
+            get { return ResourceManager.GetString("SettingsThemeLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string ThemeNameLight {
+            get { return ResourceManager.GetString("ThemeNameLight", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string ThemeNameDark {
+            get { return ResourceManager.GetString("ThemeNameDark", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string ThemeNamePink {
+            get { return ResourceManager.GetString("ThemeNamePink", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string LanguageNameEnglish {
+            get { return ResourceManager.GetString("LanguageNameEnglish", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string LanguageNameUkrainian {
+            get { return ResourceManager.GetString("LanguageNameUkrainian", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsAboutYouNote {
+            get { return ResourceManager.GetString("SettingsAboutYouNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsGenderNote {
+            get { return ResourceManager.GetString("SettingsGenderNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsCycleNote {
+            get { return ResourceManager.GetString("SettingsCycleNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsCycleLengthNote {
+            get { return ResourceManager.GetString("SettingsCycleLengthNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlocksNote {
+            get { return ResourceManager.GetString("SettingsBlocksNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlockMoodNote {
+            get { return ResourceManager.GetString("SettingsBlockMoodNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlockSleepNote {
+            get { return ResourceManager.GetString("SettingsBlockSleepNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlockHealthNote {
+            get { return ResourceManager.GetString("SettingsBlockHealthNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlockFoodNote {
+            get { return ResourceManager.GetString("SettingsBlockFoodNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlockHabitsNote {
+            get { return ResourceManager.GetString("SettingsBlockHabitsNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBlockWorkoutsNote {
+            get { return ResourceManager.GetString("SettingsBlockWorkoutsNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsGuidedPromptNote {
+            get { return ResourceManager.GetString("SettingsGuidedPromptNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBudgetsNote {
+            get { return ResourceManager.GetString("SettingsBudgetsNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsPlannedNote {
+            get { return ResourceManager.GetString("SettingsPlannedNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsCurrencyNote {
+            get { return ResourceManager.GetString("SettingsCurrencyNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsAutoMigrateNote {
+            get { return ResourceManager.GetString("SettingsAutoMigrateNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsDailyReminderNote {
+            get { return ResourceManager.GetString("SettingsDailyReminderNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsReminderDenied {
+            get { return ResourceManager.GetString("SettingsReminderDenied", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsStreakForgivingNote {
+            get { return ResourceManager.GetString("SettingsStreakForgivingNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsStreakGraceNote {
+            get { return ResourceManager.GetString("SettingsStreakGraceNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsGuidesTitle {
+            get { return ResourceManager.GetString("SettingsGuidesTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsGuidesNote {
+            get { return ResourceManager.GetString("SettingsGuidesNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsSecurityNote {
+            get { return ResourceManager.GetString("SettingsSecurityNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsBiometricsNote {
+            get { return ResourceManager.GetString("SettingsBiometricsNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsDeleteTitle {
+            get { return ResourceManager.GetString("SettingsDeleteTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string SettingsDeleteNote {
+            get { return ResourceManager.GetString("SettingsDeleteNote", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StepperDecreaseFormat {
+            get { return ResourceManager.GetString("StepperDecreaseFormat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string StepperIncreaseFormat {
+            get { return ResourceManager.GetString("StepperIncreaseFormat", resourceCulture) ?? string.Empty; }
         }
     }
 }

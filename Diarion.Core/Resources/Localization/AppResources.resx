@@ -757,9 +757,6 @@
   <data name="SettingsTabProfile" xml:space="preserve">
     <value>Profile</value>
   </data>
-  <data name="SettingsTabScreen" xml:space="preserve">
-    <value>Screen</value>
-  </data>
   <data name="SettingsTabData" xml:space="preserve">
     <value>Data</value>
   </data>
@@ -839,16 +836,16 @@
     <value>Personal Settings</value>
   </data>
   <data name="GeneralInfoLabel" xml:space="preserve">
-    <value>GENERAL INFORMATION</value>
+    <value>About you</value>
   </data>
   <data name="NameLabel" xml:space="preserve">
-    <value>Name:</value>
+    <value>Name</value>
   </data>
   <data name="NamePlaceholder" xml:space="preserve">
     <value>Your name</value>
   </data>
   <data name="GenderLabel" xml:space="preserve">
-    <value>Gender:</value>
+    <value>Sex</value>
   </data>
   <data name="GenderNotSpecified" xml:space="preserve">
     <value>Not specified</value>
@@ -866,28 +863,22 @@
     <value>Age:</value>
   </data>
   <data name="WeightLabel" xml:space="preserve">
-    <value>Weight (kg):</value>
+    <value>Weight, kg</value>
   </data>
   <data name="HeightLabel" xml:space="preserve">
-    <value>Height (cm):</value>
+    <value>Height, cm</value>
   </data>
   <data name="MenstrualTrackingTitle" xml:space="preserve">
     <value>MENSTRUAL CALENDAR</value>
   </data>
   <data name="EnableTrackingLabel" xml:space="preserve">
-    <value>Enable tracking</value>
+    <value>Keep the cycle calendar</value>
   </data>
   <data name="CycleLengthLabel" xml:space="preserve">
-    <value>Average cycle length (days):</value>
+    <value>Cycle length, days</value>
   </data>
   <data name="PeriodLengthLabel" xml:space="preserve">
-    <value>Average period length (days):</value>
-  </data>
-  <data name="SaveProfileButton" xml:space="preserve">
-    <value>SAVE SETTINGS</value>
-  </data>
-  <data name="ProfileSavedMessage" xml:space="preserve">
-    <value>Settings successfully saved!</value>
+    <value>Period length, days</value>
   </data>
   <data name="CycleDayFormat" xml:space="preserve">
     <value>Day {0}</value>
@@ -1138,9 +1129,6 @@
   <data name="StreakGraceDaysLabel" xml:space="preserve">
     <value>Missed days allowed</value>
   </data>
-  <data name="StreakForgivingHint" xml:space="preserve">
-    <value>Your streak survives this many missed days before it resets.</value>
-  </data>
   <data name="StatsPeriod" xml:space="preserve">
     <value>Period</value>
   </data>
@@ -1193,7 +1181,7 @@
     <value>TASKS</value>
   </data>
   <data name="AutoMigrateTasksLabel" xml:space="preserve">
-    <value>Auto-migrate uncompleted tasks to next day</value>
+    <value>Carry unfinished tasks over</value>
   </data>
   <data name="WishlistTitle" xml:space="preserve">
     <value>Want, Wish, Get</value>
@@ -1268,7 +1256,7 @@
     <value>Delete</value>
   </data>
   <data name="SettingsBudgetsToggle" xml:space="preserve">
-    <value>Show budgets in Finance</value>
+    <value>Budgets</value>
   </data>
   <data name="DefaultAccountName" xml:space="preserve">
     <value>Main</value>
@@ -1511,10 +1499,10 @@
     <value>Backup &amp; Restore</value>
   </data>
   <data name="BackupDescription" xml:space="preserve">
-    <value>Export your data or restore from a backup file.</value>
+    <value>A password-protected file with the whole diary. Restoring from it replaces everything on this phone.</value>
   </data>
   <data name="BackupExportButton" xml:space="preserve">
-    <value>Export Backup</value>
+    <value>Create a copy</value>
   </data>
   <data name="BackupImportButton" xml:space="preserve">
     <value>Import Backup</value>
@@ -1538,7 +1526,7 @@
     <value>SECURITY</value>
   </data>
   <data name="EnableBiometricsLabel" xml:space="preserve">
-    <value>Require Face ID / Passcode</value>
+    <value>Unlock with Face ID or fingerprint</value>
   </data>
   <data name="BiometricPromptReason" xml:space="preserve">
     <value>Please authenticate to unlock Diarion</value>
@@ -1859,7 +1847,7 @@
     <value>Three groups of settings</value>
   </data>
   <data name="TourSettingsTabsText" xml:space="preserve">
-    <value>You, the screen, and your data. Nothing set here leaves the device.</value>
+    <value>About you, the diary, and your data. Every change is saved at once; there is no Save button.</value>
   </data>
   <data name="TourSettingsBlocksTitle" xml:space="preserve">
     <value>Choose what the day asks you</value>
@@ -1873,17 +1861,8 @@
   <data name="TourSettingsPromptsText" xml:space="preserve">
     <value>These two blocks ask something instead of recording it. The prompt library is yours to edit, and the answer history keeps everything you have written to those questions.</value>
   </data>
-  <data name="TourSettingsSaveTitle" xml:space="preserve">
-    <value>Save applies to every tab</value>
-  </data>
-  <data name="TourSettingsSaveText" xml:space="preserve">
-    <value>One button for the whole screen. Leaving without it keeps the old settings.</value>
-  </data>
   <data name="SettingsPromptsTitle" xml:space="preserve">
     <value>PROMPTS AND REFLECTION</value>
-  </data>
-  <data name="SettingsPromptsHint" xml:space="preserve">
-    <value>The two blocks that ask you something instead of recording an answer.</value>
   </data>
   <data name="SettingsReflectionHint" xml:space="preserve">
     <value>Four fields at the end of the day: triggers, gratitude, something for yourself, something for others.</value>
@@ -1997,7 +1976,7 @@
     <value>EXPORT DATA</value>
   </data>
   <data name="ExportDataDescription" xml:space="preserve">
-    <value>Export your data in open formats you can keep or move anywhere.</value>
+    <value>For reading outside the app: JSON, a CSV table or Markdown text. These files cannot be loaded back into Diarion.</value>
   </data>
   <data name="ExportJsonButton" xml:space="preserve">
     <value>JSON</value>
@@ -2103,9 +2082,6 @@
   </data>
   <data name="BirthDateLabel" xml:space="preserve">
     <value>Date of birth</value>
-  </data>
-  <data name="BirthDateNotSet" xml:space="preserve">
-    <value>not set</value>
   </data>
   <data name="BirthDateSetAction" xml:space="preserve">
     <value>Set</value>
@@ -3795,5 +3771,116 @@
   </data>
   <data name="StatsWorkoutHistoryShowAllFormat" xml:space="preserve">
     <value>Show all ({0})</value>
+  </data>
+  <data name="SettingsTabDiary" xml:space="preserve">
+    <value>Diary</value>
+  </data>
+  <data name="SettingsSavedNote" xml:space="preserve">
+    <value>Every change is saved at once</value>
+  </data>
+  <data name="SettingsLanguageLabel" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SettingsThemeLabel" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeNameLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeNameDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeNamePink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="LanguageNameEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageNameUkrainian" xml:space="preserve">
+    <value>Українська</value>
+  </data>
+  <data name="SettingsAboutYouNote" xml:space="preserve">
+    <value>All optional. Sex and date of birth decide which sections the app shows.</value>
+  </data>
+  <data name="SettingsGenderNote" xml:space="preserve">
+    <value>Decides whether the cycle calendar is offered and which figure shows the workouts.</value>
+  </data>
+  <data name="SettingsCycleNote" xml:space="preserve">
+    <value>Periods are marked in the health block of the home screen; the app counts the forecast.</value>
+  </data>
+  <data name="SettingsCycleLengthNote" xml:space="preserve">
+    <value>From the first day of one period to the first day of the next.</value>
+  </data>
+  <data name="SettingsBlocksNote" xml:space="preserve">
+    <value>A block that is switched off leaves the home screen. What was written stays.</value>
+  </data>
+  <data name="SettingsBlockMoodNote" xml:space="preserve">
+    <value>How you feel, by the hour if you like.</value>
+  </data>
+  <data name="SettingsBlockSleepNote" xml:space="preserve">
+    <value>When you fell asleep and woke up, and how well you slept.</value>
+  </data>
+  <data name="SettingsBlockHealthNote" xml:space="preserve">
+    <value>How your body feels, a note, steps and the cycle.</value>
+  </data>
+  <data name="SettingsBlockFoodNote" xml:space="preserve">
+    <value>Five meals of the day: what you ate.</value>
+  </data>
+  <data name="SettingsBlockHabitsNote" xml:space="preserve">
+    <value>The list of habits you tick each day.</value>
+  </data>
+  <data name="SettingsBlockWorkoutsNote" xml:space="preserve">
+    <value>The day's workout, planned and done. Appears only on days that have one.</value>
+  </data>
+  <data name="SettingsGuidedPromptNote" xml:space="preserve">
+    <value>One question a day to answer in a few lines.</value>
+  </data>
+  <data name="SettingsBudgetsNote" xml:space="preserve">
+    <value>A monthly spending limit for a category, shown in Finances.</value>
+  </data>
+  <data name="SettingsPlannedNote" xml:space="preserve">
+    <value>Regular income and expenses are added on schedule when you open Finances.</value>
+  </data>
+  <data name="SettingsCurrencyNote" xml:space="preserve">
+    <value>One for every amount; nothing is converted.</value>
+  </data>
+  <data name="SettingsAutoMigrateNote" xml:space="preserve">
+    <value>What was not done on past days moves to today. Repeating tasks stay on their days.</value>
+  </data>
+  <data name="SettingsDailyReminderNote" xml:space="preserve">
+    <value>One notification a day: time for your diary.</value>
+  </data>
+  <data name="SettingsReminderDenied" xml:space="preserve">
+    <value>Notifications for Diarion are switched off in the phone's settings.</value>
+  </data>
+  <data name="SettingsStreakForgivingNote" xml:space="preserve">
+    <value>A run of days survives a few missed ones instead of starting from zero.</value>
+  </data>
+  <data name="SettingsStreakGraceNote" xml:space="preserve">
+    <value>For the whole streak, not for each gap.</value>
+  </data>
+  <data name="SettingsGuidesTitle" xml:space="preserve">
+    <value>Guides</value>
+  </data>
+  <data name="SettingsGuidesNote" xml:space="preserve">
+    <value>Short walk-throughs of the home screen, statistics and settings.</value>
+  </data>
+  <data name="SettingsSecurityNote" xml:space="preserve">
+    <value>A four-digit PIN is asked every time the app is opened and after half a minute away from it.</value>
+  </data>
+  <data name="SettingsBiometricsNote" xml:space="preserve">
+    <value>Instead of typing the PIN. If it fails, the PIN still works.</value>
+  </data>
+  <data name="SettingsDeleteTitle" xml:space="preserve">
+    <value>Deleting</value>
+  </data>
+  <data name="SettingsDeleteNote" xml:space="preserve">
+    <value>Erases every record on this phone for good. The PIN and the copy files already saved stay.</value>
+  </data>
+  <data name="StepperDecreaseFormat" xml:space="preserve">
+    <value>{0}: less</value>
+  </data>
+  <data name="StepperIncreaseFormat" xml:space="preserve">
+    <value>{0}: more</value>
   </data>
 </root>

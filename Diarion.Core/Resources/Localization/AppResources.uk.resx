@@ -745,9 +745,6 @@
   <data name="SettingsTabProfile" xml:space="preserve">
     <value>Профіль</value>
   </data>
-  <data name="SettingsTabScreen" xml:space="preserve">
-    <value>Екран</value>
-  </data>
   <data name="SettingsTabData" xml:space="preserve">
     <value>Дані</value>
   </data>
@@ -827,16 +824,16 @@
     <value>Налаштування</value>
   </data>
   <data name="GeneralInfoLabel" xml:space="preserve">
-    <value>ЗАГАЛЬНА ІНФОРМАЦІЯ</value>
+    <value>Про вас</value>
   </data>
   <data name="NameLabel" xml:space="preserve">
-    <value>Ім'я:</value>
+    <value>Ім'я</value>
   </data>
   <data name="NamePlaceholder" xml:space="preserve">
     <value>Ваше ім'я</value>
   </data>
   <data name="GenderLabel" xml:space="preserve">
-    <value>Стать:</value>
+    <value>Стать</value>
   </data>
   <data name="GenderNotSpecified" xml:space="preserve">
     <value>Не вказано</value>
@@ -854,28 +851,22 @@
     <value>Вік:</value>
   </data>
   <data name="WeightLabel" xml:space="preserve">
-    <value>Вага (кг):</value>
+    <value>Вага, кг</value>
   </data>
   <data name="HeightLabel" xml:space="preserve">
-    <value>Зріст (см):</value>
+    <value>Зріст, см</value>
   </data>
   <data name="MenstrualTrackingTitle" xml:space="preserve">
     <value>МЕНСТРУАЛЬНИЙ КАЛЕНДАР</value>
   </data>
   <data name="EnableTrackingLabel" xml:space="preserve">
-    <value>Увімкнути відстеження</value>
+    <value>Вести календар циклу</value>
   </data>
   <data name="CycleLengthLabel" xml:space="preserve">
-    <value>Середня тривалість циклу (днів):</value>
+    <value>Тривалість циклу, днів</value>
   </data>
   <data name="PeriodLengthLabel" xml:space="preserve">
-    <value>Середня тривалість менструації (днів):</value>
-  </data>
-  <data name="SaveProfileButton" xml:space="preserve">
-    <value>ЗБЕРЕГТИ НАЛАШТУВАННЯ</value>
-  </data>
-  <data name="ProfileSavedMessage" xml:space="preserve">
-    <value>Налаштування успішно збережено!</value>
+    <value>Тривалість місячних, днів</value>
   </data>
   <data name="CycleDayFormat" xml:space="preserve">
     <value>День {0}</value>
@@ -1126,9 +1117,6 @@
   <data name="StreakGraceDaysLabel" xml:space="preserve">
     <value>Дозволено пропусків</value>
   </data>
-  <data name="StreakForgivingHint" xml:space="preserve">
-    <value>Серія витримує стільки пропущених днів, перш ніж обнулиться.</value>
-  </data>
   <data name="StatsPeriod" xml:space="preserve">
     <value>Період</value>
   </data>
@@ -1181,7 +1169,7 @@
     <value>ЗАВДАННЯ</value>
   </data>
   <data name="AutoMigrateTasksLabel" xml:space="preserve">
-    <value>Автоматично переносити невиконані завдання на наступний день</value>
+    <value>Переносити невиконані завдання</value>
   </data>
   <data name="WishlistTitle" xml:space="preserve">
     <value>Хочу, бажаю, отримаю</value>
@@ -1256,7 +1244,7 @@
     <value>Видалити</value>
   </data>
   <data name="SettingsBudgetsToggle" xml:space="preserve">
-    <value>Показувати бюджети у Фінансах</value>
+    <value>Бюджети</value>
   </data>
   <data name="DefaultAccountName" xml:space="preserve">
     <value>Основний</value>
@@ -1499,10 +1487,10 @@
     <value>Резервне копіювання</value>
   </data>
   <data name="BackupDescription" xml:space="preserve">
-    <value>Збережіть свої дані або відновіть їх із резервної копії.</value>
+    <value>Файл під паролем з усім щоденником. Відновлення з нього замінює все, що є на цьому телефоні.</value>
   </data>
   <data name="BackupExportButton" xml:space="preserve">
-    <value>Експорт</value>
+    <value>Створити копію</value>
   </data>
   <data name="BackupImportButton" xml:space="preserve">
     <value>Відновити</value>
@@ -1538,7 +1526,7 @@
     <value>БЕЗПЕКА</value>
   </data>
   <data name="EnableBiometricsLabel" xml:space="preserve">
-    <value>Вхід за Face ID / Паролем</value>
+    <value>Вхід за Face ID чи відбитком</value>
   </data>
   <data name="BiometricPromptReason" xml:space="preserve">
     <value>Будь ласка, пройдіть автентифікацію, щоб розблокувати Diarion</value>
@@ -1739,7 +1727,7 @@
     <value>Три групи налаштувань</value>
   </data>
   <data name="TourSettingsTabsText" xml:space="preserve">
-    <value>Ви, екран і ваші дані. Нічого зі змінюваного тут не залишає телефон.</value>
+    <value>Про вас, про щоденник і про ваші дані. Кожна зміна зберігається одразу, кнопки «Зберегти» немає.</value>
   </data>
   <data name="TourSettingsBlocksTitle" xml:space="preserve">
     <value>Оберіть, про що питатиме день</value>
@@ -1753,17 +1741,8 @@
   <data name="TourSettingsPromptsText" xml:space="preserve">
     <value>Ці два блоки питають, а не записують. Бібліотеку промптів можна редагувати, а історія відповідей зберігає все, що ви на ті питання написали.</value>
   </data>
-  <data name="TourSettingsSaveTitle" xml:space="preserve">
-    <value>«Зберегти» стосується всіх вкладок</value>
-  </data>
-  <data name="TourSettingsSaveText" xml:space="preserve">
-    <value>Одна кнопка на весь екран. Якщо піти без неї, залишаться старі налаштування.</value>
-  </data>
   <data name="SettingsPromptsTitle" xml:space="preserve">
     <value>ПРОМПТИ Й РЕФЛЕКСІЯ</value>
-  </data>
-  <data name="SettingsPromptsHint" xml:space="preserve">
-    <value>Два блоки, які ставлять запитання, а не записують відповідь.</value>
   </data>
   <data name="SettingsReflectionHint" xml:space="preserve">
     <value>Чотири поля наприкінці дня: тригери, вдячність, щось для себе і щось для інших.</value>
@@ -1889,7 +1868,7 @@
     <value>ЕКСПОРТ ДАНИХ</value>
   </data>
   <data name="ExportDataDescription" xml:space="preserve">
-    <value>Експортуйте свої дані у відкритих форматах — зберігайте чи переносьте будь-куди.</value>
+    <value>Для читання поза застосунком: JSON, таблиця CSV або текст Markdown. Назад у Diarion ці файли не завантажуються.</value>
   </data>
   <data name="ExportJsonButton" xml:space="preserve">
     <value>JSON</value>
@@ -2103,9 +2082,6 @@
   </data>
   <data name="BirthDateLabel" xml:space="preserve">
     <value>Дата народження</value>
-  </data>
-  <data name="BirthDateNotSet" xml:space="preserve">
-    <value>не вказано</value>
   </data>
   <data name="BirthDateSetAction" xml:space="preserve">
     <value>Вказати</value>
@@ -3795,5 +3771,116 @@
   </data>
   <data name="StatsWorkoutHistoryShowAllFormat" xml:space="preserve">
     <value>Показати всі ({0})</value>
+  </data>
+  <data name="SettingsTabDiary" xml:space="preserve">
+    <value>Щоденник</value>
+  </data>
+  <data name="SettingsSavedNote" xml:space="preserve">
+    <value>Кожна зміна зберігається одразу</value>
+  </data>
+  <data name="SettingsLanguageLabel" xml:space="preserve">
+    <value>Мова</value>
+  </data>
+  <data name="SettingsThemeLabel" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="ThemeNameLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="ThemeNameDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="ThemeNamePink" xml:space="preserve">
+    <value>Рожева</value>
+  </data>
+  <data name="LanguageNameEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageNameUkrainian" xml:space="preserve">
+    <value>Українська</value>
+  </data>
+  <data name="SettingsAboutYouNote" xml:space="preserve">
+    <value>Усе необов'язкове. Стать і дата народження вирішують, які розділи показує застосунок.</value>
+  </data>
+  <data name="SettingsGenderNote" xml:space="preserve">
+    <value>Від неї залежить календар циклу й фігура в тренуваннях.</value>
+  </data>
+  <data name="SettingsCycleNote" xml:space="preserve">
+    <value>Місячні позначаються в блоці здоров'я на головному екрані, застосунок рахує прогноз.</value>
+  </data>
+  <data name="SettingsCycleLengthNote" xml:space="preserve">
+    <value>Від першого дня місячних до першого дня наступних.</value>
+  </data>
+  <data name="SettingsBlocksNote" xml:space="preserve">
+    <value>Вимкнений блок зникає з головного екрана. Записане не видаляється.</value>
+  </data>
+  <data name="SettingsBlockMoodNote" xml:space="preserve">
+    <value>Як ви почуваєтесь, за бажання по годинах.</value>
+  </data>
+  <data name="SettingsBlockSleepNote" xml:space="preserve">
+    <value>Коли заснули й прокинулись, якість сну.</value>
+  </data>
+  <data name="SettingsBlockHealthNote" xml:space="preserve">
+    <value>Стан здоров'я, нотатка, кроки й цикл.</value>
+  </data>
+  <data name="SettingsBlockFoodNote" xml:space="preserve">
+    <value>П'ять прийомів їжі: що ви їли.</value>
+  </data>
+  <data name="SettingsBlockHabitsNote" xml:space="preserve">
+    <value>Список звичок, які відмічаються щодня.</value>
+  </data>
+  <data name="SettingsBlockWorkoutsNote" xml:space="preserve">
+    <value>Тренування дня: заплановане й виконане. З'являється лише в дні, коли воно є.</value>
+  </data>
+  <data name="SettingsGuidedPromptNote" xml:space="preserve">
+    <value>Одне запитання на день, на яке можна відповісти кількома рядками.</value>
+  </data>
+  <data name="SettingsBudgetsNote" xml:space="preserve">
+    <value>Місячний ліміт витрат на категорію, показується у «Фінансах».</value>
+  </data>
+  <data name="SettingsPlannedNote" xml:space="preserve">
+    <value>Регулярні доходи й витрати додаються за розкладом, коли ви відкриваєте «Фінанси».</value>
+  </data>
+  <data name="SettingsCurrencyNote" xml:space="preserve">
+    <value>Одна для всіх сум, без перерахунку.</value>
+  </data>
+  <data name="SettingsAutoMigrateNote" xml:space="preserve">
+    <value>Невиконане з минулих днів переходить на сьогодні. Повторювані завдання лишаються у своїх днях.</value>
+  </data>
+  <data name="SettingsDailyReminderNote" xml:space="preserve">
+    <value>Одне сповіщення на день: час для щоденника.</value>
+  </data>
+  <data name="SettingsReminderDenied" xml:space="preserve">
+    <value>Сповіщення для Diarion вимкнено в налаштуваннях телефона.</value>
+  </data>
+  <data name="SettingsStreakForgivingNote" xml:space="preserve">
+    <value>Серія днів поспіль витримує кілька пропусків і не починається з нуля.</value>
+  </data>
+  <data name="SettingsStreakGraceNote" xml:space="preserve">
+    <value>На всю серію, а не на кожен пропуск.</value>
+  </data>
+  <data name="SettingsGuidesTitle" xml:space="preserve">
+    <value>Підказки</value>
+  </data>
+  <data name="SettingsGuidesNote" xml:space="preserve">
+    <value>Короткі пояснення головного екрана, статистики й налаштувань.</value>
+  </data>
+  <data name="SettingsSecurityNote" xml:space="preserve">
+    <value>PIN із чотирьох цифр питається при кожному відкритті застосунку й після пів хвилини поза ним.</value>
+  </data>
+  <data name="SettingsBiometricsNote" xml:space="preserve">
+    <value>Замість введення PIN. Якщо не спрацює, PIN лишається.</value>
+  </data>
+  <data name="SettingsDeleteTitle" xml:space="preserve">
+    <value>Видалення</value>
+  </data>
+  <data name="SettingsDeleteNote" xml:space="preserve">
+    <value>Стирає всі записи на цьому телефоні назавжди. PIN і вже збережені файли копій лишаються.</value>
+  </data>
+  <data name="StepperDecreaseFormat" xml:space="preserve">
+    <value>{0}: менше</value>
+  </data>
+  <data name="StepperIncreaseFormat" xml:space="preserve">
+    <value>{0}: більше</value>
   </data>
 </root>

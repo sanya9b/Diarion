@@ -33,13 +33,219 @@ public partial class ProfileViewModel : BaseViewModel
     [ObservableProperty]
     private UserProfile _profile = new();
 
+    // ---- Kept as it is changed ----
+    // The screen has no Save button (owner, 2026-12-12: "всі відмічені дії одразу застосовувались").
+    // Half of it already worked that way (theme, language, mood icons, widgets, lock, copies) and
+    // the other half waited for a button at the very bottom, which nothing on the screen told apart.
+    //
+    // A change is written field by field onto a profile read fresh from the database, never as the
+    // whole object this screen holds. That object is as old as the last time the screen appeared,
+    // and others write the profile meanwhile: the guide marks itself seen, the quick menu keeps its
+    // order, the workouts keep their settings. Saving the stale copy whole put all of that back;
+    // with the button it showed as the settings guide starting again after a Save.
+
+    /// <summary>
+    /// The fields this screen edits, each with the way it goes from the profile on screen to the
+    /// one in the database. A field bound in ProfilePage.xaml and missing here is never written.
+    /// </summary>
+    private static readonly Dictionary<string, Action<UserProfile, UserProfile>> EditedFields = new()
+    {
+        [nameof(UserProfile.Name)] = (shown, kept) => kept.Name = shown.Name,
+        [nameof(UserProfile.Gender)] = (shown, kept) => kept.Gender = shown.Gender,
+        [nameof(UserProfile.BirthDate)] = (shown, kept) => kept.BirthDate = shown.BirthDate,
+        [nameof(UserProfile.Weight)] = (shown, kept) => kept.Weight = shown.Weight,
+        [nameof(UserProfile.Height)] = (shown, kept) => kept.Height = shown.Height,
+
+        [nameof(UserProfile.IsMenstrualTrackingEnabled)] = (shown, kept) => kept.IsMenstrualTrackingEnabled = shown.IsMenstrualTrackingEnabled,
+        [nameof(UserProfile.CycleLength)] = (shown, kept) => kept.CycleLength = shown.CycleLength,
+        [nameof(UserProfile.PeriodLength)] = (shown, kept) => kept.PeriodLength = shown.PeriodLength,
+
+        [nameof(UserProfile.IsMoodBlockVisible)] = (shown, kept) => kept.IsMoodBlockVisible = shown.IsMoodBlockVisible,
+        [nameof(UserProfile.IsSleepBlockVisible)] = (shown, kept) => kept.IsSleepBlockVisible = shown.IsSleepBlockVisible,
+        [nameof(UserProfile.IsHealthBlockVisible)] = (shown, kept) => kept.IsHealthBlockVisible = shown.IsHealthBlockVisible,
+        [nameof(UserProfile.IsFoodBlockVisible)] = (shown, kept) => kept.IsFoodBlockVisible = shown.IsFoodBlockVisible,
+        [nameof(UserProfile.IsHabitsBlockVisible)] = (shown, kept) => kept.IsHabitsBlockVisible = shown.IsHabitsBlockVisible,
+        [nameof(UserProfile.IsWorkoutBlockVisible)] = (shown, kept) => kept.IsWorkoutBlockVisible = shown.IsWorkoutBlockVisible,
+        [nameof(UserProfile.IsGuidedPromptBlockVisible)] = (shown, kept) => kept.IsGuidedPromptBlockVisible = shown.IsGuidedPromptBlockVisible,
+        [nameof(UserProfile.IsReflectionBlockVisible)] = (shown, kept) => kept.IsReflectionBlockVisible = shown.IsReflectionBlockVisible,
+
+        [nameof(UserProfile.IsBudgetsEnabled)] = (shown, kept) => kept.IsBudgetsEnabled = shown.IsBudgetsEnabled,
+        [nameof(UserProfile.IsPlannedTransactionsEnabled)] = (shown, kept) => kept.IsPlannedTransactionsEnabled = shown.IsPlannedTransactionsEnabled,
+        [nameof(UserProfile.CurrencyCode)] = (shown, kept) => kept.CurrencyCode = shown.CurrencyCode,
+
+        [nameof(UserProfile.AutoMigrateUncompletedTasksEnabled)] = (shown, kept) => kept.AutoMigrateUncompletedTasksEnabled = shown.AutoMigrateUncompletedTasksEnabled,
+
+        [nameof(UserProfile.IsDailyReminderEnabled)] = (shown, kept) => kept.IsDailyReminderEnabled = shown.IsDailyReminderEnabled,
+        [nameof(UserProfile.DailyReminderTime)] = (shown, kept) => kept.DailyReminderTime = shown.DailyReminderTime,
+
+        [nameof(UserProfile.IsForgivingStreaksEnabled)] = (shown, kept) => kept.IsForgivingStreaksEnabled = shown.IsForgivingStreaksEnabled,
+        [nameof(UserProfile.StreakGraceDays)] = (shown, kept) => kept.StreakGraceDays = shown.StreakGraceDays,
+
+        [nameof(UserProfile.WidgetPrivacyLevel)] = (shown, kept) => kept.WidgetPrivacyLevel = shown.WidgetPrivacyLevel
+    };
+
+    /// <summary>The names of <see cref="EditedFields"/>, for the test that walks every one of them.</summary>
+    public static IReadOnlyCollection<string> EditedFieldNames => EditedFields.Keys;
+
+    /// <summary>
+    /// The edited fields the home-screen widgets are drawn from: the privacy level itself, the
+    /// streak's forgiveness (the streak number) and the carrying over of tasks (today's tasks).
+    /// The coordinator waits two seconds and gathers the requests, so one per write is not too many.
+    /// </summary>
+    private static readonly HashSet<string> WidgetFields = new()
+    {
+        nameof(UserProfile.WidgetPrivacyLevel),
+        nameof(UserProfile.IsForgivingStreaksEnabled),
+        nameof(UserProfile.StreakGraceDays),
+        nameof(UserProfile.AutoMigrateUncompletedTasksEnabled)
+    };
+
+    /// <summary>Fields changed on screen and not yet written. Locked: in tests a write ends off the thread that began it.</summary>
+    private readonly HashSet<string> _changed = new();
+
+    /// <summary>The writes, one after another: two must not each read the profile before the other wrote it.</summary>
+    private Task _writes = Task.CompletedTask;
+
+    /// <summary>True while the screen takes in what the database holds: nothing read is a choice to write back.</summary>
+    private bool _isTakingIn;
+
+    /// <summary>
+    /// Completes when everything changed so far is in the database. The pages reached from here
+    /// wait for it, since they read the profile the moment they open.
+    /// </summary>
+    public Task WhenSavedAsync() => Task.WhenAny(_writes);
+
+    partial void OnProfileChanged(UserProfile? oldValue, UserProfile newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= OnProfileFieldChanged;
+        newValue.PropertyChanged += OnProfileFieldChanged;
+    }
+
+    private void OnProfileFieldChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (_isTakingIn || e.PropertyName is null || !EditedFields.ContainsKey(e.PropertyName)) return;
+
+        if (e.PropertyName == nameof(UserProfile.WidgetPrivacyLevel))
+        {
+            OnPropertyChanged(nameof(ShowsWidgetLockedHint));
+        }
+
+        lock (_changed)
+        {
+            _changed.Add(e.PropertyName);
+        }
+
+        _writes = WriteAsync(_writes);
+    }
+
+    /// <summary>
+    /// Writes what has changed since the last write. Changes made while a write was on its way go
+    /// out together in the next one; the writes queued behind it then find nothing left to do.
+    /// </summary>
+    private async Task WriteAsync(Task before)
+    {
+        // Whatever became of the write before: this one is another choice and is made anyway.
+        await Task.WhenAny(before);
+
+        string[] names;
+        lock (_changed)
+        {
+            if (_changed.Count == 0) return;
+            names = _changed.ToArray();
+            _changed.Clear();
+        }
+
+        try
+        {
+            var shown = Profile;
+
+            if (names.Contains(nameof(UserProfile.IsDailyReminderEnabled)))
+            {
+                await AskLeaveToRemindAsync(shown);
+            }
+
+            var kept = await _profileService.GetUserProfileAsync();
+            foreach (var name in names)
+            {
+                EditedFields[name](shown, kept);
+            }
+
+            await _profileService.SaveUserProfileAsync(kept);
+
+            if (names.Contains(nameof(UserProfile.IsDailyReminderEnabled))
+                || names.Contains(nameof(UserProfile.DailyReminderTime)))
+            {
+                ApplyDailyReminder(kept);
+            }
+
+            if (names.Any(WidgetFields.Contains))
+            {
+                WeakReferenceMessenger.Default.Send(new WidgetRefreshRequestedMessage());
+            }
+        }
+        catch (Exception ex)
+        {
+            // A write that failed must not stop the ones after it.
+            System.Diagnostics.Debug.WriteLine($"Keeping a settings change failed: {ex}");
+        }
+    }
+
+    // ---- Daily reminder ----
+    // It used to be placed when Save was pressed, and the phone was asked for leave to notify only
+    // then, with the answer ignored. Now the switch itself asks, and a refusal puts it back with a
+    // line that says why, as the workout reminder does.
+
+    /// <summary>True after the phone refused notifications: the switch went back, and the card says why.</summary>
+    [ObservableProperty]
+    private bool _isReminderRefused;
+
+    private async Task AskLeaveToRemindAsync(UserProfile shown)
+    {
+        if (!shown.IsDailyReminderEnabled || await _notificationService.RequestPermissionsAsync())
+        {
+            IsReminderRefused = false;
+            return;
+        }
+
+        IsReminderRefused = true;
+        TakeIn(() => shown.IsDailyReminderEnabled = false);
+    }
+
+    private void ApplyDailyReminder(UserProfile kept)
+    {
+        if (kept.IsDailyReminderEnabled)
+        {
+            _notificationService.ScheduleDailyJournalReminder(kept.DailyReminderTime);
+        }
+        else
+        {
+            _notificationService.CancelDailyJournalReminder();
+        }
+    }
+
+    /// <summary>Changes what the screen shows without it counting as a choice of the person's.</summary>
+    private void TakeIn(Action show)
+    {
+        var wasTakingIn = _isTakingIn;
+        _isTakingIn = true;
+        try
+        {
+            show();
+        }
+        finally
+        {
+            _isTakingIn = wasTakingIn;
+        }
+    }
+
     [ObservableProperty]
     private GenderItem? _selectedGenderItem;
 
     /// <summary>
     /// The date picker's value. A <c>DatePicker</c> cannot show "nothing", so an unknown birth date is
     /// represented by <see cref="HasBirthDate"/> being false and the picker hidden; this only carries a
-    /// value while the profile has one. Writes through on every change, so Save picks it up.
+    /// value while the profile has one. Writes through to the profile on every change, and the
+    /// profile's change is what gets it kept.
     /// </summary>
     [ObservableProperty]
     private DateTime _birthDateInput = DefaultBirthDateInput;
@@ -82,7 +288,7 @@ public partial class ProfileViewModel : BaseViewModel
     };
 
     // ---- Home-screen widgets (spec 20, D2) ----
-    // The level is saved the moment it is picked, like the other switches on this screen, and the
+    // The level is kept the moment it is picked, like everything else on this screen, and the
     // coordinator is told so the widget redraws before the user has put the phone down. Only phones
     // have widgets; on Windows the card is not shown rather than shown and inert.
 
@@ -100,8 +306,6 @@ public partial class ProfileViewModel : BaseViewModel
     [NotifyPropertyChangedFor(nameof(SelectedWidgetPrivacyHint))]
     private WidgetPrivacyOption? _selectedWidgetPrivacy;
 
-    private bool _isLoadingWidgetPrivacy;
-
     public bool ShowsWidgetTextWarning => SelectedWidgetPrivacy?.Level == WidgetPrivacyLevel.WithText;
 
     public string SelectedWidgetPrivacyHint => SelectedWidgetPrivacy?.Hint ?? string.Empty;
@@ -111,26 +315,19 @@ public partial class ProfileViewModel : BaseViewModel
 
     partial void OnSelectedWidgetPrivacyChanged(WidgetPrivacyOption? value)
     {
-        if (value is null || Profile is null || _isLoadingWidgetPrivacy) return;
+        // The level shown while nothing is chosen is the lock's default, not a choice: taking it in
+        // must not write it.
+        if (value is null || Profile is null || _isTakingIn) return;
         if (Profile.WidgetPrivacyLevel == value.Level) return;
 
+        // The profile's own change notice does the rest: the write, the hint and the widgets' redraw.
         Profile.WidgetPrivacyLevel = value.Level;
-        _ = PersistWidgetPrivacyAsync();
-    }
-
-    private async Task PersistWidgetPrivacyAsync()
-    {
-        await _profileService.SaveUserProfileAsync(Profile);
-        OnPropertyChanged(nameof(ShowsWidgetLockedHint));
-        WeakReferenceMessenger.Default.Send(new WidgetRefreshRequestedMessage());
     }
 
     private void LoadWidgetPrivacy()
     {
         var level = WidgetPrivacyPolicy.Resolve(Profile.WidgetPrivacyLevel, _appLockService.IsLockEnabled);
-        _isLoadingWidgetPrivacy = true;
-        SelectedWidgetPrivacy = WidgetPrivacyOptions.First(o => o.Level == level);
-        _isLoadingWidgetPrivacy = false;
+        TakeIn(() => SelectedWidgetPrivacy = WidgetPrivacyOptions.First(o => o.Level == level));
         OnPropertyChanged(nameof(ShowsWidgetLockedHint));
     }
 
@@ -161,18 +358,40 @@ public partial class ProfileViewModel : BaseViewModel
         _exportService = exportService;
         _navigationService = navigationService;
         Title = Diarion.Resources.Localization.AppResources.ProfileMenuTitle;
+
+        // The profile the screen starts with is set in the field, not through the property, so it
+        // has not been listened to yet.
+        Profile.PropertyChanged += OnProfileFieldChanged;
     }
 
     public async Task LoadProfileAsync()
     {
         IsBusy = true;
-        Profile = await _profileService.GetUserProfileAsync();
-        SelectedGenderItem = GenderList.FirstOrDefault(g => g.Value == Profile.Gender) ?? GenderList[0];
-        HasBirthDate = Profile.BirthDate.HasValue;
-        BirthDateInput = Profile.BirthDate ?? DefaultBirthDateInput;
 
-        SelectedCurrency = MoneyFormatter.Resolve(Profile.GetEffectiveCurrencyCode());
+        // What was changed just before must be in the database before it is read, or the screen
+        // would come back showing the value from before the change. A change made while the read
+        // is on its way starts another write: then the read is done again.
+        UserProfile profile;
+        Task writes;
+        do
+        {
+            writes = _writes;
+            await Task.WhenAny(writes);
+            profile = await _profileService.GetUserProfileAsync();
+        }
+        while (!ReferenceEquals(writes, _writes));
 
+        TakeIn(() =>
+        {
+            Profile = profile;
+            SelectedGenderItem = GenderList.FirstOrDefault(g => g.Value == Profile.Gender) ?? GenderList[0];
+            HasBirthDate = Profile.BirthDate.HasValue;
+            BirthDateInput = Profile.BirthDate ?? DefaultBirthDateInput;
+
+            SelectedCurrency = MoneyFormatter.Resolve(Profile.GetEffectiveCurrencyCode());
+        });
+
+        IsReminderRefused = false;
         NotifyLockState();
         LoadWidgetPrivacy();
         RefreshCrashReport();
@@ -193,8 +412,8 @@ public partial class ProfileViewModel : BaseViewModel
     partial void OnSelectedCurrencyChanged(Currency? value)
     {
         // Guard the load itself: LoadProfileAsync sets this from the profile, and writing back then
-        // would mark a profile dirty that nobody edited.
-        if (value == null || IsBusy || Profile.CurrencyCode == value.Code)
+        // would turn "not chosen, the device region answers" into a choice nobody made.
+        if (value == null || _isTakingIn || Profile.CurrencyCode == value.Code)
         {
             return;
         }
@@ -290,18 +509,21 @@ public partial class ProfileViewModel : BaseViewModel
     {
         // Full-screen keypad flow (verify current when changing → enter new → repeat) instead of
         // the plain OS prompt dialogs. Lock state refreshes on return via ProfilePage.OnAppearing.
+        await WhenSavedAsync();
         await _navigationService.NavigateToAsync("PinSetup");
     }
 
     [RelayCommand]
     public async Task OpenPromptLibraryAsync()
     {
+        await WhenSavedAsync();
         await _navigationService.NavigateToAsync("PromptLibrary");
     }
 
     [RelayCommand]
     public async Task OpenPromptHistoryAsync()
     {
+        await WhenSavedAsync();
         await _navigationService.NavigateToAsync("PromptHistory");
     }
 
@@ -316,8 +538,12 @@ public partial class ProfileViewModel : BaseViewModel
     [RelayCommand]
     public async Task ReplayTourAsync()
     {
-        _tourService.ResetSeen(Profile);
-        await _profileService.SaveUserProfileAsync(Profile);
+        // On a profile read now, like every other write here: the one on screen may be older than
+        // what another screen has kept since.
+        await WhenSavedAsync();
+        var kept = await _profileService.GetUserProfileAsync();
+        _tourService.ResetSeen(kept);
+        await _profileService.SaveUserProfileAsync(kept);
         await _dialogService.ShowAlertAsync(AppResources.TourReplayLabel, AppResources.TourReplayMessage);
 
         await Tour.StartAsync(TourId.Settings);
@@ -326,6 +552,8 @@ public partial class ProfileViewModel : BaseViewModel
     [RelayCommand]
     public async Task OpenCycleAsync()
     {
+        // The cycle page counts its forecast from the lengths set here.
+        await WhenSavedAsync();
         await _navigationService.NavigateToAsync("Cycle");
     }
 
@@ -361,7 +589,9 @@ public partial class ProfileViewModel : BaseViewModel
             // Автоматично пропонуємо увімкнути календар, якщо вибрано "Жіноча", а він ще не активований.
             // Лише коли вік це дозволяє: інакше прапорець став би true під картою, якої не видно, і
             // календар увімкнувся б сам у день, коли дата народження нарешті вказана.
-            if (value.Value == GenderType.Female && !Profile.IsMenstrualTrackingEnabled && Profile.IsCycleFeatureAvailable)
+            // І лише коли стать обирає людина: під час читання профілю це саме спрацьовувало для
+            // жінки, яка календар вимкнула, і вмикало його знову при кожному першому відкритті екрана.
+            if (!_isTakingIn && value.Value == GenderType.Female && !Profile.IsMenstrualTrackingEnabled && Profile.IsCycleFeatureAvailable)
             {
                 Profile.IsMenstrualTrackingEnabled = true;
             }
@@ -398,33 +628,6 @@ public partial class ProfileViewModel : BaseViewModel
         _ = _navigationService.OpenFlyoutAsync();
     }
 
-    [RelayCommand]
-    public async Task SaveProfileAsync()
-    {
-        IsBusy = true;
-        await _profileService.SaveUserProfileAsync(Profile);
-        await ApplyDailyReminderAsync();
-        IsBusy = false;
-
-        await _dialogService.ShowAlertAsync(
-            Title,
-            Diarion.Resources.Localization.AppResources.ProfileSavedMessage,
-            Diarion.Resources.Localization.AppResources.OkButtonLabel);
-    }
-
-    private async Task ApplyDailyReminderAsync()
-    {
-        if (Profile.IsDailyReminderEnabled)
-        {
-            await _notificationService.RequestPermissionsAsync();
-            _notificationService.ScheduleDailyJournalReminder(Profile.DailyReminderTime);
-        }
-        else
-        {
-            _notificationService.CancelDailyJournalReminder();
-        }
-    }
-
     /// <summary>The system share sheet with the site link: the only "referral" an app without accounts can have.</summary>
     [RelayCommand]
     public Task ShareAppAsync()
@@ -433,6 +636,9 @@ public partial class ProfileViewModel : BaseViewModel
     [RelayCommand]
     public async Task ExportBackupAsync()
     {
+        // The copy holds the settings too: the last change goes in before the file is made.
+        await WhenSavedAsync();
+
         var outcome = await _backupService.ExportBackupAsync(
             () => PromptForPassphraseAsync(AppResources.BackupPassphraseExportPrompt));
 
@@ -452,8 +658,17 @@ public partial class ProfileViewModel : BaseViewModel
 
         if (!confirm) return;
 
+        // A change still on its way must not land in the diary that is about to replace this one.
+        await WhenSavedAsync();
+
         var outcome = await _backupService.ImportBackupAsync(
             () => PromptForPassphraseAsync(AppResources.BackupPassphraseRestorePrompt));
+
+        if (outcome == BackupOutcome.Success)
+        {
+            // The switches now show the settings of the diary that came in, not of the one replaced.
+            await LoadProfileAsync();
+        }
 
         await ReportBackupOutcomeAsync(
             outcome,
@@ -510,6 +725,8 @@ public partial class ProfileViewModel : BaseViewModel
             _ => ExportFormat.Json
         };
 
+        await WhenSavedAsync();
+
         var success = await _exportService.ExportAndShareAsync(exportFormat);
         if (success)
         {
@@ -532,8 +749,15 @@ public partial class ProfileViewModel : BaseViewModel
         if (!confirm) return;
 
         IsBusy = true;
+
+        // A change still on its way would otherwise be written into the emptied diary.
+        await WhenSavedAsync();
         await _profileService.ClearAllDataAsync();
-        
+
+        // The new profile has the reminder off, and the one placed for the old profile would go on
+        // arriving every evening: nothing else takes it away.
+        _notificationService.CancelDailyJournalReminder();
+
         // Reload empty profile
         await LoadProfileAsync();
         IsBusy = false;
