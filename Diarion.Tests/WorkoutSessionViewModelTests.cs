@@ -835,6 +835,53 @@ public class WorkoutSessionViewModelTests : IDisposable
         reminders.Verify(r => r.RefreshAsync(), Times.Never);
     }
 
+    // ---- The habit "Physical activity" (the owner's word, 2026-12-12) -----------------
+
+    private WorkoutSessionViewModel ScreenWith(Mock<IWorkoutHabitMarker> marker, IWorkoutService? workouts = null) =>
+        new(new WorkoutTimelineBuilder(Catalog), workouts ?? _workouts, _profiles, _cues, _timer, _screen.Object,
+            _navigation.Object, _dialogs.Object, _clock, habitMarker: marker.Object)
+        {
+            Launch = Classic()
+        };
+
+    [Fact]
+    public async Task ASessionWritten_IsHandedOnForTheHabitOfItsDay_BeforeTheSummaryOpensTheDay()
+    {
+        var steps = new List<string>();
+        var marker = new Mock<IWorkoutHabitMarker>();
+        marker.Setup(m => m.MarkAsync(It.IsAny<WorkoutSessionRecord>()))
+            .Callback(() => steps.Add("habit"))
+            .ReturnsAsync(true);
+        _navigation.Setup(n => n.NavigateToAsync(It.IsAny<string>(), It.IsAny<IDictionary<string, object>?>()))
+            .Callback(() => steps.Add("summary"))
+            .Returns(Task.CompletedTask);
+        var screen = ScreenWith(marker);
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        var record = (await _workouts.GetSessionsAsync()).Should().ContainSingle().Subject;
+        marker.Verify(m => m.MarkAsync(It.Is<WorkoutSessionRecord>(session => session.Id == record.Id)), Times.Once);
+        steps.Should().Equal("habit", "summary");
+    }
+
+    [Fact]
+    public async Task ASessionThatCouldNotBeWritten_TicksNoHabit()
+    {
+        var broken = new Mock<IWorkoutService>();
+        broken.Setup(w => w.RecordSessionAsync(It.IsAny<WorkoutSessionResult>(), It.IsAny<WorkoutSessionContext?>()))
+            .ThrowsAsync(new InvalidOperationException("disk full"));
+        var marker = new Mock<IWorkoutHabitMarker>();
+        var screen = ScreenWith(marker, broken.Object);
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        marker.Verify(m => m.MarkAsync(It.IsAny<WorkoutSessionRecord>()), Times.Never);
+    }
+
     // ---- Doubles -------------------------------------------------------------------
 
     /// <summary>A timer that fires only when the test says so.</summary>

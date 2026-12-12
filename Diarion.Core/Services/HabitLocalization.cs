@@ -11,11 +11,16 @@ namespace Diarion.Services;
 public static class HabitLocalization
 {
     /// <summary>
+    /// The built-in habit "Physical activity": the one a workout that counts ticks by itself.
+    /// </summary>
+    public const string PhysicalActivityKey = "HabitPhysicalActivity";
+
+    /// <summary>
     /// Resource keys for the 5 built-in default habits, in their seed order.
     /// </summary>
     public static readonly string[] DefaultHabitResourceKeys =
     {
-        "HabitPhysicalActivity",
+        PhysicalActivityKey,
         "HabitWater",
         "HabitVitamins",
         "HabitReading",

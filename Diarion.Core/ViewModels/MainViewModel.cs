@@ -28,6 +28,11 @@ public partial class MainViewModel : BaseViewModel
     private readonly IGuidedPromptService _guidedPromptService;
     private readonly IMoodIconSetService _moodIconSets;
 
+    // The shell is built anew when the language changes, and the home screen it had stays in
+    // memory with the day as it was then. Only the screen made last answers for the day on show.
+    private static int _screensMade;
+    private readonly int _screenNumber;
+
     // Read once and reused across day loads; the library only changes when the user edits it.
     private PromptLibrary? _promptLibrary;
 
@@ -129,6 +134,7 @@ public partial class MainViewModel : BaseViewModel
     {
         _crashReporter = crashReporter;
         _reviewPrompt = reviewPrompt;
+        _screenNumber = Interlocked.Increment(ref _screensMade);
         using var trace = StartupTrace.Measure("MainViewModel..ctor");
         _diaryService = diaryService;
         _diaryHabitSyncService = diaryHabitSyncService;
@@ -209,6 +215,30 @@ public partial class MainViewModel : BaseViewModel
         WeakReferenceMessenger.Default.Register<MoodIconSetChangedMessage>(this, (r, m) =>
         {
             if (((MainViewModel)r).CurrentEntry is { } entry) entry.IconSet = m.Set;
+        });
+
+        // A workout that counts ticks "Physical activity" (spec 22). The day open here is ticked
+        // in the entry this screen holds and saved as a tap is: written past the screen, the tick
+        // would be undone by its next autosave, or stored as a second entry of the day.
+        WeakReferenceMessenger.Default.Register<HabitTickRequestedMessage>(this, (r, m) =>
+        {
+            var self = (MainViewModel)r;
+            if (self._screenNumber == Volatile.Read(ref _screensMade))
+            {
+                m.Take(self.TickHabitOfTheOpenDayAsync(m.Day, m.HabitId));
+            }
+        });
+
+        // A day ticked past this screen, because it was not open here when the tick was asked
+        // for, may have been opened here meanwhile: the app starts and the watch delivers its
+        // session in the same moment. What was read before the tick is read again.
+        WeakReferenceMessenger.Default.Register<DayEntryChangedElsewhereMessage>(this, (r, m) =>
+        {
+            var self = (MainViewModel)r;
+            if (self._screenNumber == Volatile.Read(ref _screensMade))
+            {
+                _ = self.ReadTheOpenDayAgainAsync(m.Day);
+            }
         });
 
         CalendarSection.Initialize();
@@ -367,7 +397,7 @@ public partial class MainViewModel : BaseViewModel
         ScheduleAutoSave();
     }
 
-    private void ScheduleAutoSave()
+    private void ScheduleAutoSave(bool asksForRating = true)
     {
         // Capture the entry being edited NOW; the debounced save must persist THIS entry even if
         // the user switches to another day before the debounce fires (otherwise edits are lost).
@@ -382,7 +412,7 @@ public partial class MainViewModel : BaseViewModel
             entry.SyncToModel();
             if (!await WriteGate.TryAsync(() => _diaryService.SaveEntryAsync(entry.Model))) return;
             System.Diagnostics.Debug.WriteLine($"Auto-saved entry for {entry.Date:dd.MM.yyyy}");
-            await AfterEntrySavedAsync();
+            if (asksForRating) await AfterEntrySavedAsync();
         });
     }
 
@@ -390,6 +420,66 @@ public partial class MainViewModel : BaseViewModel
     {
         // The pending action already captured the correct entry (see ScheduleAutoSave).
         return _autoSaveDebouncer.FlushAsync();
+    }
+
+    /// <summary>
+    /// Ticks a habit in the entry on screen when it is the entry of the day asked about, and has
+    /// it saved. False when another day is open here: the one who asked writes the stored entry.
+    /// </summary>
+    private async Task<bool> TickHabitOfTheOpenDayAsync(DateTime day, Guid habitId)
+    {
+        // A day being opened is waited for: until it is read the entry here is the one before
+        // it, and autosave is held, so a tick put in now would be lost with the old entry.
+        await WhenIdleAsync();
+        if (CurrentEntry is not { } entry || _entryDay != day.Date) return false;
+
+        if (entry.Habits.FirstOrDefault(h => h.HabitId == habitId) is { IsCompleted: false } habit)
+        {
+            habit.IsCompleted = true;
+            // Saved now, not a second later: the screen of the workout reads the day next. And
+            // without the question about a rating, which is for what the person saved by hand.
+            ScheduleAutoSave(asksForRating: false);
+            await FlushAutoSaveAsync();
+        }
+
+        return true;
+    }
+
+    /// <summary>Reads the day on screen again when it is the day that was changed past this screen.</summary>
+    private async Task ReadTheOpenDayAgainAsync(DateTime day)
+    {
+        try
+        {
+            await WhenIdleAsync();
+            if (_entryDay == day.Date) await LoadDayContentAsync(day.Date);
+        }
+        catch (Exception ex)
+        {
+            _crashReporter?.Record("MainViewModel.ReadTheOpenDayAgain (survived)", ex);
+        }
+    }
+
+    /// <summary>Ends when no day is being opened here.</summary>
+    private async Task WhenIdleAsync()
+    {
+        while (IsBusy)
+        {
+            var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Watch(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(IsBusy) && !IsBusy) idle.TrySetResult();
+            }
+
+            PropertyChanged += Watch;
+            try
+            {
+                if (IsBusy) await idle.Task;
+            }
+            finally
+            {
+                PropertyChanged -= Watch;
+            }
+        }
     }
 
     private async Task LoadDayContentAsync(DateTime date)

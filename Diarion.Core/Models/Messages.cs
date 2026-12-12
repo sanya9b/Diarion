@@ -160,6 +160,51 @@ public sealed class WorkoutStoreChangedMessage
 }
 
 /// <summary>
+/// A habit of a day is about to be ticked by something other than the person's tap: a workout
+/// that counts ticks "Physical activity" (spec 22). Sent before anything is written. The home
+/// screen answers when the day is the one it has open: it ticks the entry it holds and saves it
+/// as it saves a tap, so that the day keeps one copy. Unanswered, or answered "not my day", the
+/// sender writes the stored entry itself.
+/// </summary>
+public sealed class HabitTickRequestedMessage
+{
+    public DateTime Day { get; }
+
+    public Guid HabitId { get; }
+
+    /// <summary>
+    /// What the screen that holds days open said: true once its entry carries the tick and is
+    /// saved, false when another day is open there. Null when nobody answered.
+    /// </summary>
+    public Task<bool>? Taken { get; private set; }
+
+    public HabitTickRequestedMessage(DateTime day, Guid habitId)
+    {
+        Day = day.Date;
+        HabitId = habitId;
+    }
+
+    /// <summary>Called by the screen that holds days open, with the work it has begun.</summary>
+    public void Take(Task<bool> ticking) => Taken = ticking;
+}
+
+/// <summary>
+/// The stored entry of a day was changed past the home screen: a habit was ticked on a day the
+/// screen did not hold when it was asked (<see cref="HabitTickRequestedMessage"/>). The screen may
+/// have opened that day in the meantime, as it does when the app starts while the watch delivers
+/// a session; what it read then is from before the change, and on this word it reads the day again.
+/// </summary>
+public sealed class DayEntryChangedElsewhereMessage
+{
+    public DateTime Day { get; }
+
+    public DayEntryChangedElsewhereMessage(DateTime day)
+    {
+        Day = day.Date;
+    }
+}
+
+/// <summary>
 /// The app lock was switched on or off. Sent by the PIN screens; the widget coordinator answers to
 /// "on" at once by dropping the chosen widget level and clearing the snapshot (spec 20, R9).
 /// </summary>

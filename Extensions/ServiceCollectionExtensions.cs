@@ -178,6 +178,8 @@ public static class ServiceCollectionExtensions
 #endif
         services.AddSingleton<IWorkoutAccess, WorkoutAccess>();
         services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
+        // A workout that counts ticks the diary's habit "Physical activity" on its day.
+        services.AddSingleton<IWorkoutHabitMarker, WorkoutHabitMarker>();
         services.AddSingleton<IWorkoutWidgetSource, WorkoutWidgetSource>();
         // What the session screen needs from the device: a timer that ticks on the UI thread, a
         // display that stays on, and the voice with its four signals (R6).

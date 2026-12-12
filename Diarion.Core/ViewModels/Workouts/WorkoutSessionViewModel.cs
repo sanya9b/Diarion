@@ -47,6 +47,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private readonly ICrashReporter? _crashReporter;
     private readonly IWorkoutLiveActivity? _liveActivity;
     private readonly IWorkoutReminderService? _reminders;
+    private readonly IWorkoutHabitMarker? _habitMarker;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private WorkoutLaunch? _launch;
@@ -70,7 +71,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         TimeProvider time,
         ICrashReporter? crashReporter = null,
         IWorkoutLiveActivity? liveActivity = null,
-        IWorkoutReminderService? reminders = null)
+        IWorkoutReminderService? reminders = null,
+        IWorkoutHabitMarker? habitMarker = null)
     {
         _builder = builder;
         _workouts = workouts;
@@ -84,6 +86,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _crashReporter = crashReporter;
         _liveActivity = liveActivity;
         _reminders = reminders;
+        _habitMarker = habitMarker;
     }
 
     /// <summary>Completes once the session is over, its record written and the screen left.</summary>
@@ -578,6 +581,10 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         try
         {
             var record = await _workouts.RecordSessionAsync(result, _launch?.Context);
+
+            // A workout that counts is physical activity: the habit of the day is ticked, before
+            // the summary opens that day (it never throws).
+            if (_habitMarker is not null) await _habitMarker.MarkAsync(record);
 
             // The plan may have moved on by a day: today's reminder has nothing left to say, and
             // the ones after it name another workout (D8).

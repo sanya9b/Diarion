@@ -18,6 +18,7 @@ public sealed class WatchSessionInbox
     private readonly IWorkoutService _workouts;
     private readonly IWorkoutReminderService? _reminders;
     private readonly ICrashReporter? _crashReporter;
+    private readonly IWorkoutHabitMarker? _habitMarker;
 
     // Two words about one session are taken in the order they came.
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
@@ -25,11 +26,13 @@ public sealed class WatchSessionInbox
     public WatchSessionInbox(
         IWorkoutService workouts,
         IWorkoutReminderService? reminders = null,
-        ICrashReporter? crashReporter = null)
+        ICrashReporter? crashReporter = null,
+        IWorkoutHabitMarker? habitMarker = null)
     {
         _workouts = workouts;
         _reminders = reminders;
         _crashReporter = crashReporter;
+        _habitMarker = habitMarker;
     }
 
     /// <summary>
@@ -50,6 +53,10 @@ public sealed class WatchSessionInbox
             if (kept is not null) record.Rating = kept.Rating;
 
             await _workouts.SaveSessionAsync(record);
+
+            // A workout is physical activity: the habit of its day is ticked (it never throws).
+            // Only when the session first arrives: a tick the person took off since stays off.
+            if (kept is null && _habitMarker is not null) await _habitMarker.MarkAsync(record);
 
             // A day of the plan done on the wrist moves the plan on: today's reminder has nothing
             // left to say, and the ones after it name another workout (D8). It never throws.

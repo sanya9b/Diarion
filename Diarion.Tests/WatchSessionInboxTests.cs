@@ -84,6 +84,44 @@ public class WatchSessionInboxTests : IDisposable
     }
 
     [Fact]
+    public async Task Accept_ASessionThatFirstArrives_IsHandedOnForTheHabitOfItsDay()
+    {
+        // A workout is physical activity: the diary's habit of that name is ticked on its day.
+        var marker = new Mock<IWorkoutHabitMarker>();
+        var inbox = new WatchSessionInbox(_service, habitMarker: marker.Object);
+
+        (await inbox.AcceptAsync(Message)).Should().BeTrue();
+
+        marker.Verify(
+            m => m.MarkAsync(It.Is<WorkoutSessionRecord>(session => session.Id == SessionId && session.Date == Day)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Accept_ALaterWordAboutTheSession_DoesNotPutBackATickThePersonTookOff()
+    {
+        var marker = new Mock<IWorkoutHabitMarker>();
+        var inbox = new WatchSessionInbox(_service, habitMarker: marker.Object);
+        await inbox.AcceptAsync(Changed(message => message.Remove("averageHeartRate")));
+
+        // The final measurements come as a second word about the same session, perhaps hours later.
+        await inbox.AcceptAsync(Message);
+
+        marker.Verify(m => m.MarkAsync(It.IsAny<WorkoutSessionRecord>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Accept_WhileTheDiaryIsReadOnly_TicksNoHabit()
+    {
+        var marker = new Mock<IWorkoutHabitMarker>();
+        var closed = new WorkoutService(_db, Catalog, new ProfileService(_db), new LapsedSubscription());
+
+        await new WatchSessionInbox(closed, habitMarker: marker.Object).AcceptAsync(Message);
+
+        marker.Verify(m => m.MarkAsync(It.IsAny<WorkoutSessionRecord>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Accept_ALaterWordAboutTheSession_TakesItsMeasurementsAndKeepsTheRating()
     {
         // The watch sends the record when the session ends and once more when Health has the
