@@ -41,6 +41,12 @@ on:
         description: 'Shoot only the screens whose name matches this pattern (grep -E), e.g. "film|dimmed"; empty for all'
         required: false
         default: ''
+      device:
+        # The App Store takes watch screenshots of 422x514, 410x502, 416x496, 396x484 or 368x448 only,
+        # and the smallest simulator (40mm, 324x394) is none of them: "46mm" gives 416x496.
+        description: 'Shoot on the simulator whose name contains this, e.g. "46mm" for App Store screenshots (416x496); empty for the smallest screen'
+        required: false
+        default: ''
 
 jobs:
   watch:
@@ -89,6 +95,7 @@ jobs:
       timeout-minutes: 25
       env:
         WATCH_SCREENS: ${{ inputs.screens }}
+        WATCH_DEVICE: ${{ inputs.device }}
       run: bash native/watch-app/scripts/watch-screens.sh native/watch-app/build/Release-watchsimulator/DiarionWatch.app watch-screens
 
     - name: Upload the screens
