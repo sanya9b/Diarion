@@ -61,8 +61,26 @@ public static class AppIcons
 
     public static Geometry Bars => Parse(BarsPath);
 
-    /// <summary>A dumbbell: a bar, a plate at each end and a smaller one outside it. The workouts tile of the home strip and the workouts tab of the statistics.</summary>
-    public const string DumbbellPath = "M 7 6 V 18 M 17 6 V 18 M 3.5 9 V 15 M 20.5 9 V 15 M 7 12 H 17";
+    /// <summary>
+    /// A dumbbell held aslant: a handle, and at each end a tall plate with a shorter one outside it, a
+    /// line between the two. The workouts tile of the home strip and the workouts tab of the statistics.
+    /// Drawn here, taken from no icon set. It took the place of five bare strokes, a bar and four
+    /// plates seen edge on (owner, 2026-12-12: "не дуже файна"); the line between the plates is the
+    /// owner's own touch to the redrawn one.
+    /// </summary>
+    /// <remarks>
+    /// It is a level dumbbell turned by 45 degrees, so its coordinates are rounded. Every round end of a
+    /// plate is two quarter arcs and never one half circle: after rounding, the ends of a half circle
+    /// lie a hair further apart than its diameter, and MAUI then draws an arc that misses them.
+    /// </remarks>
+    public const string DumbbellPath =
+        "M 5.99 10.94 L 13.06 18.01 A 2 2 0 0 1 13.06 20.84 A 2 2 0 0 1 10.23 20.84 L 9.53 20.13 L 8.11 21.55 " +
+        "A 1.5 1.5 0 0 1 5.99 21.55 L 2.45 18.01 A 1.5 1.5 0 0 1 2.45 15.89 L 3.87 14.47 L 3.16 13.77 " +
+        "A 2 2 0 0 1 3.16 10.94 A 2 2 0 0 1 5.99 10.94 Z " +
+        "M 10.94 5.99 L 18.01 13.06 A 2 2 0 0 0 20.84 13.06 A 2 2 0 0 0 20.84 10.23 L 20.13 9.53 L 21.55 8.11 " +
+        "A 1.5 1.5 0 0 0 21.55 5.99 L 18.01 2.45 A 1.5 1.5 0 0 0 15.89 2.45 L 14.47 3.87 L 13.77 3.16 " +
+        "A 2 2 0 0 0 10.94 3.16 A 2 2 0 0 0 10.94 5.99 Z " +
+        "M 9.53 14.47 L 14.47 9.53 M 3.87 14.47 L 9.53 20.13 M 14.47 3.87 L 20.13 9.53";
 
     public static Geometry Dumbbell => Parse(DumbbellPath);
 
