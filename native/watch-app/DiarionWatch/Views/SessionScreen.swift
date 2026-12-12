@@ -49,10 +49,12 @@ struct SessionScreen: View {
             }
     }
 
-    /// True while the wrist is down or the screen is covered (the owner's word, 2026-12-11: the
-    /// watch should not go dark in a workout). No app can hold the screen of a watch lit. What
-    /// the system gives a workout is a dimmed screen that it draws about once a second; the dial
-    /// then shows one pose of the exercise a second, where a film would stand still.
+    /// True while the wrist is down or the screen is covered. No app can hold the screen of a
+    /// watch lit, and a dimmed screen is drawn by the system about once a second, so nothing can
+    /// move there. Up to build 73 the dial showed a pose of the exercise a second in that state,
+    /// and it read as a figure that lags (the owner's word, 2026-12-12: the screen dims a little
+    /// and that is when it lags). The owner chose the seconds of the countdown inside the ring
+    /// instead; the figure comes back, moving, with the lit screen.
     private var isQuiet: Bool {
         #if targetEnvironment(simulator)
         // For the screens CI shoots: `-dimmed 1` at launch shows the dial as a dimmed screen has it.
@@ -166,7 +168,7 @@ struct SessionProgressView: View {
     /// the stage shows the exercise.
     let picture: ShelfPicture?
     /// True while the screen is dimmed or covered: the system draws it about once a second then,
-    /// and the dial shows a pose a second in the film's place.
+    /// and the seconds stand inside the ring in the figure's place.
     let quiet: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -246,9 +248,10 @@ struct SessionProgressView: View {
     }
 
     /// How far into the film the dial is; nil when the seconds stand inside the ring instead: in
-    /// the last count, and all through a pause, when a person wants to see how much is left.
+    /// the last count, all through a pause, when a person wants to see how much is left, and on
+    /// a dimmed screen, where a figure could only stand still or jerk.
     private var filmTime: Double? {
-        guard state.phase != .paused, finalCount == nil else {
+        guard state.phase != .paused, finalCount == nil, !quiet else {
             return nil
         }
 
@@ -337,7 +340,8 @@ struct SessionProgressView: View {
     /// The figure the watch draws itself, inside the ring (the owner's word, 2026-12-11: the
     /// films jerked). It moves at every frame the screen draws. The other side of a two-sided
     /// exercise is the same picture mirrored, as on the phone. A person who asked for less motion
-    /// sees the telling moment of the movement, still; a dimmed dial, one pose of it a second.
+    /// sees the telling moment of the movement, still. A dimmed dial does not show the figure:
+    /// the seconds stand in its place (`filmTime`).
     private func alive(_ stage: FigureStage, doing movement: FigureStage.Movement, shown: Bool,
                        inside width: CGFloat) -> some View {
         let held = heldShare(of: movement, on: stage)
@@ -366,15 +370,7 @@ struct SessionProgressView: View {
         }
         #endif
 
-        if reduceMotion {
-            return movement.poster
-        }
-        if quiet {
-            return FigureStill.quietShare(
-                inSecond: Int(max(0, state.segmentElapsedSeconds)),
-                lasting: stage.seconds(of: movement), poster: movement.poster)
-        }
-        return nil
+        return reduceMotion ? movement.poster : nil
     }
 
     /// True for the second side of an exercise done one side at a time.
@@ -406,8 +402,6 @@ struct SessionProgressView: View {
     private func moving(_ film: ShelfFilm, from time: Double) -> some View {
         if reduceMotion {
             cell(film.still)
-        } else if quiet {
-            cell(film.quiet(inSecond: Int(time)))
         } else if isFilmHeld {
             blend(film, at: time)
         } else {

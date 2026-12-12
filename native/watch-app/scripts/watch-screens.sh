@@ -228,8 +228,9 @@ for language in uk en; do
   # and the digit stands inside. `-final 3` holds the count at three; at one, two arcs are out.
   shoot "$language-23-final-three" "${locale[@]}" -screen session -final 3
   shoot "$language-24-final-one" "${locale[@]}" -screen session -skips 1 -final 1
-  # The dial as a dimmed screen has it, with the wrist down: one pose of the exercise a second in
-  # the film's place. The simulator does not dim; `-dimmed 1` only takes that road through the code.
+  # The dial as a dimmed screen has it, with the wrist down: the seconds of the countdown inside
+  # the ring, where the figure moves on a lit screen (the owner's word, 2026-12-12). The simulator
+  # does not dim; `-dimmed 1` only takes that road through the code.
   shoot "$language-25-dimmed" "${locale[@]}" -screen session -skips 4 -dimmed 1
   # What the watch-face complication is made of, on a screen of the app: nothing can put a
   # complication on a simulator's face from a script.

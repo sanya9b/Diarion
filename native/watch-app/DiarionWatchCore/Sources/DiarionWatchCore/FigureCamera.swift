@@ -97,27 +97,3 @@ public struct FigureCamera: Equatable, Sendable {
         return (right, simd_cross(right, forward), forward)
     }
 }
-
-/// Which moment of a movement the figure is held at, where it does not run (spec 22, D12).
-public enum FigureStill {
-    /// How many moments a second a movement is thought of as having, for the poses of a dimmed
-    /// dial: the films the watch showed before it drew the figure had as many frames.
-    private static let momentsASecond: Double = 30
-
-    /// The share of a movement a dimmed dial shows in this second of a stretch, from nought up
-    /// to one (the owner's word, 2026-12-11: the watch should not go dark in a workout). With
-    /// the wrist down the system draws the screen about once a second, so nothing can move
-    /// there; what can be shown is one pose a second. The poses are those of `PoseFilm.quietFrame`:
-    /// a quick movement as its two ends, a slow one as a pose for each second it takes, beginning
-    /// at the telling moment.
-    public static func quietShare(inSecond second: Int, lasting seconds: Double, poster: Double) -> Double {
-        guard seconds.isFinite, seconds > 0 else {
-            return 0
-        }
-
-        let moments = Swift.max(2, Int((seconds * momentsASecond).rounded()))
-        let telling = Swift.min(moments - 1, Swift.max(0, Int(((poster.isFinite ? poster : 0.5) * Double(moments)).rounded())))
-        let moment = PoseFilm.quietFrame(inSecond: second, of: moments, lasting: seconds, poster: telling)
-        return Double(moment) / Double(moments)
-    }
-}

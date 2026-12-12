@@ -122,27 +122,6 @@ public struct PoseFilm: Sendable, Equatable {
 
         return Place(frame: frame, next: next, share: min(1, max(0, along - Double(frame))))
     }
-
-    /// Which frame a dimmed dial shows in this second of a stretch (the owner's word, 2026-12-11:
-    /// the watch should not go dark in a workout). With the wrist down the system draws the
-    /// screen about once a second, so a film cannot run there; what can be shown is one pose a
-    /// second. A quick movement is shown as its two ends, the telling moment and the one half a
-    /// turn from it. A slow one is shown as a pose for each second it takes, which is its own
-    /// pace. The poses begin at the telling moment and are spread evenly over the film.
-    public static func quietFrame(inSecond second: Int, of frames: Int, lasting seconds: Double, poster: Int) -> Int {
-        guard frames > 1 else {
-            return 0
-        }
-
-        let first = min(max(poster, 0), frames - 1)
-        guard seconds.isFinite, seconds > 0 else {
-            return first
-        }
-
-        let poses = min(frames, max(2, Int(min(seconds, Double(frames)).rounded())))
-        let step = ((second % poses) + poses) % poses
-        return (first + step * frames / poses) % frames
-    }
 }
 
 /// What the dial of a stretch shows at a moment of it (the owner's word, 2026-12-10, after build

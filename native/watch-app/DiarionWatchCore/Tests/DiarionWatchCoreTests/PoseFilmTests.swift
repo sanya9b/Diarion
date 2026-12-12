@@ -106,42 +106,6 @@ final class PoseFilmTests: XCTestCase {
         XCTAssertGreaterThan(PoseFilm.place(at: 0.06, of: 47, lasting: 2).share, 0)
     }
 
-    // MARK: - What a dimmed dial shows
-
-    func testADimmedDialShowsAQuickMovementAsItsTwoEnds() {
-        // A jumping jack: thirty-four frames in a little over a second, the telling moment at frame eight.
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 0, of: 34, lasting: 1.13, poster: 8), 8)
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 1, of: 34, lasting: 1.13, poster: 8), 25, "half a turn from it")
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 2, of: 34, lasting: 1.13, poster: 8), 8)
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 3, of: 34, lasting: 1.13, poster: 8), 25)
-    }
-
-    func testADimmedDialShowsASlowMovementAPoseASecond() {
-        // Circles with the arms: sixty-four frames in seven seconds.
-        let shown = (0..<8).map { PoseFilm.quietFrame(inSecond: $0, of: 64, lasting: 7, poster: 0) }
-        XCTAssertEqual(shown, [0, 9, 18, 27, 36, 45, 54, 0])
-        // From the telling moment on, and round past the last frame.
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 1, of: 64, lasting: 7, poster: 60), 5)
-    }
-
-    func testADimmedDialAlwaysShowsAFrameTheFilmHas() {
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 5, of: 1, lasting: 2, poster: 0), 0, "one frame is a still")
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 5, of: 8, lasting: 0, poster: 3), 3)
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 5, of: 8, lasting: .nan, poster: 3), 3)
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 0, of: 8, lasting: 2, poster: 99), 7,
-                       "a telling moment past the end is the last frame")
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: -1, of: 8, lasting: 2, poster: 0), 4,
-                       "a second before the start is still a second")
-        XCTAssertEqual(PoseFilm.quietFrame(inSecond: 1, of: 8, lasting: 1e300, poster: 0), 1,
-                       "a film said to last for ever has a pose for each frame, no more")
-        for second in -10..<200 {
-            for frames in [2, 12, 34, 64] {
-                let frame = PoseFilm.quietFrame(inSecond: second, of: frames, lasting: 3.4, poster: frames - 1)
-                XCTAssertTrue((0..<frames).contains(frame))
-            }
-        }
-    }
-
     func testAfterTheLastFrameTheFirstComesThroughIt() {
         XCTAssertEqual(PoseFilm.place(at: 1.875, of: 8, lasting: 2), PoseFilm.Place(frame: 7, next: 0, share: 0.5))
         XCTAssertEqual(PoseFilm.place(at: 20.375, of: 8, lasting: 2), PoseFilm.Place(frame: 1, next: 2, share: 0.5),

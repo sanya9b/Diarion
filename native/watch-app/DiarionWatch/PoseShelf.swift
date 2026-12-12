@@ -24,12 +24,6 @@ struct ShelfFilm {
     var still: UIImage {
         frames[min(max(poster, 0), frames.count - 1)]
     }
-
-    /// What a dimmed dial shows in this second of a stretch: one pose of the film
-    /// (`PoseFilm.quietFrame`).
-    func quiet(inSecond second: Int) -> UIImage {
-        frames[PoseFilm.quietFrame(inSecond: second, of: frames.count, lasting: seconds, poster: poster)]
-    }
 }
 
 /// What the shelf has of an exercise: a film, or the still pose a pack of an early build held.

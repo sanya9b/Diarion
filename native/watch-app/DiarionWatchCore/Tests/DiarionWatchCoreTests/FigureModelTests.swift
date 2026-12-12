@@ -205,21 +205,4 @@ final class FigureModelTests: XCTestCase {
         XCTAssertThrowsError(try FigureModel(data: Data("DIARION-POSES 1\n{}\n".utf8)))
         XCTAssertThrowsError(try FigureModel(data: Data(repeating: 0, count: 64)))
     }
-
-    func testADimmedDialShowsAPoseASecond() {
-        // A quick movement: its two ends, turn about.
-        let quick = (0..<4).map { FigureStill.quietShare(inSecond: $0, lasting: 0.8, poster: 0.25) }
-        XCTAssertEqual(quick[0], 0.25, accuracy: 0.03)
-        XCTAssertEqual(quick[1], 0.75, accuracy: 0.03)
-        XCTAssertEqual(quick[2], quick[0])
-        XCTAssertEqual(quick[3], quick[1])
-
-        // A slow one: a pose for each second it takes, beginning at the telling moment.
-        let slow = (0..<5).map { FigureStill.quietShare(inSecond: $0, lasting: 5, poster: 0.5) }
-        XCTAssertEqual(slow[0], 0.5, accuracy: 0.01)
-        XCTAssertEqual(Set(slow.map { Int(($0 * 1000).rounded()) }).count, 5)
-        XCTAssertTrue(slow.allSatisfy { $0 >= 0 && $0 < 1 })
-
-        XCTAssertEqual(FigureStill.quietShare(inSecond: 3, lasting: 0, poster: 0.5), 0)
-    }
 }
