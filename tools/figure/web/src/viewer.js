@@ -86,7 +86,7 @@ const VIEWS = {
   'side-lunges': { yaw: 20, pitch: 10 },
   'calf-raises': { yaw: 58, pitch: 10 },
   'arm-circles': { yaw: 45, pitch: 10 },   // from 20 the circles are seen edge on and read as flapping
-  'torso-twists': { yaw: 20, pitch: 10 },
+  'torso-twists': { yaw: 0, pitch: 10 },            // from the front: a turn to either side reads the same
   'hip-circles': { yaw: 20, pitch: 10 },
   superman: FLOOR,
   'plank-shoulder-taps': FLOOR,
@@ -171,7 +171,7 @@ const POSTERS = {
   'leg-raises': 0.2,    // the legs half way up: upright, they are a pair of posts
   'march-arm-swings': 0.25,   // a knee up and the opposite arm forward
   'arm-circles': 0.063,       // a quarter of the first round: the arms level, a little forward
-  'torso-twists': 0.25,
+  'torso-twists': 0.125,      // turned to one side as far as it goes: the count of one
   'hip-circles': 0.082,       // the pelvis out to one side
   'butt-kicks': 0.25,
   'calf-raises': 0.42,
@@ -220,8 +220,8 @@ const POSTERS = {
   'cross-country-skier': 0,   // landed: one foot in front, the arm of the other side forward
   'tuck-jumps': 0.52,         // the knees up at the top of the jump
   'shoulder-circles': 0,      // the shoulders up by the ears
-  'side-bends': 0.25,         // leaning over to one side
-  'forward-back-bends': 0.29, // folded forward, the back long
+  'side-bends': 0.125,        // leaning over to one side: the count of one
+  'forward-back-bends': 0.162, // folded forward, the back long: the count of one
   'half-squat': 0.44,         // the bottom: the knees half bent, the arms forward
   windmill: 0.235,            // one hand at the opposite shin, the other arm up
   'overhead-reach-breath': 0.45, // the arms overhead

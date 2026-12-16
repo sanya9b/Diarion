@@ -197,6 +197,40 @@ def to_and_fro(t, ramp=0.07):
     return (there(t) if t < 0.5 else half - there(t - 0.5)) / half
 
 
+def through(x, knots):
+    """Where a movement that goes through `knots` - (moment, value) pairs in order - is at `x`:
+    eased from each knot to the next, so it turns round at every one of them without a jump in
+    speed; before the first knot and after the last it stays at theirs."""
+    if x <= knots[0][0]:
+        return knots[0][1]
+    for (x0, y0), (x1, y1) in zip(knots, knots[1:]):
+        if x <= x1:
+            return lerp(y0, y1, ease((x - x0) / (x1 - x0)))
+    return knots[-1][1]
+
+
+def in_twos(t, one, other, spring_one, spring_other):
+    """A warm-up movement on a count of four, the way a class is led through it: to one side on
+    "one", a part of the way back and to the same side again on "two", across to the other side
+    on "three", a part of the way back and there again on "four", and across to the first side.
+    Done as a pendulum - once here, once there - it reads as a body dangling, not as an exercise.
+
+    `one` (above zero) and `other` (below it) are how far it goes to either side, `spring_one`
+    and `spring_other` where it comes back to between the two goes of a pair. The four counts
+    are a quarter of the cycle apart; the cycle starts where the way across to the first side
+    passes zero, so count `n` falls at `(n - _middle(one, other)) / 4` of it: a poster or a
+    preview of a count is taken there."""
+    knots = [(0.0, other), (1.0, one), (1.5, spring_one), (2.0, one),
+             (3.0, other), (3.5, spring_other), (4.0, other)]
+    return through((4.0 * t + _middle(one, other)) % 4.0, knots)
+
+
+def _middle(one, other):
+    """How far into the way across from `other` to `one`, as a share of it, the movement of
+    `in_twos` passes zero."""
+    return math.acos(1.0 - 2.0 * other / (other - one)) / math.pi
+
+
 def twist_about(m, axis):
     """Degrees of the turn about `axis` that the rotation `m` holds (its swing-twist split)."""
     q = m.to_quaternion()
@@ -1524,8 +1558,11 @@ def arm_circles(rig):
 
 def torso_twists(rig):
     """Torso twists: standing with the feet a little wider than the hips, the hands in front of
-    the chest and the elbows out. The shoulders turn to one side and to the other as far as
-    they go with the feet where they are; the hips follow only a little."""
+    the chest and the elbows out. The shoulders turn to one side as far as they go with the
+    feet where they are, come most of the way back and turn there again; then the same to
+    the other side - "one, two" this way, "three, four" that way. The hips follow only a
+    little. Seen from the front: from a camera to one side the turn towards it is the mirror
+    of the figure standing, and reads as no turn at all."""
     fig = rig.fig
     leg = rig.thigh_len + rig.shin_len
     arm_out = fig["arm_angle"]
@@ -1546,7 +1583,7 @@ def torso_twists(rig):
     bend = bisect(lambda a: rig.at({"rot": arms(a)}, "hand_l", tip).x - 0.01, 60.0, 150.0)
 
     def pose(t):
-        turn = math.sin(2.0 * math.pi * t)
+        turn = in_twos(t, 1.0, -1.0, 0.3, -0.3)
         rot = arms(bend)
         rot.update({"hips": W(rz(9.0 * turn)), "spine": L(rz(16.0 * turn)), "chest": L(rz(20.0 * turn)),
                     "neck": L(rz(4.0 * turn)), "head": L(rz(4.0 * turn))})
@@ -1556,7 +1593,7 @@ def torso_twists(rig):
             legs[side] = (rig.ankle(sx, x=fig["hip_x"] + wide), Vector((sx * 0.15, -1.0, 0.0)))
         return {"rot": rot, "legs": legs, "root_loc": Vector((0.0, 0.0, -drop - soft))}
 
-    return 66, pose
+    return 108, pose
 
 
 def hip_circles(rig):
@@ -1633,8 +1670,9 @@ def shoulder_circles(rig):
 
 def side_bends(rig):
     """Side bends: standing with the feet as wide as the shoulders and the hands on the hips.
-    The trunk leans over to one side and to the other in its own plane - no turn, no fold - and
-    the hips go a little the other way."""
+    The trunk leans over to one side in its own plane - no turn, no fold - comes a part of the
+    way up and leans there again; then the same to the other side: "one, two" this way,
+    "three, four" that way. The hips go a little the other way."""
     fig = rig.fig
     leg = rig.thigh_len + rig.shin_len
     wide = 0.07 * leg                    # each foot this far outside its hip
@@ -1648,7 +1686,7 @@ def side_bends(rig):
     low = hips_height(rig, trunk(1.0), -shift, 0.0, feet)     # low enough for the leg the hips are furthest from
 
     def pose(t):
-        s = math.sin(2.0 * math.pi * t)      # above zero while the trunk leans to the figure's left
+        s = in_twos(t, 1.0, -1.0, 0.55, -0.55)   # above zero while the trunk leans to the figure's left
         rot = trunk(s)
         legs = {}
         for side, sx in SIDES:
@@ -1656,34 +1694,41 @@ def side_bends(rig):
             legs[side] = (feet[side], Vector((sx * 0.15, -1.0, 0.0)))
         return hands_on_hips(rig, {"rot": rot, "legs": legs, "root_loc": Vector((-shift * s, 0.0, low))})
 
-    return 90, pose
+    return 108, pose
 
 
 def forward_back_bends(rig):
-    """Forward and back bends: standing with the hands on the hips and the legs straight. The
-    trunk folds forward from the hips with a long back while the hips go back; up; then it leans
-    back a little, the hips going forward under it; and up again."""
+    """Forward and back bends: standing with the hands on the hips and the legs straight. On
+    "one" the trunk folds forward from the hips with a long back while the hips go back; it
+    comes a part of the way up and folds again on "two"; on "three" it comes up and leans back
+    a little, the hips going forward under it, comes nearly upright and leans back again on
+    "four". The lean back is small, so the way out of it between the two is most of it: with
+    less, the two read as one lean held."""
     leg = rig.thigh_len + rig.shin_len
-    fold, arch = 64.0, 20.0              # degrees forward and back
+    fold, arch = 64.0, 24.0              # degrees forward and back
     feet = {side: rig.ankle(sx) for side, sx in SIDES}
 
     def pose(t):
-        f = there_and_back(t, 0.0, 0.26, 0.32, 0.56)
-        b = there_and_back(t, 0.58, 0.74, 0.80, 0.98)
-        rot = {"hips": W(rx(0.60 * fold * f - 0.30 * arch * b)),
-               "spine": L(rx(0.21 * fold * f - 0.35 * arch * b)),
-               "chest": L(rx(0.19 * fold * f - 0.35 * arch * b)),
-               "neck": L(rx(-0.10 * fold * f - 0.15 * arch * b)),
-               "head": L(rx(-0.10 * fold * f - 0.20 * arch * b))}
+        lean = in_twos(t, fold, -arch, 0.62 * fold, -0.2 * arch)      # degrees: forward above zero
+        # forward the trunk folds mostly at the hips, backward mostly in the back itself; near
+        # upright the two are mixed, so no joint changes its speed at once on the way through
+        forward = sstep(-10.0, 10.0, lean)
+
+        def share(back, front):
+            return lerp(back, front, forward) * lean
+
+        rot = {"hips": W(rx(share(0.30, 0.60))), "spine": L(rx(share(0.35, 0.21))),
+               "chest": L(rx(share(0.35, 0.19))),
+               "neck": L(rx(share(0.15, -0.10))), "head": L(rx(share(0.20, -0.10)))}
         legs = {}
         for side, sx in SIDES:
             rot[f"foot_{side}"] = W(Matrix.Identity(3))
             legs[side] = (feet[side], Vector((sx * 0.1, -1.0, 0.0)))
-        y = (0.10 * f - 0.05 * b) * leg
+        y = share(0.05 / arch, 0.10 / fold) * leg
         return hands_on_hips(rig, {"rot": rot, "legs": legs,
                                    "root_loc": Vector((0.0, y, hips_height(rig, rot, 0.0, y, feet, 0.995)))})
 
-    return 126, pose
+    return 120, pose
 
 
 def half_squat(rig):
@@ -5260,9 +5305,14 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
             ("shoulder-circles", 0.0, 20), ("shoulder-circles", 0.07, 20), ("shoulder-circles", 0.13, 20),
             ("shoulder-circles", 0.0, 70), ("shoulder-circles", 0.07, 70), ("shoulder-circles", 0.13, 70),
             ("shoulder-circles", 0.19, 70),
-            ("side-bends", 0.0, 10), ("side-bends", 0.25, 10), ("side-bends", 0.75, 10), ("side-bends", 0.25, 60),
-            ("forward-back-bends", 0.15, 60), ("forward-back-bends", 0.29, 60), ("forward-back-bends", 0.29, 90),
-            ("forward-back-bends", 0.77, 60), ("forward-back-bends", 0.77, 90), ("forward-back-bends", 0.29, 20),
+            # the three on a count of four: upright, "one", between the two, "three", between the two
+            ("torso-twists", 0.0, 0), ("torso-twists", 0.125, 0), ("torso-twists", 0.25, 0),
+            ("torso-twists", 0.625, 0), ("torso-twists", 0.75, 0),
+            ("side-bends", 0.0, 10), ("side-bends", 0.125, 10), ("side-bends", 0.25, 10), ("side-bends", 0.625, 10),
+            ("side-bends", 0.75, 10), ("side-bends", 0.125, 60),
+            ("forward-back-bends", 0.0, 60), ("forward-back-bends", 0.16, 60), ("forward-back-bends", 0.29, 60),
+            ("forward-back-bends", 0.41, 60), ("forward-back-bends", 0.66, 60), ("forward-back-bends", 0.79, 60),
+            ("forward-back-bends", 0.16, 90), ("forward-back-bends", 0.66, 90), ("forward-back-bends", 0.16, 20),
             ("half-squat", 0.44, 25), ("half-squat", 0.44, 90), ("half-squat", 0.2, 60),
             ("windmill", 0.0, 10), ("windmill", 0.12, 10), ("windmill", 0.235, 10), ("windmill", 0.235, 50),
             ("windmill", 0.235, 90), ("windmill", 0.235, 180), ("windmill", 0.235, 300), ("windmill", 0.735, 10),

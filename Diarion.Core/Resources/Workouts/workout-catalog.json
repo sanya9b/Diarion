@@ -42,7 +42,7 @@
     { "id": "plank-shoulder-taps", "number": 28, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "clip": "plank-shoulder-taps", "camera": { "yaw": 30, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "march-arm-swings", "number": 29, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "march-arm-swings", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "arm-circles", "number": 30, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "arm-circles", "camera": { "yaw": 45, "pitch": 10 }, "quiet": true, "animated": true },
-    { "id": "torso-twists", "number": 31, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "torso-twists", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "torso-twists", "number": 31, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "torso-twists", "camera": { "yaw": 0, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "hip-circles", "number": 32, "group": "Warmup", "difficulty": "Warmup", "sides": "None", "clip": "hip-circles", "camera": { "yaw": 20, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "childs-pose", "number": 33, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "childs-pose", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "cat-cow", "number": 34, "group": "Stretch", "difficulty": "Warmup", "sides": "None", "clip": "cat-cow", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
