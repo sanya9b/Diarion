@@ -3457,6 +3457,27 @@
   <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
     <value>Більше програм для сідниць і стегон: присідання, містки, махи</value>
   </data>
+  <data name="WorkoutEquipmentNone" xml:space="preserve">
+    <value>Без інвентарю</value>
+  </data>
+  <data name="WorkoutEquipmentBarAndDips" xml:space="preserve">
+    <value>Турнік і бруси</value>
+  </data>
+  <data name="WorkoutEquipmentWeights" xml:space="preserve">
+    <value>Гантелі та штанга</value>
+  </data>
+  <data name="WorkoutEquipmentAboutBarAndDips" xml:space="preserve">
+    <value>Підтягування, відтискання на брусах, виси</value>
+  </data>
+  <data name="WorkoutEquipmentAboutWeights" xml:space="preserve">
+    <value>Силові програми з вагою</value>
+  </data>
+  <data name="WorkoutsSoonTitle" xml:space="preserve">
+    <value>Скоро</value>
+  </data>
+  <data name="WorkoutsSoonNote" xml:space="preserve">
+    <value>З'являться в наступних оновленнях</value>
+  </data>
   <data name="WorkoutCatalogExerciseSitUp" xml:space="preserve">
     <value>Піднімання тулуба в сід</value>
   </data>

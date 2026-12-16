@@ -4165,6 +4165,34 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutPlanGoalAboutGlutes", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutEquipmentNone {
+            get { return ResourceManager.GetString("WorkoutEquipmentNone", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutEquipmentBarAndDips {
+            get { return ResourceManager.GetString("WorkoutEquipmentBarAndDips", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutEquipmentWeights {
+            get { return ResourceManager.GetString("WorkoutEquipmentWeights", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutEquipmentAboutBarAndDips {
+            get { return ResourceManager.GetString("WorkoutEquipmentAboutBarAndDips", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutEquipmentAboutWeights {
+            get { return ResourceManager.GetString("WorkoutEquipmentAboutWeights", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsSoonTitle {
+            get { return ResourceManager.GetString("WorkoutsSoonTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutsSoonNote {
+            get { return ResourceManager.GetString("WorkoutsSoonNote", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutCatalogExerciseSitUp {
             get { return ResourceManager.GetString("WorkoutCatalogExerciseSitUp", resourceCulture) ?? string.Empty; }
         }

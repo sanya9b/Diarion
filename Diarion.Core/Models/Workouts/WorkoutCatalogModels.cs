@@ -54,6 +54,35 @@ public enum WorkoutLevel
     Advanced
 }
 
+/// <summary>
+/// What a workout or an exercise needs besides the body and the floor (owner, 2026-12-16: "види
+/// тренувань закладено": without equipment now, then the bar with the dip bars, then the dumbbells
+/// together with the barbell). A workout is of one kind; the kinds are told apart by this.
+/// </summary>
+public enum WorkoutEquipment
+{
+    /// <summary>Nothing: the body and the floor.</summary>
+    None,
+
+    /// <summary>A pull-up bar and dip bars.</summary>
+    BarAndDips,
+
+    /// <summary>Dumbbells and a barbell.</summary>
+    Weights
+}
+
+/// <summary>
+/// One kind of workouts as the catalogue lists it: what it needs, and whether the app has it yet.
+/// A kind that is not available is named on the screen as coming and holds nothing to open.
+/// </summary>
+public sealed record WorkoutEquipmentKind
+{
+    public required WorkoutEquipment Equipment { get; init; }
+
+    /// <summary>True once the app has workouts of this kind; a file that does not say means not yet.</summary>
+    public bool Available { get; init; }
+}
+
 /// <summary>Where the camera stands for an exercise: yaw 0 is the figure's front, 90 its left side.</summary>
 public sealed record ExerciseCamera
 {
@@ -79,6 +108,9 @@ public sealed record ExerciseDefinition
     public required ExerciseDifficulty Difficulty { get; init; }
 
     public ExerciseSides Sides { get; init; }
+
+    /// <summary>What the exercise needs besides the body and the floor. A file that does not say means nothing.</summary>
+    public WorkoutEquipment Equipment { get; init; }
 
     /// <summary>The exercise a beginner does instead of this one, if there is one.</summary>
     public string? Easier { get; init; }
@@ -194,6 +226,12 @@ public sealed record WorkoutDefinition
     /// </summary>
     public WorkoutFocus Focus { get; init; }
 
+    /// <summary>
+    /// The kind the workout is of: what it needs. A file that does not say, and a workout a person
+    /// built, needs nothing. None of its exercises asks for more than this.
+    /// </summary>
+    public WorkoutEquipment Equipment { get; init; }
+
     /// <summary>True when the workout brings its own durations instead of taking them from the level.</summary>
     [JsonIgnore]
     public bool HasOwnDurations => WorkSeconds is not null && RestSeconds is not null;
@@ -289,6 +327,12 @@ public sealed record WorkoutCatalogData
     /// exercise the figure can already show. A file that names none offers its trial workout.
     /// </summary>
     public IReadOnlyList<string>? Featured { get; init; }
+
+    /// <summary>
+    /// The kinds of workouts by what they need, in the order the screen names them: the ones the
+    /// app has and the ones still to come. A file that lists none has the one that needs nothing.
+    /// </summary>
+    public IReadOnlyList<WorkoutEquipmentKind>? Kinds { get; init; }
 
     public required IReadOnlyList<WorkoutPlanDefinition> Plans { get; init; }
 }

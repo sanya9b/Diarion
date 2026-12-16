@@ -418,6 +418,12 @@
         <ScrollView x:Name="ProgramsLeaf" Grid.Row="2" IsVisible="{Binding IsProgramsTab}">
             <VerticalStackLayout Padding="24,8,24,32" Spacing="16">
 
+                <!-- What the workouts of this leaf need (owner, 2026-12-16: the kinds of workouts are
+                     laid down, and the one the app has is without equipment). The kinds still to
+                     come stand at the foot of the leaf. -->
+                <Label Text="{Binding ProgramsKindName}" Style="{StaticResource SectionHeader}"
+                       SemanticProperties.HeadingLevel="Level2" />
+
                 <!-- The ways to look through the workouts: all, what they are about, the person's own.
                      A row that runs off the edge of the page; the one in force is ink. -->
                 <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="-24,0">
@@ -545,6 +551,37 @@
                         </HorizontalStackLayout>
                     </Border>
                 </ContentView>
+
+                <!-- The kinds of workouts still to come (owner, 2026-12-16: "скоро"): named and
+                     dimmed, with nothing to press. No lock on them: the outlined plate already means
+                     Plus, and these are not for sale, they are not made yet. The card is the surface
+                     of a workout's card at half strength, without its shadow; the words keep their
+                     full colour over it, so that dimmed does not come to mean hard to read. -->
+                <VerticalStackLayout Spacing="10" Margin="0,12,0,0" IsVisible="{Binding HasUpcomingKinds}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{localization:Translate Key=WorkoutsSoonTitle}" Style="{StaticResource SectionHeader}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="{localization:Translate Key=WorkoutsSoonNote}" FontSize="12"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding UpcomingKinds}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="workouts:WorkoutUpcomingKind">
+                                <Grid SemanticProperties.Description="{Binding Description}">
+                                    <Border Opacity="0.55" StrokeThickness="1" StrokeShape="RoundRectangle 20"
+                                            Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                            BackgroundColor="{DynamicResource Theme_Snow_Black}" />
+                                    <VerticalStackLayout Padding="16,12" Spacing="2">
+                                        <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold"
+                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        <Label Text="{Binding About}" FontSize="12"
+                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 

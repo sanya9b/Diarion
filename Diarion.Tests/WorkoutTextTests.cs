@@ -59,11 +59,46 @@ public class WorkoutTextTests : IDisposable
             .Concat(Enum.GetValues<WorkoutLevel>().Select(l => WorkoutText.LevelKeyPrefix + l))
             .Concat(Enum.GetValues<ExerciseGroup>().Select(g => WorkoutText.GroupKeyPrefix + g))
             .Concat(Enum.GetValues<ExerciseDifficulty>().Select(d => WorkoutText.DifficultyKeyPrefix + d))
+            .Concat(Enum.GetValues<WorkoutEquipment>().Select(e => WorkoutText.EquipmentKeyPrefix + e))
             .ToList();
 
         keys.Should().HaveCountGreaterThan(50, "39 exercises, 9 workouts, 3 plans, 3 levels and 6 groups");
         keys.Where(key => !strings.TryGetValue(key, out var name) || string.IsNullOrWhiteSpace(name))
             .Should().BeEmpty("every id of the catalogue needs a name in this language");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("uk")]
+    public void EveryKindOfWorkoutsStillToCome_SaysInALineWhatItWillHold(string culture)
+    {
+        var strings = Strings(culture);
+
+        Catalog.Kinds.Where(k => !k.Available)
+            .Select(k => WorkoutText.EquipmentAboutKeyPrefix + k.Equipment)
+            .Where(key => !strings.TryGetValue(key, out var line) || string.IsNullOrWhiteSpace(line))
+            .Should().BeEmpty("a card with a name alone looks unfinished");
+    }
+
+    [Theory]
+    [InlineData("uk", "Без інвентарю", "Турнік і бруси", "Гантелі та штанга")]
+    [InlineData("en", "No equipment", "Pull-up bar and dip bars", "Dumbbells and barbell")]
+    public void EquipmentName_SaysWhatAKindOfWorkoutsNeeds(string language, string none, string bars, string weights)
+    {
+        AppResources.Culture = new CultureInfo(language);
+
+        WorkoutText.EquipmentName(WorkoutEquipment.None).Should().Be(none);
+        WorkoutText.EquipmentName(WorkoutEquipment.BarAndDips).Should().Be(bars);
+        WorkoutText.EquipmentName(WorkoutEquipment.Weights).Should().Be(weights);
+    }
+
+    [Fact]
+    public void EquipmentAbout_IsEmptyForAKindWithNoLineOfItsOwn()
+    {
+        AppResources.Culture = new CultureInfo("uk");
+
+        WorkoutText.EquipmentAbout(WorkoutEquipment.None).Should().BeEmpty();
+        WorkoutText.EquipmentAbout(WorkoutEquipment.Weights).Should().Be("Силові програми з вагою");
     }
 
     [Theory]

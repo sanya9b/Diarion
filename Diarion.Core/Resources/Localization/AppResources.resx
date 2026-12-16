@@ -3457,6 +3457,27 @@
   <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
     <value>More programs for the glutes and thighs: squats, bridges, leg raises</value>
   </data>
+  <data name="WorkoutEquipmentNone" xml:space="preserve">
+    <value>No equipment</value>
+  </data>
+  <data name="WorkoutEquipmentBarAndDips" xml:space="preserve">
+    <value>Pull-up bar and dip bars</value>
+  </data>
+  <data name="WorkoutEquipmentWeights" xml:space="preserve">
+    <value>Dumbbells and barbell</value>
+  </data>
+  <data name="WorkoutEquipmentAboutBarAndDips" xml:space="preserve">
+    <value>Pull-ups, dips, hangs</value>
+  </data>
+  <data name="WorkoutEquipmentAboutWeights" xml:space="preserve">
+    <value>Strength programs with weights</value>
+  </data>
+  <data name="WorkoutsSoonTitle" xml:space="preserve">
+    <value>Coming soon</value>
+  </data>
+  <data name="WorkoutsSoonNote" xml:space="preserve">
+    <value>Coming in future updates</value>
+  </data>
   <data name="WorkoutCatalogExerciseSitUp" xml:space="preserve">
     <value>Sit-ups</value>
   </data>

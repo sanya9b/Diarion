@@ -205,6 +205,11 @@
                "easy-start", "energy-boost", "full-body-quiet", "core", "abs-floor", "abs-planks",
                "abs-hard", "legs-glutes", "glutes-start", "glutes-thighs", "glutes-power", "upper-body",
                "cardio", "cardio-quiet", "cardio-circuit", "intervals-30-30", "intervals-40-20"],
+  "kinds": [
+    { "equipment": "None", "available": true },
+    { "equipment": "BarAndDips", "available": false },
+    { "equipment": "Weights", "available": false }
+  ],
   "plans": [
     {
       "id": "month",

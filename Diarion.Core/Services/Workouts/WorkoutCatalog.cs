@@ -25,6 +25,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     private readonly Dictionary<WorkoutLevel, WorkoutLevelTiming> _levels;
     private readonly List<WorkoutDefinition> _featured;
     private readonly List<ExerciseDefinition> _library;
+    private readonly List<WorkoutEquipmentKind> _kinds;
 
     private WorkoutCatalog(WorkoutCatalogData data)
     {
@@ -38,6 +39,11 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         _featured = data.Featured is { Count: > 0 } featured
             ? featured.Select(id => _workouts[id]).ToList()
             : data.Workouts.Where(w => w.Trial).ToList();
+
+        // A file that lists no kinds was written when there was one: what needs nothing.
+        _kinds = data.Kinds is { Count: > 0 } kinds
+            ? kinds.ToList()
+            : [new WorkoutEquipmentKind { Equipment = WorkoutEquipment.None, Available = true }];
 
         _library = data.Exercises.Where(e => e.Animated && !e.VariantOnly).ToList();
         HasWarmup = data.Blocks.Warmup.All(id => _exercises[id].Animated);
@@ -95,6 +101,8 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
     public IReadOnlyList<WorkoutPlanDefinition> Plans => _data.Plans;
 
+    public IReadOnlyList<WorkoutEquipmentKind> Kinds => _kinds;
+
     public WorkoutTimingRules Timing => _data.Timing;
 
     public IReadOnlyList<string> WarmupExercises => _data.Blocks.Warmup;
@@ -130,10 +138,11 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         }
 
         CheckTiming(data, faults);
-        var exercises = CheckExercises(data, faults);
+        var available = CheckKinds(data, faults);
+        var exercises = CheckExercises(data, available, faults);
         CheckBlock("warmup", data.Blocks.Warmup, ExerciseGroup.Warmup, exercises, faults);
         CheckBlock("stretch", data.Blocks.Stretch, ExerciseGroup.Stretch, exercises, faults);
-        var workouts = CheckWorkouts(data, exercises, faults);
+        var workouts = CheckWorkouts(data, exercises, available, faults);
         CheckFeatured(data, workouts, exercises, faults);
         CheckPlans(data, workouts, faults);
         return faults;
@@ -161,7 +170,43 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         }
     }
 
-    private static Dictionary<string, ExerciseDefinition> CheckExercises(WorkoutCatalogData data, List<string> faults)
+    /// <summary>The kinds the file has workouts of; what it names as still to come is not among them.</summary>
+    private static HashSet<WorkoutEquipment> CheckKinds(WorkoutCatalogData data, List<string> faults)
+    {
+        // A file that lists no kinds was written when there was one: what needs nothing.
+        var available = new HashSet<WorkoutEquipment> { WorkoutEquipment.None };
+        if (data.Kinds is not { Count: > 0 } kinds) return available;
+
+        var seen = new HashSet<WorkoutEquipment>();
+        foreach (var kind in kinds)
+        {
+            if (!Enum.IsDefined(kind.Equipment))
+            {
+                faults.Add($"the kinds list the equipment {(int)kind.Equipment}, which is not one this build knows");
+            }
+            else if (!seen.Add(kind.Equipment))
+            {
+                faults.Add($"the kinds list {kind.Equipment} twice");
+            }
+            else if (kind.Available)
+            {
+                available.Add(kind.Equipment);
+            }
+        }
+
+        // What a person builds needs nothing, and so does every file written before the kinds were.
+        if (!kinds.Any(k => k.Equipment == WorkoutEquipment.None && k.Available))
+        {
+            faults.Add($"the kinds do not list {WorkoutEquipment.None} as available");
+        }
+
+        return available;
+    }
+
+    private static Dictionary<string, ExerciseDefinition> CheckExercises(
+        WorkoutCatalogData data,
+        HashSet<WorkoutEquipment> available,
+        List<string> faults)
     {
         var exercises = new Dictionary<string, ExerciseDefinition>(StringComparer.Ordinal);
         foreach (var exercise in data.Exercises)
@@ -178,6 +223,12 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
 
         foreach (var exercise in exercises.Values)
         {
+            // A kind named as still to come holds nothing yet: its card on the screen says so.
+            if (!available.Contains(exercise.Equipment))
+            {
+                faults.Add($"exercise '{exercise.Id}' needs {exercise.Equipment}, a kind that is not available");
+            }
+
             if (!Enum.IsDefined(exercise.Difficulty))
             {
                 faults.Add($"exercise '{exercise.Id}' has the difficulty {(int)exercise.Difficulty}, which is not one of the four");
@@ -242,6 +293,7 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
     private static Dictionary<string, WorkoutDefinition> CheckWorkouts(
         WorkoutCatalogData data,
         Dictionary<string, ExerciseDefinition> exercises,
+        HashSet<WorkoutEquipment> available,
         List<string> faults)
     {
         var workouts = new Dictionary<string, WorkoutDefinition>(StringComparer.Ordinal);
@@ -259,6 +311,11 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
             }
 
             CheckOwnDurations(workout, faults);
+
+            if (!available.Contains(workout.Equipment))
+            {
+                faults.Add($"workout '{workout.Id}' is of the kind {workout.Equipment}, which is not available");
+            }
 
             if (workout.Cover is { } cover)
             {
@@ -283,6 +340,13 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
                 if (workout.Quiet && !exercise.Quiet)
                 {
                     faults.Add($"workout '{workout.Id}' is quiet and lists '{id}', which is not");
+                }
+
+                // A workout asks for nothing beyond its kind: one that needs no equipment has no
+                // pull-ups in it, while one with a bar may still hold a plank.
+                if (exercise.Equipment != WorkoutEquipment.None && exercise.Equipment != workout.Equipment)
+                {
+                    faults.Add($"workout '{workout.Id}' of the kind {workout.Equipment} lists '{id}', which needs {exercise.Equipment}");
                 }
 
                 // With both forms in one workout a level could not swap one for the other without

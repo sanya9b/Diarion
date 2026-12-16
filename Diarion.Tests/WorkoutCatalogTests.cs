@@ -934,6 +934,70 @@ public class WorkoutCatalogTests
         Refused(Mutate(root => Workout(root, "core")["focus"] = "Arms")).Should().Contain("not readable");
     }
 
+    // ---- The kinds of workouts by what they need (owner, 2026-12-16: laid down now, two of them shown as coming) ----
+
+    [Fact]
+    public void ShippedCatalogue_HasWhatNeedsNoEquipment_AndNamesTwoKindsAsStillToCome()
+    {
+        Catalog.Kinds.Select(k => (k.Equipment, k.Available)).Should().Equal(
+            (WorkoutEquipment.None, true),
+            (WorkoutEquipment.BarAndDips, false),
+            (WorkoutEquipment.Weights, false));
+        Catalog.Workouts.Should().OnlyContain(w => w.Equipment == WorkoutEquipment.None);
+        Catalog.Exercises.Should().OnlyContain(e => e.Equipment == WorkoutEquipment.None);
+    }
+
+    [Fact]
+    public void ACatalogueThatListsNoKinds_HasTheOneThatNeedsNothing()
+    {
+        var catalog = WorkoutCatalog.Parse(Mutate(root => root.AsObject().Remove("kinds")));
+
+        catalog.Kinds.Should().ContainSingle()
+            .Which.Should().Be(new WorkoutEquipmentKind { Equipment = WorkoutEquipment.None, Available = true });
+    }
+
+    [Fact]
+    public void Parse_RefusesAKindListedTwice_OrKindsWithoutTheOneThatNeedsNothing()
+    {
+        Refused(Mutate(root => root["kinds"]!.AsArray().Add(new JsonObject { ["equipment"] = "Weights" })))
+            .Should().Contain("Weights").And.Contain("twice");
+        Refused(Mutate(root => root["kinds"]![0]!["available"] = false))
+            .Should().Contain("None").And.Contain("available");
+        Refused(Mutate(root => root["kinds"]![1]!["equipment"] = "Kettlebell")).Should().Contain("not readable");
+    }
+
+    [Fact]
+    public void Parse_RefusesAWorkoutOrAnExerciseOfAKindThatIsStillToCome()
+    {
+        Refused(Mutate(root => Workout(root, "core")["equipment"] = "Weights"))
+            .Should().Contain("workout 'core'").And.Contain("not available");
+        Refused(Mutate(root => Exercise(root, "plank")["equipment"] = "BarAndDips"))
+            .Should().Contain("exercise 'plank'").And.Contain("not available");
+    }
+
+    [Fact]
+    public void AWorkout_AsksForNothingBeyondItsKind()
+    {
+        static void OpenWeights(JsonNode root) => root["kinds"]![2]!["available"] = true;
+
+        // With the weights on offer, a workout of that kind may still hold moves that need nothing...
+        var catalog = WorkoutCatalog.Parse(Mutate(root =>
+        {
+            OpenWeights(root);
+            Workout(root, "core")["equipment"] = "Weights";
+        }));
+        catalog.FindWorkout("core")!.Equipment.Should().Be(WorkoutEquipment.Weights);
+        catalog.Kinds.Where(k => k.Available).Select(k => k.Equipment)
+            .Should().Equal(WorkoutEquipment.None, WorkoutEquipment.Weights);
+
+        // ...and a workout that needs nothing may not hold a move with a weight.
+        Refused(Mutate(root =>
+        {
+            OpenWeights(root);
+            Exercise(root, "plank")["equipment"] = "Weights";
+        })).Should().Contain("lists 'plank'").And.Contain("needs Weights");
+    }
+
     private static string Mutate(Action<JsonNode> change)
     {
         var root = JsonNode.Parse(WorkoutCatalog.ReadEmbeddedJson())!;

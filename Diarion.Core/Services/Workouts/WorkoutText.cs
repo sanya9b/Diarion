@@ -21,6 +21,12 @@ public static class WorkoutText
 
     /// <summary>One line on what the plans of a goal hold, keyed like the goal's name.</summary>
     public const string PlanGoalAboutKeyPrefix = "WorkoutPlanGoalAbout";
+
+    /// <summary>What a kind of workouts needs, keyed by the equipment: "None", "Weights".</summary>
+    public const string EquipmentKeyPrefix = "WorkoutEquipment";
+
+    /// <summary>One line on what a kind of workouts holds, keyed like the kind's name.</summary>
+    public const string EquipmentAboutKeyPrefix = "WorkoutEquipmentAbout";
     public const string LevelKeyPrefix = "WorkoutLevel";
     public const string GroupKeyPrefix = "WorkoutGroup";
     public const string DifficultyKeyPrefix = "WorkoutDifficulty";
@@ -68,6 +74,16 @@ public static class WorkoutText
         12 => AppResources.WorkoutCatalogPlanThreeMonths,
         _ => weeks.ToString(AppResources.Culture ?? CultureInfo.CurrentUICulture)
     };
+
+    /// <summary>A kind of workouts by what they need: "No equipment", "Dumbbells and barbell".</summary>
+    public static string EquipmentName(WorkoutEquipment equipment) => Lookup(EquipmentKeyPrefix, equipment.ToString());
+
+    /// <summary>One line on what a kind of workouts holds; empty for a kind that has none.</summary>
+    public static string EquipmentAbout(WorkoutEquipment equipment)
+    {
+        var culture = AppResources.Culture ?? CultureInfo.CurrentUICulture;
+        return AppResources.ResourceManager.GetString(EquipmentAboutKeyPrefix + equipment, culture) ?? string.Empty;
+    }
 
     public static string LevelName(WorkoutLevel level) => Lookup(LevelKeyPrefix, level.ToString());
 

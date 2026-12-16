@@ -31,6 +31,12 @@ public interface IWorkoutCatalog
 
     IReadOnlyList<WorkoutPlanDefinition> Plans { get; }
 
+    /// <summary>
+    /// The kinds of workouts by what they need, in the order the screen names them: the ones the
+    /// app has and the ones still to come. Never empty: what needs no equipment is always there.
+    /// </summary>
+    IReadOnlyList<WorkoutEquipmentKind> Kinds { get; }
+
     WorkoutTimingRules Timing { get; }
 
     /// <summary>The exercises of the optional warm-up, in order.</summary>

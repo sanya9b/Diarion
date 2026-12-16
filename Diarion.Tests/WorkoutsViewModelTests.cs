@@ -1313,6 +1313,45 @@ public class WorkoutsViewModelTests : IDisposable
         public void Leave() => WeakReferenceMessenger.Default.UnregisterAll(this);
     }
 
+    // ---- The kinds of workouts (owner, 2026-12-16: the bar and the weights are shown as coming, "скоро") ----
+
+    [Fact]
+    public void TheProgramsLeaf_SaysWhatItsWorkoutsNeed_AndNamesTheKindsStillToCome()
+    {
+        var screen = Screen();
+
+        screen.ProgramsKindName.Should().Be("Без інвентарю");
+        screen.HasUpcomingKinds.Should().BeTrue();
+        screen.UpcomingKinds.Select(k => k.Name).Should().Equal("Турнік і бруси", "Гантелі та штанга");
+        screen.UpcomingKinds.Select(k => k.About)
+            .Should().Equal("Підтягування, відтискання на брусах, виси", "Силові програми з вагою");
+        screen.UpcomingKinds[0].Description.Should().Be("Турнік і бруси. Підтягування, відтискання на брусах, виси");
+
+        // A kind that is still to come is words only: nothing of it stands among the workouts.
+        screen.Programs.Should().OnlyContain(p => p.Workout.Equipment == WorkoutEquipment.None);
+    }
+
+    [Fact]
+    public void TheKindsOfWorkouts_AreNamedInTheLanguageOfTheApp()
+    {
+        AppResources.Culture = new CultureInfo("en");
+        var screen = Screen();
+
+        screen.ProgramsKindName.Should().Be("No equipment");
+        screen.UpcomingKinds.Select(k => k.Name).Should().Equal("Pull-up bar and dip bars", "Dumbbells and barbell");
+        screen.UpcomingKinds.Select(k => k.About).Should().Equal("Pull-ups, dips, hangs", "Strength programs with weights");
+    }
+
+    [Fact]
+    public void ACatalogueWithNoKindsStillToCome_ShowsNoneOfThem()
+    {
+        var screen = Screen(WorkoutCatalogs.Parse(root => root.AsObject().Remove("kinds")));
+
+        screen.ProgramsKindName.Should().Be("Без інвентарю");
+        screen.HasUpcomingKinds.Should().BeFalse();
+        screen.UpcomingKinds.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task TakingAnotherWorkoutInHand_AsksForTheWidgetToBeDrawnAnew()
     {

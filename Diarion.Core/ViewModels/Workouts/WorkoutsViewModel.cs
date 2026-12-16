@@ -44,6 +44,17 @@ public enum WorkoutTodayState
 }
 
 /// <summary>
+/// A kind of workouts the app does not have yet (owner, 2026-12-16: the bar and the weights are
+/// shown as coming, under the word "Скоро"): its name and a line on what it will hold. There is
+/// nothing to press on its card and no lock on it: the plate with "Plus" already means paid.
+/// </summary>
+public sealed record WorkoutUpcomingKind(string Name, string About)
+{
+    /// <summary>What a screen reader says for the card: its two lines as one.</summary>
+    public string Description => About.Length > 0 ? Name + ". " + About : Name;
+}
+
+/// <summary>
 /// One of the workouts on offer: a shipped one or one the person built. Its card carries a picture,
 /// the figure in one exercise of the workout, so that the row of workouts is not a row of words.
 /// </summary>
@@ -276,6 +287,13 @@ public partial class WorkoutsViewModel : BaseViewModel
             Programs.Add(choice);
         }
 
+        // What the workouts on offer need, and the kinds the catalogue names as still to come.
+        ProgramsKindName = WorkoutText.EquipmentName(catalog.Kinds.First(k => k.Available).Equipment);
+        UpcomingKinds = catalog.Kinds
+            .Where(k => !k.Available)
+            .Select(k => new WorkoutUpcomingKind(WorkoutText.EquipmentName(k.Equipment), WorkoutText.EquipmentAbout(k.Equipment)))
+            .ToList();
+
         foreach (var level in Enum.GetValues<WorkoutLevel>())
         {
             Levels.Add(new WorkoutLevelChoice(level));
@@ -447,6 +465,14 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>The workouts the second leaf lists: those of <see cref="Programs"/> the filter in force holds.</summary>
     public ObservableCollection<WorkoutProgramChoice> ShownPrograms { get; } = new();
+
+    /// <summary>What the workouts on offer need, said above them: "No equipment".</summary>
+    public string ProgramsKindName { get; }
+
+    /// <summary>The kinds of workouts that are still to come, in the catalogue's order; none can be opened.</summary>
+    public IReadOnlyList<WorkoutUpcomingKind> UpcomingKinds { get; }
+
+    public bool HasUpcomingKinds => UpcomingKinds.Count > 0;
 
     [ObservableProperty]
     private string _workoutName = string.Empty;
