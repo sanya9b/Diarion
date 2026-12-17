@@ -361,6 +361,50 @@ public class WorkoutShowcaseTests : IDisposable
         _builderOpened.Should().Be(0);
     }
 
+    // ---- The settings of the module (the owner, 2026-12-17) ---------------------------------
+
+    [Fact]
+    public async Task TheGear_WithoutPlus_WearsTheMark_AndLeadsToThePlusScreen()
+    {
+        var screen = await Screen();
+        using var paywall = new PaywallRequests();
+
+        await screen.OpenSettingsCommand.ExecuteAsync(null);
+
+        paywall.Reasons.Should().Equal(PaywallReason.PlusNeeded);
+        _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Settings, It.IsAny<IDictionary<string, object>?>()), Times.Never);
+        screen.IsSettingsLocked.Should().BeTrue();
+        screen.SettingsSpoken.Should().Be(AppResources.WorkoutSettingsOpen + ", " + AppResources.WorkoutPlusBadge);
+    }
+
+    [Fact]
+    public async Task TheGear_WithPlus_OpensTheSettings()
+    {
+        _tier.Set(WorkoutGuards.Plus);
+        var screen = await Screen();
+        using var paywall = new PaywallRequests();
+
+        await screen.OpenSettingsCommand.ExecuteAsync(null);
+
+        paywall.Reasons.Should().BeEmpty();
+        _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Settings, null), Times.Once);
+        screen.IsSettingsLocked.Should().BeFalse();
+        screen.SettingsSpoken.Should().Be(AppResources.WorkoutSettingsOpen);
+    }
+
+    [Fact]
+    public async Task WithoutPlus_TheLevelTheWarmupAndTheStretchOfTheTrialWorkoutStayOpen()
+    {
+        var screen = await Screen();
+        using var paywall = new PaywallRequests();
+
+        await screen.SelectLevelCommand.ExecuteAsync(screen.Levels.First(l => !l.IsSelected));
+        await screen.ToggleWarmupCommand.ExecuteAsync(null);
+        await screen.ToggleStretchCommand.ExecuteAsync(null);
+
+        paywall.Reasons.Should().BeEmpty("the owner kept these three in Base, 2026-12-17");
+    }
+
     [Fact]
     public async Task TheBuilder_WithPlus_Opens()
     {

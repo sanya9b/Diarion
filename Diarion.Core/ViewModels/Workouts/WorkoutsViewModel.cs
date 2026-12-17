@@ -524,7 +524,21 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>The builder is Plus's and the person has no Plus: the way to it wears the mark.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewWorkoutSpoken))]
+    [NotifyPropertyChangedFor(nameof(IsSettingsLocked))]
+    [NotifyPropertyChangedFor(nameof(SettingsSpoken))]
     private bool _isBuilderLocked;
+
+    /// <summary>
+    /// The settings of the module (the look of the figure, the voice, the signals, the reminder)
+    /// are Plus's as the builder is, and the gear wears the same mark (the owner, 2026-12-17:
+    /// without Plus «Класичне коло» is done as it comes; its level, warm-up and stretch stay open).
+    /// </summary>
+    public bool IsSettingsLocked => IsBuilderLocked;
+
+    /// <summary>What a screen reader says for the gear: its words, and the mark when it wears one.</summary>
+    public string SettingsSpoken => IsSettingsLocked
+        ? AppResources.WorkoutSettingsOpen + ", " + AppResources.WorkoutPlusBadge
+        : AppResources.WorkoutSettingsOpen;
 
     /// <summary>What a screen reader says for the way to the builder: its words, and the mark when it wears one.</summary>
     public string NewWorkoutSpoken => IsBuilderLocked
@@ -1100,8 +1114,21 @@ public partial class WorkoutsViewModel : BaseViewModel
             new Dictionary<string, object> { [WorkoutRoutes.CustomWorkoutParameter] = custom.Id.ToString() });
     }
 
+    /// <summary>
+    /// To the settings of the module. Without Plus the gear leads to the Plus screen, as the way
+    /// to the builder does; what was set while everything was open stays as it was set.
+    /// </summary>
     [RelayCommand]
-    private Task OpenSettingsAsync() => _navigation.NavigateToAsync(WorkoutRoutes.Settings);
+    private Task OpenSettingsAsync()
+    {
+        if (_gate.IsPlusNeeded)
+        {
+            RequestPlus();
+            return Task.CompletedTask;
+        }
+
+        return _navigation.NavigateToAsync(WorkoutRoutes.Settings);
+    }
 
     /// <summary>
     /// The day of the plan the session about to begin does, or null. A session is the plan's when

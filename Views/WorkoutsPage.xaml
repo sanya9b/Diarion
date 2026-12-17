@@ -124,18 +124,26 @@
                    TextColor="{DynamicResource Theme_Midnight_Snow}" />
 
             <!-- The gear: the settings of the module (the figure, its colours, the voice, the
-                 signals). The size of the cross on the other side, and as easy to hit. -->
+                 signals). The size of the cross on the other side, and as easy to hit. Without
+                 Plus it wears the mark under it and leads to the Plus screen (D14). -->
             <Grid Grid.Column="2" WidthRequest="44" HeightRequest="44" VerticalOptions="Center"
+                  RowDefinitions="*,Auto"
                   BackgroundColor="Transparent" behaviors:PressFeedback.IsEnabled="True"
-                  SemanticProperties.Description="{localization:Translate Key=WorkoutSettingsOpen}">
+                  SemanticProperties.Description="{Binding SettingsSpoken}">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
                 </Grid.GestureRecognizers>
-                <Path Data="{x:Static icons:AppIcons.Gear}"
+                <Path Grid.Row="0" Data="{x:Static icons:AppIcons.Gear}"
                       Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.6"
                       StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                       WidthRequest="21" HeightRequest="21" InputTransparent="True"
                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <Border Grid.Row="1" IsVisible="{Binding IsSettingsLocked}" InputTransparent="True"
+                        HorizontalOptions="Center" Padding="5,0" StrokeThickness="1" StrokeShape="RoundRectangle 7"
+                        Stroke="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent">
+                    <Label Text="{localization:Translate Key=WorkoutPlusBadge}" FontSize="9" FontAttributes="Bold"
+                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                </Border>
             </Grid>
         </Grid>
 
@@ -366,7 +374,7 @@
                      the charts' own faint track is made for the page and vanishes on a card. -->
                 <Border x:Name="PlanCard" Style="{StaticResource Card}" Padding="0">
                     <Grid behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
-                          ColumnDefinitions="Auto,*,Auto" Padding="16,14" MinimumHeightRequest="44">
+                          ColumnDefinitions="Auto,*,Auto,Auto" Padding="16,14" MinimumHeightRequest="44">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenPlanCommand}" />
                         </Grid.GestureRecognizers>
@@ -381,7 +389,17 @@
                             <Label Text="{Binding PlanLine}" FontSize="13" LineBreakMode="WordWrap"
                                    TextColor="{DynamicResource Theme_Ocean_Dust}" />
                         </VerticalStackLayout>
-                        <Path Grid.Column="2" Data="M 9 5 L 16 12 L 9 19" Margin="10,0,0,0"
+                        <!-- Without Plus a plan is read, not started (owner, 2026-12-17: everything but
+                             the trial workout is locked, the pages stay open to look at), so the card
+                             wears the same plate as the locked programs. -->
+                        <Border Grid.Column="2" IsVisible="{Binding IsBuilderLocked}" VerticalOptions="Center"
+                                Margin="10,0,0,0" InputTransparent="True"
+                                Padding="8,2" StrokeThickness="1" StrokeShape="RoundRectangle 10"
+                                Stroke="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent">
+                            <Label Text="{localization:Translate Key=WorkoutPlusBadge}" FontSize="10" FontAttributes="Bold"
+                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        </Border>
+                        <Path Grid.Column="3" Data="M 9 5 L 16 12 L 9 19" Margin="10,0,0,0"
                               Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.8"
                               StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                               WidthRequest="14" HeightRequest="14" InputTransparent="True" VerticalOptions="Center" />
