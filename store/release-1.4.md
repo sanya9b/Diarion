@@ -2,12 +2,17 @@
 
 > Складено 2026-12-12 після збірки 77. Один файл на весь випуск: стан, розвилка з Plus, хто що
 > робить і в якому порядку, готові тексти для сторінки в магазині й для рев'ю. Тексти нижче
-> відповідають збірці 77 (Plus вимкнено); що в них міняється з Plus, сказано в розділі 2.
+> від 2026-12-17 — уже з Plus (розділ 2); варіант без Plus лишився в історії цього файла.
 >
 > **Того ж вечора, за словом власника («даю дозвіл на ці дії»):** запис 1.4 в App Store Connect
 > створено (Prepare for Submission), у нього записано тексти обома мовами й нотатки для рев'ю,
 > прикріплено збірку 77, завантажено по шість знімків Apple Watch на мову. На рев'ю нічого не
 > подано. Кроки 3 і 4 таблиці зроблено; розділ 1 лишається знімком стану до цього.
+>
+> **2026-12-16:** у записі версії стоїть збірка 79 (слово власника після неї).
+>
+> **2026-12-17, слово власника: «маємо одразу Plus давай все підготуємо для цього».** Plus виходить
+> разом із 1.4. Що зроблено того дня — розділ 2; що лишилось кожному — таблиця розділу 3.
 
 ## 1. Стан до підготовки
 
@@ -26,62 +31,63 @@
 віддає сайт: у гілці чекають публікації лише дві сторінки політики приватності (uk, en) з
 розділом про «Здоров'я».
 
-## 2. Розвилка: Plus у 1.4 чи після
+## 2. Plus виходить разом із 1.4
 
-Зараз `WorkoutAccessPolicy.Current.PlusRequired` хибне: тренування запускає кожен, хто може
-писати (Base, пробні дні, безкоштовні місяці користувача 1.0). Спека 22 каже, що правило
-«вмикається у випуску, що має продукти», а збірки TestFlight відкриті лише тому, що купити ще
-нічого.
+Вирішено власником 2026-12-17. До того дня правило рівня було вимкнене, і тренування запускав
+кожен, хто може писати; розвилку «з Plus чи без» цей розділ описував до рішення.
 
-**Варіант A — Plus виходить разом із 1.4 (так записано в спеці).**
-1. Власник створює три продукти Plus: [`subscription-setup.md`](subscription-setup.md), розділ 11
-   (ідентифікатори, ранги, назви, ціни $4.99 / $11.99 / $29.99, три пробні дні, знімок для рев'ю).
-2. Розробник вмикає правило, додає продукти Plus у `Diarion.storekit`, збирає 78.
-3. Власник купує Plus у пісочниці на своєму телефоні й дивиться екран Plus: його ще ніхто не
-   бачив на телефоні, бо з вимкненим правилом він не відкривається. Не перевірено також
-   англійську, темні теми, великий шрифт і те, що читач екрана називає позначку «Plus».
-4. У текстах міняється абзац «ПІДПИСКА» (нижче) і розділ про покупки в нотатках для рев'ю;
-   нотатки дописуються на збірці 78, коли екран Plus побачено.
-5. Під час подачі власник сам тисне **Add for Review** на трьох продуктах Plus: API цього не вміє.
+**Що таке Plus у 1.4.** Diarion Plus — усе з Base і тренування: усі програми, плани, власні
+тренування. Одне тренування, «Класичне коло», відкрите і з Base, без обмежень. У пробні дні будь-якої
+з двох підписок відкрито все. Без підписки (режим читання) не запускається нічого. Користувач
+1.0 у свої безкоштовні місяці має те саме, що Base; купивши Plus, має Plus. На Apple Watch те
+саме правило: закрите тренування каже «Відкривається з Plus» і відсилає до телефона.
+
+**Зроблено 2026-12-17.**
+1. App Store Connect, через API за словом власника: продукти `diarion.plus.monthly`,
+   `diarion.plus.quarterly`, `diarion.plus.yearly` у тій самій групі; рівень 1, а три продукти
+   Base — рівень 2 (перехід Base → Plus є підвищенням, Apple сама рахує доплату); назви й описи
+   двома мовами з [`subscription-setup.md`](subscription-setup.md) §11; 175 країн; $4.99 / $11.99 /
+   $29.99, для української вітрини те саме число в доларах, як у Base; три безкоштовні дні в
+   кожній країні; нотатка і знімок екрана Plus для рев'ю на кожному продукті. Усі три в стані
+   Ready to Submit. **На рев'ю продукти не подано.** Назву групи для людини («Diarion Base» →
+   «Diarion», вибір власника) API змінити не дав: схвалену локалізацію групи він не редагує
+   («Cannot edit SubscriptionGroupLocalization when it is in ACTIVE state»). Це робиться руками:
+   Subscriptions → група → Localization → назва, обома мовами. Подачу це не тримає.
+2. Код: `WorkoutAccessPolicy.Current.PlusRequired` істинне; читач екрана називає позначку
+   «Plus»; картка для користувача 1.0 каже «усе, що входить у Diarion Base»; `Diarion.storekit`
+   має продукти Plus і тест на них.
+3. Тексти сторінки й нотатки для рев'ю (розділи 6 і 7) — з Plus. «Що нового» має рядок про Plus.
+4. Сайт (у гілці, публікується злиттям у `main`): Умови обома мовами (дві підписки, перехід між
+   ними, один безкоштовний період на обидві, що закривається без підписки, користувачам 1.0) і
+   рядок про ціни на головній.
+
+**Що побачено.** Емулятор Android, збірка Debug з удаваною крамницею: позначки «Plus» на всіх
+програмах, крім «Класичного кола», і на рядку «Створити своє»; список закритої програми з
+кнопкою «Відкрити з Plus»; екран Plus із трьома варіантами й цінами; «Пізніше» повертає до
+списку; після «покупки» позначки зникають і кнопка стає «Почати». Українською у світлій темі,
+англійською у світлій і темній; новий користувач у режимі читання і користувач 1.0.
+
+**Чого не бачив ніхто.** Екран Plus і справжню покупку в пісочниці Apple на iPhone; годинник із
+закритими тренуваннями на зап'ястку; рожеву тему й збільшений шрифт на екрані Plus.
 
 Що треба знати: пробні дні Apple дає один раз на групу підписок. Хто вже мав пробні дні Base,
 пробних днів Plus не отримає, тому в тексті стоїть «якщо ви ще не мали підписки Diarion».
 
-Абзац «ПІДПИСКА» для варіанта A, українською:
-
-```
-Писати в Diarion можна з підпискою Diarion Base. Diarion Plus — це все з Base і тренування: готові тренування, плани й власні тренування; «Класичне коло» відкрите і з Base. Обидві підписки — на місяць, на три місяці або на рік; перші 3 дні безкоштовно, якщо ви ще не мали підписки Diarion. Ціна показується в застосунку перед оформленням; для української вітрини App Store показує її в доларах США. Підписка поновлюється автоматично, якщо не вимкнути автопоновлення щонайменше за 24 години до кінця періоду, — у налаштуваннях Apple ID. Коли підписка закінчується, усе написане лишається доступним для читання, резервної копії та експорту.
-
-Якщо ви встановили Diarion 1.0, перші три місяці після оновлення все, що входить у Base, лишається для вас безкоштовним.
-```
-
-English:
-
-```
-Writing in Diarion takes a Diarion Base subscription. Diarion Plus is everything in Base plus the workouts: the ready workouts, the plans and your own workouts; "Classic circuit" is open with Base too. Both come monthly, every three months or yearly; the first 3 days are free if you have not had a Diarion subscription before. The price is shown in the app before you subscribe. The subscription renews automatically unless auto-renew is turned off at least 24 hours before the end of the period, in your Apple ID settings. When a subscription ends, everything you wrote stays available to read, back up and export.
-
-If you installed Diarion 1.0, everything in Base stays free for you for the first three months after the update.
-```
-
-**Варіант B — 1.4 без Plus, як у збірці 77.** Нічого створювати не треба, іде збірка 77 (або 78
-з виправленнями після перевірки), тексти нижче як є. Ціна: усі, хто має Base, отримують
-тренування цілком, і коли Plus з'явиться, у них це доведеться забрати.
-
-Рекомендація розробника: A. Забирати в людей те, чим вони вже користуються, гірше, ніж вийти на
-день-два пізніше. Рішення за власником.
+Знімок для рев'ю продуктів знято з емулятора Android (англійська, світла тема, рядок стану
+зафарбовано кольором тла). Його видно лише рев'юерам; за бажанням замінюється знімком з iPhone.
 
 ## 3. Порядок: хто що робить
 
 | # | Хто | Що | Тримає подачу |
 |---|---|---|---|
-| 1 | Власник | Пройти збірку 77 на iPhone і на годиннику (список у розділі 4) | так |
-| 2 | Власник | Сказати: Plus у 1.4 чи після (розділ 2). Якщо в 1.4 — створити три продукти Plus | так |
+| 1 | Власник | Пройти збірку 80 на iPhone і на годиннику (список у розділі 4), зокрема покупку Plus у пісочниці | так |
+| 2 | Власник | **Вирішено 2026-12-17:** Plus у 1.4. Продукти створено через API за його словом (розділ 2) | — |
 | 3 | Розробник | **Зроблено 2026-12-12.** Цей файл і вхід `device` у `swift-watch.yml` закомічено (`6d061931`, `15ff63ab`), екрани годинника знято на Series 12 46 мм (запуск 49018876950, 416×496) | — |
 | 4 | Розробник | **Зроблено 2026-12-12.** Запис 1.4 створено, тексти обома мовами й нотатки записано, збірку 77 прикріплено, знімки годинника завантажено й оброблено; усе перечитано з сервера й збігається з файлами. Якщо на рев'ю піде 78, збірку у версії перечепити | — |
 | 5 | Власник | App Store Connect → App Privacy: перечитати відповіді (дані «Здоров'я» лишаються на пристрої, тож «Data Not Collected» має лишитись правдою). App Information → Age Rating: пункт «Health or Wellness Topics» зараз «Ні»; з тренуваннями, сном і кроками чесна відповідь, імовірно, «Так» | так |
-| 6 | Розробник | Виправлення після кроку 1; якщо є вони або Plus — збірка 78 і вона ж іде на рев'ю | якщо є що виправляти |
-| 7 | Розробник (слово власника є, виконується перед самою подачею) | `develop` перемотати на `feature/workouts`, злити в `main`: сайт сам опублікує політику приватності з розділом про «Здоров'я». Перед цим поставити в ній дату публікації замість «10 грудня 2026». Рев'ю читає політику за посиланням, тож це робиться до подачі | так |
-| 8 | Власник | Сторінка 1.4 → Add for Review → Submit. З Plus — ще й Add for Review на трьох продуктах | так |
+| 6 | Розробник | Збірка 80 з увімкненим правилом рівня; вона ж іде на рев'ю, якщо після кроку 1 нічого виправляти | так |
+| 7 | Розробник (слово власника є, виконується перед самою подачею) | `develop` перемотати на `feature/workouts`, злити в `main`: сайт сам опублікує політику приватності з розділом про «Здоров'я». Разом із нею публікуються Умови з Plus і рядок про ціни. Перед цим поставити дату публікації в політиці (зараз «10 грудня 2026») і в Умовах (зараз «17 грудня 2026»). Рев'ю читає політику за посиланням, тож це робиться до подачі | так |
+| 8 | Власник | Сторінка 1.4 → розділ In-App Purchases and Subscriptions → додати три продукти Plus (API цього не вміє; перша подача нових підписок іде лише разом із версією) → Add for Review → Submit | так |
 
 Не тримає подачу, але лишається відкритим: SMS для статусу торговця (DSA, вітрини ЄС); контейнер
 iCloud (збірки йдуть із `cloud=false`, як і 1.3); нові знімки iPhone з тренуваннями (розділ 5).
@@ -91,7 +97,7 @@ iCloud (збірки йдуть із `cloud=false`, як і 1.3); нові зн�
 Опис у магазині й нотатки для рев'ю обіцяють саме це, і нічого з цього розробник на iPhone чи на
 зап'ястку не бачив.
 
-**iPhone, збірка 77**
+**iPhone, збірка 80**
 - «Тренування» на головному екрані → «Класичне коло» → «Почати»: фігура рухається, голос називає
   вправи й рахує, сесію можна поставити на паузу й завершити.
 - Після завершення: тренування стоїть у записі дня, звичка «Фізична активність» відмічена сама.
@@ -105,6 +111,10 @@ iCloud (збірки йдуть із `cloud=false`, як і 1.3); нові зн�
 - Налаштування без кнопки «Зберегти»: зміна діє одразу й переживає перезапуск; нагадування
   просить дозвіл і повертає перемикач, якщо відмовити.
 - Плитку на головному екрані можна перетягнути (збірка 75).
+- Plus (на телефоні власника, який є користувачем 1.0, відкрите лише «Класичне коло»): «Програми» →
+  будь-яка програма з позначкою «Plus» → «Відкрити з Plus» → екран із трьома варіантами й цінами
+  з App Store → покупка пісочним акаунтом → позначки зникають, програма запускається. Те саме з
+  рядка «Створити своє» і з початку плану. Налаштування → Дані → Підписка показує Plus.
 
 **Apple Watch**
 - Перший старт тренування: екран згоди з кнопкою «Далі», потім системний запит «Здоров'я».
@@ -112,6 +122,8 @@ iCloud (збірки йдуть із `cloud=false`, як і 1.3); нові зн�
 - Після сесії: тренування є у «Фітнесі» й у кільцях, а запис приходить у щоденник на телефоні.
 - Тренування без телефона поруч.
 - Ускладнення на циферблаті відкриває застосунок.
+- Без Plus на годиннику запускається лише «Класичне коло», решта каже «Відкривається з Plus»; після
+  покупки на телефоні відкривається все.
 
 Відкриті питання спек цей випуск не тримають: зроблено так, як описано в політиці приватності й
 у нотатках. Якщо щось із цього має бути інакше, сказати треба до подачі, бо це вже слова політики:
@@ -145,7 +157,7 @@ gh workflow run swift-watch.yml --ref feature/settings-autosave -f device=46mm
 для читання й правок. Назва й підзаголовок не міняються. Довжини перевірено: опис до 4000,
 промо до 170, ключові слова до 100.
 
-### Опис, українська (3089 знаків)
+### Опис, українська (3264 знаки)
 
 ```
 Один щоденник для всього.
@@ -193,9 +205,9 @@ APPLE WATCH І APPLE HEALTH
 
 ПІДПИСКА
 
-Писати в Diarion і запускати тренування можна з підпискою Diarion Base — на місяць, на три місяці або на рік, перші 3 дні безкоштовно. Ціна показується в застосунку перед оформленням; для української вітрини App Store показує її в доларах США. Підписка поновлюється автоматично, якщо не вимкнути автопоновлення щонайменше за 24 години до кінця періоду, — у налаштуваннях Apple ID. Коли підписка закінчується, усе написане лишається доступним для читання, резервної копії та експорту.
+Писати в Diarion можна з підпискою Diarion Base. Diarion Plus — це все з Base і тренування: готові тренування, плани й власні тренування; «Класичне коло» відкрите і з Base. Обидві підписки — на місяць, на три місяці або на рік; перші 3 дні безкоштовно, якщо ви ще не мали підписки Diarion. Ціна показується в застосунку перед оформленням; для української вітрини App Store показує її в доларах США. Підписка поновлюється автоматично, якщо не вимкнути автопоновлення щонайменше за 24 години до кінця періоду, — у налаштуваннях Apple ID. Коли підписка закінчується, усе написане лишається доступним для читання, резервної копії та експорту.
 
-Якщо ви встановили Diarion 1.0, перші три місяці після оновлення все лишається для вас безкоштовним.
+Якщо ви встановили Diarion 1.0, перші три місяці після оновлення все, що входить у Base, лишається для вас безкоштовним.
 
 Умови використання: https://diarion.org/terms
 Політика приватності: https://diarion.org/privacy
@@ -203,7 +215,7 @@ APPLE WATCH І APPLE HEALTH
 Три теми оформлення, українська та англійська, щоденне нагадування у зручний вам час.
 ```
 
-### Description, English (3147 characters)
+### Description, English (3339 characters)
 
 ```
 One diary for everything.
@@ -251,9 +263,9 @@ The app does not send your entries anywhere; it has no telemetry, no ads and no 
 
 SUBSCRIPTION
 
-Writing in Diarion and starting a workout take a Diarion Base subscription — monthly, every three months or yearly, with the first 3 days free. The price is shown in the app before you subscribe. The subscription renews automatically unless auto-renew is turned off at least 24 hours before the end of the period, in your Apple ID settings. When a subscription ends, everything you wrote stays available to read, back up and export.
+Writing in Diarion takes a Diarion Base subscription. Diarion Plus is everything in Base plus the workouts: the ready workouts, the plans and your own workouts; "Classic circuit" is open with Base too. Both come monthly, every three months or yearly; the first 3 days are free if you have not had a Diarion subscription before. The price is shown in the app before you subscribe. The subscription renews automatically unless auto-renew is turned off at least 24 hours before the end of the period, in your Apple ID settings. When a subscription ends, everything you wrote stays available to read, back up and export.
 
-If you installed Diarion 1.0, everything stays free for you for the first three months after the update.
+If you installed Diarion 1.0, everything in Base stays free for you for the first three months after the update.
 
 Terms of Use: https://diarion.org/en/terms
 Privacy Policy: https://diarion.org/en/privacy
@@ -272,6 +284,8 @@ Three themes, Ukrainian and English, and a daily reminder at a time that suits y
 • сон і кроки з Apple Health у записі дня й у статистиці — лише за вашим дозволом
 • завершене тренування стає записом дня й само відмічає звичку «Фізична активність»
 • налаштування без кнопки «Зберегти»: кожна зміна діє одразу, а під кожним перемикачем написано, що він робить
+
+Тренування відкриває нова підписка Diarion Plus: усе з Base і тренування. «Класичне коло» відкрите і з Base.
 ```
 
 ### What's New, English
@@ -285,6 +299,8 @@ One diary for everything — now for movement too:
 • sleep and steps from Apple Health in your day and in statistics — only with your permission
 • a finished workout becomes part of the day and ticks the "Physical Activity" habit by itself
 • settings without a Save button: every change applies at once, and every switch says what it does
+
+The workouts come with the new Diarion Plus subscription: everything in Base plus the workouts. "Classic circuit" is open with Base too.
 ```
 
 ### Промо-текст
@@ -307,7 +323,7 @@ One diary for everything: mood, habits, planner, notes, finances, and now home w
 mood,habits,planner,notes,journal,tracker,reflection,finance,sleep,workout,home,fitness,exercise
 ```
 
-## 7. Нотатки для рев'ю (поле Notes, 3946 знаків із 4000)
+## 7. Нотатки для рев'ю (поле Notes, 3991 знак із 4000)
 
 Замінюють чинний текст цілком. Чинний починається з «WHAT IS NEW IN 1.2», називає кнопку пейволу
 «Later» (у застосунку вона «Not now») і шлях до віджетів «Settings > Profile > Privacy» (тепер
@@ -315,23 +331,24 @@ mood,habits,planner,notes,journal,tracker,reflection,finance,sleep,workout,home,
 HealthKit — стислий текст із [`app-review-notes.md`](app-review-notes.md) §12.
 
 ```
-WHAT IS NEW IN 1.4: HOME WORKOUTS, AN APPLE WATCH APP, APPLE HEALTH
-Workouts (iPhone): the "Workouts" icon in the quick menu at the top of the home screen. Bodyweight workouts. A bundled 3D figure drawn on the device shows each exercise, bundled voice recordings count it down; no network. Also plans, a library, own workouts, a widget and a Live Activity (local updates, no push). A finished workout is stored in the local diary. Starting a workout needs the same "Diarion Base" subscription as writing; this version adds no new purchase.
+NEW IN 1.4: HOME WORKOUTS, APPLE WATCH APP, APPLE HEALTH, DIARION PLUS SUBSCRIPTION
+Workouts (iPhone): the "Workouts" icon in the quick menu at the top of the home screen. Bodyweight workouts. A bundled 3D figure drawn on the device shows each exercise, bundled voice recordings count it down; no network. Also plans, a library, own workouts, a widget and a Live Activity (local updates, no push). A finished workout is stored in the local diary.
 
-Apple Watch app (watchOS 10+, companion): pick a workout on the watch and tap Start. It runs with the phone away and passes the record to the phone later. Background modes: workout-processing, and audio for the haptic and sound signals at exercise changes.
+Apple Watch app (watchOS 10+, companion): pick a workout on the watch and tap Start. It runs with the phone away and passes the record later. Background modes: workout-processing, and audio for the haptic and sound signals at exercise changes.
 
 APPLE HEALTH. HealthKit is used in two places, each behind its own consent, and nowhere else:
-1. iPhone: Settings > Data > "Apple Health", switches Sleep and Steps, both off by default. Turning one on shows a short explanation (one Continue button), then the system sheet for that data type, read only. The app keeps one row per day in its encrypted local database (time asleep, when the night began and ended, step count), shows it on the day screen (Sleep block; a Steps row in the Health block) and uses it in Statistics to look for links between sleep, steps and mood. Turning a switch off deletes those rows. The iPhone app writes nothing to Health.
+1. iPhone: Settings > Data > "Apple Health", switches Sleep and Steps, both off by default. Turning one on shows a short explanation (one Continue button), then the system sheet for that data type, read only. The app keeps one row per day in its encrypted local database (time asleep, start and end of the night, step count), shows it on the day screen (Sleep block; Steps row in the Health block) and uses it in Statistics to look for links between sleep, steps and mood. Turning a switch off deletes those rows. The iPhone app writes nothing to Health.
 2. Apple Watch: asked before the first workout (one Continue button, then the system sheet). The workout runs as a workout session and is saved to Health (functional strength training), so it counts in the Activity rings. During it the app reads heart rate and active energy to show them, and keeps the average heart rate and the calories with the workout's record in the diary. Without permission the workout runs the same, with no heart rate, no calories and nothing saved to Health.
 Health data stays on the user's devices: it is not sent to the developer or any third party and is not used for advertising or marketing.
 
-To test on iPhone: Settings > Data > "Apple Health" > Sleep on > Continue > allow; the home screen then shows the night's start, end and length in its Sleep block. Workouts > "Classic circuit" > Start. On Apple Watch: open Diarion, pick a workout, Start, Continue, allow Health; the heart rate shows during the session and the workout appears in Fitness afterwards.
+To test on iPhone: Settings > Data > "Apple Health" > Sleep on > Continue > allow; the home screen then shows the night in its Sleep block. Workouts > "Classic circuit" > Start. On Apple Watch: open Diarion, "Classic circuit", Start, Continue, allow Health; heart rate shows in the session, the workout appears in Fitness after.
 
-SUBSCRIPTION (unchanged since 1.2)
-Writing requires the "Diarion Base" auto-renewable subscription: diarion.base.monthly, .quarterly, .yearly, each with a 3-day free trial. StoreKit 2, no billing SDK, no server. The paywall appears once after onboarding, with prices, trial terms, the auto-renewal notice, Restore Purchases and links to the Terms of Use and the Privacy Policy. "Not now" closes it and leaves the app read-only, not locked: everything can be read, backed up and exported; an attempt to write or to start a workout opens the paywall again. Settings > Data > Subscription shows the state. Users of version 1.0 write free for 90 days after their first launch of 1.2; in the sandbox a fresh install always gets the regular paywall path.
+SUBSCRIPTIONS: ONE GROUP, TWO LEVELS
+"Diarion Base" (diarion.base.monthly, .quarterly, .yearly; unchanged since 1.2) is required for writing. NEW: "Diarion Plus" (diarion.plus.monthly, .quarterly, .yearly; one level above Base) is everything in Base plus the workouts. One workout, "Classic circuit", starts with Base; the other programs, the plans and "Build your own" need Plus. Every product has a 3-day free trial, and during it all workouts are open.
+To see the Plus screen: Workouts > Programs > any program with the "Plus" mark > "Unlock with Plus". The Base paywall appears once after onboarding. Both show prices, trial terms, the auto-renewal notice, Restore Purchases and links to the Terms of Use and the Privacy Policy. "Not now" leaves the app read-only, not locked: everything can be read, backed up and exported; an attempt to write or to start "Classic circuit" opens the paywall again. Users of version 1.0 keep everything in Base free for 90 days after their first launch of 1.2; in the sandbox a fresh install always gets the regular paywall path.
 
 GENERAL
-No account, no sign-in, no demo credentials: all data is created and stored on the device. An optional PIN is kept only as a hash and cannot be recovered. The app makes no network requests of its own (no telemetry, ads, analytics or third-party SDKs); the only network activity is the App Store purchase flow, done by iOS. Widgets read a small JSON snapshot from the App Group container; Settings > Data > "Home-screen widgets" sets what they show. Cycle tracking is a personal log and forecast from dates the user enters: not a medical device, not for contraception. Neither it nor the workouts are medical advice. The "Intimate life" row (18+) and the cycle calendar (14+) appear only after a date of birth is entered in Settings > Profile.
+No account, no sign-in, no demo credentials: all data is created and stored on the device. The app makes no network requests of its own (no telemetry, ads, analytics or third-party SDKs); the only network activity is the App Store purchase flow, done by iOS. Widgets read a small JSON snapshot from the App Group container. Cycle tracking is a personal log and forecast from dates the user enters: not a medical device, not for contraception. Neither it nor the workouts are medical advice. The "Intimate life" row (18+) and the cycle calendar (14+) appear only after a date of birth is entered in Settings > Profile.
 ```
 
 ## 8. Чим це записується в App Store Connect
