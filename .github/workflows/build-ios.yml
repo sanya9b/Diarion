@@ -36,7 +36,7 @@ on:
 
 jobs:
   build:
-    runs-on: xcode-27 # macOS 27 image; .NET 10.0.404 iOS workload (27.2.10000) requires Xcode 27.2
+    runs-on: xcode-27 # macOS 27 image; workload set 10.0.405.1 (iOS 27.2.10029) requires Xcode 27.2
 
     env:
       SIGNED: ${{ inputs.mode == 'appstore' }}
@@ -154,8 +154,14 @@ jobs:
         dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
         dotnet --version
 
+    # Набір воркладів закріплено окремо від SDK. 2026-12-17 збірка 80 впала на «.NET for iOS
+    # 27.3.10074 requires Xcode 27.3»: SDK лишався 10.0.404, але restore взяв свіжий набір
+    # 10.0.405.2 (iOS 27.3), бо --skip-manifest-update пошуку нового набору не спиняє. Набір
+    # 10.0.405.1 несе iOS 27.2.10029 під Xcode 27.2; ним зібрано збірку 79. Міняти разом із Xcode.
     - name: Restore required workloads
-      run: dotnet workload restore Diarion.csproj --skip-manifest-update
+      run: |
+        dotnet workload restore Diarion.csproj --version 10.0.405.1
+        dotnet workload --version
 
     # Окремий keychain, а не login: раннер одноразовий, але keychain за замовчуванням залочений і
     # codesign на ньому спиняється на діалозі, якого нікому натиснути.

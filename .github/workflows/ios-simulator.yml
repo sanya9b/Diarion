@@ -78,7 +78,11 @@ jobs:
         dotnet --version
 
     - name: Restore required workloads
-      run: dotnet workload restore Diarion.csproj --skip-manifest-update
+      # Набір воркладів закріплено, як у build-ios.yml: свіжіший (10.0.405.2) несе iOS 27.3 і
+      # вимагає Xcode 27.3.
+      run: |
+        dotnet workload restore Diarion.csproj --version 10.0.405.1
+        dotnet workload --version
 
     # The paywall code calls into the facade at startup; without the simulator slice linked in, the
     # first of those calls would be the failure this run reports.
