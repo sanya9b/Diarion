@@ -3904,4 +3904,19 @@
   <data name="StepperIncreaseFormat" xml:space="preserve">
     <value>{0}: більше</value>
   </data>
+  <data name="WhatsNewTitle" xml:space="preserve">
+    <value>Нове в цій версії</value>
+  </data>
+  <data name="WhatsNewText" xml:space="preserve">
+    <value>Тренування вдома: фігура показує вправу, голос веде відлік. Застосунок для Apple Watch. Сон і кроки з Apple Health у записі дня.</value>
+  </data>
+  <data name="WhatsNewTextNoHealth" xml:space="preserve">
+    <value>Тренування вдома: фігура показує вправу, голос веде відлік. Готові програми, плани на місяці вперед і власні тренування.</value>
+  </data>
+  <data name="WhatsNewOpen" xml:space="preserve">
+    <value>Подивитись</value>
+  </data>
+  <data name="WhatsNewDismiss" xml:space="preserve">
+    <value>Зрозуміло</value>
+  </data>
 </root>

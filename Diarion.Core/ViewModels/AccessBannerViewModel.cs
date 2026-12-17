@@ -1,19 +1,24 @@
 using System;
 using System.Globalization;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Messages;
 using Diarion.Resources.Localization;
 using Diarion.Services;
+using Diarion.Services.Health;
 using Diarion.Services.Store;
+using Diarion.Services.WhatsNew;
+using Diarion.Services.Workouts;
 
 namespace Diarion.ViewModels;
 
 /// <summary>
-/// The two things the home screen says about access, at most one at a time: the read-only banner
-/// with its single "Renew" button (spec 15, R5.1), or — once, after the update — the card telling
-/// a 1.0 user until when the app stays free for them (R2.4, three months since 2026-10-25).
+/// What the home screen says at its top, at most one thing at a time: the read-only banner with
+/// its single "Renew" button (spec 15, R5.1); once, after the update, the card telling a 1.0 user
+/// until when the app stays free for them (R2.4, three months since 2026-10-25); or, once per
+/// release that has news, the card telling someone who already used the app what is new in it.
 /// </summary>
 public partial class AccessBannerViewModel : ObservableObject, IDisposable
 {
@@ -22,12 +27,27 @@ public partial class AccessBannerViewModel : ObservableObject, IDisposable
     private readonly IEntitlementService _entitlements;
     private readonly IEntitlementStore _store;
     private readonly IDispatcherService _dispatcher;
+    private readonly IWhatsNewService _whatsNew;
+    private readonly IHealthSyncService _health;
+    private readonly INavigationService _navigation;
 
-    public AccessBannerViewModel(IEntitlementService entitlements, IEntitlementStore store, IDispatcherService dispatcher)
+    /// <summary>A card was dismissed in this launch: the news does not jump into its place, it waits for the next one.</summary>
+    private bool _newsWaitsForNextLaunch;
+
+    public AccessBannerViewModel(
+        IEntitlementService entitlements,
+        IEntitlementStore store,
+        IDispatcherService dispatcher,
+        IWhatsNewService whatsNew,
+        IHealthSyncService health,
+        INavigationService navigation)
     {
         _entitlements = entitlements;
         _store = store;
         _dispatcher = dispatcher;
+        _whatsNew = whatsNew;
+        _health = health;
+        _navigation = navigation;
         Apply(entitlements.Current);
         _entitlements.Changed += OnChanged;
     }
@@ -53,6 +73,16 @@ public partial class AccessBannerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _legacyCardText = string.Empty;
 
+    /// <summary>
+    /// The news card. It waits its turn: a read-only diary is told about access first and a 1.0
+    /// user about the free months first, and the news stays untold until they are out of the way.
+    /// </summary>
+    [ObservableProperty]
+    private bool _showWhatsNew;
+
+    /// <summary>What is new; the watch and Apple Health are named only where there is a Health to read.</summary>
+    public string WhatsNewText => _health.IsAvailable ? AppResources.WhatsNewText : AppResources.WhatsNewTextNoHealth;
+
     [RelayCommand]
     private void Renew() =>
         WeakReferenceMessenger.Default.Send(new PaywallRequestedMessage(PaywallReason.UserRequested));
@@ -62,6 +92,22 @@ public partial class AccessBannerViewModel : ObservableObject, IDisposable
     {
         _store.Set(LegacyCardDismissedKey, "1");
         ShowLegacyCard = false;
+        _newsWaitsForNextLaunch = true;
+    }
+
+    [RelayCommand]
+    private void DismissWhatsNew()
+    {
+        _whatsNew.MarkSeen();
+        ShowWhatsNew = false;
+    }
+
+    /// <summary>"Take a look" leads to the workouts, the main news of the release; the card is told and gone.</summary>
+    [RelayCommand]
+    private Task OpenWhatsNewAsync()
+    {
+        DismissWhatsNew();
+        return _navigation.NavigateToAsync(WorkoutRoutes.Module);
     }
 
     public void Dispose() => _entitlements.Changed -= OnChanged;
@@ -85,6 +131,8 @@ public partial class AccessBannerViewModel : ObservableObject, IDisposable
         LegacyCardText = state.Source == AccessSource.Legacy
             ? string.Format(Culture, AppResources.LegacyWelcomeText, LocalDate(state.ExpiresAt))
             : string.Empty;
+
+        ShowWhatsNew = !IsReadOnly && !ShowLegacyCard && !_newsWaitsForNextLaunch && _whatsNew.IsPending;
     }
 
     private static CultureInfo Culture => AppResources.Culture ?? CultureInfo.CurrentUICulture;

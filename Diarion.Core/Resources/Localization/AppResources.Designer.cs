@@ -4760,5 +4760,25 @@ public static string ClearAllDataSuccessMsg {
         public static string StepperIncreaseFormat {
             get { return ResourceManager.GetString("StepperIncreaseFormat", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WhatsNewTitle {
+            get { return ResourceManager.GetString("WhatsNewTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WhatsNewText {
+            get { return ResourceManager.GetString("WhatsNewText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WhatsNewTextNoHealth {
+            get { return ResourceManager.GetString("WhatsNewTextNoHealth", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WhatsNewOpen {
+            get { return ResourceManager.GetString("WhatsNewOpen", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WhatsNewDismiss {
+            get { return ResourceManager.GetString("WhatsNewDismiss", resourceCulture) ?? string.Empty; }
+        }
     }
 }

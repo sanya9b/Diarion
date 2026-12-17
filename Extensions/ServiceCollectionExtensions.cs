@@ -32,6 +32,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IEntitlementStore, SecureStorageEntitlementStore>();
         services.AddSingleton<IInstallEvidence, MauiInstallEvidence>();
+        // The news of a release, told once on the home screen to someone who had the app before it.
+        services.AddSingleton<Diarion.Services.WhatsNew.IWhatsNewStore, MauiWhatsNewStore>();
+        services.AddSingleton<Diarion.Services.WhatsNew.IWhatsNewService, Diarion.Services.WhatsNew.WhatsNewService>();
 #if IOS
         services.AddSingleton<IStoreClient, StoreKitClient>();
 #else
@@ -41,6 +44,12 @@ public static class ServiceCollectionExtensions
         // DIARION_FAKE_STORE=new|legacy: a pretend store for working on the paywall where no store
         // exists (Windows). Debug builds only; Release cannot even see the type.
         DebugStoreOverrides.Apply(services);
+        // DIARION_SANDBOX_WHATSNEW=1: a sandbox run is told the news of the release as if it had
+        // just updated, whatever its preferences say. The later registration is the one resolved.
+        if (DebugSandbox.ShowsWhatsNew)
+        {
+            services.AddSingleton<Diarion.Services.WhatsNew.IWhatsNewService, DebugPendingWhatsNew>();
+        }
 #endif
         services.AddSingleton<IExternalLinkService, MauiExternalLinkService>();
         services.AddSingleton<PaywallPresenter>();

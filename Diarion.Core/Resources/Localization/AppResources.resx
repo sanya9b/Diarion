@@ -3904,4 +3904,19 @@
   <data name="StepperIncreaseFormat" xml:space="preserve">
     <value>{0}: more</value>
   </data>
+  <data name="WhatsNewTitle" xml:space="preserve">
+    <value>New in this version</value>
+  </data>
+  <data name="WhatsNewText" xml:space="preserve">
+    <value>Home workouts: a figure shows each exercise and a voice counts you down. An Apple Watch app. Sleep and steps from Apple Health in your day.</value>
+  </data>
+  <data name="WhatsNewTextNoHealth" xml:space="preserve">
+    <value>Home workouts: a figure shows each exercise and a voice counts you down. Ready programs, plans for months ahead and workouts you build.</value>
+  </data>
+  <data name="WhatsNewOpen" xml:space="preserve">
+    <value>Take a look</value>
+  </data>
+  <data name="WhatsNewDismiss" xml:space="preserve">
+    <value>Got it</value>
+  </data>
 </root>

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  At most one of two things at the top of the home screen (spec 15, R2.4, R5.1): the read-only
-  banner with its single "Renew" button, or — once, after the update — the card that tells a 1.0
-  user until when the app stays free for them. Monochrome, like every panel; neither is an alert.
+  At most one thing at the top of the home screen: the read-only banner with its single "Renew"
+  button (spec 15, R5.1); once, after the update, the card that tells a 1.0 user until when the
+  app stays free for them (R2.4); or, once per release that has news, the card that tells someone
+  who already used the app what is new. Monochrome, like every panel; none of them is an alert.
 -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -42,6 +43,30 @@
                 <Button Style="{StaticResource SecondaryButton}" HeightRequest="36" Padding="16,0" Text="{x:Static localization:AppResources.LegacyWelcomeDismiss}"
                         Command="{Binding DismissLegacyCardCommand}"
                         HorizontalOptions="End" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border IsVisible="{Binding ShowWhatsNew}"
+                StrokeShape="RoundRectangle 20" StrokeThickness="1"
+                Stroke="{DynamicResource Theme_Dust_Ocean}"
+                BackgroundColor="{DynamicResource Theme_Snow_Black}"
+                Padding="16,14" Margin="0,0,0,12">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="{x:Static localization:AppResources.WhatsNewTitle}"
+                       SemanticProperties.HeadingLevel="Level2"
+                       FontSize="15" FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                <Label Text="{Binding WhatsNewText}"
+                       FontSize="13" LineHeight="1.15"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                <HorizontalStackLayout Spacing="8" HorizontalOptions="End">
+                    <Button Style="{StaticResource SecondaryButton}" HeightRequest="36" Padding="16,0"
+                            Text="{x:Static localization:AppResources.WhatsNewDismiss}"
+                            Command="{Binding DismissWhatsNewCommand}" />
+                    <Button Style="{StaticResource PrimaryButton}" HeightRequest="36" Padding="16,0"
+                            Text="{x:Static localization:AppResources.WhatsNewOpen}"
+                            Command="{Binding OpenWhatsNewCommand}" />
+                </HorizontalStackLayout>
             </VerticalStackLayout>
         </Border>
     </VerticalStackLayout>

@@ -72,6 +72,9 @@ public partial class App : Application
         // before onboarding can complete in this launch, and the access state is restored from the
         // keychain before the first frame (spec 15, R1.2, R2.1).
         var entitlements = services?.GetService<IEntitlementService>();
+        // Resolved here for the same reason: whether this install had the app before this launch
+        // decides if the news of the release is told at all, and a fresh install is marked as told now.
+        services?.GetService<Diarion.Services.WhatsNew.IWhatsNewService>();
         services?.GetService<PaywallPresenter>()?.Start();
         StartReminderCoordinator(services);
         RefreshWorkoutReminders(services);

@@ -115,4 +115,26 @@ internal static class DebugSandbox
 #else
         false;
 #endif
+
+    /// <summary>
+    /// <c>DIARION_SANDBOX_WHATSNEW=1</c> shows a sandbox run the card with the news of the release
+    /// (<c>DebugPendingWhatsNew</c>), as someone who has just updated sees it once. Nothing is
+    /// written to the preferences: the next such run shows it again.
+    /// </summary>
+    public static bool ShowsWhatsNew =>
+#if DEBUG
+        DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_WHATSNEW") == "1";
+#else
+        false;
+#endif
 }
+
+#if DEBUG
+/// <summary>The news of the release waits to be told until it is told, for the life of one sandbox run.</summary>
+internal sealed class DebugPendingWhatsNew : Diarion.Services.WhatsNew.IWhatsNewService
+{
+    public bool IsPending { get; private set; } = true;
+
+    public void MarkSeen() => IsPending = false;
+}
+#endif
