@@ -2228,7 +2228,7 @@
     <value>Thank you for being with us since the first version</value>
   </data>
   <data name="LegacyWelcomeText" xml:space="preserve">
-    <value>Diarion is now paid. As a first-version user you keep everything free for three more months — until {0}. After that, writing takes a subscription; reading, backup and export stay open always.</value>
+    <value>Diarion is now paid. As a first-version user you keep everything in Diarion Base free for three more months — until {0}. After that, writing takes a subscription; reading, backup and export stay open always.</value>
   </data>
   <data name="LegacyWelcomeDismiss" xml:space="preserve">
     <value>Got it</value>

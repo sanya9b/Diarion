@@ -466,7 +466,7 @@
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="workouts:WorkoutProgramChoice">
                             <ContentView WidthRequest="{DynamicResource TileWidth}" Margin="0,0,0,12" behaviors:PressFeedback.IsEnabled="True"
-                                         SemanticProperties.Description="{Binding Name}"
+                                         SemanticProperties.Description="{Binding SpokenName}"
                                          SemanticProperties.Hint="{localization:Translate Key=WorkoutTodayShowList}">
                                 <ContentView.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.OpenProgramCommand}" CommandParameter="{Binding .}" />
@@ -524,7 +524,7 @@
                 <!-- The way to the builder, under the workouts whatever the filter: a workout of the
                      person's own is always one press away. -->
                 <ContentView behaviors:PressFeedback.IsEnabled="True"
-                             SemanticProperties.Description="{localization:Translate Key=WorkoutsNewWorkout}">
+                             SemanticProperties.Description="{Binding NewWorkoutSpoken}">
                     <ContentView.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding NewWorkoutCommand}" />
                     </ContentView.GestureRecognizers>

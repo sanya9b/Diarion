@@ -17,14 +17,14 @@ public enum WorkoutStartAccess
 }
 
 /// <summary>
-/// Whether the tier is asked about at all. Phases B to E go to TestFlight without a paywall
-/// (spec 22, "Фази"): the Plus products do not exist in App Store Connect yet, so there is nothing
-/// to buy and nothing may be locked. Phase F turns <see cref="PlusRequired"/> on in the release
-/// that has them.
+/// Whether the tier is asked about at all. Phases B to E went to TestFlight without a paywall
+/// (spec 22, "Фази"): the Plus products did not exist in App Store Connect, so there was nothing
+/// to buy and nothing could be locked. Phase F turned <see cref="PlusRequired"/> on for the
+/// release that has them, 1.4 (owner, 2026-12-17: Plus goes out together with the workouts).
 /// </summary>
 public sealed record WorkoutAccessPolicy(bool PlusRequired)
 {
-    public static WorkoutAccessPolicy Current { get; } = new(PlusRequired: false);
+    public static WorkoutAccessPolicy Current { get; } = new(PlusRequired: true);
 }
 
 /// <summary>The one guard that decides whether a workout may be started (spec 22, R10).</summary>

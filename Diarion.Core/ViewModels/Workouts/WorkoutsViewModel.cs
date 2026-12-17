@@ -97,7 +97,15 @@ public partial class WorkoutProgramChoice : ObservableObject
     /// what the workout holds without taking it in hand (spec 22, D14).
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
     private bool _isLocked;
+
+    /// <summary>
+    /// What a screen reader says for the card. The plate with "Plus" on it is a picture to the
+    /// reader: without the word here, a person who cannot see the card learns that the workout is
+    /// Plus's only from the button behind it.
+    /// </summary>
+    public string SpokenName => IsLocked ? Name + ", " + AppResources.WorkoutPlusBadge : Name;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPicture))]
@@ -515,7 +523,13 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>The builder is Plus's and the person has no Plus: the way to it wears the mark.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewWorkoutSpoken))]
     private bool _isBuilderLocked;
+
+    /// <summary>What a screen reader says for the way to the builder: its words, and the mark when it wears one.</summary>
+    public string NewWorkoutSpoken => IsBuilderLocked
+        ? AppResources.WorkoutsNewWorkout + ", " + AppResources.WorkoutPlusBadge
+        : AppResources.WorkoutsNewWorkout;
 
     // ---- The list before the start, and the exercise on show -----------------------
 

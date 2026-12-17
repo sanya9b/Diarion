@@ -65,6 +65,27 @@ internal static class DebugSandbox
     }
 
     /// <summary>
+    /// <c>DIARION_SANDBOX_LANGUAGE=en|uk</c> shows a sandbox run in that language, so the other
+    /// language can be looked at without writing the owner's real preference. Null when not
+    /// sandboxed. The language row in Settings still writes the real preference: do not press it
+    /// in such a run.
+    /// </summary>
+    public static string? ForcedLanguage
+    {
+        get
+        {
+#if DEBUG
+            if (DataDirectory is null)
+                return null;
+            var language = Environment.GetEnvironmentVariable("DIARION_SANDBOX_LANGUAGE");
+            return string.IsNullOrWhiteSpace(language) ? null : language;
+#else
+            return null;
+#endif
+        }
+    }
+
+    /// <summary>
     /// <c>DIARION_SANDBOX_HEALTH=1</c> gives a sandbox run a made-up Apple Health
     /// (<c>DebugHealthMetricsSource</c>), so the card in Profile and what it feeds can be looked at
     /// where there is no Health. The switches of such a run are kept in memory, not in preferences.

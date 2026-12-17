@@ -37,11 +37,12 @@ public class WorkoutAccessTests
     }
 
     [Fact]
-    public void TheBuildsBeforePhaseF_AskNobodyAboutTheTier()
+    public void TheRelease_AsksAboutTheTier()
     {
-        // The Plus products are not in App Store Connect yet: a build that locked the module would
-        // lock it with nothing to buy. Whoever turns this on does it in the release that has them.
-        WorkoutAccessPolicy.Current.PlusRequired.Should().BeFalse();
+        // The workouts are what Plus sells (D14), and they reach the store with the Plus products
+        // (owner, 2026-12-17). A build with this off hands the whole module to every Base
+        // subscriber, and the next one would have to take it back: whoever turns it off must mean that.
+        WorkoutAccessPolicy.Current.PlusRequired.Should().BeTrue();
     }
 
     [Fact]

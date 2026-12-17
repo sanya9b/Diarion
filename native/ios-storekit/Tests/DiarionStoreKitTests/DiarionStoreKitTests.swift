@@ -57,6 +57,31 @@ final class DiarionStoreKitTests: XCTestCase {
         XCTAssertEqual(introPeriod["count"] as? Int, 3)
     }
 
+    /// Plus stands in the same group one level above Base (spec 22, D14): its three plans load
+    /// with their own prices and the same three free days.
+    func testLoadProductsReportsThePlusPlansToo() async throws {
+        let products = try await call(json: #"["diarion.plus.monthly","diarion.plus.quarterly","diarion.plus.yearly"]"#) { json, ctx, cb in
+            dsk_load_products(json, ctx, cb)
+        }
+        let array = try XCTUnwrap(products as? [[String: Any]])
+        XCTAssertEqual(array.count, 3)
+
+        let yearly = try XCTUnwrap(array.first { $0["id"] as? String == "diarion.plus.yearly" })
+        XCTAssertEqual(yearly["price"] as? String, "29.99")
+        let year = try XCTUnwrap(yearly["period"] as? [String: Any])
+        XCTAssertEqual(year["unit"] as? String, "year")
+        XCTAssertEqual(year["count"] as? Int, 1)
+
+        let monthly = try XCTUnwrap(array.first { $0["id"] as? String == "diarion.plus.monthly" })
+        XCTAssertEqual(monthly["price"] as? String, "4.99")
+        XCTAssertEqual(monthly["isEligibleForIntroOffer"] as? Bool, true)
+        let intro = try XCTUnwrap(monthly["introOffer"] as? [String: Any])
+        XCTAssertEqual(intro["kind"] as? String, "freeTrial")
+        let introPeriod = try XCTUnwrap(intro["period"] as? [String: Any])
+        XCTAssertEqual(introPeriod["unit"] as? String, "day")
+        XCTAssertEqual(introPeriod["count"] as? Int, 3)
+    }
+
     func testNothingIsOwnedOnAFreshSession() async throws {
         let entitlements = try await call { ctx, cb in dsk_current_entitlements(ctx, cb) }
         XCTAssertEqual((entitlements as? [Any])?.count, 0)

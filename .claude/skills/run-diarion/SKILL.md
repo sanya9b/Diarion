@@ -111,8 +111,15 @@ onboarding again without touching the real preference. `DIARION_SANDBOX_THEME=Da
 forces the theme for the run, again without writing the real one. The encryption key still comes from
 the real SecureStorage, so nothing new is created there either. `DIARION_SANDBOX_HEALTH=1` gives the
 run a made-up Apple Health (a night and a step count for every day; the two switches are kept in
-memory), so the "Apple Health" card in Settings → Data and what it feeds can be seen on Windows. Other MAUI `Preferences` (language,
-reminder settings) are NOT sandboxed — do not change them in a sandbox run.
+memory), so the "Apple Health" card in Settings → Data and what it feeds can be seen on Windows.
+`DIARION_SANDBOX_LANGUAGE=en` (or `uk`) shows the run in that language without writing the real one.
+Other MAUI `Preferences` (the language row in Settings, reminder settings) are NOT sandboxed — do not
+change them in a sandbox run.
+
+The store is not sandboxed either, and Windows has none: `DIARION_FAKE_STORE=new` (a new user with
+a trial on offer) or `=legacy` (a 1.0 user in the free months) puts a pretend App Store in its place,
+with the Base and Plus products at the owner's prices; nothing bought there outlives the run. That
+is how the paywall, the Plus screen and the "Plus" marks of the workouts are looked at on Windows.
 
 ```bash
 DIARION_SANDBOX_DIR='D:\WORK\tmp\diarion-sandbox' DIARION_SANDBOX_ONBOARDING=1 ./Diarion.exe

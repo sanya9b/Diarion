@@ -91,6 +91,81 @@
           "referenceName" : "Base Yearly",
           "subscriptionGroupID" : "21700001",
           "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6814300004",
+          "introductoryOffer" : {
+            "internalID" : "6814300014",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "Everything in Base plus the workouts, billed monthly",
+              "displayName" : "Diarion Plus (month)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "diarion.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Plus Monthly",
+          "subscriptionGroupID" : "21700001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "11.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6814300006",
+          "introductoryOffer" : {
+            "internalID" : "6814300016",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "Everything in Base plus the workouts, billed every three months",
+              "displayName" : "Diarion Plus (3 months)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "diarion.plus.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Plus Quarterly",
+          "subscriptionGroupID" : "21700001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6814300005",
+          "introductoryOffer" : {
+            "internalID" : "6814300015",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "Everything in Base plus the workouts, billed yearly",
+              "displayName" : "Diarion Plus (year)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "diarion.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Plus Yearly",
+          "subscriptionGroupID" : "21700001",
+          "type" : "RecurringSubscription"
         }
       ]
     }

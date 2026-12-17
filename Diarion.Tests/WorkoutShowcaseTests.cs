@@ -139,6 +139,27 @@ public class WorkoutShowcaseTests : IDisposable
     }
 
     [Fact]
+    public async Task TheMark_IsSaidAloud_NotOnlyDrawn()
+    {
+        var screen = await Screen();
+
+        Card(screen, Locked).SpokenName.Should().Be(Card(screen, Locked).Name + ", " + AppResources.WorkoutPlusBadge);
+        Card(screen, Trial).SpokenName.Should().Be(Card(screen, Trial).Name, "the trial workout wears no mark");
+        screen.NewWorkoutSpoken.Should().Be(AppResources.WorkoutsNewWorkout + ", " + AppResources.WorkoutPlusBadge);
+    }
+
+    [Fact]
+    public async Task WithPlus_NothingIsSaidAboutTheMark()
+    {
+        _tier.Set(WorkoutGuards.Plus);
+
+        var screen = await Screen();
+
+        screen.Programs.Should().OnlyContain(p => p.SpokenName == p.Name);
+        screen.NewWorkoutSpoken.Should().Be(AppResources.WorkoutsNewWorkout);
+    }
+
+    [Fact]
     public async Task WhileNobodyIsAskedAboutTheTier_NothingWearsAMark()
     {
         var screen = await Screen(WorkoutGuards.Open());

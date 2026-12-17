@@ -26,7 +26,7 @@ public partial class App : Application
         using var _ = StartupTrace.Measure("App..ctor");
 
         // Відновлюємо мову з налаштувань
-        var savedLanguage = Preferences.Get("AppLanguage", string.Empty);
+        var savedLanguage = DebugSandbox.ForcedLanguage ?? Preferences.Get("AppLanguage", string.Empty);
         if (!string.IsNullOrEmpty(savedLanguage))
         {
             var culture = new System.Globalization.CultureInfo(savedLanguage);
