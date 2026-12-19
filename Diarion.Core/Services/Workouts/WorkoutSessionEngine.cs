@@ -40,6 +40,9 @@ public sealed class WorkoutSessionEngine
     private TimeSpan _pausedFor = TimeSpan.Zero;
     private TimeSpan _skippedFor = TimeSpan.Zero;
 
+    /// <summary>The pauses that are over, in the order they were made.</summary>
+    private readonly List<WorkoutPause> _pauses = [];
+
     /// <summary>The session clock as last read. It never goes back, and after a natural end it
     /// keeps running past the total, which is how a cue knows how late it is.</summary>
     private TimeSpan _clock = TimeSpan.Zero;
@@ -90,8 +93,14 @@ public sealed class WorkoutSessionEngine
     {
         if (Phase != WorkoutSessionPhase.Paused) return;
 
-        var pause = _time.GetUtcNow() - _pausedAt;
-        _pausedFor += pause > TimeSpan.Zero ? pause : TimeSpan.Zero;
+        var now = _time.GetUtcNow();
+        var pause = now - _pausedAt;
+        if (pause > TimeSpan.Zero)
+        {
+            _pausedFor += pause;
+            _pauses.Add(new WorkoutPause(_pausedAt, now));
+        }
+
         Phase = WorkoutSessionPhase.Running;
     }
 
@@ -237,7 +246,9 @@ public sealed class WorkoutSessionEngine
             PlannedSeconds = Timeline.TotalSeconds,
             ActiveSeconds = (int)Math.Round(Math.Max(0, (position - _skippedFor).TotalSeconds)),
             ExercisesDone = work.Count(s => s.EndSeconds <= position.TotalSeconds && !_skippedSegments.Contains(s.Index)),
-            ExercisesPlanned = work.Count
+            ExercisesPlanned = work.Count,
+            // A session ended while paused ended when it was paused: that pause is not inside it.
+            Pauses = _pauses.Count == 0 ? [] : _pauses.ToArray()
         };
     }
 

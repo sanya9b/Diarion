@@ -4780,5 +4780,49 @@ public static string ClearAllDataSuccessMsg {
         public static string WhatsNewDismiss {
             get { return ResourceManager.GetString("WhatsNewDismiss", resourceCulture) ?? string.Empty; }
         }
+
+        public static string HealthWorkoutsLabel {
+            get { return ResourceManager.GetString("HealthWorkoutsLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthWorkoutsDetail {
+            get { return ResourceManager.GetString("HealthWorkoutsDetail", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentWorkoutsTitle {
+            get { return ResourceManager.GetString("HealthConsentWorkoutsTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthConsentWorkoutsText {
+            get { return ResourceManager.GetString("HealthConsentWorkoutsText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string HealthWorkoutsRefusedHint {
+            get { return ResourceManager.GetString("HealthWorkoutsRefusedHint", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHealthOfferTitle {
+            get { return ResourceManager.GetString("WorkoutHealthOfferTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHealthOfferText {
+            get { return ResourceManager.GetString("WorkoutHealthOfferText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHealthOfferAccept {
+            get { return ResourceManager.GetString("WorkoutHealthOfferAccept", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHealthOfferDecline {
+            get { return ResourceManager.GetString("WorkoutHealthOfferDecline", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHealthSaved {
+            get { return ResourceManager.GetString("WorkoutHealthSaved", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutHealthSavedEnergyFormat {
+            get { return ResourceManager.GetString("WorkoutHealthSavedEnergyFormat", resourceCulture) ?? string.Empty; }
+        }
     }
 }

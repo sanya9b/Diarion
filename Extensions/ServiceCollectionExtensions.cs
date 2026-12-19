@@ -189,6 +189,25 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
         // A workout that counts ticks the diary's habit "Physical activity" on its day.
         services.AddSingleton<IWorkoutHabitMarker, WorkoutHabitMarker>();
+        // A session done on this phone goes to Apple Health, once the person has said so (R16).
+        // The store is HealthKit on an iPhone and nothing elsewhere; the person's word is kept on
+        // the device, beside the switches of sleep and steps.
+#if IOS && HEALTHKIT
+        services.AddSingleton<IWorkoutHealthStore, IosWorkoutHealthStore>();
+#else
+        services.AddSingleton<IWorkoutHealthStore, NullWorkoutHealthStore>();
+#endif
+        services.AddSingleton<IWorkoutHealthConsentStore, PreferencesWorkoutHealthConsentStore>();
+#if DEBUG
+        // The made-up Health of a sandbox run takes workouts too. The later registration is the
+        // one that is resolved.
+        if (DebugSandbox.FakesHealth)
+        {
+            services.AddSingleton<IWorkoutHealthStore, DebugWorkoutHealthStore>();
+            services.AddSingleton<IWorkoutHealthConsentStore, InMemoryWorkoutHealthConsentStore>();
+        }
+#endif
+        services.AddSingleton<IWorkoutHealthWriter, WorkoutHealthWriter>();
         services.AddSingleton<IWorkoutWidgetSource, WorkoutWidgetSource>();
         // What the session screen needs from the device: a timer that ticks on the UI thread, a
         // display that stays on, and the voice with its four signals (R6).

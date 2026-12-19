@@ -882,6 +882,98 @@ public class WorkoutSessionViewModelTests : IDisposable
         marker.Verify(m => m.MarkAsync(It.IsAny<WorkoutSessionRecord>()), Times.Never);
     }
 
+    // ---- Health (R16; the owner's word, 2026-12-19) -----------------------------------
+
+    private WorkoutSessionViewModel ScreenWith(Mock<IWorkoutHealthWriter> health, IWorkoutService? workouts = null) =>
+        new(new WorkoutTimelineBuilder(Catalog), workouts ?? _workouts, _profiles, _cues, _timer, _screen.Object,
+            _navigation.Object, _dialogs.Object, _clock, health: health.Object)
+        {
+            Launch = Classic(),
+            HealthPatience = TimeSpan.FromMilliseconds(50)
+        };
+
+    [Fact]
+    public async Task ASessionWritten_IsHandedToHealthWithItsPauses_BeforeTheSummaryOpens()
+    {
+        var steps = new List<string>();
+        IReadOnlyList<WorkoutPause>? pauses = null;
+        var health = new Mock<IWorkoutHealthWriter>();
+        health.Setup(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()))
+            .Callback((WorkoutSessionRecord _, IReadOnlyList<WorkoutPause>? handed) =>
+            {
+                steps.Add("health");
+                pauses = handed;
+            })
+            .ReturnsAsync(true);
+        _navigation.Setup(n => n.NavigateToAsync(It.IsAny<string>(), It.IsAny<IDictionary<string, object>?>()))
+            .Callback(() => steps.Add("summary"))
+            .Returns(Task.CompletedTask);
+        var screen = ScreenWith(health);
+        await screen.StartAsync();
+
+        Walk(100);
+        var pausedAt = _clock.GetUtcNow();
+        screen.TogglePauseCommand.Execute(null);
+        _clock.Advance(TimeSpan.FromSeconds(40));
+        screen.TogglePauseCommand.Execute(null);
+        Walk(380);
+        await screen.Closed;
+
+        var record = (await _workouts.GetSessionsAsync()).Should().ContainSingle().Subject;
+        health.Verify(
+            h => h.WriteAsync(It.Is<WorkoutSessionRecord>(session => session.Id == record.Id), It.IsAny<IReadOnlyList<WorkoutPause>?>()),
+            Times.Once);
+        pauses.Should().Equal(new WorkoutPause(pausedAt, pausedAt.AddSeconds(40)));
+        steps.Should().Equal("health", "summary");
+    }
+
+    [Fact]
+    public async Task ASessionThatCouldNotBeWritten_IsNotHandedToHealth()
+    {
+        var broken = new Mock<IWorkoutService>();
+        broken.Setup(w => w.RecordSessionAsync(It.IsAny<WorkoutSessionResult>(), It.IsAny<WorkoutSessionContext?>()))
+            .ThrowsAsync(new InvalidOperationException("disk full"));
+        var health = new Mock<IWorkoutHealthWriter>();
+        var screen = ScreenWith(health, broken.Object);
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        health.Verify(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ASessionLeftDuringGetReady_LeavesNothingForHealth()
+    {
+        var health = new Mock<IWorkoutHealthWriter>();
+        var screen = ScreenWith(health);
+        await screen.StartAsync();
+
+        Walk(5);
+        await screen.CloseCommand.ExecuteAsync(null);
+        await screen.Closed;
+
+        health.Verify(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AHealthThatDoesNotAnswer_DoesNotKeepThePersonOnAFinishedSession()
+    {
+        var never = new TaskCompletionSource<bool>();
+        var health = new Mock<IWorkoutHealthWriter>();
+        health.Setup(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()))
+            .Returns(never.Task);
+        var screen = ScreenWith(health);
+        await screen.StartAsync();
+
+        Walk(480);
+        var closed = await Task.WhenAny(screen.Closed, Task.Delay(TimeSpan.FromSeconds(20)));
+
+        closed.Should().BeSameAs(screen.Closed, "the summary opens after a short patience, Health or no Health");
+        VerifyWentToTheSummary(Times.Once());
+    }
+
     // ---- Doubles -------------------------------------------------------------------
 
     /// <summary>A timer that fires only when the test says so.</summary>

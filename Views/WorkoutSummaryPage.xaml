@@ -68,6 +68,37 @@
                     </Grid>
                 </Border>
 
+                <!-- Health (spec 22, R16): a session done on the phone goes there by itself once the
+                     person has said so. A quiet line under what was done says what was written, an
+                     amber one where to allow it when the system says no; and the first time, when
+                     nobody has said anything yet, the card asks, with the session that has just ended
+                     waiting for the answer. Only where there is a Health (iPhone). -->
+                <Label Text="{Binding HealthNote}" IsVisible="{Binding HasHealthNote}" FontSize="13"
+                       HorizontalTextAlignment="Center" LineBreakMode="WordWrap" Margin="0,-6,0,0"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding IsHealthNoteWarning}" Value="True">
+                            <Setter Property="TextColor" Value="{DynamicResource Theme_Amber}" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasHealthOffer}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{localization:Translate Key=WorkoutHealthOfferTitle}" FontSize="16" FontAttributes="Bold"
+                               LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{localization:Translate Key=WorkoutHealthOfferText}" FontSize="14" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}"
+                                    Text="{localization:Translate Key=WorkoutHealthOfferDecline}"
+                                    Command="{Binding DeclineHealthOfferCommand}" />
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButton}"
+                                    Text="{localization:Translate Key=WorkoutHealthOfferAccept}"
+                                    Command="{Binding AcceptHealthOfferCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- A mark the session has just earned (spec 22, "Досягнення"): rare, so it is told
                      before anything is asked. The code-behind brings the card in from a little smaller. -->
                 <Border x:Name="NewMarksCard" Style="{StaticResource Card}" IsVisible="{Binding HasNewMarks}">

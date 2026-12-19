@@ -89,6 +89,9 @@ internal static class DebugSandbox
     /// <c>DIARION_SANDBOX_HEALTH=1</c> gives a sandbox run a made-up Apple Health
     /// (<c>DebugHealthMetricsSource</c>), so the card in Profile and what it feeds can be looked at
     /// where there is no Health. The switches of such a run are kept in memory, not in preferences.
+    /// The same run takes the workouts done in it (<c>DebugWorkoutHealthStore</c>), so that the offer
+    /// after a session and the third switch can be looked at; <c>DIARION_SANDBOX_HEALTH_WRITE=denied</c>
+    /// makes its "sheet" say no.
     /// </summary>
     public static bool FakesHealth =>
 #if DEBUG

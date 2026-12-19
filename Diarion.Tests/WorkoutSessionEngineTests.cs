@@ -420,6 +420,56 @@ public class WorkoutSessionEngineTests
     }
 
     [Fact]
+    public void TheResult_NamesEveryPauseThatWasOver_FromThePauseToTheGoingOn()
+    {
+        var engine = Classic();
+        engine.Start();
+        var began = _clock.GetUtcNow();
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        engine.Pause();
+        _clock.Advance(TimeSpan.FromSeconds(45));
+        engine.Resume();
+        _clock.Advance(TimeSpan.FromSeconds(60));
+        engine.Pause();
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        engine.Resume();
+        _clock.Advance(TimeSpan.FromSeconds(10));
+
+        engine.Finish();
+
+        // Health is told of them, so that the workout there is as long as the time spent (R16).
+        engine.Result!.Pauses.Should().Equal(
+            new WorkoutPause(began.AddSeconds(30), began.AddSeconds(75)),
+            new WorkoutPause(began.AddSeconds(135), began.AddSeconds(140)));
+        engine.Result.ActiveSeconds.Should().Be(100);
+    }
+
+    [Fact]
+    public void ASessionEndedWhilePaused_EndedBeforeThatPause_SoItIsNotAmongThePauses()
+    {
+        var engine = Classic();
+        engine.Start();
+        _clock.Advance(TimeSpan.FromSeconds(95));
+        engine.Pause();
+        _clock.Advance(TimeSpan.FromMinutes(10));
+
+        engine.Finish();
+
+        engine.Result!.Pauses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ASessionNeverPaused_HasNoPauses()
+    {
+        var engine = Classic();
+        engine.Start();
+        _clock.Advance(TimeSpan.FromSeconds(480));
+        engine.Advance();
+
+        engine.Result!.Pauses.Should().BeEmpty();
+    }
+
+    [Fact]
     public void CommandsThatMeanNothingInAPhase_AreIgnored()
     {
         var engine = Classic();

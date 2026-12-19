@@ -3,7 +3,8 @@
 <plist version="1.0">
 <dict>
 	<!-- Spec 23: sleep and steps are read from Apple Health for the correlations, by the person's
-	     say-so. Read only: the share set of every request is empty. The key is in all three
+	     say-so. Spec 22, R16: the workouts done on the iPhone are written there, by the person's
+	     say-so too; nothing else is written. The key is in all three
 	     entitlement files (this one, .Widgets, .Cloud), because a build signs with exactly one of
 	     them; the App ID has carried the capability since 2026-12-10. It goes together with
 	     NSHealthShareUsageDescription and the HEALTHKIT symbol in Diarion.csproj, and ci.yml

@@ -44,7 +44,7 @@
 		<ApplicationId>org.diarion.app</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.4</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.5</ApplicationDisplayVersion>
 		<ApplicationVersion>82</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
@@ -80,7 +80,8 @@
 		  HealthKit is compiled in since spec 23 (sleep and steps for the correlations, read only).
 		  Apple scans the binary for API references, so a build that links HKHealthStore with no
 		  purpose string is rejected at upload with ITMS-90683 rather than at review. So the code
-		  that touches HealthKit (Platforms/iOS/IosHealthMetricsSource.cs) is gated on this symbol.
+		  that touches HealthKit (Platforms/iOS/IosHealthMetricsSource.cs, and since spec 22, R16
+		  IosWorkoutHealthStore.cs, which writes the phone's workouts) is gated on this symbol.
 
 		  Health is three things in the repository and one outside it, and each is useless without
 		  the others: this symbol, the entitlement in all three entitlement files, the usage string

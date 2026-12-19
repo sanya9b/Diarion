@@ -57,12 +57,13 @@
 	     (ci.yml). -->
 	<key>NSHealthShareUsageDescription</key>
 	<string>Diarion reads the sleep and the steps you switch on, to show them in your day and to find how they go with your mood. They are kept in your diary; Diarion does not send them anywhere.</string>
-	<!-- The phone only reads: every request passes an empty share set, and this string is never
-	     shown. It is here because App Store Connect refuses an upload with the HealthKit
-	     entitlement and without it (ITMS-90683, build 65, 2026-12-10), so it says what is true:
-	     the watch app writes the workouts, the phone writes nothing. -->
+	<!-- Spec 22, R16: what the system's sheet says when a person lets the workouts done on the
+	     iPhone go to Health (the offer after a session, or the third switch of the Apple Health
+	     card). The words of the watch app's own sheet, HealthUpdateUsage of the dictionary. App
+	     Store Connect also refuses an upload with the HealthKit entitlement and without this
+	     key (ITMS-90683, build 65, 2026-12-10). -->
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Workouts you do with Diarion on Apple Watch are saved to Health, so that they count in your Activity rings. On iPhone, Diarion only reads Health and writes nothing to it.</string>
+	<string>Diarion saves the workouts you do with it to Health, so that they count towards your Activity rings.</string>
 
 	<!-- Export compliance, answered once here instead of by hand on every single build: without
 	     this key App Store Connect stops each upload on the questionnaire.

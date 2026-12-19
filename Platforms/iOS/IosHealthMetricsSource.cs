@@ -11,8 +11,9 @@ namespace Diarion.Services;
 
 /// <summary>
 /// Apple Health on an iPhone (spec 23, R8): sleep and steps, read only. The share set of every
-/// request is empty, so the phone app never asks to write anything; what a watch workout writes to
-/// Health is the watch app's own business (spec 22).
+/// request here is empty: reading is all this class does. Writing the workouts done on the phone
+/// is <c>IosWorkoutHealthStore</c>'s (spec 22, R16), and what a watch workout writes to Health is
+/// the watch app's own business.
 /// <para>
 /// Compiled only with the HEALTHKIT symbol, which Diarion.csproj defines together with the
 /// entitlement and the purpose string: Apple scans a binary for HealthKit references, and a

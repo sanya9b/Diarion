@@ -3050,7 +3050,7 @@
     <value>Apple Health</value>
   </data>
   <data name="HealthCardDescription" xml:space="preserve">
-    <value>Diarion can read your sleep and your steps from the Health app, show them in the day's entry and look for how they go with your mood and energy. What it reads is kept in your diary on this iPhone and is not sent anywhere; the iCloud copy is made without it.</value>
+    <value>Diarion can read your sleep and your steps from the Health app, show them in the day's entry and look for how they go with your mood and energy, and it can save your workouts there. What it reads is kept in your diary on this iPhone and is not sent anywhere; the iCloud copy is made without it.</value>
   </data>
   <data name="HealthSleepLabel" xml:space="preserve">
     <value>Sleep</value>
@@ -3918,5 +3918,38 @@
   </data>
   <data name="WhatsNewDismiss" xml:space="preserve">
     <value>Got it</value>
+  </data>
+  <data name="HealthWorkoutsLabel" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="HealthWorkoutsDetail" xml:space="preserve">
+    <value>Save the workouts you do on this iPhone to Health: when, for how long, and an estimate of the calories from the weight in your profile. A workout done on the watch is saved by the watch itself.</value>
+  </data>
+  <data name="HealthConsentWorkoutsTitle" xml:space="preserve">
+    <value>Workouts to Apple Health</value>
+  </data>
+  <data name="HealthConsentWorkoutsText" xml:space="preserve">
+    <value>Diarion will save the workouts you do on this iPhone to Health: when it was, how long it took and an estimate of the calories, worked out from the weight in your profile. That way they count towards your Activity rings. Diarion reads nothing from Health for this and sends nothing anywhere. Next, iOS will ask for the permission itself.</value>
+  </data>
+  <data name="HealthWorkoutsRefusedHint" xml:space="preserve">
+    <value>iOS does not let Diarion save workouts. You can allow it here: Settings → Privacy &amp; Security → Health → Diarion.</value>
+  </data>
+  <data name="WorkoutHealthOfferTitle" xml:space="preserve">
+    <value>Save workouts to Health?</value>
+  </data>
+  <data name="WorkoutHealthOfferText" xml:space="preserve">
+    <value>This workout and the ones after it will show in Health and count towards your Activity rings: the time and an estimate of the calories. You can change this in Settings.</value>
+  </data>
+  <data name="WorkoutHealthOfferAccept" xml:space="preserve">
+    <value>Save them</value>
+  </data>
+  <data name="WorkoutHealthOfferDecline" xml:space="preserve">
+    <value>No, thanks</value>
+  </data>
+  <data name="WorkoutHealthSaved" xml:space="preserve">
+    <value>Saved to Health</value>
+  </data>
+  <data name="WorkoutHealthSavedEnergyFormat" xml:space="preserve">
+    <value>Saved to Health · ≈ {0:0} kcal</value>
   </data>
 </root>

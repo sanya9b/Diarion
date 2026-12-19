@@ -24,6 +24,11 @@ namespace Diarion.ViewModels.Workouts;
 /// там був як на головній сторінці"). It opens at the hour of the workout, so a face is written
 /// into that hour and the mood the day already has stays as it was. Nothing here is required:
 /// "done" leaves at any moment.
+/// <para>
+/// And Health (spec 22, R16): a session done on the phone goes there by itself once the person has
+/// said so. The first time nobody has said anything, so this screen asks, once, and the session
+/// that has just ended is written with the yes; afterwards it only says what was written.
+/// </para>
 /// </summary>
 [QueryProperty(nameof(Session), WorkoutRoutes.SessionParameter)]
 public partial class WorkoutSummaryViewModel : BaseViewModel
@@ -34,6 +39,7 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     private readonly IMoodIconSetService _moodIconSets;
     private readonly INavigationService _navigation;
     private readonly TimeProvider _time;
+    private readonly IWorkoutHealthWriter? _health;
 
     private WorkoutSessionRecord? _session;
     private WorkoutLevel _offeredLevel;
@@ -44,7 +50,8 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
         IDiaryService diary,
         IMoodIconSetService moodIconSets,
         INavigationService navigation,
-        TimeProvider time)
+        TimeProvider time,
+        IWorkoutHealthWriter? health = null)
     {
         _workouts = workouts;
         _profiles = profiles;
@@ -52,6 +59,7 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
         _moodIconSets = moodIconSets;
         _navigation = navigation;
         _time = time;
+        _health = health;
     }
 
     /// <summary>The record the session screen has just written; set by the navigation.</summary>
@@ -109,6 +117,24 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
     private string _newMarksTitle = string.Empty;
 
     /// <summary>
+    /// Nobody has said yet whether the phone's workouts go to Health: asked here, once. The session
+    /// waits with the writer for the answer.
+    /// </summary>
+    [ObservableProperty]
+    private bool _hasHealthOffer;
+
+    /// <summary>"Saved to Health, about 45 kcal", or where to allow it when the system says no; empty otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHealthNote))]
+    private string _healthNote = string.Empty;
+
+    public bool HasHealthNote => HealthNote.Length > 0;
+
+    /// <summary>The note is about something that did not happen.</summary>
+    [ObservableProperty]
+    private bool _isHealthNoteWarning;
+
+    /// <summary>
     /// The day of the workout in the diary, as the mood block of the home screen shows a day,
     /// opened at the hour the workout began; null until loaded.
     /// </summary>
@@ -127,7 +153,76 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
         if (Day is not null) return;
 
         await ShowNewMarksAsync();
+        ShowHealth();
+        _healthFollow = FollowHealthAsync();
         Day = await OpenDayAsync();
+    }
+
+    /// <summary>The person's yes: the system's sheet follows, and this session is written with it.</summary>
+    [RelayCommand]
+    private async Task AcceptHealthOfferAsync()
+    {
+        if (_health is null || !HasHealthOffer) return;
+
+        HasHealthOffer = false;
+        var asked = await _health.EnableAsync();
+        ShowHealth(couldNotAsk: !asked);
+    }
+
+    /// <summary>The person's no. It is not asked again; the switch in the settings stays.</summary>
+    [RelayCommand]
+    private void DeclineHealthOffer()
+    {
+        if (_health is null || !HasHealthOffer) return;
+
+        _health.Disable();
+        ShowHealth();
+    }
+
+    /// <summary>
+    /// Health may take longer than the session screen waits for it. This screen then opens with
+    /// nothing said about it, and says it when the writing is done.
+    /// </summary>
+    private Task _healthFollow = Task.CompletedTask;
+
+    /// <summary>Done once a writing to Health that was on its way has been heard of.</summary>
+    public Task HealthHeardAsync() => _healthFollow;
+
+    private async Task FollowHealthAsync()
+    {
+        if (_health is null || _session is not { } session) return;
+        if (session.Source != WorkoutSource.Phone || session.ExercisesDone <= 0) return;
+        if (HasHealthOffer || HasHealthNote || _health.Status != WorkoutHealthStatus.On) return;
+
+        if (await _health.WrittenAsync(session.Id)) ShowHealth();
+    }
+
+    private void ShowHealth(bool couldNotAsk = false)
+    {
+        if (_health is null || _session is not { } session) return;
+
+        // Only a session Health would take is spoken about: done here, with an exercise done to its end.
+        var taken = session.Source == WorkoutSource.Phone && session.ExercisesDone > 0;
+        var status = _health.Status;
+        HasHealthOffer = taken && !couldNotAsk && status == WorkoutHealthStatus.Offered;
+
+        if (_health.EntryOf(session.Id) is { } entry)
+        {
+            HealthNote = entry.ActiveKilocalories is { } energy
+                ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutHealthSavedEnergyFormat, energy)
+                : AppResources.WorkoutHealthSaved;
+            IsHealthNoteWarning = false;
+        }
+        else if (taken && (couldNotAsk || status == WorkoutHealthStatus.Refused))
+        {
+            HealthNote = couldNotAsk ? AppResources.HealthCouldNotAsk : AppResources.HealthWorkoutsRefusedHint;
+            IsHealthNoteWarning = true;
+        }
+        else
+        {
+            HealthNote = string.Empty;
+            IsHealthNoteWarning = false;
+        }
     }
 
     private async Task ShowNewMarksAsync()

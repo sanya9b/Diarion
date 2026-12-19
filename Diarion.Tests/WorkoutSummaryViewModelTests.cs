@@ -525,6 +525,180 @@ public class WorkoutSummaryViewModelTests : IDisposable
         (await _workouts.GetSessionsAsync()).Single().Rating.Should().Be(WorkoutRating.None);
     }
 
+    // ---- Health (R16; the owner's word, 2026-12-19) -----------------------------------
+
+    private readonly Mock<IWorkoutHealthWriter> _health = new();
+    private WorkoutHealthStatus _healthStatus = WorkoutHealthStatus.Offered;
+    private WorkoutHealthEntry? _healthEntry;
+
+    private WorkoutSummaryViewModel ScreenWithHealth(WorkoutSessionRecord session)
+    {
+        _health.SetupGet(h => h.Status).Returns(() => _healthStatus);
+        _health.Setup(h => h.EntryOf(session.Id)).Returns(() => _healthEntry);
+        return new WorkoutSummaryViewModel(
+            _workouts, _profiles, _diary, _moodIconSets.Object, _navigation.Object, _clock, _health.Object) { Session = session };
+    }
+
+    [Fact]
+    public async Task WhileNobodyHasAnswered_TheScreenAsks_AndTheYesWritesThisVerySession()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _health.Setup(h => h.EnableAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(() =>
+        {
+            _healthStatus = WorkoutHealthStatus.On;
+            _healthEntry = new WorkoutHealthEntry(session.Id, 42);
+            return true;
+        });
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+        screen.HasHealthOffer.Should().BeTrue();
+        screen.HasHealthNote.Should().BeFalse();
+
+        await screen.AcceptHealthOfferCommand.ExecuteAsync(null);
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HealthNote.Should().Be(
+            string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutHealthSavedEnergyFormat, 42d));
+        screen.HealthNote.Should().Contain("42").And.NotContain("{");
+        screen.IsHealthNoteWarning.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheNo_IsHandedOn_AndTheCardGoesWithNothingSaid()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _health.Setup(h => h.Disable()).Callback(() => _healthStatus = WorkoutHealthStatus.Off);
+        var screen = ScreenWithHealth(session);
+        await screen.LoadAsync();
+
+        screen.DeclineHealthOfferCommand.Execute(null);
+
+        _health.Verify(h => h.Disable(), Times.Once);
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HasHealthNote.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task OnceAllowed_TheScreenOnlySaysWhatWasWritten()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _healthStatus = WorkoutHealthStatus.On;
+        _healthEntry = new WorkoutHealthEntry(session.Id, null);
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HealthNote.Should().Be(AppResources.WorkoutHealthSaved);
+        screen.IsHealthNoteWarning.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WhenTheSystemSaysNo_TheScreenSaysWhereToAllowIt()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _healthStatus = WorkoutHealthStatus.Refused;
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HealthNote.Should().Be(AppResources.HealthWorkoutsRefusedHint);
+        screen.IsHealthNoteWarning.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ASystemThatCouldNotBeAsked_IsSaidSo_AndTheCardGoesForNow()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _health.Setup(h => h.EnableAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(false);
+        var screen = ScreenWithHealth(session);
+        await screen.LoadAsync();
+
+        await screen.AcceptHealthOfferCommand.ExecuteAsync(null);
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HealthNote.Should().Be(AppResources.HealthCouldNotAsk);
+        screen.IsHealthNoteWarning.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ASessionOfTheWatch_IsTheWatchsBusiness_AndNothingIsAsked()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        session.Source = WorkoutSource.Watch;
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HasHealthNote.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(WorkoutHealthStatus.Unavailable)]
+    [InlineData(WorkoutHealthStatus.Off)]
+    public async Task WhereThereIsNoHealth_OrThePersonSaidNo_NothingIsShown(WorkoutHealthStatus status)
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _healthStatus = status;
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HasHealthNote.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AHealthSlowerThanTheSessionScreen_IsHeardOfLater_AndTheLineComesThen()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _healthStatus = WorkoutHealthStatus.On;
+        var written = new TaskCompletionSource<bool>();
+        _health.Setup(h => h.WrittenAsync(session.Id)).Returns(written.Task);
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+        screen.HasHealthNote.Should().BeFalse();
+
+        _healthEntry = new WorkoutHealthEntry(session.Id, 42);
+        written.SetResult(true);
+        await screen.HealthHeardAsync();
+
+        screen.HealthNote.Should().Contain("42");
+        screen.IsHealthNoteWarning.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AWritingThatNeverHappened_LeavesTheScreenSilent()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        _healthStatus = WorkoutHealthStatus.On;
+        _health.Setup(h => h.WrittenAsync(session.Id)).ReturnsAsync(false);
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+        await screen.HealthHeardAsync();
+
+        screen.HasHealthNote.Should().BeFalse();
+        screen.HasHealthOffer.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AScreenWithoutHealthBehindIt_ShowsNothingAboutIt()
+    {
+        var screen = Screen(await Done(0, WorkoutLevel.Intermediate));
+
+        await screen.LoadAsync();
+        await screen.AcceptHealthOfferCommand.ExecuteAsync(null);
+        screen.DeclineHealthOfferCommand.Execute(null);
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HasHealthNote.Should().BeFalse();
+    }
+
     private sealed class RefusingGuard : IAccessGuard
     {
         public bool CanWrite => false;

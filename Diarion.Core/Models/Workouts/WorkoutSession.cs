@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Diarion.Models.Workouts;
 
@@ -87,6 +88,9 @@ public sealed record WorkoutSessionState
     public DateTimeOffset? ProjectedEnd { get; init; }
 }
 
+/// <summary>A stretch a session stood still at the person's word, from the pause to the going on.</summary>
+public readonly record struct WorkoutPause(DateTimeOffset From, DateTimeOffset To);
+
 /// <summary>What a session leaves behind when it ends, for the record of the day.</summary>
 public sealed record WorkoutSessionResult
 {
@@ -113,4 +117,10 @@ public sealed record WorkoutSessionResult
     public required int ExercisesDone { get; init; }
 
     public required int ExercisesPlanned { get; init; }
+
+    /// <summary>
+    /// The pauses inside the session, in order. Not kept in the diary: Health is told of them, so
+    /// that the workout there is as long as the time spent (spec 22, R16).
+    /// </summary>
+    public IReadOnlyList<WorkoutPause> Pauses { get; init; } = [];
 }

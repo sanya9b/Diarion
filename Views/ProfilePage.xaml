@@ -846,11 +846,12 @@
                 </VerticalStackLayout>
 
                 <!-- Apple Health (spec 23). Its BindingContext is HealthAccessViewModel, set in
-                     ProfilePage.xaml.cs. Two switches, each asked about by itself: a switch going on
-                     shows the app's own words and then the system's sheet for that one metric; going
-                     off deletes what was gathered. The amber line is a month of nothing from Health
-                     under a switch that is on, which is how a "no" on the system's sheet looks from
-                     here. Shown only where there is a Health (iPhone). -->
+                     ProfilePage.xaml.cs. Two switches that read, each asked about by itself: a switch
+                     going on shows the app's own words and then the system's sheet for that one
+                     metric; going off deletes what was gathered. The amber line is a month of nothing
+                     from Health under a switch that is on, which is how a "no" on the system's sheet
+                     looks from here. And a third that writes (spec 22, R16): the workouts done on this
+                     iPhone go to Health. Shown only where there is a Health (iPhone). -->
                 <VerticalStackLayout x:Name="HealthCard" x:DataType="viewmodels:HealthAccessViewModel"
                                      Style="{StaticResource Group}" IsVisible="{Binding IsSupported}">
                     <Label Text="{x:Static localization:AppResources.HealthCardTitle}" Style="{StaticResource GroupTitle}" />
@@ -870,6 +871,16 @@
                                                        Note="{x:Static localization:AppResources.HealthStepsDetail}"
                                                        IsToggled="{Binding IsStepsEnabled}" IsSwitchEnabled="{Binding IsNotBusy}" />
                             <Label Text="{x:Static localization:AppResources.HealthQuietHint}" IsVisible="{Binding ShowStepsQuietHint}"
+                                   Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Amber}" Margin="0,0,0,10" />
+
+                            <!-- The other way: nothing is read or gathered for it, so going off deletes
+                                 nothing and asks nothing. The amber line is the system's own "no" to
+                                 writing, which an app is told at once. -->
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.HealthWorkoutsLabel}"
+                                                       Note="{x:Static localization:AppResources.HealthWorkoutsDetail}"
+                                                       IsToggled="{Binding IsWorkoutsEnabled}" IsSwitchEnabled="{Binding IsNotBusy}" />
+                            <Label Text="{x:Static localization:AppResources.HealthWorkoutsRefusedHint}" IsVisible="{Binding ShowWorkoutsRefusedHint}"
                                    Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Amber}" Margin="0,0,0,10" />
                         </VerticalStackLayout>
                     </Border>

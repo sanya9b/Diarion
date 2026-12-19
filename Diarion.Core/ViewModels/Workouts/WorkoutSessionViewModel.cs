@@ -35,6 +35,13 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     /// </summary>
     private static readonly TimeSpan CardTolerance = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// How long the end of a session waits for Health to take the workout. Health answers in a
+    /// moment; one that does not must not keep the person on a finished session, and the workout
+    /// is written all the same, a little after the summary has opened.
+    /// </summary>
+    public TimeSpan HealthPatience { get; init; } = TimeSpan.FromSeconds(3);
+
     private readonly WorkoutTimelineBuilder _builder;
     private readonly IWorkoutService _workouts;
     private readonly IProfileService _profiles;
@@ -48,6 +55,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private readonly IWorkoutLiveActivity? _liveActivity;
     private readonly IWorkoutReminderService? _reminders;
     private readonly IWorkoutHabitMarker? _habitMarker;
+    private readonly IWorkoutHealthWriter? _health;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private WorkoutLaunch? _launch;
@@ -72,7 +80,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         ICrashReporter? crashReporter = null,
         IWorkoutLiveActivity? liveActivity = null,
         IWorkoutReminderService? reminders = null,
-        IWorkoutHabitMarker? habitMarker = null)
+        IWorkoutHabitMarker? habitMarker = null,
+        IWorkoutHealthWriter? health = null)
     {
         _builder = builder;
         _workouts = workouts;
@@ -87,6 +96,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _liveActivity = liveActivity;
         _reminders = reminders;
         _habitMarker = habitMarker;
+        _health = health;
     }
 
     /// <summary>Completes once the session is over, its record written and the screen left.</summary>
@@ -585,6 +595,13 @@ public partial class WorkoutSessionViewModel : BaseViewModel
             // A workout that counts is physical activity: the habit of the day is ticked, before
             // the summary opens that day (it never throws).
             if (_habitMarker is not null) await _habitMarker.MarkAsync(record);
+
+            // The session goes to Health when the person allowed that; one nobody was asked about
+            // yet waits with the writer for the answer the summary asks for (R16). It never throws.
+            if (_health is not null)
+            {
+                await Task.WhenAny(_health.WriteAsync(record, result.Pauses), Task.Delay(HealthPatience, _time));
+            }
 
             // The plan may have moved on by a day: today's reminder has nothing left to say, and
             // the ones after it name another workout (D8).

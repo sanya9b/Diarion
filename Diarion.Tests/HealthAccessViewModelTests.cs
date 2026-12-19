@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Diarion.Resources.Localization;
 using Diarion.Services;
 using Diarion.Services.Health;
+using Diarion.Services.Workouts;
 using Diarion.ViewModels;
 using FluentAssertions;
 using Moq;
@@ -271,5 +272,131 @@ public class HealthAccessViewModelTests
 
         vm.IsStepsEnabled.Should().BeFalse();
         vm.IsBusy.Should().BeFalse();
+    }
+
+    // ---- The third switch: the phone's workouts go to Health (spec 22, R16) ---------
+
+    private readonly Mock<IWorkoutHealthWriter> _workouts = new();
+    private WorkoutHealthStatus _workoutStatus = WorkoutHealthStatus.Offered;
+
+    /// <summary>A card with the writer behind it; its sheet answers as the test says.</summary>
+    private HealthAccessViewModel BuildWithWorkouts(bool sheetCanBeShown = true, WorkoutHealthStatus afterTheSheet = WorkoutHealthStatus.On)
+    {
+        _workouts.SetupGet(w => w.Status).Returns(() => _workoutStatus);
+        _workouts.Setup(w => w.EnableAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        {
+            _log.Add("enable workouts");
+            if (sheetCanBeShown) _workoutStatus = afterTheSheet;
+            return sheetCanBeShown;
+        });
+        _workouts.Setup(w => w.Disable()).Callback(() =>
+        {
+            _log.Add("disable workouts");
+            _workoutStatus = WorkoutHealthStatus.Off;
+        });
+        return new HealthAccessViewModel(_health.Object, _dialogs.Object, _workouts.Object);
+    }
+
+    [Theory]
+    [InlineData(WorkoutHealthStatus.Offered, false, false)]
+    [InlineData(WorkoutHealthStatus.Off, false, false)]
+    [InlineData(WorkoutHealthStatus.On, true, false)]
+    [InlineData(WorkoutHealthStatus.Refused, true, true)]
+    public async Task Load_ShowsTheWorkoutsSwitchAsItStands_WithoutAskingAnything(
+        WorkoutHealthStatus status, bool on, bool hint)
+    {
+        _workoutStatus = status;
+        var vm = BuildWithWorkouts();
+
+        await vm.LoadAsync();
+
+        vm.IsWorkoutsEnabled.Should().Be(on);
+        vm.ShowWorkoutsRefusedHint.Should().Be(hint);
+        _log.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SwitchingWorkoutsOn_SaysTheAppsWordsFirst_ThenAsksTheSystem()
+    {
+        var vm = BuildWithWorkouts();
+        await vm.LoadAsync();
+
+        vm.IsWorkoutsEnabled = true;
+        await Settle(vm);
+
+        _log.Should().Equal(
+            $"alert {AppResources.HealthConsentWorkoutsTitle} [{AppResources.HealthConsentContinue}]",
+            "enable workouts");
+        vm.IsWorkoutsEnabled.Should().BeTrue();
+        vm.ShowWorkoutsRefusedHint.Should().BeFalse();
+        vm.IsBusy.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ANoOnTheSystemsSheet_LeavesTheSwitchOn_AndSaysWhereToAllowIt()
+    {
+        var vm = BuildWithWorkouts(afterTheSheet: WorkoutHealthStatus.Refused);
+        await vm.LoadAsync();
+
+        vm.IsWorkoutsEnabled = true;
+        await Settle(vm);
+
+        vm.IsWorkoutsEnabled.Should().BeTrue();
+        vm.ShowWorkoutsRefusedHint.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ASystemThatCouldNotBeAskedAboutWorkouts_PutsTheSwitchBack_AndSaysSo()
+    {
+        var vm = BuildWithWorkouts(sheetCanBeShown: false);
+        await vm.LoadAsync();
+
+        vm.IsWorkoutsEnabled = true;
+        await Settle(vm);
+
+        vm.IsWorkoutsEnabled.Should().BeFalse();
+        _dialogs.Verify(d => d.ShowAlertAsync(AppResources.HealthCardTitle, AppResources.HealthCouldNotAsk, AppResources.OkButtonLabel), Times.Once);
+    }
+
+    [Fact]
+    public async Task SwitchingWorkoutsOff_DeletesNothing_SoItAsksNothing()
+    {
+        _workoutStatus = WorkoutHealthStatus.On;
+        var vm = BuildWithWorkouts();
+        await vm.LoadAsync();
+
+        vm.IsWorkoutsEnabled = false;
+        await Settle(vm);
+
+        _log.Should().Equal("disable workouts");
+        vm.IsWorkoutsEnabled.Should().BeFalse();
+        _dialogs.Verify(
+            d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SwitchingTheRefusedSwitchOff_TakesTheHintAway()
+    {
+        _workoutStatus = WorkoutHealthStatus.Refused;
+        var vm = BuildWithWorkouts();
+        await vm.LoadAsync();
+        vm.ShowWorkoutsRefusedHint.Should().BeTrue();
+
+        vm.IsWorkoutsEnabled = false;
+        await Settle(vm);
+
+        vm.ShowWorkoutsRefusedHint.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ACardWithoutTheWriterBehindIt_KeepsTheWorkoutsSwitchOff()
+    {
+        var vm = Build();
+
+        await vm.LoadAsync();
+
+        vm.IsWorkoutsEnabled.Should().BeFalse();
+        vm.ShowWorkoutsRefusedHint.Should().BeFalse();
     }
 }

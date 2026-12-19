@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Diarion.Resources.Localization;
 using Diarion.Services;
 using Diarion.Services.Health;
+using Diarion.Services.Workouts;
 
 namespace Diarion.ViewModels;
 
@@ -12,6 +13,12 @@ namespace Diarion.ViewModels;
 /// by itself. A switch going on shows the app's own words first and the system's sheet after them
 /// (D3); a switch going off says that what was gathered is deleted, and asks (D13). A month of
 /// nothing from Health under a switch that is on shows where to look at the permission (D4).
+/// <para>
+/// And a third switch, the other way (spec 22, R16): the workouts done on this iPhone are written
+/// to Health. Nothing is read or gathered for it, so switching it off deletes nothing and asks
+/// nothing; and since the system does tell an app that it may not write, the line under it says so
+/// at once, not after a month.
+/// </para>
 /// </summary>
 public partial class HealthAccessViewModel : ObservableObject
 {
@@ -25,14 +32,16 @@ public partial class HealthAccessViewModel : ObservableObject
 
     private readonly IHealthSyncService _health;
     private readonly IDialogService _dialogs;
+    private readonly IWorkoutHealthWriter? _workouts;
 
     /// <summary>True while a switch is being set by the card itself, not by the person.</summary>
     private bool _applying;
 
-    public HealthAccessViewModel(IHealthSyncService health, IDialogService dialogs)
+    public HealthAccessViewModel(IHealthSyncService health, IDialogService dialogs, IWorkoutHealthWriter? workouts = null)
     {
         _health = health;
         _dialogs = dialogs;
+        _workouts = workouts;
     }
 
     /// <summary>False where there is no Health (Android, Windows): the card is not shown at all.</summary>
@@ -43,6 +52,14 @@ public partial class HealthAccessViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isStepsEnabled;
+
+    /// <summary>The workouts done on this iPhone go to Health.</summary>
+    [ObservableProperty]
+    private bool _isWorkoutsEnabled;
+
+    /// <summary>The switch is on and the system's own permission says no.</summary>
+    [ObservableProperty]
+    private bool _showWorkoutsRefusedHint;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
@@ -67,6 +84,7 @@ public partial class HealthAccessViewModel : ObservableObject
 
         Apply(HealthMetric.Sleep, _health.IsEnabled(HealthMetric.Sleep));
         Apply(HealthMetric.Steps, _health.IsEnabled(HealthMetric.Steps));
+        ShowWorkouts();
         await RefreshHintsAsync();
     }
 
@@ -78,6 +96,11 @@ public partial class HealthAccessViewModel : ObservableObject
     partial void OnIsStepsEnabledChanged(bool value)
     {
         if (!_applying) _ = SetAsync(HealthMetric.Steps, value);
+    }
+
+    partial void OnIsWorkoutsEnabledChanged(bool value)
+    {
+        if (!_applying) LastChange = SetWorkoutsAsync(value);
     }
 
     /// <summary>What the last move of a switch set going; here so that a test can wait for it.</summary>
@@ -153,6 +176,63 @@ public partial class HealthAccessViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private async Task SetWorkoutsAsync(bool on)
+    {
+        if (_workouts is null) return;
+
+        if (!on)
+        {
+            _workouts.Disable();
+            ShowWorkouts();
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            // The same order as for sleep and steps: the app's own words, one button, the system's sheet.
+            await _dialogs.ShowAlertAsync(
+                AppResources.HealthConsentWorkoutsTitle,
+                AppResources.HealthConsentWorkoutsText,
+                AppResources.HealthConsentContinue);
+
+            if (!await _workouts.EnableAsync())
+            {
+                ShowWorkouts();
+                await _dialogs.ShowAlertAsync(AppResources.HealthCardTitle, AppResources.HealthCouldNotAsk, AppResources.OkButtonLabel);
+                return;
+            }
+
+            ShowWorkouts();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Switching workouts on failed: {ex}");
+            ShowWorkouts();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Reads the third switch from where it is kept, without treating that as the person's doing.</summary>
+    private void ShowWorkouts()
+    {
+        var status = _workouts?.Status ?? WorkoutHealthStatus.Unavailable;
+        _applying = true;
+        try
+        {
+            IsWorkoutsEnabled = status is WorkoutHealthStatus.On or WorkoutHealthStatus.Refused;
+        }
+        finally
+        {
+            _applying = false;
+        }
+
+        ShowWorkoutsRefusedHint = status == WorkoutHealthStatus.Refused;
     }
 
     /// <summary>Sets a switch without treating that as the person's doing.</summary>
