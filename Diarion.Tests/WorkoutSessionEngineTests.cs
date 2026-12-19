@@ -494,6 +494,20 @@ public class WorkoutSessionEngineTests
         engine.Result.Should().BeSameAs(result);
     }
 
+    [Fact]
+    public void TheResult_CarriesTheSessionsOwnId_AndSoDoesItsRecord()
+    {
+        var engine = Classic();
+        engine.Start();
+        _clock.Advance(TimeSpan.FromSeconds(60));
+        engine.Finish();
+
+        engine.SessionId.Should().NotBe(Guid.Empty);
+        engine.Result!.Id.Should().Be(engine.SessionId);
+        WorkoutSessionRecord.From(engine.Result).Id.Should().Be(engine.SessionId);
+        Classic().SessionId.Should().NotBe(engine.SessionId, "every session has an id of its own");
+    }
+
     // ---- For the Live Activity -----------------------------------------------
 
     [Fact]

@@ -36,7 +36,9 @@ public class WatchSessionMessageTests
         Directory.GetFiles(Folder, "*.json").Select(Path.GetFileName)
             .Should().BeEquivalentTo(
                 "session-v1.json", "session-v1-bare.json", "session-v1-plan.json", "session-v1-custom.json",
-                "state-v1.json", "state-v1-full.json");
+                "state-v1.json", "state-v1-full.json",
+                // A session the phone leads (R17): WatchLiveMessageTests.
+                "live-v1.json", "live-v1-ended.json", "vitals-v1.json");
     }
 
     [Fact]

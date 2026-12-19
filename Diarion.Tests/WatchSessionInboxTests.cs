@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
@@ -227,5 +228,106 @@ public class WatchSessionInboxTests : IDisposable
 
         reports.Verify(r => r.Record(It.IsAny<string>(), failure), Times.Once);
         workouts.Verify(w => w.SaveSessionAsync(It.IsAny<WorkoutSessionRecord>()), Times.Never);
+    }
+
+    // ---- What the watch measured of a session the phone led (R17) ----------------------
+
+    private static readonly Guid LedSessionId = Guid.Parse("0b6d3f52-8c1e-4a97-b5d4-2e9f7a1c6d30");
+
+    private static readonly string Vitals = File.ReadAllText(
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", "watch-messages", "vitals-v1.json"));
+
+    private Task<WorkoutSessionRecord> LedOnThePhone() => _service.RecordSessionAsync(new WorkoutSessionResult
+    {
+        Id = LedSessionId,
+        WorkoutId = "classic-circuit",
+        Level = WorkoutLevel.Beginner,
+        StartedAt = new DateTimeOffset(2026, 12, 20, 7, 30, 0, TimeSpan.Zero),
+        EndedAt = new DateTimeOffset(2026, 12, 20, 7, 38, 0, TimeSpan.Zero),
+        Completed = true,
+        EndedEarly = false,
+        PlannedSeconds = 470,
+        ActiveSeconds = 470,
+        ExercisesDone = 12,
+        ExercisesPlanned = 12
+    });
+
+    [Fact]
+    public async Task Accept_WhatTheWatchMeasured_GoesIntoThePhonesOwnRecord()
+    {
+        await LedOnThePhone();
+        await _service.SetRatingAsync(LedSessionId, WorkoutRating.Hard);
+
+        (await _inbox.AcceptAsync(Vitals)).Should().BeTrue();
+
+        var session = (await _service.GetSessionsAsync()).Should().ContainSingle().Subject;
+        session.Id.Should().Be(LedSessionId);
+        session.Source.Should().Be(WorkoutSource.Phone, "the session was done on the phone; the watch only measured it");
+        session.AverageHeartRate.Should().Be(118);
+        session.ActiveCalories.Should().Be(47.6);
+        session.Rating.Should().Be(WorkoutRating.Hard);
+    }
+
+    [Fact]
+    public async Task Accept_WhenTheWatchWroteToHealth_ThePhoneWritesNothing()
+    {
+        var health = new Mock<IWorkoutHealthWriter>();
+        var inbox = new WatchSessionInbox(_service, health: health.Object);
+        await LedOnThePhone();
+
+        (await inbox.AcceptAsync(Vitals)).Should().BeTrue();
+
+        health.Verify(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Accept_WhenTheWatchCouldNotWrite_ThePhoneWritesAfterAll()
+    {
+        var health = new Mock<IWorkoutHealthWriter>();
+        var inbox = new WatchSessionInbox(_service, health: health.Object);
+        await LedOnThePhone();
+        var notSaved = JsonNode.Parse(Vitals)!.AsObject();
+        notSaved["saved"] = false;
+
+        (await inbox.AcceptAsync(notSaved.ToJsonString())).Should().BeTrue();
+
+        health.Verify(
+            h => h.WriteAsync(It.Is<WorkoutSessionRecord>(session => session.Id == LedSessionId && session.AverageHeartRate == 118), null),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Accept_MeasurementsOfASessionThePhoneDoesNotHave_AreLetGo()
+    {
+        var inbox = new WatchSessionInbox(_service) { RecordPatience = TimeSpan.Zero };
+
+        (await inbox.AcceptAsync(Vitals)).Should().BeFalse();
+
+        (await _service.GetSessionsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Accept_MeasurementsAMomentAheadOfTheRecord_WaitForIt()
+    {
+        var inbox = new WatchSessionInbox(_service) { RecordPatience = TimeSpan.FromMilliseconds(300) };
+
+        var accepting = inbox.AcceptAsync(Vitals);
+        await LedOnThePhone();
+
+        (await accepting).Should().BeTrue();
+        (await _service.GetSessionsAsync()).Should().ContainSingle().Which.AverageHeartRate.Should().Be(118);
+    }
+
+    [Fact]
+    public async Task SetVitals_LeavesWhatWasNotMeasured_AndKnowsNoSessionItWasNotGiven()
+    {
+        await LedOnThePhone();
+        await _service.SetVitalsAsync(LedSessionId, 120, 50);
+
+        var record = await _service.SetVitalsAsync(LedSessionId, null, 61.5);
+
+        record!.AverageHeartRate.Should().Be(120);
+        record.ActiveCalories.Should().Be(61.5);
+        (await _service.SetVitalsAsync(Guid.NewGuid(), 120, 50)).Should().BeNull();
     }
 }

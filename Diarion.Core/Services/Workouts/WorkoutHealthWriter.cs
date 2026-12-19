@@ -54,7 +54,8 @@ public enum WorkoutHealthStatus
 /// <summary>What Health was given for a session.</summary>
 /// <param name="SessionId">The id of the session's record.</param>
 /// <param name="ActiveKilocalories">The estimate that went with it; null when it went without one.</param>
-public sealed record WorkoutHealthEntry(Guid SessionId, double? ActiveKilocalories);
+/// <param name="ByWatch">True when the phone wrote nothing: the watch measured the session and writes it itself.</param>
+public sealed record WorkoutHealthEntry(Guid SessionId, double? ActiveKilocalories, bool ByWatch = false);
 
 /// <summary>
 /// Puts the sessions done on this phone into Apple Health (spec 22, R16; the owner's word,
@@ -81,6 +82,13 @@ public interface IWorkoutHealthWriter
     /// Never throws: the end of a workout is no place for an error about Health.
     /// </summary>
     Task<bool> WriteAsync(WorkoutSessionRecord record, IReadOnlyList<WorkoutPause>? pauses = null);
+
+    /// <summary>
+    /// The watch measured this session of the phone's and writes it to Health itself, with what it
+    /// measured (spec 22, R17): the phone writes nothing, one session has one writer. Should the
+    /// watch say later that it did not write, <see cref="WriteAsync"/> still does.
+    /// </summary>
+    void LeaveToWatch(WorkoutSessionRecord record);
 
     /// <summary>What Health was given for this session during this run of the app; null when nothing.</summary>
     WorkoutHealthEntry? EntryOf(Guid sessionId);
@@ -211,7 +219,9 @@ public sealed class WorkoutHealthWriter : IWorkoutHealthWriter
         await _gate.WaitAsync();
         try
         {
-            if (_written.ContainsKey(record.Id)) return true;
+            // Written by this phone already. One left to the watch is written after all when the
+            // watch says it did not: that is the only reason to come here with it again.
+            if (_written.TryGetValue(record.Id, out var earlier) && !earlier.ByWatch) return true;
 
             var workout = await WorkoutOfAsync(record, pauses);
             if (status == WorkoutHealthStatus.Offered)
@@ -235,6 +245,20 @@ public sealed class WorkoutHealthWriter : IWorkoutHealthWriter
         }
     }
 
+    public void LeaveToWatch(WorkoutSessionRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        // The watch keeps what this phone would keep: a session in which no exercise was done to
+        // its end reaches Health from neither, and there is nothing to say about it.
+        if (record.ExercisesDone <= 0) return;
+
+        // Nothing waits for an answer about a session somebody else writes.
+        if (_waiting?.Id == record.Id) _waiting = null;
+        _written[record.Id] = new WorkoutHealthEntry(record.Id, null, ByWatch: true);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     public WorkoutHealthEntry? EntryOf(Guid sessionId) => _written.TryGetValue(sessionId, out var entry) ? entry : null;
 
     public async Task<bool> WrittenAsync(Guid sessionId)
@@ -242,7 +266,7 @@ public sealed class WorkoutHealthWriter : IWorkoutHealthWriter
         await _gate.WaitAsync();
         try
         {
-            return _written.ContainsKey(sessionId);
+            return _written.TryGetValue(sessionId, out var entry) && !entry.ByWatch;
         }
         finally
         {

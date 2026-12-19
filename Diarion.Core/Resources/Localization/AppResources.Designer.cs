@@ -4824,5 +4824,9 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutHealthSavedEnergyFormat {
             get { return ResourceManager.GetString("WorkoutHealthSavedEnergyFormat", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutHealthByWatch {
+            get { return ResourceManager.GetString("WorkoutHealthByWatch", resourceCulture) ?? string.Empty; }
+        }
     }
 }

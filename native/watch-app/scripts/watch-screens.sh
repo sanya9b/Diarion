@@ -232,6 +232,13 @@ for language in uk en; do
   # the ring, where the figure moves on a lit screen (the owner's word, 2026-12-12). The simulator
   # does not dim; `-dimmed 1` only takes that road through the code.
   shoot "$language-25-dimmed" "${locale[@]}" -screen session -skips 4 -dimmed 1
+  # A session the phone leads (spec 22, R17), as its word would have brought it: the same dial,
+  # at the place the phone says, running and paused. The words come from the phone, so one
+  # language is enough.
+  if [ "$language" = "uk" ]; then
+    shoot "$language-29-led" "${locale[@]}" -screen led
+    shoot "$language-30-led-paused" "${locale[@]}" -screen led-paused
+  fi
   # What the watch-face complication is made of, on a screen of the app: nothing can put a
   # complication on a simulator's face from a script.
   shoot "$language-21-complication" "${locale[@]}" -screen complication

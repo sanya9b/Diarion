@@ -62,6 +62,9 @@ public sealed class WorkoutSessionEngine
 
     public WorkoutTimeline Timeline { get; }
 
+    /// <summary>The session's own id: its result carries it, and so does its record in the diary.</summary>
+    public Guid SessionId { get; } = Guid.NewGuid();
+
     public WorkoutSessionPhase Phase { get; private set; } = WorkoutSessionPhase.NotStarted;
 
     /// <summary>Set once the session has ended, however it ended.</summary>
@@ -237,6 +240,7 @@ public sealed class WorkoutSessionEngine
         Phase = phase;
         Result = new WorkoutSessionResult
         {
+            Id = SessionId,
             WorkoutId = Timeline.WorkoutId,
             Level = Timeline.Level,
             StartedAt = _startedAt,

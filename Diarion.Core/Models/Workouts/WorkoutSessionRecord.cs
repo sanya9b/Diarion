@@ -130,6 +130,7 @@ public class WorkoutSessionRecord
 
         return new WorkoutSessionRecord
         {
+            Id = result.Id,
             Date = result.StartedAt.ToLocalTime().DateTime,
             StartedAt = result.StartedAt.UtcDateTime,
             EndedAt = result.EndedAt.UtcDateTime,

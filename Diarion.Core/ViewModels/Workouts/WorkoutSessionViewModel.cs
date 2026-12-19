@@ -56,6 +56,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private readonly IWorkoutReminderService? _reminders;
     private readonly IWorkoutHabitMarker? _habitMarker;
     private readonly IWorkoutHealthWriter? _health;
+    private readonly IWorkoutWatchMirror? _watch;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private WorkoutLaunch? _launch;
@@ -64,6 +65,9 @@ public partial class WorkoutSessionViewModel : BaseViewModel
     private bool _exerciseBegun;
     private bool _asking;
     private bool _over;
+
+    /// <summary>The watch said it measures this session: read before the watch is told of the end.</summary>
+    private bool _watchMeasured;
     private WorkoutLiveActivityCard? _card;
     private DateTimeOffset _cardEndsAt;
 
@@ -81,7 +85,8 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         IWorkoutLiveActivity? liveActivity = null,
         IWorkoutReminderService? reminders = null,
         IWorkoutHabitMarker? habitMarker = null,
-        IWorkoutHealthWriter? health = null)
+        IWorkoutHealthWriter? health = null,
+        IWorkoutWatchMirror? watch = null)
     {
         _builder = builder;
         _workouts = workouts;
@@ -97,6 +102,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _reminders = reminders;
         _habitMarker = habitMarker;
         _health = health;
+        _watch = watch;
     }
 
     /// <summary>Completes once the session is over, its record written and the screen left.</summary>
@@ -268,6 +274,13 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _engine.Start();
         _ticking = _timer.Start(TickInterval, Tick);
         Tick();
+
+        // A watch that is there is woken and shown the session, and its taps come back (R17).
+        if (_watch is not null && !_over)
+        {
+            _watch.Command += OnWatchCommand;
+            _watch.Begin(_engine.SessionId, Title, _engine.Timeline, _engine.GetState());
+        }
     }
 
     /// <summary>
@@ -307,6 +320,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         }
 
         Tick();
+        TellWatch();
     }
 
     /// <summary>Jumps to the next stretch: out of a rest into the exercise, out of an exercise into the rest after it.</summary>
@@ -318,6 +332,54 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _engine.SkipSegment();
         _cues.Interrupt();
         Tick();
+        TellWatch();
+    }
+
+    /// <summary>
+    /// The session moved by a hand: the watch that follows it is told where it stands now. Between
+    /// two such words the watch runs on by its own clock, as the session does here.
+    /// </summary>
+    private void TellWatch()
+    {
+        if (_watch is null || _engine is null || _over) return;
+
+        if (_engine.Phase is WorkoutSessionPhase.Running or WorkoutSessionPhase.Paused)
+        {
+            _watch.Move(_engine.GetState());
+        }
+    }
+
+    /// <summary>A tap on the wrist (R17). It does what the same button does here.</summary>
+    private void OnWatchCommand(WatchLiveCommandKind command)
+    {
+        // While the question about ending is on this screen, the answer is given here.
+        if (_engine is null || _over || _asking) return;
+
+        switch (command)
+        {
+            case WatchLiveCommandKind.Pause when _engine.Phase == WorkoutSessionPhase.Running:
+            case WatchLiveCommandKind.Resume when _engine.Phase == WorkoutSessionPhase.Paused:
+                TogglePause();
+                return;
+
+            case WatchLiveCommandKind.Skip:
+                Skip();
+                return;
+
+            case WatchLiveCommandKind.Finish:
+                // The wrist asked its own question before sending this. Before the first exercise
+                // there is nothing to keep, as with the cross on this screen.
+                if (_exerciseBegun) _engine.Finish();
+                else _engine.Abort();
+
+                _cues.Interrupt();
+                Tick();
+                return;
+        }
+
+        // A tap that changes nothing (a pause of a session already paused): the watch is a step
+        // behind, and is told where the session stands.
+        TellWatch();
     }
 
     /// <summary>
@@ -353,6 +415,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
             _engine.Pause();
             _cues.Interrupt();
             Tick();
+            TellWatch();
         }
 
         string? choice;
@@ -379,6 +442,7 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         }
 
         Tick();
+        TellWatch();
     }
 
     /// <summary>
@@ -561,6 +625,17 @@ public partial class WorkoutSessionViewModel : BaseViewModel
         _liveActivity?.End();
         _card = null;
 
+        if (_watch is not null)
+        {
+            _watch.Command -= OnWatchCommand;
+            if (_engine is { Result: { } ended } engine)
+            {
+                // Asked before the watch hears of the end: what it says afterwards is about nothing.
+                _watchMeasured = _watch.WatchMeasures(engine.SessionId);
+                _watch.End(ended, keeps: _exerciseBegun && ended.ExercisesDone > 0);
+            }
+        }
+
         try
         {
             var record = await RecordAsync();
@@ -600,7 +675,16 @@ public partial class WorkoutSessionViewModel : BaseViewModel
             // yet waits with the writer for the answer the summary asks for (R16). It never throws.
             if (_health is not null)
             {
-                await Task.WhenAny(_health.WriteAsync(record, result.Pauses), Task.Delay(HealthPatience, _time));
+                if (_watchMeasured)
+                {
+                    // The watch on the wrist measured this session and writes it itself, with the
+                    // heart rate: one session has one writer to Health (R17).
+                    _health.LeaveToWatch(record);
+                }
+                else
+                {
+                    await Task.WhenAny(_health.WriteAsync(record, result.Pauses), Task.Delay(HealthPatience, _time));
+                }
             }
 
             // The plan may have moved on by a day: today's reminder has nothing left to say, and

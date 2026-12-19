@@ -3952,4 +3952,7 @@
   <data name="WorkoutHealthSavedEnergyFormat" xml:space="preserve">
     <value>Записано у «Здоров'я» · ≈ {0:0} ккал</value>
   </data>
+  <data name="WorkoutHealthByWatch" xml:space="preserve">
+    <value>У «Здоров'я» записує годинник, з пульсом і калоріями</value>
+  </data>
 </root>

@@ -94,6 +94,12 @@ public readonly record struct WorkoutPause(DateTimeOffset From, DateTimeOffset T
 /// <summary>What a session leaves behind when it ends, for the record of the day.</summary>
 public sealed record WorkoutSessionResult
 {
+    /// <summary>
+    /// The session's own id, and the id of its record in the diary. Known from the session's
+    /// start: a watch that follows the session names it by this (spec 22, R17).
+    /// </summary>
+    public Guid Id { get; init; } = Guid.NewGuid();
+
     public required string WorkoutId { get; init; }
 
     public required WorkoutLevel Level { get; init; }

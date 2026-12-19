@@ -54,6 +54,13 @@ public interface IWorkoutService
     /// <summary>Sets the "easy / just right / hard" of a session; false when there is no such session.</summary>
     Task<bool> SetRatingAsync(Guid sessionId, WorkoutRating rating);
 
+    /// <summary>
+    /// Adds what a watch measured of a session done on the phone (spec 22, R17). A measurement
+    /// that is null leaves what the record has. The record as it stands now; null when there is
+    /// no such session.
+    /// </summary>
+    Task<WorkoutSessionRecord?> SetVitalsAsync(Guid sessionId, int? averageHeartRate, double? activeCalories);
+
     Task<bool> DeleteSessionAsync(Guid sessionId);
 
     /// <summary>Every session, oldest first.</summary>

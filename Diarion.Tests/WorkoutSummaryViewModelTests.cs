@@ -672,6 +672,22 @@ public class WorkoutSummaryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ASessionTheWatchWrites_IsSaidSo_AndNothingIsAsked()
+    {
+        var session = await Done(0, WorkoutLevel.Intermediate);
+        // Nobody has answered on the phone, and nobody needs to: this one is the watch's.
+        _healthEntry = new WorkoutHealthEntry(session.Id, null, ByWatch: true);
+        var screen = ScreenWithHealth(session);
+
+        await screen.LoadAsync();
+
+        screen.HasHealthOffer.Should().BeFalse();
+        screen.HealthNote.Should().Be(AppResources.WorkoutHealthByWatch);
+        screen.HealthNote.Should().NotBeEmpty();
+        screen.IsHealthNoteWarning.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task AWritingThatNeverHappened_LeavesTheScreenSilent()
     {
         var session = await Done(0, WorkoutLevel.Intermediate);

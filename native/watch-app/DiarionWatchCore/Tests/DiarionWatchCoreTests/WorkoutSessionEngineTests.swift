@@ -406,6 +406,146 @@ final class WorkoutSessionEngineTests: XCTestCase {
         XCTAssertEqual(engine.result, result)
     }
 
+    // MARK: Following the phone (spec 22, R17). Only the watch follows, so these have no twin on the phone.
+
+    private func saidByThePhone(completed: Bool = true) -> WorkoutSessionResult {
+        WorkoutSessionResult(
+            workoutId: "classic-circuit", level: .intermediate, startedAt: clock.now.addingTimeInterval(-500),
+            endedAt: clock.now, completed: completed, endedEarly: !completed, plannedSeconds: 480,
+            activeSeconds: 431, exercisesDone: 11, exercisesPlanned: 12)
+    }
+
+    func testFollowingStartsTheSessionWhereThePhoneSaysItStands() throws {
+        let engine = try makeEngine()
+
+        engine.follow(position: 12.5, paused: false)
+
+        XCTAssertEqual(engine.state().phase, .running)
+        XCTAssertEqual(engine.state().segmentIndex, 1)
+        XCTAssertEqual(engine.state().positionSeconds, 12.5)
+
+        clock.advance(3)
+
+        XCTAssertEqual(engine.state().positionSeconds, 15.5, "between two words the session runs by its own clock")
+        XCTAssertEqual(engine.state().segmentRemainingSeconds, 24.5)
+    }
+
+    func testFollowingFromTheVeryStartPlaysTheStart() throws {
+        let engine = try makeEngine()
+
+        engine.follow(position: 0.5, paused: false)
+
+        XCTAssertEqual(kinds(engine.advance()), [.segmentStarted, .nextExercise])
+    }
+
+    func testJoiningInTheMiddlePlaysNothingThatIsBehind() throws {
+        let engine = try makeEngine()
+
+        engine.follow(position: 12.5, paused: false)
+
+        XCTAssertTrue(engine.advance().isEmpty, "the exercise began two and a half seconds ago, on the phone")
+
+        clock.advance(12.5)
+
+        XCTAssertEqual(kinds(engine.advance()), [.halfway], "what comes after is played in its time")
+    }
+
+    func testASessionPausedOnThePhoneStandsUntilThePhoneSaysOtherwise() throws {
+        let engine = try makeEngine()
+
+        engine.follow(position: 20, paused: true)
+        clock.advance(30)
+
+        XCTAssertEqual(engine.state().phase, .paused)
+        XCTAssertEqual(engine.state().positionSeconds, 20)
+        XCTAssertTrue(engine.advance().isEmpty)
+
+        engine.follow(position: 20, paused: false)
+        clock.advance(2)
+
+        XCTAssertEqual(engine.state().phase, .running)
+        XCTAssertEqual(engine.state().positionSeconds, 22)
+    }
+
+    func testAStretchSkippedOnThePhoneIsNotCuedOnTheWatch() throws {
+        let engine = try makeEngine()
+        engine.follow(position: 0, paused: false)
+        _ = engine.advance()
+        clock.advance(4)
+        XCTAssertTrue(engine.advance().isEmpty)
+
+        // The phone skipped the rest of the "get ready": the first exercise begins now.
+        engine.follow(position: 10, paused: false)
+
+        let cues = engine.advance()
+        XCTAssertEqual(kinds(cues), [.segmentStarted])
+        XCTAssertTrue(cues.allSatisfy { $0.segmentIndex == 1 })
+        XCTAssertEqual(engine.state().segment?.kind, .work)
+    }
+
+    func testAWordThatPutsTheSessionALittleBackRepeatsNoCue() throws {
+        let engine = try makeEngine()
+        engine.follow(position: 9.5, paused: false)
+        XCTAssertEqual(kinds(engine.advance()), [.countdown])
+        clock.advance(1)
+        XCTAssertEqual(kinds(engine.advance()), [.segmentEnded, .segmentStarted])
+
+        // The watch ran a little ahead of the phone.
+        engine.follow(position: 10.25, paused: false)
+
+        XCTAssertTrue(engine.advance().isEmpty)
+        XCTAssertEqual(engine.state().positionSeconds, 10.25)
+    }
+
+    func testAFollowedSessionThatRunsOutEndsByItself() throws {
+        let engine = try makeEngine()
+        engine.follow(position: 478, paused: false)
+        clock.advance(3)
+
+        XCTAssertEqual(kinds(engine.advance()).last, .finished)
+        XCTAssertEqual(engine.phase, .finished)
+        XCTAssertEqual(engine.result?.completed, true)
+        XCTAssertEqual(engine.result?.endedEarly, false)
+    }
+
+    func testThePhonesCountOfTheEndStandsOverTheWatchsOwn() throws {
+        let engine = try makeEngine()
+        engine.follow(position: 478, paused: false)
+        clock.advance(3)
+        XCTAssertNotNil(engine.state().segment)
+        XCTAssertNotNil(engine.result, "ran out by the watch's clock first")
+        let said = saidByThePhone()
+
+        engine.end(with: said)
+
+        XCTAssertEqual(engine.result, said)
+        XCTAssertEqual(engine.phase, .finished)
+        XCTAssertTrue(engine.advance().isEmpty)
+    }
+
+    func testASessionBrokenOffOnThePhoneIsBrokenOffHere_AndStaysSo() throws {
+        let engine = try makeEngine()
+        engine.follow(position: 5, paused: false)
+        let said = saidByThePhone(completed: false)
+
+        engine.end(with: said)
+        engine.follow(position: 30, paused: false)
+        clock.advance(600)
+
+        XCTAssertEqual(engine.phase, .aborted)
+        XCTAssertEqual(engine.result, said)
+        XCTAssertTrue(engine.advance().isEmpty)
+    }
+
+    func testAWordOfTheEndForASessionNeverBegunIsIgnored() throws {
+        let engine = try makeEngine()
+
+        engine.end(with: saidByThePhone())
+
+        XCTAssertEqual(engine.phase, .notStarted)
+        XCTAssertNil(engine.result)
+    }
+
     func testASessionOfNoSegmentsIsRefused() {
         let nothing = WorkoutTimeline(workoutId: "nothing", level: .beginner, segments: [], totalSeconds: 0, circuitExercises: 0)
 

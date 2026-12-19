@@ -204,13 +204,17 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
         // Only a session Health would take is spoken about: done here, with an exercise done to its end.
         var taken = session.Source == WorkoutSource.Phone && session.ExercisesDone > 0;
         var status = _health.Status;
-        HasHealthOffer = taken && !couldNotAsk && status == WorkoutHealthStatus.Offered;
+        var entry = _health.EntryOf(session.Id);
 
-        if (_health.EntryOf(session.Id) is { } entry)
+        // A session the watch writes is not asked about: the question is about the phone's writing.
+        HasHealthOffer = taken && !couldNotAsk && status == WorkoutHealthStatus.Offered && entry is not { ByWatch: true };
+
+        if (entry is not null)
         {
-            HealthNote = entry.ActiveKilocalories is { } energy
-                ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutHealthSavedEnergyFormat, energy)
-                : AppResources.WorkoutHealthSaved;
+            HealthNote = entry.ByWatch ? AppResources.WorkoutHealthByWatch
+                : entry.ActiveKilocalories is { } energy
+                    ? string.Format(CultureInfo.CurrentCulture, AppResources.WorkoutHealthSavedEnergyFormat, energy)
+                    : AppResources.WorkoutHealthSaved;
             IsHealthNoteWarning = false;
         }
         else if (taken && (couldNotAsk || status == WorkoutHealthStatus.Refused))

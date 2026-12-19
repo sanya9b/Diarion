@@ -52,8 +52,8 @@ final class HealthSession: NSObject {
     private var keepsWorkout = true
 
     /// Told once, on the main thread, when the session is closed: the final measurements, or nil
-    /// when HealthKit failed.
-    private var onEnded: ((WorkoutVitals?) -> Void)?
+    /// when HealthKit failed, and whether Health now holds the workout.
+    private var onEnded: ((WorkoutVitals?, Bool) -> Void)?
 
     /// True once HealthKit said the session failed; it will not answer a request to stop.
     private var failed = false
@@ -92,8 +92,9 @@ final class HealthSession: NSObject {
     /// Ends the session at the moment the workout ended. A workout that is not kept is thrown away
     /// and never reaches Health. `done` is called on the main thread when HealthKit is through, with
     /// the final measurements: the numbers of the whole session, which the last reading during it
-    /// may have been short of.
-    func end(at date: Date, keepingWorkout: Bool, then done: @escaping (WorkoutVitals?) -> Void) {
+    /// may have been short of; and with whether the workout is in Health now, which a session the
+    /// phone led tells the phone (spec 22, R17).
+    func end(at date: Date, keepingWorkout: Bool, then done: @escaping (WorkoutVitals?, Bool) -> Void) {
         guard endedAt == nil else {
             return
         }
@@ -101,7 +102,7 @@ final class HealthSession: NSObject {
         endedAt = date
         keepsWorkout = keepingWorkout
         guard !failed else {
-            done(nil)
+            done(nil, false)
             return
         }
 
@@ -111,12 +112,12 @@ final class HealthSession: NSObject {
     }
 
     /// The session is closed, saved or not: says so once and lets go of the object.
-    private func closed(with vitals: WorkoutVitals?) {
+    private func closed(with vitals: WorkoutVitals?, saved: Bool) {
         DispatchQueue.main.async {
             let tell = self.onEnded
             self.onEnded = nil
             HealthSession.ending.removeAll { $0 === self }
-            tell?(vitals)
+            tell?(vitals, saved)
         }
     }
 
@@ -145,14 +146,14 @@ extension HealthSession: HKWorkoutSessionDelegate {
             // The collection is closed: these are the numbers of the whole session.
             let vitals = HealthSession.measurements(of: builder)
             if keepsWorkout {
-                builder.finishWorkout { _, _ in
+                builder.finishWorkout { workout, _ in
                     workoutSession.end()
-                    self.closed(with: vitals)
+                    self.closed(with: vitals, saved: workout != nil)
                 }
             } else {
                 builder.discardWorkout()
                 workoutSession.end()
-                self.closed(with: vitals)
+                self.closed(with: vitals, saved: false)
             }
         }
     }
@@ -162,7 +163,7 @@ extension HealthSession: HKWorkoutSessionDelegate {
         DispatchQueue.main.async {
             self.failed = true
         }
-        closed(with: nil)
+        closed(with: nil, saved: false)
     }
 }
 

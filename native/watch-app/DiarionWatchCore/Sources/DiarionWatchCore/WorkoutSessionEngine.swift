@@ -9,6 +9,10 @@ import Foundation
 /// stretch jumps it forward. Cues are placed on that clock and handed out by `advance()` exactly
 /// once; a cue found more than `cueTolerance` late is dropped, not played in a queue.
 ///
+/// A session may be one the phone leads (spec 22, R17). Then `follow` puts it where the phone says
+/// it stands, as often as the phone says so, and `end(with:)` ends it with the phone's count; in
+/// between it runs by its own clock like any other.
+///
 /// Not thread-safe: one screen drives it from one thread.
 public final class WorkoutSessionEngine {
     /// How late a cue may be and still be played, in seconds.
@@ -36,6 +40,10 @@ public final class WorkoutSessionEngine {
     private var skippedSegments: Set<Int> = []
     private var cursor = 0
     private var startedAt = Date.distantPast
+
+    /// The moment the clock is read from: the start, until the phone moves a session it leads
+    /// (`follow`), and from then whatever makes the clock read what the phone said.
+    private var anchor = Date.distantPast
     private var pausedAt = Date.distantPast
     private var pausedFor: TimeInterval = 0
     private var skippedFor: TimeInterval = 0
@@ -61,6 +69,7 @@ public final class WorkoutSessionEngine {
         guard phase == .notStarted else { return }
 
         startedAt = now()
+        anchor = startedAt
         phase = .running
     }
 
@@ -107,6 +116,44 @@ public final class WorkoutSessionEngine {
     /// Ends the session now as broken off.
     public func abort() {
         endByHand(as: .aborted)
+    }
+
+    // MARK: Following the phone (spec 22, R17)
+
+    /// Puts the session where the phone says the session it leads stands: `position` seconds on
+    /// the session's clock, running or paused. The first word starts the session there; a later
+    /// one moves it, forward or back, since the phone is the one that counts. Between two words
+    /// the session runs on by its own clock. The cues of the stretches before the one it lands in
+    /// are passed over: they were played in their time, or the stretch was skipped on the phone.
+    public func follow(position said: TimeInterval, paused: Bool) {
+        guard phase == .notStarted || phase == .running || phase == .paused else { return }
+
+        let moment = now()
+        let position = said.isFinite ? min(max(said, 0), total) : 0
+        if phase == .notStarted {
+            startedAt = moment.addingTimeInterval(-position)
+        }
+
+        // From here the clock reads `position` at this moment, whatever was paused or skipped before.
+        anchor = moment.addingTimeInterval(skippedFor - pausedFor - position)
+        clock = position
+        pausedAt = moment
+        phase = paused ? .paused : .running
+
+        let index = segmentIndex(at: position)
+        while cursor < cues.count && cues[cursor].segmentIndex < index {
+            cursor += 1
+        }
+    }
+
+    /// The phone's word that the session it leads is over, with the phone's own count of it. That
+    /// count stands, also over one the watch made itself when the session ran out here first.
+    public func end(with said: WorkoutSessionResult) {
+        guard phase != .notStarted else { return }
+
+        cursor = cues.count
+        phase = said.completed ? .finished : .aborted
+        result = said
     }
 
     // MARK: Reading
@@ -178,7 +225,7 @@ public final class WorkoutSessionEngine {
         guard phase == .running else { return }
 
         let moment = now()
-        let reading = moment.timeIntervalSince(startedAt) - pausedFor + skippedFor
+        let reading = moment.timeIntervalSince(anchor) - pausedFor + skippedFor
         if reading > clock {
             // A wall clock set back leaves the session where it was until the clock catches up.
             clock = reading

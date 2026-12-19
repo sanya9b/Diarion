@@ -4,7 +4,16 @@ import DiarionWatchCore
 
 /// What the watch app keeps between its screens: the catalogue, the level the person trains at,
 /// what they said about Health and the session being done. Used from the main thread only.
+///
+/// There is one, made when the app is launched, with a screen or without: the phone wakes the app
+/// for a workout begun there (spec 22, R17), and the line to the phone has to be open then.
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
+    /// How long after its end a session the phone led still shows its summary here. A watch app
+    /// opened in the evening has nothing to say about the morning's workout on the phone.
+    private static let summaryStaysFor: TimeInterval = 600
+
     private static let levelKey = "workout.level"
     private static let healthKey = "workout.health"
     private static let phoneKey = "phone.state"
@@ -58,7 +67,7 @@ final class AppModel: ObservableObject {
     /// The session being done; nil while the person is choosing.
     @Published private(set) var session: SessionModel? = nil
 
-    init() {
+    private init() {
         library = try? WorkoutLibrary()
         WatchText.language = phone?.appLanguage
         // Records of sessions that the phone has not got yet go as soon as the line is open, and
@@ -68,6 +77,9 @@ final class AppModel: ObservableObject {
         }
         PhoneLink.shared.onPoses = { [weak self] file in
             self?.takePoses(at: file)
+        }
+        PhoneLink.shared.onLive = { [weak self] live in
+            self?.take(live)
         }
         PhoneLink.shared.say(posesHeld: poses.packName)
         PhoneLink.shared.open()
@@ -212,6 +224,53 @@ final class AppModel: ObservableObject {
         session = nil
         path = []
     }
+
+    // MARK: A session the phone leads (spec 22, R17)
+
+    /// The phone's word about a session it leads (the owner's word, 2026-12-19: a workout started
+    /// on the phone is seen on the watch). One that goes on is followed here from where it stands;
+    /// one followed already is moved to where the phone says, or ended as the phone says. A session
+    /// of the watch's own is never given up for the phone's.
+    func take(_ live: PhoneLiveSession) {
+        if let current = session, current.isLed(by: live.id) {
+            current.follow(live)
+            // Broken off on the phone, or over long ago: there is nothing to show for it here.
+            if let ended = current.result,
+               !ended.completed || Date().timeIntervalSince(ended.endedAt) > AppModel.summaryStaysFor {
+                close()
+            }
+            return
+        }
+
+        guard live.isGoingOn(at: Date()) else {
+            return
+        }
+
+        if let current = session, current.result == nil {
+            guard current.isLed else {
+                return
+            }
+
+            // The phone leads another session now: the one followed is over there.
+            current.endOnItsOwn()
+        }
+
+        guard let started = try? SessionModel(
+            following: live,
+            withHealth: WorkoutHealthRules.usesHealth(consent: health, healthAvailable: HealthSession.isAvailable)) else {
+            return
+        }
+
+        path = []
+        session = started
+        started.start()
+    }
+
+    /// The phone has woken the app for a workout begun there. Where that session stands lies with
+    /// the system already, or comes in a moment by itself; this looks at what is there.
+    func lookForTheSessionOfThePhone() {
+        PhoneLink.shared.readAgain()
+    }
 }
 
 #if targetEnvironment(simulator)
@@ -222,7 +281,8 @@ extension AppModel {
     /// `-skips <n>` moves a session that many stretches further; `-phoneAccess <word>`,
     /// `-phoneLanguage <code>`, `-phonePlan <workout id>` and `-phoneBuilt 1` stand for what a phone
     /// would have said, for this run only; `-own 1` opens the first workout from the builder in the
-    /// program's place. Never compiled for a watch.
+    /// program's place; `-screen led` and `-screen led-paused` show a session the phone leads, as
+    /// its word would have brought it. Never compiled for a watch.
     func openScreenAskedFor() {
         var said: [String] = []
         if let access = UserDefaults.standard.string(forKey: "phoneAccess") {
@@ -262,6 +322,10 @@ extension AppModel {
         switch screen {
         case "start", "consent":
             path = [workout.id]
+        case "led", "led-paused":
+            if let live = PhoneLiveSession.read(AppModel.wordOfAPhone(paused: screen == "led-paused")) {
+                take(live)
+            }
         case "session", "paused", "controls", "summary", "vitals", "vitals-summary":
             start(workout)
             // Past the "get ready", then as far as asked.
@@ -280,6 +344,27 @@ extension AppModel {
         default:
             break
         }
+    }
+
+    /// What a phone says of a session it began fourteen seconds ago: three exercises of the first
+    /// program, the first of them just begun.
+    private static func wordOfAPhone(paused: Bool) -> String {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let began = now - 14_000
+        let times: String = "\"startedAt\":\(began),\"at\":\(now),\"position\":14,\"paused\":\(paused),"
+        let parts: [String] = [
+            "{\"kind\":\"live-session\",\"version\":1,\"id\":\"0b6d3f52-8c1e-4a97-b5d4-2e9f7a1c6d30\",\"seq\":1,",
+            "\"name\":\"Класичне коло\",\"workoutId\":\"classic-circuit\",\"level\":\"Beginner\",",
+            times,
+            "\"circuitExercises\":3,\"segments\":[",
+            "{\"kind\":\"Prepare\",\"part\":\"Circuit\",\"exercise\":\"jumping-jacks\",\"seconds\":10},",
+            "{\"kind\":\"Work\",\"part\":\"Circuit\",\"exercise\":\"jumping-jacks\",\"seconds\":30},",
+            "{\"kind\":\"Rest\",\"part\":\"Circuit\",\"exercise\":\"squat\",\"seconds\":10},",
+            "{\"kind\":\"Work\",\"part\":\"Circuit\",\"exercise\":\"squat\",\"seconds\":30},",
+            "{\"kind\":\"Rest\",\"part\":\"Circuit\",\"exercise\":\"plank\",\"seconds\":10},",
+            "{\"kind\":\"Work\",\"part\":\"Circuit\",\"exercise\":\"plank\",\"seconds\":30}]}"
+        ]
+        return parts.joined()
     }
 }
 #endif

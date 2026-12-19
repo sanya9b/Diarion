@@ -99,6 +99,21 @@ public class WorkoutService : IWorkoutService
         }));
     }
 
+    public Task<WorkoutSessionRecord?> SetVitalsAsync(Guid sessionId, int? averageHeartRate, double? activeCalories)
+    {
+        _accessGuard.EnsureWritable();
+        return Announcing(Task.Run(() =>
+        {
+            var record = Sessions.FindById(sessionId);
+            if (record is null) return null;
+
+            if (averageHeartRate is not null) record.AverageHeartRate = averageHeartRate;
+            if (activeCalories is not null) record.ActiveCalories = activeCalories;
+            Sessions.Update(record);
+            return record;
+        }));
+    }
+
     public Task<bool> DeleteSessionAsync(Guid sessionId)
     {
         _accessGuard.EnsureWritable();

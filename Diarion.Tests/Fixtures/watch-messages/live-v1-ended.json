@@ -1,0 +1,30 @@
+{
+  "kind": "live-session",
+  "version": 1,
+  "id": "0b6d3f52-8c1e-4a97-b5d4-2e9f7a1c6d30",
+  "seq": 9,
+  "name": "Класичне коло",
+  "workoutId": "classic-circuit",
+  "level": "Beginner",
+  "startedAt": 1797751800000,
+  "at": 1797751895000,
+  "position": 80,
+  "paused": true,
+  "circuitExercises": 2,
+  "segments": [
+    { "kind": "Prepare", "part": "Circuit", "exercise": "jumping-jacks", "seconds": 10 },
+    { "kind": "Work", "part": "Circuit", "exercise": "jumping-jacks", "seconds": 20 },
+    { "kind": "Rest", "part": "Circuit", "exercise": "squat", "seconds": 20 },
+    { "kind": "Work", "part": "Circuit", "exercise": "squat", "seconds": 20 },
+    { "kind": "Work", "part": "Stretch", "exercise": "plank", "seconds": 30, "switchAt": 15 }
+  ],
+  "ended": {
+    "at": 1797751895000,
+    "completed": true,
+    "endedEarly": true,
+    "activeSeconds": 62,
+    "exercisesDone": 2,
+    "exercisesPlanned": 3,
+    "keeps": true
+  }
+}

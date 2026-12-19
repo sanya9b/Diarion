@@ -229,10 +229,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IosWatchLink>();
         services.AddSingleton<IWatchStateSink>(provider => provider.GetRequiredService<IosWatchLink>());
         services.AddSingleton<IWatchPoseSink>(provider => provider.GetRequiredService<IosWatchLink>());
+        services.AddSingleton<IWatchLiveLink>(provider => provider.GetRequiredService<IosWatchLink>());
 #else
         services.AddSingleton<IWatchStateSink, NullWatchStateSink>();
         services.AddSingleton<IWatchPoseSink, NullWatchPoseSink>();
+        services.AddSingleton<IWatchLiveLink, NullWatchLiveLink>();
 #endif
+        // A session started on the phone is shown on the watch, which measures it (R17).
+        services.AddSingleton<IWorkoutWatchMirror, WorkoutWatchMirror>();
 #if DEBUG
         // A sandbox run can ask for a made-up watch, to look at what a real one would be sent. The
         // later registration is the one that is resolved.

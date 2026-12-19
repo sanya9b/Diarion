@@ -3952,4 +3952,7 @@
   <data name="WorkoutHealthSavedEnergyFormat" xml:space="preserve">
     <value>Saved to Health · ≈ {0:0} kcal</value>
   </data>
+  <data name="WorkoutHealthByWatch" xml:space="preserve">
+    <value>Your watch saves it to Health, with heart rate and calories</value>
+  </data>
 </root>

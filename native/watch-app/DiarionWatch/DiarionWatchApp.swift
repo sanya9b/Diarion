@@ -1,10 +1,29 @@
+import HealthKit
 import SwiftUI
+import WatchKit
+
+/// What the system tells the app outside its screens. The phone starts the watch app when a
+/// workout begins there (spec 22, R17), the way the system offers for workouts begun on a phone,
+/// and the app may be launched for that with no screen at all: so the model is made here, and the
+/// line to the phone with it.
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    func applicationDidFinishLaunching() {
+        _ = AppModel.shared
+    }
+
+    /// The phone began a workout and asks the watch to join in. Where that session stands lies
+    /// with the system by now, or comes in a moment by itself.
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        AppModel.shared.lookForTheSessionOfThePhone()
+    }
+}
 
 /// The Apple Watch app (spec 22, D12): a workout chosen, started and done on the wrist, with the
 /// phone away. The rules of a session are DiarionWatchCore; what is here is the screens.
 @main
 struct DiarionWatchApp: App {
-    @StateObject private var app = AppModel()
+    @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var delegate
+    @StateObject private var app = AppModel.shared
 
     var body: some Scene {
         WindowGroup {

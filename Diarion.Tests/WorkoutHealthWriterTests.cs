@@ -296,6 +296,63 @@ public class WorkoutHealthWriterTests : IDisposable
         (await _writer.WrittenAsync(Guid.NewGuid())).Should().BeFalse();
     }
 
+    // ---- A session the watch measures (R17) ---------------------------------------
+
+    [Fact]
+    public async Task ASessionLeftToTheWatch_IsNotWrittenByThePhone_AndIsSaidSo()
+    {
+        TheSystemAllows();
+        var told = 0;
+        _writer.Changed += (_, _) => told++;
+        var session = Session();
+
+        _writer.LeaveToWatch(session);
+
+        _health.Saved.Should().BeEmpty();
+        _writer.EntryOf(session.Id).Should().Be(new WorkoutHealthEntry(session.Id, null, ByWatch: true));
+        (await _writer.WrittenAsync(session.Id)).Should().BeFalse("the phone wrote nothing");
+        told.Should().Be(1);
+    }
+
+    [Fact]
+    public void ASessionWithNoExerciseDone_IsLeftToNobody()
+    {
+        var told = 0;
+        _writer.Changed += (_, _) => told++;
+        var session = Session(exercisesDone: 0);
+
+        _writer.LeaveToWatch(session);
+
+        _writer.EntryOf(session.Id).Should().BeNull("the watch throws such a workout away, as this phone would");
+        told.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task WhenTheWatchSaysItDidNotWrite_ThePhoneWritesAfterAll()
+    {
+        TheSystemAllows();
+        var session = Session();
+        _writer.LeaveToWatch(session);
+
+        (await _writer.WriteAsync(session)).Should().BeTrue();
+
+        _health.Saved.Should().ContainSingle().Which.Id.Should().Be(session.Id);
+        _writer.EntryOf(session.Id)!.ByWatch.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ASessionLeftToTheWatch_NoLongerWaitsForThePersonsAnswer()
+    {
+        var session = Session();
+        (await _writer.WriteAsync(session)).Should().BeFalse("nobody has answered yet: it waits");
+        _writer.LeaveToWatch(session);
+
+        await _writer.EnableAsync();
+
+        _health.Saved.Should().BeEmpty();
+        _writer.EntryOf(session.Id)!.ByWatch.Should().BeTrue();
+    }
+
     [Fact]
     public async Task AWritingThatFailed_IsAnsweredWithNo()
     {

@@ -21,4 +21,10 @@ enum Haptics {
 
         WKInterfaceDevice.current().play(tap)
     }
+
+    /// A tap on the screen that could not be passed on to the phone that leads the session
+    /// (spec 22, R17): the system's own for "that did not work".
+    static func refused() {
+        WKInterfaceDevice.current().play(.failure)
+    }
 }

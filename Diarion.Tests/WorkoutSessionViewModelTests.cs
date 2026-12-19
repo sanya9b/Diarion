@@ -974,6 +974,138 @@ public class WorkoutSessionViewModelTests : IDisposable
         VerifyWentToTheSummary(Times.Once());
     }
 
+    // ---- The watch follows (R17; the owner's word, 2026-12-19) ---------------------
+
+    private WorkoutSessionViewModel ScreenWith(Mock<IWorkoutWatchMirror> watch, Mock<IWorkoutHealthWriter>? health = null) =>
+        new(new WorkoutTimelineBuilder(Catalog), _workouts, _profiles, _cues, _timer, _screen.Object,
+            _navigation.Object, _dialogs.Object, _clock, health: health?.Object, watch: watch.Object)
+        {
+            Launch = Classic(),
+            HealthPatience = TimeSpan.FromMilliseconds(50)
+        };
+
+    [Fact]
+    public async Task TheWatchIsToldOfTheStart_OfEveryMoveByHand_AndOfTheEnd()
+    {
+        var said = new List<string>();
+        var begun = Guid.Empty;
+        WorkoutSessionResult? ended = null;
+        bool? kept = null;
+        var watch = new Mock<IWorkoutWatchMirror>();
+        watch.Setup(w => w.Begin(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<WorkoutTimeline>(), It.IsAny<WorkoutSessionState>()))
+            .Callback((Guid id, string _, WorkoutTimeline _, WorkoutSessionState state) =>
+            {
+                begun = id;
+                said.Add("begin " + state.Phase);
+            });
+        watch.Setup(w => w.Move(It.IsAny<WorkoutSessionState>()))
+            .Callback((WorkoutSessionState state) => said.Add("move " + state.Phase));
+        watch.Setup(w => w.End(It.IsAny<WorkoutSessionResult>(), It.IsAny<bool>()))
+            .Callback((WorkoutSessionResult result, bool keeps) =>
+            {
+                ended = result;
+                kept = keeps;
+                said.Add("end");
+            });
+        var screen = ScreenWith(watch);
+        await screen.StartAsync();
+
+        Walk(100);
+        screen.TogglePauseCommand.Execute(null);
+        screen.TogglePauseCommand.Execute(null);
+        screen.SkipCommand.Execute(null);
+        Walk(480);
+        await screen.Closed;
+
+        said.Should().Equal("begin Running", "move Paused", "move Running", "move Running", "end");
+        var record = (await _workouts.GetSessionsAsync()).Should().ContainSingle().Subject;
+        record.Id.Should().Be(begun, "the watch names the session by the id its record has");
+        ended!.Id.Should().Be(begun);
+        kept.Should().BeTrue();
+        watch.VerifyRemove(w => w.Command -= It.IsAny<Action<WatchLiveCommandKind>>(), Times.Once());
+    }
+
+    [Fact]
+    public async Task ATapOnTheWrist_DoesWhatTheButtonHereDoes()
+    {
+        var watch = new Mock<IWorkoutWatchMirror>();
+        var screen = ScreenWith(watch);
+        await screen.StartAsync();
+        Walk(15);
+
+        watch.Raise(w => w.Command += null, WatchLiveCommandKind.Pause);
+        screen.IsPaused.Should().BeTrue();
+
+        // A second "pause" changes nothing here, and the watch is told where the session stands.
+        watch.Invocations.Clear();
+        watch.Raise(w => w.Command += null, WatchLiveCommandKind.Pause);
+        screen.IsPaused.Should().BeTrue();
+        watch.Verify(w => w.Move(It.Is<WorkoutSessionState>(state => state.Phase == WorkoutSessionPhase.Paused)), Times.Once);
+
+        watch.Raise(w => w.Command += null, WatchLiveCommandKind.Resume);
+        screen.IsPaused.Should().BeFalse();
+
+        var stretch = screen.SegmentKind;
+        watch.Raise(w => w.Command += null, WatchLiveCommandKind.Skip);
+        screen.SegmentKind.Should().NotBe(stretch, "the session went on to its next stretch");
+
+        Walk(60);
+        watch.Raise(w => w.Command += null, WatchLiveCommandKind.Finish);
+        await screen.Closed;
+
+        var record = (await _workouts.GetSessionsAsync()).Should().ContainSingle().Subject;
+        record.Outcome.Should().Be(WorkoutOutcome.EndedEarly);
+        VerifyWentToTheSummary(Times.Once());
+    }
+
+    [Fact]
+    public async Task ASessionTheWatchMeasures_IsLeftToTheWatch_AndThePhoneWritesNothingToHealth()
+    {
+        var steps = new List<string>();
+        var watch = new Mock<IWorkoutWatchMirror>();
+        watch.Setup(w => w.WatchMeasures(It.IsAny<Guid>())).Callback(() => steps.Add("asked")).Returns(true);
+        watch.Setup(w => w.End(It.IsAny<WorkoutSessionResult>(), It.IsAny<bool>())).Callback(() => steps.Add("end"));
+        var health = new Mock<IWorkoutHealthWriter>();
+        var screen = ScreenWith(watch, health);
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        var record = (await _workouts.GetSessionsAsync()).Should().ContainSingle().Subject;
+        health.Verify(h => h.LeaveToWatch(It.Is<WorkoutSessionRecord>(session => session.Id == record.Id)), Times.Once);
+        health.Verify(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()), Times.Never);
+        steps.Should().Equal(new[] { "asked", "end" }, "what the watch says after it heard of the end is about nothing");
+    }
+
+    [Fact]
+    public async Task AWatchThatOnlyShowsTheSession_LeavesTheWritingToThePhone()
+    {
+        var watch = new Mock<IWorkoutWatchMirror>();
+        var health = new Mock<IWorkoutHealthWriter>();
+        health.Setup(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>())).ReturnsAsync(true);
+        var screen = ScreenWith(watch, health);
+        await screen.StartAsync();
+
+        Walk(480);
+        await screen.Closed;
+
+        health.Verify(h => h.WriteAsync(It.IsAny<WorkoutSessionRecord>(), It.IsAny<IReadOnlyList<WorkoutPause>?>()), Times.Once);
+        health.Verify(h => h.LeaveToWatch(It.IsAny<WorkoutSessionRecord>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ASessionClosedBeforeItStarted_NeverTroublesTheWatch()
+    {
+        var watch = new Mock<IWorkoutWatchMirror>();
+        var screen = ScreenWith(watch);
+
+        await screen.CloseCommand.ExecuteAsync(null);
+        await screen.Closed;
+
+        watch.VerifyNoOtherCalls();
+    }
+
     // ---- Doubles -------------------------------------------------------------------
 
     /// <summary>A timer that fires only when the test says so.</summary>
