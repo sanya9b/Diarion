@@ -32,7 +32,7 @@
 
 ## Українською
 
-**Чинна з:** 10 грудня 2026
+**Чинна з:** 19 грудня 2026
 **Розробник:** Кугай Вікторія Юріївна (фізична особа)
 **Контакт:** support@diarion.org
 
@@ -187,7 +187,7 @@ support@diarion.org
 
 ## English
 
-**Effective:** 10 December 2026
+**Effective:** 19 December 2026
 **Developer:** Victoria Kuhai (individual)
 **Contact:** support@diarion.org
 
