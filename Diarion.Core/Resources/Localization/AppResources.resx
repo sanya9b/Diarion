@@ -757,9 +757,6 @@
   <data name="SettingsTabProfile" xml:space="preserve">
     <value>Profile</value>
   </data>
-  <data name="SettingsTabScreen" xml:space="preserve">
-    <value>Screen</value>
-  </data>
   <data name="SettingsTabData" xml:space="preserve">
     <value>Data</value>
   </data>
@@ -839,16 +836,16 @@
     <value>Personal Settings</value>
   </data>
   <data name="GeneralInfoLabel" xml:space="preserve">
-    <value>GENERAL INFORMATION</value>
+    <value>About you</value>
   </data>
   <data name="NameLabel" xml:space="preserve">
-    <value>Name:</value>
+    <value>Name</value>
   </data>
   <data name="NamePlaceholder" xml:space="preserve">
     <value>Your name</value>
   </data>
   <data name="GenderLabel" xml:space="preserve">
-    <value>Gender:</value>
+    <value>Sex</value>
   </data>
   <data name="GenderNotSpecified" xml:space="preserve">
     <value>Not specified</value>
@@ -866,28 +863,22 @@
     <value>Age:</value>
   </data>
   <data name="WeightLabel" xml:space="preserve">
-    <value>Weight (kg):</value>
+    <value>Weight, kg</value>
   </data>
   <data name="HeightLabel" xml:space="preserve">
-    <value>Height (cm):</value>
+    <value>Height, cm</value>
   </data>
   <data name="MenstrualTrackingTitle" xml:space="preserve">
     <value>MENSTRUAL CALENDAR</value>
   </data>
   <data name="EnableTrackingLabel" xml:space="preserve">
-    <value>Enable tracking</value>
+    <value>Keep the cycle calendar</value>
   </data>
   <data name="CycleLengthLabel" xml:space="preserve">
-    <value>Average cycle length (days):</value>
+    <value>Cycle length, days</value>
   </data>
   <data name="PeriodLengthLabel" xml:space="preserve">
-    <value>Average period length (days):</value>
-  </data>
-  <data name="SaveProfileButton" xml:space="preserve">
-    <value>SAVE SETTINGS</value>
-  </data>
-  <data name="ProfileSavedMessage" xml:space="preserve">
-    <value>Settings successfully saved!</value>
+    <value>Period length, days</value>
   </data>
   <data name="CycleDayFormat" xml:space="preserve">
     <value>Day {0}</value>
@@ -1138,9 +1129,6 @@
   <data name="StreakGraceDaysLabel" xml:space="preserve">
     <value>Missed days allowed</value>
   </data>
-  <data name="StreakForgivingHint" xml:space="preserve">
-    <value>Your streak survives this many missed days before it resets.</value>
-  </data>
   <data name="StatsPeriod" xml:space="preserve">
     <value>Period</value>
   </data>
@@ -1193,7 +1181,7 @@
     <value>TASKS</value>
   </data>
   <data name="AutoMigrateTasksLabel" xml:space="preserve">
-    <value>Auto-migrate uncompleted tasks to next day</value>
+    <value>Carry unfinished tasks over</value>
   </data>
   <data name="WishlistTitle" xml:space="preserve">
     <value>Want, Wish, Get</value>
@@ -1268,7 +1256,7 @@
     <value>Delete</value>
   </data>
   <data name="SettingsBudgetsToggle" xml:space="preserve">
-    <value>Show budgets in Finance</value>
+    <value>Budgets</value>
   </data>
   <data name="DefaultAccountName" xml:space="preserve">
     <value>Main</value>
@@ -1511,10 +1499,10 @@
     <value>Backup &amp; Restore</value>
   </data>
   <data name="BackupDescription" xml:space="preserve">
-    <value>Export your data or restore from a backup file.</value>
+    <value>A password-protected file with the whole diary. Restoring from it replaces everything on this phone.</value>
   </data>
   <data name="BackupExportButton" xml:space="preserve">
-    <value>Export Backup</value>
+    <value>Create a copy</value>
   </data>
   <data name="BackupImportButton" xml:space="preserve">
     <value>Import Backup</value>
@@ -1538,7 +1526,7 @@
     <value>SECURITY</value>
   </data>
   <data name="EnableBiometricsLabel" xml:space="preserve">
-    <value>Require Face ID / Passcode</value>
+    <value>Unlock with Face ID or fingerprint</value>
   </data>
   <data name="BiometricPromptReason" xml:space="preserve">
     <value>Please authenticate to unlock Diarion</value>
@@ -1650,9 +1638,6 @@
   </data>
   <data name="CategoryOther" xml:space="preserve">
     <value>Other</value>
-  </data>
-  <data name="HealthSyncUnsupported" xml:space="preserve">
-    <value>Health sync is not available on this device yet.</value>
   </data>
   <data name="StreakHeldByGraceHint" xml:space="preserve">
     <value>A forgiven day is holding this streak.</value>
@@ -1862,7 +1847,7 @@
     <value>Three groups of settings</value>
   </data>
   <data name="TourSettingsTabsText" xml:space="preserve">
-    <value>You, the screen, and your data. Nothing set here leaves the device.</value>
+    <value>About you, the diary, and your data. Every change is saved at once; there is no Save button.</value>
   </data>
   <data name="TourSettingsBlocksTitle" xml:space="preserve">
     <value>Choose what the day asks you</value>
@@ -1876,17 +1861,8 @@
   <data name="TourSettingsPromptsText" xml:space="preserve">
     <value>These two blocks ask something instead of recording it. The prompt library is yours to edit, and the answer history keeps everything you have written to those questions.</value>
   </data>
-  <data name="TourSettingsSaveTitle" xml:space="preserve">
-    <value>Save applies to every tab</value>
-  </data>
-  <data name="TourSettingsSaveText" xml:space="preserve">
-    <value>One button for the whole screen. Leaving without it keeps the old settings.</value>
-  </data>
   <data name="SettingsPromptsTitle" xml:space="preserve">
     <value>PROMPTS AND REFLECTION</value>
-  </data>
-  <data name="SettingsPromptsHint" xml:space="preserve">
-    <value>The two blocks that ask you something instead of recording an answer.</value>
   </data>
   <data name="SettingsReflectionHint" xml:space="preserve">
     <value>Four fields at the end of the day: triggers, gratitude, something for yourself, something for others.</value>
@@ -2000,7 +1976,7 @@
     <value>EXPORT DATA</value>
   </data>
   <data name="ExportDataDescription" xml:space="preserve">
-    <value>Export your data in open formats you can keep or move anywhere.</value>
+    <value>For reading outside the app: JSON, a CSV table or Markdown text. These files cannot be loaded back into Diarion.</value>
   </data>
   <data name="ExportJsonButton" xml:space="preserve">
     <value>JSON</value>
@@ -2107,9 +2083,6 @@
   <data name="BirthDateLabel" xml:space="preserve">
     <value>Date of birth</value>
   </data>
-  <data name="BirthDateNotSet" xml:space="preserve">
-    <value>not set</value>
-  </data>
   <data name="BirthDateSetAction" xml:space="preserve">
     <value>Set</value>
   </data>
@@ -2191,6 +2164,15 @@
   <data name="PaywallPendingMessage" xml:space="preserve">
     <value>The purchase is waiting for approval. Access opens as soon as Apple confirms it.</value>
   </data>
+  <data name="PaywallPlusTitle" xml:space="preserve">
+    <value>Diarion Plus subscription</value>
+  </data>
+  <data name="PaywallPlusSubtitle" xml:space="preserve">
+    <value>Everything in Diarion Base and every workout: all the programs, plans for months ahead and workouts you build yourself.</value>
+  </data>
+  <data name="PaywallPlusRestoreNothingFound" xml:space="preserve">
+    <value>No active Plus subscription was found for this Apple ID.</value>
+  </data>
   <data name="PaywallRestoreNothingFound" xml:space="preserve">
     <value>No active subscription was found for this Apple ID.</value>
   </data>
@@ -2246,7 +2228,7 @@
     <value>Thank you for being with us since the first version</value>
   </data>
   <data name="LegacyWelcomeText" xml:space="preserve">
-    <value>Diarion is now paid. As a first-version user you keep everything free for three more months — until {0}. After that, writing takes a subscription; reading, backup and export stay open always.</value>
+    <value>Diarion is now paid. As a first-version user you keep everything in Diarion Base free for three more months — until {0}. After that, writing takes a subscription; reading, backup and export stay open always.</value>
   </data>
   <data name="LegacyWelcomeDismiss" xml:space="preserve">
     <value>Got it</value>
@@ -2655,5 +2637,1286 @@
   </data>
   <data name="StatsYearInPixelsShare" xml:space="preserve">
     <value>Share</value>
+  </data>
+  <data name="WorkoutCatalogExerciseJumpingJacks" xml:space="preserve">
+    <value>Jumping jacks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHighKnees" xml:space="preserve">
+    <value>High knees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseButtKicks" xml:space="preserve">
+    <value>Butt kicks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMountainClimbers" xml:space="preserve">
+    <value>Mountain climbers</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpee" xml:space="preserve">
+    <value>Burpees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpeeNoJump" xml:space="preserve">
+    <value>No-jump burpees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSkaterJumps" xml:space="preserve">
+    <value>Skater jumps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSquat" xml:space="preserve">
+    <value>Squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseJumpSquat" xml:space="preserve">
+    <value>Squat jumps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseForwardLunges" xml:space="preserve">
+    <value>Forward lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseReverseLunges" xml:space="preserve">
+    <value>Reverse lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLunges" xml:space="preserve">
+    <value>Side lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseGluteBridge" xml:space="preserve">
+    <value>Glute bridge</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCalfRaises" xml:space="preserve">
+    <value>Calf raises</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUp" xml:space="preserve">
+    <value>Push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseKneePushUp" xml:space="preserve">
+    <value>Knee push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExercisePikePushUp" xml:space="preserve">
+    <value>Pike push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUpRotation" xml:space="preserve">
+    <value>Push-ups with rotation</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFloorDips" xml:space="preserve">
+    <value>Floor triceps dips</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSuperman" xml:space="preserve">
+    <value>Superman</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlank" xml:space="preserve">
+    <value>Plank</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlank" xml:space="preserve">
+    <value>Side plank</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCrunches" xml:space="preserve">
+    <value>Crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBicycleCrunches" xml:space="preserve">
+    <value>Bicycle crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLegRaises" xml:space="preserve">
+    <value>Lying leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRussianTwists" xml:space="preserve">
+    <value>Russian twists</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDeadBug" xml:space="preserve">
+    <value>Dead bug</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBirdDog" xml:space="preserve">
+    <value>Bird-dog</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankShoulderTaps" xml:space="preserve">
+    <value>Plank shoulder taps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMarchArmSwings" xml:space="preserve">
+    <value>March in place with arm swings</value>
+  </data>
+  <data name="WorkoutCatalogExerciseArmCircles" xml:space="preserve">
+    <value>Arm circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseTorsoTwists" xml:space="preserve">
+    <value>Torso twists</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHipCircles" xml:space="preserve">
+    <value>Hip circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseChildsPose" xml:space="preserve">
+    <value>Child's pose</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCatCow" xml:space="preserve">
+    <value>Cat-cow</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCobra" xml:space="preserve">
+    <value>Cobra</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSeatedForwardFold" xml:space="preserve">
+    <value>Seated forward fold</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHipFlexorStretch" xml:space="preserve">
+    <value>Kneeling hip flexor stretch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDownwardDog" xml:space="preserve">
+    <value>Downward-facing dog</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutClassicCircuit" xml:space="preserve">
+    <value>Classic circuit</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutEasyStart" xml:space="preserve">
+    <value>Easy start</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutFullBodyQuiet" xml:space="preserve">
+    <value>Full body, no jumping</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutLegsGlutes" xml:space="preserve">
+    <value>Legs and glutes</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutUpperBody" xml:space="preserve">
+    <value>Upper body</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardio" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
+  <data name="WorkoutCatalogPlanMonth" xml:space="preserve">
+    <value>One month</value>
+  </data>
+  <data name="WorkoutCatalogPlanTwoMonths" xml:space="preserve">
+    <value>Two months</value>
+  </data>
+  <data name="WorkoutCatalogPlanThreeMonths" xml:space="preserve">
+    <value>Three months</value>
+  </data>
+  <data name="WorkoutLevelBeginner" xml:space="preserve">
+    <value>Beginner</value>
+  </data>
+  <data name="WorkoutLevelIntermediate" xml:space="preserve">
+    <value>Intermediate</value>
+  </data>
+  <data name="WorkoutLevelAdvanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="WorkoutGroupCardio" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
+  <data name="WorkoutGroupLegs" xml:space="preserve">
+    <value>Legs</value>
+  </data>
+  <data name="WorkoutGroupUpper" xml:space="preserve">
+    <value>Upper body</value>
+  </data>
+  <data name="WorkoutGroupCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="WorkoutGroupWarmup" xml:space="preserve">
+    <value>Warm-up</value>
+  </data>
+  <data name="WorkoutGroupStretch" xml:space="preserve">
+    <value>Stretch</value>
+  </data>
+  <data name="WorkoutCueGetReady" xml:space="preserve">
+    <value>Get ready. {0}</value>
+  </data>
+  <data name="WorkoutCueRestNext" xml:space="preserve">
+    <value>Rest. Next: {0}</value>
+  </data>
+  <data name="WorkoutCueHalfway" xml:space="preserve">
+    <value>Halfway</value>
+  </data>
+  <data name="WorkoutCueSwitchSide" xml:space="preserve">
+    <value>Switch sides</value>
+  </data>
+  <data name="WorkoutCueThree" xml:space="preserve">
+    <value>Three</value>
+  </data>
+  <data name="WorkoutCueTwo" xml:space="preserve">
+    <value>Two</value>
+  </data>
+  <data name="WorkoutCueOne" xml:space="preserve">
+    <value>One</value>
+  </data>
+  <data name="WorkoutCueFinished" xml:space="preserve">
+    <value>Workout complete</value>
+  </data>
+  <data name="WorkoutSessionEndTitle" xml:space="preserve">
+    <value>End the workout?</value>
+  </data>
+  <data name="WorkoutSessionEndFinish" xml:space="preserve">
+    <value>Finish here</value>
+  </data>
+  <data name="WorkoutSessionEndCancel" xml:space="preserve">
+    <value>Keep going</value>
+  </data>
+  <data name="WorkoutExercisesOne" xml:space="preserve">
+    <value>{0} exercise</value>
+  </data>
+  <data name="WorkoutExercisesFew" xml:space="preserve">
+    <value>{0} exercises</value>
+  </data>
+  <data name="WorkoutExercisesMany" xml:space="preserve">
+    <value>{0} exercises</value>
+  </data>
+  <data name="WorkoutExercisesDoneFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="WorkoutRatingEasy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="WorkoutRatingJustRight" xml:space="preserve">
+    <value>Just right</value>
+  </data>
+  <data name="WorkoutRatingHard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="WorkoutOutcomeEndedEarly" xml:space="preserve">
+    <value>Ended early</value>
+  </data>
+  <data name="WorkoutOutcomeAborted" xml:space="preserve">
+    <value>Broken off</value>
+  </data>
+  <data name="WorkoutLevelOfferRaise" xml:space="preserve">
+    <value>The last two workouts felt easy. Move up to “{0}”?</value>
+  </data>
+  <data name="WorkoutLevelOfferLower" xml:space="preserve">
+    <value>The last two workouts felt hard. Step down to “{0}”?</value>
+  </data>
+  <data name="WorkoutDisclaimerTitle" xml:space="preserve">
+    <value>Before you start</value>
+  </data>
+  <data name="WorkoutDisclaimerText" xml:space="preserve">
+    <value>These workouts are not medical advice. If you have a health condition or doubts, talk to a doctor first. If something hurts, stop.</value>
+  </data>
+  <data name="WorkoutDisclaimerAccept" xml:space="preserve">
+    <value>Got it</value>
+  </data>
+  <data name="WorkoutDisclaimerCancel" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="WorkoutsTitle" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="WorkoutsStreakCaption" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="WorkoutsBestStreakCaption" xml:space="preserve">
+    <value>Longest</value>
+  </data>
+  <data name="WorkoutsTotalCaption" xml:space="preserve">
+    <value>Total workouts</value>
+  </data>
+  <data name="WorkoutLevelLabel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="WorkoutOpenWithPlus" xml:space="preserve">
+    <value>Unlock with Plus</value>
+  </data>
+  <data name="WorkoutPlusBadge" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="WorkoutStartButton" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="WorkoutPreviewWorkFormat" xml:space="preserve">
+    <value>Exercise {0} s</value>
+  </data>
+  <data name="WorkoutPreviewRestFormat" xml:space="preserve">
+    <value>rest {0} s</value>
+  </data>
+  <data name="WorkoutPreviewEachSide" xml:space="preserve">
+    <value>each side</value>
+  </data>
+  <data name="WorkoutPreviewAllExercises" xml:space="preserve">
+    <value>All exercises</value>
+  </data>
+  <data name="WorkoutPreviewShowExercise" xml:space="preserve">
+    <value>Show how it is done</value>
+  </data>
+  <data name="WorkoutPreviewFigureUnavailable" xml:space="preserve">
+    <value>The figure could not be shown.</value>
+  </data>
+  <data name="WorkoutsHistoryTitle" xml:space="preserve">
+    <value>Recent workouts</value>
+  </data>
+  <data name="WorkoutsHistoryEmpty" xml:space="preserve">
+    <value>Your first workout will show up here.</value>
+  </data>
+  <data name="WorkoutSessionRest" xml:space="preserve">
+    <value>Rest</value>
+  </data>
+  <data name="WorkoutSessionGetReady" xml:space="preserve">
+    <value>Get ready</value>
+  </data>
+  <data name="WorkoutSessionPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="WorkoutSessionNextFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+  </data>
+  <data name="WorkoutSessionSecondSide" xml:space="preserve">
+    <value>Other side</value>
+  </data>
+  <data name="WorkoutSessionPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="WorkoutSessionResume" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="WorkoutSessionSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="WorkoutSessionEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="WatchHealthTitle" xml:space="preserve">
+    <value>Health</value>
+  </data>
+  <data name="WatchHealthAbout" xml:space="preserve">
+    <value>With access to Health the workout keeps running when your wrist is down, shows your heart rate and is saved to Health with its calories.</value>
+  </data>
+  <data name="WatchHealthOffNote" xml:space="preserve">
+    <value>Without it the watch puts the workout to sleep when the screen goes dark.</value>
+  </data>
+  <data name="WatchHeartRateFormat" xml:space="preserve">
+    <value>{0} BPM</value>
+  </data>
+  <data name="WatchCaloriesFormat" xml:space="preserve">
+    <value>{0} kcal</value>
+  </data>
+  <data name="WatchNeedsPlus" xml:space="preserve">
+    <value>Opens with Plus. You can subscribe in the app on iPhone.</value>
+  </data>
+  <data name="WatchReadOnly" xml:space="preserve">
+    <value>Training needs a subscription. You can subscribe in the app on iPhone.</value>
+  </data>
+  <data name="WatchComplicationAbout" xml:space="preserve">
+    <value>Open your workouts right from the watch face.</value>
+  </data>
+  <data name="HealthShareUsage" xml:space="preserve">
+    <value>Diarion reads the heart rate and the calories of the workouts you do with it, to show them during a workout and in your diary.</value>
+  </data>
+  <data name="HealthUpdateUsage" xml:space="preserve">
+    <value>Diarion saves the workouts you do with it to Health, so that they count towards your Activity rings.</value>
+  </data>
+  <data name="WorkoutSessionVoice" xml:space="preserve">
+    <value>Voice</value>
+  </data>
+  <data name="WorkoutSessionSounds" xml:space="preserve">
+    <value>Signals</value>
+  </data>
+  <data name="WorkoutSessionFigureUnavailable" xml:space="preserve">
+    <value>The figure could not be shown. The workout goes on.</value>
+  </data>
+  <data name="WorkoutSummaryQuestion" xml:space="preserve">
+    <value>How was it?</value>
+  </data>
+  <data name="WorkoutSummaryDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="WorkoutLevelOfferAccept" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="WorkoutLevelOfferDecline" xml:space="preserve">
+    <value>Keep as is</value>
+  </data>
+  <data name="OnboardingModuleWorkoutsDescription" xml:space="preserve">
+    <value>Short home workouts: a figure shows each move, a voice keeps the time</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals2010" xml:space="preserve">
+    <value>20/10 intervals</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCoreStability" xml:space="preserve">
+    <value>Core strength</value>
+  </data>
+  <data name="WorkoutAboutClassicCircuit" xml:space="preserve">
+    <value>Twelve different whole-body exercises. Cardio, legs, upper body and core take turns, so each gets a rest</value>
+  </data>
+  <data name="WorkoutAboutIntervals2010" xml:space="preserve">
+    <value>Eight different exercises: 20 seconds all out, 10 seconds of rest</value>
+  </data>
+  <data name="WorkoutAboutCoreStability" xml:space="preserve">
+    <value>Five steady exercises for the core muscles, no jumps</value>
+  </data>
+  <data name="WorkoutProgramLabel" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="FactorWorkoutDone" xml:space="preserve">
+    <value>Workout</value>
+  </data>
+  <data name="FactorWorkoutMinutes" xml:space="preserve">
+    <value>Workout length</value>
+  </data>
+  <data name="FactorSteps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="HealthCardTitle" xml:space="preserve">
+    <value>Apple Health</value>
+  </data>
+  <data name="HealthCardDescription" xml:space="preserve">
+    <value>Diarion can read your sleep and your steps from the Health app, show them in the day's entry and look for how they go with your mood and energy. What it reads is kept in your diary on this iPhone and is not sent anywhere; the iCloud copy is made without it.</value>
+  </data>
+  <data name="HealthSleepLabel" xml:space="preserve">
+    <value>Sleep</value>
+  </data>
+  <data name="HealthSleepDetail" xml:space="preserve">
+    <value>How long you slept each night, when you fell asleep and when you woke up. A day where you entered the times yourself counts by what you entered.</value>
+  </data>
+  <data name="HealthStepsLabel" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="HealthDayStepsLabel" xml:space="preserve">
+    <value>Steps:</value>
+  </data>
+  <data name="HealthStepsDetail" xml:space="preserve">
+    <value>How many steps you took each day, iPhone and watch together.</value>
+  </data>
+  <data name="HealthConsentSleepTitle" xml:space="preserve">
+    <value>Sleep from Apple Health</value>
+  </data>
+  <data name="HealthConsentSleepText" xml:space="preserve">
+    <value>Diarion will read only how long you slept each night and when you fell asleep and woke up, to show it in the day's entry and to look for how sleep goes with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
+  </data>
+  <data name="HealthConsentStepsTitle" xml:space="preserve">
+    <value>Steps from Apple Health</value>
+  </data>
+  <data name="HealthConsentStepsText" xml:space="preserve">
+    <value>Diarion will read only how many steps you took each day, to show them in the day's entry and to look for how they go with your mood and energy. The numbers are kept in your diary on this iPhone; Diarion does not send them anywhere, and the iCloud copy is made without them. Next, iOS will ask for the permission itself.</value>
+  </data>
+  <data name="HealthConsentContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="HealthOffSleepText" xml:space="preserve">
+    <value>Diarion will stop reading sleep from Health and erase what it has gathered. Nothing changes in the Health app itself.</value>
+  </data>
+  <data name="HealthOffStepsText" xml:space="preserve">
+    <value>Diarion will stop reading steps from Health and erase what it has gathered. Nothing changes in the Health app itself.</value>
+  </data>
+  <data name="HealthOffConfirm" xml:space="preserve">
+    <value>Switch off</value>
+  </data>
+  <data name="HealthOffKeep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="HealthQuietHint" xml:space="preserve">
+    <value>Health has given nothing for the last 30 days. If that is unexpected, check that Diarion may read it: Settings → Privacy &amp; Security → Health → Diarion.</value>
+  </data>
+  <data name="HealthCouldNotAsk" xml:space="preserve">
+    <value>Diarion could not ask iOS for the permission. Try again a little later.</value>
+  </data>
+  <data name="HealthStatsHint" xml:space="preserve">
+    <value>Sleep and steps can also come from Apple Health.</value>
+  </data>
+  <data name="HealthStatsOpen" xml:space="preserve">
+    <value>Switch on in Settings ›</value>
+  </data>
+  <data name="StatsKpiWorkouts" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="StatsKpiWorkoutMinutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="StatsWorkoutsPerWeekFormat" xml:space="preserve">
+    <value>{0} a week</value>
+  </data>
+  <data name="StatsWorkoutAverageFormat" xml:space="preserve">
+    <value>{0} on average</value>
+  </data>
+  <data name="StatsTrendByDay" xml:space="preserve">
+    <value>By day</value>
+  </data>
+  <data name="StatsWorkoutMinutesHeader" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="StatsWorkoutRatingsHeader" xml:space="preserve">
+    <value>How it felt</value>
+  </data>
+  <data name="StatsWorkoutRatedCaption" xml:space="preserve">
+    <value>rated</value>
+  </data>
+  <data name="StatsWorkoutUnratedFormat" xml:space="preserve">
+    <value>Not rated: {0}</value>
+  </data>
+  <data name="EmptyStateWorkoutsTitle" xml:space="preserve">
+    <value>No workouts in this period</value>
+  </data>
+  <data name="EmptyStateWorkoutsHint" xml:space="preserve">
+    <value>Finish a workout, and its minutes and how it felt will appear here.</value>
+  </data>
+  <data name="WorkoutDifficultyWarmup" xml:space="preserve">
+    <value>Warm-up and stretch</value>
+  </data>
+  <data name="WorkoutDifficultyEasy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="WorkoutDifficultyMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="WorkoutDifficultyHard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="WorkoutsTabPrograms" xml:space="preserve">
+    <value>Programs</value>
+  </data>
+  <data name="WorkoutsTabExercises" xml:space="preserve">
+    <value>Exercises</value>
+  </data>
+  <data name="WorkoutsTabHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="WorkoutsWeekCaption" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="WorkoutsNewWorkout" xml:space="preserve">
+    <value>Build your own</value>
+  </data>
+  <data name="WorkoutsOwnBadge" xml:space="preserve">
+    <value>Yours</value>
+  </data>
+  <data name="WorkoutEditButton" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="WorkoutWarmupOffer" xml:space="preserve">
+    <value>Warm-up first</value>
+  </data>
+  <data name="WorkoutPreviewPartWorkout" xml:space="preserve">
+    <value>Workout</value>
+  </data>
+  <data name="WorkoutHistoryMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="WorkoutBuilderTitleNew" xml:space="preserve">
+    <value>New workout</value>
+  </data>
+  <data name="WorkoutBuilderTitleEdit" xml:space="preserve">
+    <value>Your workout</value>
+  </data>
+  <data name="WorkoutBuilderNameLabel" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="WorkoutBuilderNamePlaceholder" xml:space="preserve">
+    <value>For example, Morning</value>
+  </data>
+  <data name="WorkoutBuilderExercisesLabel" xml:space="preserve">
+    <value>Exercises</value>
+  </data>
+  <data name="WorkoutBuilderAddExercise" xml:space="preserve">
+    <value>Add an exercise</value>
+  </data>
+  <data name="WorkoutBuilderEmpty" xml:space="preserve">
+    <value>Add exercises in the order you want to do them.</value>
+  </data>
+  <data name="WorkoutBuilderPaceLabel" xml:space="preserve">
+    <value>Pace</value>
+  </data>
+  <data name="WorkoutBuilderWorkLabel" xml:space="preserve">
+    <value>Exercise</value>
+  </data>
+  <data name="WorkoutBuilderRestLabel" xml:space="preserve">
+    <value>Rest</value>
+  </data>
+  <data name="WorkoutBuilderSecondsFormat" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="WorkoutBuilderSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="WorkoutBuilderDeleteTitle" xml:space="preserve">
+    <value>Delete this workout?</value>
+  </data>
+  <data name="WorkoutBuilderDeleteText" xml:space="preserve">
+    <value>Sessions done with it stay in the history.</value>
+  </data>
+  <data name="WorkoutBuilderDiscardTitle" xml:space="preserve">
+    <value>Leave without saving?</value>
+  </data>
+  <data name="WorkoutBuilderDiscardText" xml:space="preserve">
+    <value>Your changes will be lost.</value>
+  </data>
+  <data name="WorkoutBuilderDiscardAccept" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="WorkoutBuilderDiscardCancel" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="WorkoutBuilderNameMissing" xml:space="preserve">
+    <value>Give the workout a name.</value>
+  </data>
+  <data name="WorkoutBuilderExercisesMissing" xml:space="preserve">
+    <value>Add at least one exercise.</value>
+  </data>
+  <data name="WorkoutBuilderLimitFormat" xml:space="preserve">
+    <value>A workout holds up to {0} exercises.</value>
+  </data>
+  <data name="WorkoutBuilderMoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="WorkoutBuilderMoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="WorkoutBuilderRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="WorkoutBuilderPickerHint" xml:space="preserve">
+    <value>Tap an exercise to add it. Plus and minus set how many times.</value>
+  </data>
+  <data name="WorkoutsHistoryEmptyTitle" xml:space="preserve">
+    <value>No workouts yet</value>
+  </data>
+  <data name="WorkoutBuilderLess" xml:space="preserve">
+    <value>Less</value>
+  </data>
+  <data name="WorkoutBuilderMore" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBurpeeNoPushUp" xml:space="preserve">
+    <value>No-push-up burpees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSplitSquatJumps" xml:space="preserve">
+    <value>Jumping lunges</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWidePushUp" xml:space="preserve">
+    <value>Wide push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDiveBomberPushUp" xml:space="preserve">
+    <value>Dive bomber push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDonkeyKicks" xml:space="preserve">
+    <value>Donkey kicks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFireHydrant" xml:space="preserve">
+    <value>Fire hydrants</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideCrunch" xml:space="preserve">
+    <value>Side crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBackExtension" xml:space="preserve">
+    <value>Back extensions</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutElevenMinutes" xml:space="preserve">
+    <value>11 minutes</value>
+  </data>
+  <data name="WorkoutAboutElevenMinutes" xml:space="preserve">
+    <value>Six exercises, a minute each at your own pace, with a minute of walking in place between them</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDaily16" xml:space="preserve">
+    <value>Nine for the whole body</value>
+  </data>
+  <data name="WorkoutAboutDaily16" xml:space="preserve">
+    <value>Exercises for the arms and chest, glutes, abs, back and legs</value>
+  </data>
+  <data name="ReviewWorkouts" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="ReviewWorkoutTime" xml:space="preserve">
+    <value>Workout time</value>
+  </data>
+  <data name="WorkoutSettingsTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="WorkoutSettingsFigure" xml:space="preserve">
+    <value>Figure</value>
+  </data>
+  <data name="WorkoutSettingsSkin" xml:space="preserve">
+    <value>Skin tone</value>
+  </data>
+  <data name="WorkoutSettingsHair" xml:space="preserve">
+    <value>Hair</value>
+  </data>
+  <data name="WorkoutSettingsShirt" xml:space="preserve">
+    <value>T-shirt</value>
+  </data>
+  <data name="WorkoutSettingsShorts" xml:space="preserve">
+    <value>Shorts</value>
+  </data>
+  <data name="WorkoutSettingsOriginalColor" xml:space="preserve">
+    <value>The colour the figure comes with</value>
+  </data>
+  <data name="WorkoutSettingsSound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="WorkoutSettingsVoiceNote" xml:space="preserve">
+    <value>Names the next exercise, says when half is done and counts down.</value>
+  </data>
+  <data name="WorkoutSettingsSoundsNote" xml:space="preserve">
+    <value>At the start of an exercise, three seconds before its end and at rest.</value>
+  </data>
+  <data name="WorkoutSettingsOpen" xml:space="preserve">
+    <value>Workout settings</value>
+  </data>
+  <data name="WorkoutStretchOffer" xml:space="preserve">
+    <value>Stretch after</value>
+  </data>
+  <data name="WorkoutAboutEasyStart" xml:space="preserve">
+    <value>Nine simple exercises, no jumps. Legs, upper body and core take turns</value>
+  </data>
+  <data name="WorkoutAboutFullBodyQuiet" xml:space="preserve">
+    <value>Twelve exercises for the whole body, quiet enough for a flat</value>
+  </data>
+  <data name="WorkoutAboutCore" xml:space="preserve">
+    <value>Ten exercises for the abs, sides and back, with mountain climbers to finish</value>
+  </data>
+  <data name="WorkoutAboutLegsGlutes" xml:space="preserve">
+    <value>Seven exercises for the thighs, glutes and calves, with skater jumps to finish</value>
+  </data>
+  <data name="WorkoutAboutUpperBody" xml:space="preserve">
+    <value>Seven exercises for the chest, shoulders, arms and back</value>
+  </data>
+  <data name="WorkoutAboutCardio" xml:space="preserve">
+    <value>Seven exercises that raise the pulse: running in place, jumps and burpees</value>
+  </data>
+  <data name="WorkoutCatalogExerciseReverseCrunch" xml:space="preserve">
+    <value>Reverse crunches</value>
+  </data>
+  <data name="WorkoutCatalogExerciseFlutterKicks" xml:space="preserve">
+    <value>Flutter kicks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLyingLegRaise" xml:space="preserve">
+    <value>Side-lying leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSingleLegGluteBridge" xml:space="preserve">
+    <value>Single-leg glute bridge</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSplitSquat" xml:space="preserve">
+    <value>Split squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSumoSquat" xml:space="preserve">
+    <value>Sumo squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStraightLegKickback" xml:space="preserve">
+    <value>Straight-leg kickbacks</value>
+  </data>
+  <data name="WorkoutCatalogExerciseMarchHighKnees" xml:space="preserve">
+    <value>High-knee march</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStandingKneeToElbow" xml:space="preserve">
+    <value>Standing knee to elbow</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsFloor" xml:space="preserve">
+    <value>Abs on the floor</value>
+  </data>
+  <data name="WorkoutAboutAbsFloor" xml:space="preserve">
+    <value>Eight exercises: crunches, flutter kicks, side plank</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesStart" xml:space="preserve">
+    <value>Glutes: easy exercises</value>
+  </data>
+  <data name="WorkoutAboutGlutesStart" xml:space="preserve">
+    <value>Seven exercises standing and on the floor, no jumps</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesThighs" xml:space="preserve">
+    <value>Glutes and thighs</value>
+  </data>
+  <data name="WorkoutAboutGlutesThighs" xml:space="preserve">
+    <value>Eight exercises, no jumps: squats, bridges, leg raises</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutGlutesPower" xml:space="preserve">
+    <value>Glutes with jumps</value>
+  </data>
+  <data name="WorkoutAboutGlutesPower" xml:space="preserve">
+    <value>Eight exercises: jump squats, lunges, single-leg bridge</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardioQuiet" xml:space="preserve">
+    <value>Cardio, no jumping</value>
+  </data>
+  <data name="WorkoutAboutCardioQuiet" xml:space="preserve">
+    <value>Ten whole-body exercises on the move, quiet for the neighbours</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnMonth" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsMonth" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesMonth" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
+  <data name="WorkoutPlanGoalTitle" xml:space="preserve">
+    <value>Goal</value>
+  </data>
+  <data name="WorkoutPlanLengthTitle" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="WorkoutPlanGoalGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="WorkoutPlanGoalFatBurn" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutPlanGoalAbs" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutPlanGoalGlutes" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutGeneral" xml:space="preserve">
+    <value>Whole-body, core and leg programs in turn. Later weeks are harder</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutFatBurn" xml:space="preserve">
+    <value>More cardio and whole-body programs. Weight depends on what you eat as well</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutAbs" xml:space="preserve">
+    <value>More programs for the abs and core. They strengthen the muscles; exercises do not take fat off the belly alone</value>
+  </data>
+  <data name="WorkoutPlanGoalAboutGlutes" xml:space="preserve">
+    <value>More programs for the glutes and thighs: squats, bridges, leg raises</value>
+  </data>
+  <data name="WorkoutEquipmentNone" xml:space="preserve">
+    <value>No equipment</value>
+  </data>
+  <data name="WorkoutEquipmentBarAndDips" xml:space="preserve">
+    <value>Pull-up bar and dip bars</value>
+  </data>
+  <data name="WorkoutEquipmentWeights" xml:space="preserve">
+    <value>Dumbbells and barbell</value>
+  </data>
+  <data name="WorkoutEquipmentAboutBarAndDips" xml:space="preserve">
+    <value>Pull-ups, dips, hangs</value>
+  </data>
+  <data name="WorkoutEquipmentAboutWeights" xml:space="preserve">
+    <value>Strength programs with weights</value>
+  </data>
+  <data name="WorkoutsSoonTitle" xml:space="preserve">
+    <value>Coming soon</value>
+  </data>
+  <data name="WorkoutsSoonNote" xml:space="preserve">
+    <value>Coming in future updates</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSitUp" xml:space="preserve">
+    <value>Sit-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlankHipRaise" xml:space="preserve">
+    <value>Side plank hip raises</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankLegRaise" xml:space="preserve">
+    <value>Plank leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseJogInPlace" xml:space="preserve">
+    <value>Jogging in place</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHops" xml:space="preserve">
+    <value>Hops in place</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsPlanks" xml:space="preserve">
+    <value>Abs and planks</value>
+  </data>
+  <data name="WorkoutAboutAbsPlanks" xml:space="preserve">
+    <value>Nine exercises: sit-ups, leg raises, moving planks</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutCardioCircuit" xml:space="preserve">
+    <value>Long cardio circuit</value>
+  </data>
+  <data name="WorkoutAboutCardioCircuit" xml:space="preserve">
+    <value>Fourteen exercises: running and jumps take turns with strength</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnTwoMonths" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsTwoMonths" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesTwoMonths" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLegWipers" xml:space="preserve">
+    <value>Windshield wipers</value>
+  </data>
+  <data name="WorkoutCatalogExerciseVUp" xml:space="preserve">
+    <value>V-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSkiJumps" xml:space="preserve">
+    <value>Side-to-side jumps</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCrossCountrySkier" xml:space="preserve">
+    <value>Cross-country skier</value>
+  </data>
+  <data name="WorkoutCatalogExerciseTuckJumps" xml:space="preserve">
+    <value>Tuck jumps</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutAbsHard" xml:space="preserve">
+    <value>Abs: hard exercises</value>
+  </data>
+  <data name="WorkoutAboutAbsHard" xml:space="preserve">
+    <value>Ten exercises, with the two hardest for the abs</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals3030" xml:space="preserve">
+    <value>Intervals 30/30</value>
+  </data>
+  <data name="WorkoutAboutIntervals3030" xml:space="preserve">
+    <value>Ten different exercises: 30 seconds of work, 30 of rest</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutIntervals4020" xml:space="preserve">
+    <value>Intervals 40/20</value>
+  </data>
+  <data name="WorkoutAboutIntervals4020" xml:space="preserve">
+    <value>Twelve different exercises: 40 seconds of work, 20 of rest</value>
+  </data>
+  <data name="WorkoutCatalogPlanBurnThreeMonths" xml:space="preserve">
+    <value>Fat burning</value>
+  </data>
+  <data name="WorkoutCatalogPlanAbsThreeMonths" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutCatalogPlanGlutesThreeMonths" xml:space="preserve">
+    <value>Firm glutes</value>
+  </data>
+  <data name="WorkoutCatalogExerciseShoulderCircles" xml:space="preserve">
+    <value>Shoulder circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideBends" xml:space="preserve">
+    <value>Side bends</value>
+  </data>
+  <data name="WorkoutCatalogExerciseForwardBackBends" xml:space="preserve">
+    <value>Forward and back bends</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHalfSquat" xml:space="preserve">
+    <value>Half squat</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWindmill" xml:space="preserve">
+    <value>Windmill</value>
+  </data>
+  <data name="WorkoutCatalogExerciseOverheadReachBreath" xml:space="preserve">
+    <value>Overhead reach</value>
+  </data>
+  <data name="WorkoutCatalogExerciseTiptoeSquat" xml:space="preserve">
+    <value>Tiptoe squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBigArmCircles" xml:space="preserve">
+    <value>Big arm circles</value>
+  </data>
+  <data name="WorkoutCatalogExerciseWoodchopper" xml:space="preserve">
+    <value>Woodchopper</value>
+  </data>
+  <data name="WorkoutCatalogExerciseCloseGripPushUp" xml:space="preserve">
+    <value>Close-grip push-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRollUp" xml:space="preserve">
+    <value>Roll-ups</value>
+  </data>
+  <data name="WorkoutCatalogExerciseButterflyStretch" xml:space="preserve">
+    <value>Butterfly stretch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSquatCalfRaise" xml:space="preserve">
+    <value>Squats with calf raise</value>
+  </data>
+  <data name="WorkoutCatalogExercisePushUpLegRaise" xml:space="preserve">
+    <value>Push-ups with leg raise</value>
+  </data>
+  <data name="WorkoutCatalogExerciseRowerSitUp" xml:space="preserve">
+    <value>Rower sit-ups</value>
+  </data>
+  <data name="WorkoutCatalogExercisePlankArmLegRaise" xml:space="preserve">
+    <value>Plank arm and leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLegSwings" xml:space="preserve">
+    <value>Side leg swings</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLyingHamstringStretch" xml:space="preserve">
+    <value>Lying hamstring stretch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHighJumper" xml:space="preserve">
+    <value>High jumper</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSquatToeTouch" xml:space="preserve">
+    <value>Squat and toe touch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSidePlankLegRaise" xml:space="preserve">
+    <value>Side plank leg raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseStandingKneeHug" xml:space="preserve">
+    <value>Standing knee hugs</value>
+  </data>
+  <data name="WorkoutCatalogExerciseSideLyingQuadStretch" xml:space="preserve">
+    <value>Side-lying quad stretch</value>
+  </data>
+  <data name="WorkoutCatalogExerciseLyingTwist" xml:space="preserve">
+    <value>Lying twist</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutEnergyBoost" xml:space="preserve">
+    <value>Energy boost</value>
+  </data>
+  <data name="WorkoutAboutEnergyBoost" xml:space="preserve">
+    <value>Nine light standing exercises, no jumps</value>
+  </data>
+  <data name="WorkoutMarkFirstWorkout" xml:space="preserve">
+    <value>First workout</value>
+  </data>
+  <data name="WorkoutMarkTenSessions" xml:space="preserve">
+    <value>10 workouts</value>
+  </data>
+  <data name="WorkoutMarkFiftySessions" xml:space="preserve">
+    <value>50 workouts</value>
+  </data>
+  <data name="WorkoutMarkHundredSessions" xml:space="preserve">
+    <value>100 workouts</value>
+  </data>
+  <data name="WorkoutMarkSevenDayStreak" xml:space="preserve">
+    <value>7-day streak</value>
+  </data>
+  <data name="WorkoutMarkThirtyDayStreak" xml:space="preserve">
+    <value>30-day streak</value>
+  </data>
+  <data name="WorkoutMarkPlanCompleted" xml:space="preserve">
+    <value>Plan completed</value>
+  </data>
+  <data name="WorkoutMarkFirstCustomWorkout" xml:space="preserve">
+    <value>Own workout</value>
+  </data>
+  <data name="WorkoutMarksTitle" xml:space="preserve">
+    <value>Achievements</value>
+  </data>
+  <data name="WorkoutMarksNewOne" xml:space="preserve">
+    <value>New achievement</value>
+  </data>
+  <data name="WorkoutMarksNewMany" xml:space="preserve">
+    <value>New achievements</value>
+  </data>
+  <data name="WorkoutMarksProgressFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="WorkoutPlanTitle" xml:space="preserve">
+    <value>Training plan</value>
+  </data>
+  <data name="WorkoutPlanCardAbout" xml:space="preserve">
+    <value>A schedule for one to three months, general or for a goal: which program on which day</value>
+  </data>
+  <data name="WorkoutPlanCardProgressFormat" xml:space="preserve">
+    <value>{0} · workout {1} of {2}</value>
+  </data>
+  <data name="WorkoutPlanCardTodayFormat" xml:space="preserve">
+    <value>Today by the plan: {0}</value>
+  </data>
+  <data name="WorkoutPlanCardNextFormat" xml:space="preserve">
+    <value>Next: {0} · {1}</value>
+  </data>
+  <data name="WorkoutPlanTomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+  </data>
+  <data name="WorkoutPlanNoteFormat" xml:space="preserve">
+    <value>By the plan: workout {0} of {1}</value>
+  </data>
+  <data name="WorkoutPlanIntro" xml:space="preserve">
+    <value>A plan is a schedule: which program on which day. The pace stays with your level.</value>
+  </data>
+  <data name="WorkoutPlanDaysTitle" xml:space="preserve">
+    <value>Training days</value>
+  </data>
+  <data name="WorkoutPlanDaysHint" xml:space="preserve">
+    <value>From two to five days a week</value>
+  </data>
+  <data name="WorkoutPlanSummaryFormat" xml:space="preserve">
+    <value>Weeks: {0} · workouts: {1}</value>
+  </data>
+  <data name="WorkoutPlanWeekFormat" xml:space="preserve">
+    <value>Week {0}</value>
+  </data>
+  <data name="WorkoutPlanStartButton" xml:space="preserve">
+    <value>Start the plan</value>
+  </data>
+  <data name="WorkoutPlanDoneFormat" xml:space="preserve">
+    <value>{0} of {1} done</value>
+  </data>
+  <data name="WorkoutPlanLeaveButton" xml:space="preserve">
+    <value>Leave the plan</value>
+  </data>
+  <data name="WorkoutPlanLeaveTitle" xml:space="preserve">
+    <value>Leave the plan?</value>
+  </data>
+  <data name="WorkoutPlanLeaveText" xml:space="preserve">
+    <value>The workouts you have done stay in the history. The plan can be started again, from its first day.</value>
+  </data>
+  <data name="WorkoutPlanLeaveAccept" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="WorkoutPlanDayDone" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="WorkoutPlanDayNext" xml:space="preserve">
+    <value>next</value>
+  </data>
+  <data name="WorkoutReminderTitle" xml:space="preserve">
+    <value>Time to work out</value>
+  </data>
+  <data name="WorkoutSettingsReminders" xml:space="preserve">
+    <value>Reminder</value>
+  </data>
+  <data name="WorkoutSettingsReminder" xml:space="preserve">
+    <value>On the training days of the plan</value>
+  </data>
+  <data name="WorkoutSettingsReminderNote" xml:space="preserve">
+    <value>Once a day, while a plan is on.</value>
+  </data>
+  <data name="WorkoutSettingsReminderDenied" xml:space="preserve">
+    <value>Notifications for Diarion are turned off in the phone's settings.</value>
+  </data>
+  <data name="BlockWorkoutsLabel" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="WorkoutDayPlanCaption" xml:space="preserve">
+    <value>Today by the plan</value>
+  </data>
+  <data name="WorkoutDayOpen" xml:space="preserve">
+    <value>Open workouts</value>
+  </data>
+  <data name="WidgetWorkoutDone" xml:space="preserve">
+    <value>Done today</value>
+  </data>
+  <data name="WidgetWorkoutNextFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+  </data>
+  <data name="WidgetWorkoutIdle" xml:space="preserve">
+    <value>Selected workout</value>
+  </data>
+  <data name="WidgetWorkoutOwn" xml:space="preserve">
+    <value>Your own workout</value>
+  </data>
+  <data name="WidgetWorkoutStreakNone" xml:space="preserve">
+    <value>No streak yet</value>
+  </data>
+  <data name="WorkoutsTabToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="WorkoutFilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="WorkoutFocusWholeBody" xml:space="preserve">
+    <value>Whole body</value>
+  </data>
+  <data name="WorkoutFilterOwn" xml:space="preserve">
+    <value>My own</value>
+  </data>
+  <data name="WorkoutsOpenHistory" xml:space="preserve">
+    <value>History and achievements</value>
+  </data>
+  <data name="WorkoutsOpenHistoryHint" xml:space="preserve">
+    <value>In Statistics, on the Workouts tab</value>
+  </data>
+  <data name="WorkoutTodayShowList" xml:space="preserve">
+    <value>Show the exercises of the workout</value>
+  </data>
+  <data name="StatsWorkoutHistoryShowAllFormat" xml:space="preserve">
+    <value>Show all ({0})</value>
+  </data>
+  <data name="SettingsTabDiary" xml:space="preserve">
+    <value>Diary</value>
+  </data>
+  <data name="SettingsSavedNote" xml:space="preserve">
+    <value>Every change is saved at once</value>
+  </data>
+  <data name="SettingsLanguageLabel" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SettingsThemeLabel" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeNameLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeNameDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeNamePink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="LanguageNameEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageNameUkrainian" xml:space="preserve">
+    <value>Українська</value>
+  </data>
+  <data name="SettingsAboutYouNote" xml:space="preserve">
+    <value>All optional. Sex and date of birth decide which sections the app shows.</value>
+  </data>
+  <data name="SettingsGenderNote" xml:space="preserve">
+    <value>Decides whether the cycle calendar is offered and which figure shows the workouts.</value>
+  </data>
+  <data name="SettingsCycleNote" xml:space="preserve">
+    <value>Periods are marked in the health block of the home screen; the app counts the forecast.</value>
+  </data>
+  <data name="SettingsCycleLengthNote" xml:space="preserve">
+    <value>From the first day of one period to the first day of the next.</value>
+  </data>
+  <data name="SettingsBlocksNote" xml:space="preserve">
+    <value>A block that is switched off leaves the home screen. What was written stays.</value>
+  </data>
+  <data name="SettingsBlockMoodNote" xml:space="preserve">
+    <value>How you feel, by the hour if you like.</value>
+  </data>
+  <data name="SettingsBlockSleepNote" xml:space="preserve">
+    <value>When you fell asleep and woke up, and how well you slept.</value>
+  </data>
+  <data name="SettingsBlockHealthNote" xml:space="preserve">
+    <value>How your body feels, a note, steps and the cycle.</value>
+  </data>
+  <data name="SettingsBlockFoodNote" xml:space="preserve">
+    <value>Five meals of the day: what you ate.</value>
+  </data>
+  <data name="SettingsBlockHabitsNote" xml:space="preserve">
+    <value>The list of habits you tick each day.</value>
+  </data>
+  <data name="SettingsBlockWorkoutsNote" xml:space="preserve">
+    <value>The day's workout, planned and done. Appears only on days that have one.</value>
+  </data>
+  <data name="SettingsGuidedPromptNote" xml:space="preserve">
+    <value>One question a day to answer in a few lines.</value>
+  </data>
+  <data name="SettingsBudgetsNote" xml:space="preserve">
+    <value>A monthly spending limit for a category, shown in Finances.</value>
+  </data>
+  <data name="SettingsPlannedNote" xml:space="preserve">
+    <value>Regular income and expenses are added on schedule when you open Finances.</value>
+  </data>
+  <data name="SettingsCurrencyNote" xml:space="preserve">
+    <value>One for every amount; nothing is converted.</value>
+  </data>
+  <data name="SettingsAutoMigrateNote" xml:space="preserve">
+    <value>What was not done on past days moves to today. Repeating tasks stay on their days.</value>
+  </data>
+  <data name="SettingsDailyReminderNote" xml:space="preserve">
+    <value>One notification a day: time for your diary.</value>
+  </data>
+  <data name="SettingsReminderDenied" xml:space="preserve">
+    <value>Notifications for Diarion are switched off in the phone's settings.</value>
+  </data>
+  <data name="SettingsStreakForgivingNote" xml:space="preserve">
+    <value>A run of days survives a few missed ones instead of starting from zero.</value>
+  </data>
+  <data name="SettingsStreakGraceNote" xml:space="preserve">
+    <value>For the whole streak, not for each gap.</value>
+  </data>
+  <data name="SettingsGuidesTitle" xml:space="preserve">
+    <value>Guides</value>
+  </data>
+  <data name="SettingsGuidesNote" xml:space="preserve">
+    <value>Short walk-throughs of the home screen, statistics and settings.</value>
+  </data>
+  <data name="SettingsSecurityNote" xml:space="preserve">
+    <value>A four-digit PIN is asked every time the app is opened and after half a minute away from it.</value>
+  </data>
+  <data name="SettingsBiometricsNote" xml:space="preserve">
+    <value>Instead of typing the PIN. If it fails, the PIN still works.</value>
+  </data>
+  <data name="SettingsDeleteTitle" xml:space="preserve">
+    <value>Deleting</value>
+  </data>
+  <data name="SettingsDeleteNote" xml:space="preserve">
+    <value>Erases every record on this phone for good. The PIN and the copy files already saved stay.</value>
+  </data>
+  <data name="StepperDecreaseFormat" xml:space="preserve">
+    <value>{0}: less</value>
+  </data>
+  <data name="StepperIncreaseFormat" xml:space="preserve">
+    <value>{0}: more</value>
+  </data>
+  <data name="WhatsNewTitle" xml:space="preserve">
+    <value>New in this version</value>
+  </data>
+  <data name="WhatsNewText" xml:space="preserve">
+    <value>Home workouts: a figure shows each exercise and a voice counts you down. An Apple Watch app. Sleep and steps from Apple Health in your day.</value>
+  </data>
+  <data name="WhatsNewTextNoHealth" xml:space="preserve">
+    <value>Home workouts: a figure shows each exercise and a voice counts you down. Ready programs, plans for months ahead and workouts you build.</value>
+  </data>
+  <data name="WhatsNewOpen" xml:space="preserve">
+    <value>Take a look</value>
+  </data>
+  <data name="WhatsNewDismiss" xml:space="preserve">
+    <value>Got it</value>
   </data>
 </root>

@@ -68,7 +68,7 @@ public class CorrelationServiceTests
                .ReturnsAsync(new List<FinanceTransaction>());
 
         return new CorrelationService(
-            diary.Object, cycle.Object, profile.Object, todos.Object, finance.Object);
+            diary.Object, cycle.Object, profile.Object, todos.Object, finance.Object, WorkoutSessionDoubles.Service());
     }
 
     [Fact]

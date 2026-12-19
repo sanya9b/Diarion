@@ -21,6 +21,13 @@ public interface IEntitlementService
 /// legacy first (while its free months last), then live entitlements, then the renewal state, else
 /// read-only. The last live answer is cached so a cold start offline reaches the same conclusion
 /// the store would.
+/// <para>
+/// One thing stands over the free months of a 1.0 user: a live subscription of a tier those
+/// months do not give, which is Plus (the amendment of 2026-12-10). Whoever buys Plus inside the
+/// free months has Plus; a Base subscription bought to support the app changes nothing until the
+/// months are over, as before. So the store is asked about a 1.0 user too, but no answer of
+/// its, and no silence, can take the free months away.
+/// </para>
 /// </summary>
 public sealed class EntitlementService : IEntitlementService, IDisposable
 {
@@ -71,15 +78,11 @@ public sealed class EntitlementService : IEntitlementService, IDisposable
         await _refreshGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (await _legacy.EvaluateAsync(cancellationToken).ConfigureAwait(false) && LegacyState() is { } legacy)
-            {
-                Publish(legacy);
-                return;
-            }
+            var legacy = await _legacy.EvaluateAsync(cancellationToken).ConfigureAwait(false) ? LegacyState() : null;
 
             if (!_storeClient.IsAvailable)
             {
-                Publish(AccessState.StoreUnavailable);
+                Publish(legacy ?? AccessState.StoreUnavailable);
                 return;
             }
 
@@ -93,7 +96,7 @@ public sealed class EntitlementService : IEntitlementService, IDisposable
             catch (StoreException)
             {
                 // No answer: keep the cached conclusion, but let time pass on it.
-                Publish(Evaluate(ReadCache(), Now));
+                Publish(Over(legacy, Evaluate(ReadCache(), Now)));
                 return;
             }
 
@@ -108,7 +111,7 @@ public sealed class EntitlementService : IEntitlementService, IDisposable
                 || statuses.Any(s => StoreCatalog.TierOf(s.ProductId) != AccessTier.None))
                 _store.Set(HadSubscriptionKey, "1");
 
-            Publish(Evaluate(snapshot, Now));
+            Publish(Over(legacy, Evaluate(snapshot, Now)));
         }
         finally
         {
@@ -126,10 +129,18 @@ public sealed class EntitlementService : IEntitlementService, IDisposable
 
     private AccessState Restore()
     {
-        if (_legacy.ResolveLocally() && LegacyState() is { } legacy) return legacy;
+        if (_legacy.ResolveLocally() && LegacyState() is { } legacy)
+            return _storeClient.IsAvailable ? Over(legacy, Evaluate(ReadCache(), Now)) : legacy;
         if (!_storeClient.IsAvailable) return AccessState.StoreUnavailable;
         return Evaluate(ReadCache(), Now);
     }
+
+    /// <summary>
+    /// What stands for a 1.0 user inside the free months: those months, unless a live subscription
+    /// gives a tier they do not, which is Plus. For everyone else, what the store says.
+    /// </summary>
+    private static AccessState Over(AccessState? legacy, AccessState bought) =>
+        legacy is null || (bought.CanWrite && bought.Tier > AccessTier.Base) ? bought : legacy;
 
     /// <summary>
     /// The legacy state while the free months last; null once they are over, and the user is read

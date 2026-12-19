@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Diarion.Diagnostics;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using LiteDB;
 
 namespace Diarion.Services.Database;
@@ -119,8 +120,17 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         db.GetCollection<RecurringTransaction>(DatabaseConstants.RecurringTransactionsCollection);
         // Same again for repeating tasks: a handful of rules, read once per day-load, no date to index.
         db.GetCollection<RecurringTask>(DatabaseConstants.RecurringTasksCollection);
+        // Workouts (spec 22). Sessions are read by day and by range, and are the one collection here
+        // that grows for as long as the person trains; built workouts and runs of plans are a handful.
+        var workoutSessionsCollection = db.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection);
+        db.GetCollection<CustomWorkout>(DatabaseConstants.CustomWorkoutsCollection);
+        db.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection);
+        // What Apple Health measured, a row per day (spec 23). The day itself is the key, so there
+        // is nothing more to index.
+        db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection);
 
         entriesCollection.EnsureIndex(x => x.Date);
+        workoutSessionsCollection.EnsureIndex(x => x.Date);
         wishlistCollection.EnsureIndex(x => x.Date);
         financeCollection.EnsureIndex(x => x.Date);
         transfersCollection.EnsureIndex(x => x.Date);
@@ -206,7 +216,13 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         }
     }
 
-    public void ExportTo(string destinationPath, string password)
+    public void ExportTo(string destinationPath, string password) =>
+        Export(destinationPath, password, forCloud: false);
+
+    public void ExportForCloudTo(string destinationPath, string password) =>
+        Export(destinationPath, password, forCloud: true);
+
+    private void Export(string destinationPath, string password, bool forCloud)
     {
         if (string.IsNullOrEmpty(password))
         {
@@ -222,7 +238,7 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         // Outside the lock on purpose: the copy is seconds on a large diary, and a reader that arrives
         // meanwhile should read, not wait. LiteDB serialises the two on its own.
         using var destination = new LiteDatabase(new ConnectionString { Filename = destinationPath, Password = password });
-        EncryptedLiteDatabaseFactory.CopyAllCollections(source, destination);
+        EncryptedLiteDatabaseFactory.CopyAllCollections(source, destination, forCloud);
     }
 
     public void ReplaceDatabaseFile(string candidatePath)

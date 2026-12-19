@@ -195,6 +195,23 @@ public class CloudRecoveryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task TheCopy_HoldsNothingAppleHealthGave()
+    {
+        // App Review 5.1.3(ii): no personal health information in iCloud (spec 23, D2).
+        using var db = NewDatabase("запис");
+        db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection)
+            .Insert(new HealthDay { Id = 20261109, SleepHours = 7.5, Steps = 8200 });
+        var (service, _, _) = Build(db);
+
+        (await service.EnableAsync()).Should().Be(CloudRecoveryOutcome.Success);
+
+        using var copy = new LiteDatabase(new ConnectionString { Filename = Path.Combine(_dir, "cloud", "diarion-recovery.db"), Password = Key });
+        copy.GetCollectionNames().Should().NotContain(DatabaseConstants.HealthDaysCollection);
+        copy.GetCollection<DiaryEntry>(DatabaseConstants.EntriesCollection).Count().Should().Be(1);
+        db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection).Count().Should().Be(1, "the diary itself keeps them");
+    }
+
+    [Fact]
     public async Task Copy_WhenICloudIsSignedOut_ReportsUnavailable_AndKeepsTheLastDate()
     {
         var last = _clock.GetUtcNow().UtcDateTime.AddDays(-3);

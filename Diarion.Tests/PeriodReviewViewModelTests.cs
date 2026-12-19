@@ -196,6 +196,57 @@ public class PeriodReviewViewModelTests
     }
 
     [Fact]
+    public async Task Workouts_read_as_a_count_and_as_minutes_each_with_its_change()
+    {
+        var vm = Create(Review(r =>
+        {
+            r.Workouts = new ReviewMetric(4, 3);
+            r.WorkoutMinutes = new ReviewMetric(31, 45);
+        }));
+
+        await vm.LoadDataAsync(Week);
+
+        vm.IsEmpty.Should().BeFalse("a period with workouts in it is worth a review");
+        vm.WorkoutsValue.Should().Be("4");
+        vm.WorkoutsDelta.Should().Be("▲ 1");
+        vm.WorkoutsTone.Should().Be(ReviewTone.Better);
+        vm.WorkoutTimeValue.Should().Be($"31 {AppResources.MinutesShort}");
+        vm.WorkoutTimeDelta.Should().Be($"▼ 14 {AppResources.MinutesShort}");
+        vm.WorkoutTimeTone.Should().Be(ReviewTone.Worse);
+    }
+
+    [Fact]
+    public async Task Workouts_say_so_when_there_are_none_yet_when_they_began_this_period_and_when_nothing_changed()
+    {
+        var never = Create(Review(r => r.DaysWritten = new ReviewMetric(2, 1)));
+        await never.LoadDataAsync(Week);
+        never.WorkoutsValue.Should().Be(AppResources.ReviewNoValue);
+        never.WorkoutsDelta.Should().Be(AppResources.ReviewNoData);
+        never.WorkoutTimeValue.Should().Be(AppResources.ReviewNoValue);
+
+        var began = Create(Review(r =>
+        {
+            r.Workouts = new ReviewMetric(2, null);
+            r.WorkoutMinutes = new ReviewMetric(16, null);
+        }));
+        await began.LoadDataAsync(Week);
+        began.WorkoutsValue.Should().Be("2");
+        began.WorkoutsDelta.Should().Be(AppResources.ReviewNoPrevious);
+        began.WorkoutTimeDelta.Should().Be(AppResources.ReviewNoPrevious);
+
+        var same = Create(Review(r =>
+        {
+            r.DaysWritten = new ReviewMetric(2, 1);
+            r.Workouts = new ReviewMetric(0, 0);
+            r.WorkoutMinutes = new ReviewMetric(0, 0);
+        }));
+        await same.LoadDataAsync(Week);
+        same.WorkoutsValue.Should().Be("0");
+        same.WorkoutsDelta.Should().Be(AppResources.ReviewNoChange);
+        same.WorkoutsTone.Should().Be(ReviewTone.Neutral);
+    }
+
+    [Fact]
     public async Task Both_windows_are_named()
     {
         var vm = Create(Review(r => r.DaysWritten = new ReviewMetric(1, 0)));
@@ -215,6 +266,8 @@ public class PeriodReviewViewModelTests
         public ReviewMetric TasksCompleted = ReviewMetric.None;
         public ReviewMetric TasksTotal = ReviewMetric.None;
         public ReviewMetric Expense = ReviewMetric.None;
+        public ReviewMetric Workouts = ReviewMetric.None;
+        public ReviewMetric WorkoutMinutes = ReviewMetric.None;
         public string TopEmotion = string.Empty;
         public IReadOnlyList<ReviewHabit> Habits = Array.Empty<ReviewHabit>();
 
@@ -232,6 +285,8 @@ public class PeriodReviewViewModelTests
             TasksTotal = TasksTotal,
             Expense = Expense,
             Income = ReviewMetric.None,
+            Workouts = Workouts,
+            WorkoutMinutes = WorkoutMinutes,
             TopEmotion = TopEmotion,
             Habits = Habits
         };

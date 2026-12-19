@@ -1,0 +1,31 @@
+{
+  "kind": "phone-state",
+  "version": 1,
+  "level": "Advanced",
+  "language": "en",
+  "access": "Open",
+  "customWorkouts": [
+    {
+      "id": "3d5f9a10-7c2e-4b61-9e0a-4f1b8c2d6e73",
+      "definitionId": "custom-3d5f9a107c2e4b619e0a4f1b8c2d6e73",
+      "name": "Ранкове",
+      "exercises": ["jumping-jacks", "squat", "plank"],
+      "workSeconds": 40,
+      "restSeconds": 15
+    },
+    {
+      "id": "a84c1e52-0b9d-4f37-8a26-c5d7e9f01b24",
+      "definitionId": "custom-a84c1e520b9d4f378a26c5d7e9f01b24",
+      "name": "No rests",
+      "exercises": ["push-up", "push-up"],
+      "workSeconds": 20,
+      "restSeconds": 0
+    }
+  ],
+  "plan": {
+    "runId": "5b1e7c94-2f6a-4d08-b3c1-9a7e0d2f4c66",
+    "dayIndex": 4,
+    "workoutId": "core",
+    "dueFrom": "2026-12-11"
+  }
+}

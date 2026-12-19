@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  One switch of the settings screen: what it is called, one line on what it does, the switch at the
+  right. The settings had some thirty switches, most of them a bare name ("Бюджети", "Прощаючі
+  серії") that said nothing to someone who had not yet met the feature (owner, 2026-12-12: "не дуже
+  зрозуміло все що там є"). The line under the name is the point of this control; a row without a
+  Note is the exception and has to earn it.
+
+  The switch is the native one and only it takes the press: some of these switches open a system
+  sheet or delete what was gathered, and a row that flips under a thumb resting on its text would
+  do that by accident.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Diarion.Controls.SettingSwitchRow"
+             x:Name="RootView"
+             BackgroundColor="Transparent">
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56" Padding="0,8">
+        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+            <Label Text="{Binding Title, Source={x:Reference RootView}}"
+                   FontSize="15" LineBreakMode="WordWrap"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+            <Label Text="{Binding Note, Source={x:Reference RootView}}"
+                   IsVisible="{Binding HasNote, Source={x:Reference RootView}}"
+                   FontSize="12" LineBreakMode="WordWrap"
+                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+        </VerticalStackLayout>
+
+        <Switch Grid.Column="1" VerticalOptions="Center"
+                IsToggled="{Binding IsToggled, Source={x:Reference RootView}, Mode=TwoWay}"
+                IsEnabled="{Binding IsSwitchEnabled, Source={x:Reference RootView}}"
+                SemanticProperties.Description="{Binding Title, Source={x:Reference RootView}}" />
+    </Grid>
+</ContentView>

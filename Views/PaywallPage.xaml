@@ -30,11 +30,11 @@
                 <Label Text="D" FontFamily="MarckScript" FontSize="56" HorizontalOptions="Center"
                        TextColor="{DynamicResource Theme_Midnight_Snow}" />
 
-                <Label Text="{x:Static localization:AppResources.PaywallTitle}"
+                <Label Text="{Binding Headline}"
                        FontSize="24" FontAttributes="Bold" HorizontalTextAlignment="Center"
                        TextColor="{DynamicResource Theme_Midnight_Snow}" />
 
-                <Label Text="{x:Static localization:AppResources.PaywallSubtitle}"
+                <Label Text="{Binding Subtitle}"
                        FontSize="14" HorizontalTextAlignment="Center" LineHeight="1.2"
                        TextColor="{DynamicResource Theme_Ocean_Dust}" Margin="0,0,0,8" />
 

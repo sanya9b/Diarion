@@ -4,6 +4,8 @@ using System.Linq;
 using Diarion.Models;
 using Diarion.Models.Ai.Reports;
 using Diarion.Models.Reports;
+using Diarion.Models.Workouts;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services.Reports;
 
@@ -13,11 +15,24 @@ namespace Diarion.Services.Reports;
 /// </summary>
 public static class PeriodReviewCalculator
 {
+    /// <param name="workouts">
+    /// Every workout session the diary holds, of any day, or null where workouts are not looked
+    /// at. All of them, not those of the two windows: when the first one was done decides whether
+    /// a window without a workout is a zero or not yet a number.
+    /// </param>
+    /// <param name="sleep">
+    /// Sleep of the window as the day screen shows it, the nights Apple Health measured among the
+    /// typed ones (spec 23, D18), or null to take the snapshot's, which holds the typed alone.
+    /// </param>
+    /// <param name="previousSleep">The same for the window before.</param>
     public static PeriodReview Compare(
         PeriodSnapshot current,
         PeriodSnapshot previous,
         StatsRange range,
-        StatsRange previousRange)
+        StatsRange previousRange,
+        IEnumerable<WorkoutSessionRecord>? workouts = null,
+        SnapshotSleep? sleep = null,
+        SnapshotSleep? previousSleep = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(previous);
@@ -45,6 +60,8 @@ public static class PeriodReviewCalculator
             })
             .ToList();
 
+        var (workoutCount, workoutMinutes) = Workouts(workouts, range, previousRange);
+
         return new PeriodReview
         {
             Range = range,
@@ -52,13 +69,15 @@ public static class PeriodReviewCalculator
             DayCount = range.Days,
             DaysWritten = new ReviewMetric(DaysWritten(current), DaysWritten(previous)),
             Mood = new ReviewMetric(MeanValence(current), MeanValence(previous)),
-            SleepHours = new ReviewMetric(MeanSleepHours(current), MeanSleepHours(previous)),
-            SleepQuality = new ReviewMetric(MeanSleepQuality(current), MeanSleepQuality(previous)),
+            SleepHours = new ReviewMetric(MeanSleepHours(sleep ?? current.Sleep), MeanSleepHours(previousSleep ?? previous.Sleep)),
+            SleepQuality = new ReviewMetric(MeanSleepQuality(sleep ?? current.Sleep), MeanSleepQuality(previousSleep ?? previous.Sleep)),
             HabitCompletion = new ReviewMetric(HabitCompletion(current), HabitCompletion(previous)),
             TasksCompleted = new ReviewMetric(TasksCompleted(current), TasksCompleted(previous)),
             TasksTotal = new ReviewMetric(TasksTotal(current), TasksTotal(previous)),
             Expense = new ReviewMetric(Expense(current), Expense(previous)),
             Income = new ReviewMetric(Income(current), Income(previous)),
+            Workouts = workoutCount,
+            WorkoutMinutes = workoutMinutes,
             TopEmotion = current.Mood.TopEmotion ?? string.Empty,
             Habits = habits
         };
@@ -105,11 +124,11 @@ public static class PeriodReviewCalculator
     private static double? MeanValence(PeriodSnapshot snapshot) =>
         Mean(snapshot.Mood.Daily.Select(d => d.Valence));
 
-    private static double? MeanSleepHours(PeriodSnapshot snapshot) =>
-        Mean(snapshot.Sleep.Daily.Select(n => n.Hours));
+    private static double? MeanSleepHours(SnapshotSleep sleep) =>
+        Mean(sleep.Daily.Select(n => n.Hours));
 
-    private static double? MeanSleepQuality(PeriodSnapshot snapshot) =>
-        Mean(snapshot.Sleep.Daily.Select(n => n.Quality));
+    private static double? MeanSleepQuality(SnapshotSleep sleep) =>
+        Mean(sleep.Daily.Select(n => n.Quality));
 
     private static double? Mean(IEnumerable<double?> values)
     {
@@ -147,4 +166,33 @@ public static class PeriodReviewCalculator
 
     private static bool HasMoney(PeriodSnapshot snapshot) =>
         snapshot.Finance.Expense != 0 || snapshot.Finance.Income != 0;
+
+    /// <summary>
+    /// The workouts of the two windows, counted by the calculator of the workouts tab, so the two
+    /// tabs of one screen cannot disagree: only sessions that count as a workout done, minutes
+    /// whole. Unlike sleep or money, a window without a workout is not a gap in the record: a
+    /// workout is recorded by being done. So zero is a number, but only from the day the person
+    /// did a first workout. A window that ended before that day is unknown: "began this week" is
+    /// not "three more than last week".
+    /// </summary>
+    private static (ReviewMetric Count, ReviewMetric Minutes) Workouts(
+        IEnumerable<WorkoutSessionRecord>? sessions, StatsRange range, StatsRange previousRange)
+    {
+        var counted = sessions?.Where(s => s.Counts).ToList();
+        if (counted is null || counted.Count == 0) return (ReviewMetric.None, ReviewMetric.None);
+
+        var first = counted.Min(s => s.Date);
+        var now = Of(counted, range, first);
+        var before = Of(counted, previousRange, first);
+
+        return (new ReviewMetric(now?.Count, before?.Count), new ReviewMetric(now?.Minutes, before?.Minutes));
+    }
+
+    private static (double Count, double Minutes)? Of(List<WorkoutSessionRecord> counted, StatsRange window, DateTime first)
+    {
+        if (first > window.End) return null;
+
+        var stats = WorkoutStatisticsCalculator.Of(counted, window);
+        return (stats.Sessions, WorkoutStatisticsCalculator.WholeMinutes(stats.ActiveSeconds));
+    }
 }

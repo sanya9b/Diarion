@@ -41,8 +41,7 @@ public class TourServiceTests
         steps.Select(s => s.Id).Should().Equal(
             TourStepId.SettingsTabs,
             TourStepId.SettingsBlocks,
-            TourStepId.SettingsPrompts,
-            TourStepId.SettingsSave);
+            TourStepId.SettingsPrompts);
     }
 
     [Theory]

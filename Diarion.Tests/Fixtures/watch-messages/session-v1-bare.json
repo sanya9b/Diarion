@@ -1,0 +1,15 @@
+{
+  "kind": "workout-session",
+  "version": 1,
+  "id": "0B7A51D2-93C4-4F0E-8A6D-2E19C7F4B350",
+  "workoutId": "core",
+  "level": "Beginner",
+  "startedAt": 1796855400000,
+  "endedAt": 1796855640000,
+  "localDate": "2026-12-09",
+  "plannedSeconds": 420,
+  "activeSeconds": 232,
+  "exercisesPlanned": 10,
+  "exercisesDone": 5,
+  "outcome": "EndedEarly"
+}

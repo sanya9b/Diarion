@@ -1,13 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Diarion.Services;
 using Diarion.Services.Database;
-using Diarion.Core.Services;
 using Diarion.Services.Ai.Reports;
 using Diarion.Services.Backup;
 using Diarion.Services.Store;
 using Diarion.Services.Widgets;
+using Diarion.Services.Workouts;
 using Diarion.ViewModels;
 using Diarion.ViewModels.Statistics;
+using Diarion.ViewModels.Workouts;
 using Diarion.Views;
 
 namespace Diarion.Extensions;
@@ -31,6 +32,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IEntitlementStore, SecureStorageEntitlementStore>();
         services.AddSingleton<IInstallEvidence, MauiInstallEvidence>();
+        // The news of a release, told once on the home screen to someone who had the app before it.
+        services.AddSingleton<Diarion.Services.WhatsNew.IWhatsNewStore, MauiWhatsNewStore>();
+        services.AddSingleton<Diarion.Services.WhatsNew.IWhatsNewService, Diarion.Services.WhatsNew.WhatsNewService>();
 #if IOS
         services.AddSingleton<IStoreClient, StoreKitClient>();
 #else
@@ -40,6 +44,12 @@ public static class ServiceCollectionExtensions
         // DIARION_FAKE_STORE=new|legacy: a pretend store for working on the paywall where no store
         // exists (Windows). Debug builds only; Release cannot even see the type.
         DebugStoreOverrides.Apply(services);
+        // DIARION_SANDBOX_WHATSNEW=1: a sandbox run is told the news of the release as if it had
+        // just updated, whatever its preferences say. The later registration is the one resolved.
+        if (DebugSandbox.ShowsWhatsNew)
+        {
+            services.AddSingleton<Diarion.Services.WhatsNew.IWhatsNewService, DebugPendingWhatsNew>();
+        }
 #endif
         services.AddSingleton<IExternalLinkService, MauiExternalLinkService>();
         services.AddSingleton<PaywallPresenter>();
@@ -73,6 +83,30 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICycleLogService, CycleLogService>();
         services.AddSingleton<ICalendarService, CalendarService>();
         services.AddSingleton<IStatisticsService, StatisticsService>();
+        // Spec 23: what Apple Health measured, a row per day. The correlations read it from here.
+        services.AddSingleton<Diarion.Services.Health.IHealthDayStore, Diarion.Services.Health.HealthDayStore>();
+        // The measured nights as the day screen shows them, each with its score: the day screen,
+        // the sleep statistics and the period review count the same night (spec 23, D18 and D19).
+        services.AddSingleton<Diarion.Services.Health.IMeasuredSleep, Diarion.Services.Health.MeasuredSleep>();
+        // Sleep and steps come into it from Health, a switch per metric, where there is a Health:
+        // the HEALTHKIT symbol is the iPhone build's (Diarion.csproj), everywhere else the source
+        // is empty and the card in Profile is not shown.
+#if IOS && HEALTHKIT
+        services.AddSingleton<Diarion.Services.Health.IHealthMetricsSource, IosHealthMetricsSource>();
+#else
+        services.AddSingleton<Diarion.Services.Health.IHealthMetricsSource, Diarion.Services.Health.NullHealthMetricsSource>();
+#endif
+        services.AddSingleton<Diarion.Services.Health.IHealthConsentStore, PreferencesHealthConsentStore>();
+#if DEBUG
+        // A sandbox run can ask for a made-up Health, to look at the card where there is none. The
+        // later registration is the one that is resolved.
+        if (DebugSandbox.FakesHealth)
+        {
+            services.AddSingleton<Diarion.Services.Health.IHealthMetricsSource, DebugHealthMetricsSource>();
+            services.AddSingleton<Diarion.Services.Health.IHealthConsentStore, Diarion.Services.Health.InMemoryHealthConsentStore>();
+        }
+#endif
+        services.AddSingleton<Diarion.Services.Health.IHealthSyncService, Diarion.Services.Health.HealthSyncService>();
         services.AddSingleton<ICorrelationService, CorrelationService>();
         services.AddSingleton<IMenuConfigurationService, MenuConfigurationService>();
         services.AddSingleton<IOnboardingModuleService, OnboardingModuleService>();
@@ -105,7 +139,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IExportService, ExportService>();
         services.AddSingleton<INavigationService, MauiNavigationService>();
         services.AddSingleton<IDialogService, MauiDialogService>();
-        services.AddSingleton<IHealthDataService, HealthDataService>();
         services.AddSingleton<IFileSystemService, MauiFileSystemService>();
         services.AddSingleton<IShareService, MauiShareService>();
         // Rating request (growth, 2026-11-13): the policy is shared, the sheet is iOS-only for now.
@@ -139,6 +172,74 @@ public static class ServiceCollectionExtensions
         // The local review tab: the same snapshot, twice, compared on the device. No network, no model.
         services.AddSingleton<Diarion.Services.Reports.IPeriodReviewService, Diarion.Services.Reports.PeriodReviewService>();
 
+        // Workouts (spec 22). The catalogue is a file inside the app, read and checked once; the
+        // timeline builder is a pure function of it.
+        services.AddSingleton<IWorkoutCatalog>(_ => WorkoutCatalog.LoadEmbedded());
+        services.AddSingleton<WorkoutTimelineBuilder>();
+        // Session records, built workouts and runs of plans, with the streak, the marks and the
+        // offer about the level worked out from them.
+        services.AddSingleton<IWorkoutService, WorkoutService>();
+        // Who may start which workout (R10). The tier is not asked about until phase F.
+        services.AddSingleton(WorkoutAccessPolicy.Current);
+#if DEBUG
+        // DIARION_FAKE_PLUS=1: the tier rule on, for working on the showcase and the Plus screen.
+        DebugStoreOverrides.ApplyWorkoutPolicy(services);
+#endif
+        services.AddSingleton<IWorkoutAccess, WorkoutAccess>();
+        services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
+        // A workout that counts ticks the diary's habit "Physical activity" on its day.
+        services.AddSingleton<IWorkoutHabitMarker, WorkoutHabitMarker>();
+        services.AddSingleton<IWorkoutWidgetSource, WorkoutWidgetSource>();
+        // What the session screen needs from the device: a timer that ticks on the UI thread, a
+        // display that stays on, and the voice with its four signals (R6).
+        services.AddSingleton<IUiTimer, MauiUiTimer>();
+        services.AddSingleton<IScreenAwakeService, MauiScreenAwakeService>();
+        services.AddSingleton<IWorkoutCuePlayer, WorkoutCuePlayer>();
+        // The card a running session keeps on the lock screen and in the Dynamic Island (R14).
+#if IOS
+        services.AddSingleton<IWorkoutLiveActivity, IosWorkoutLiveActivity>();
+#else
+        services.AddSingleton<IWorkoutLiveActivity, NullWorkoutLiveActivity>();
+#endif
+        // The Apple Watch app (R15). Sessions done on the wrist enter the diary through the inbox;
+        // the level, the language and the access rule go the other way. The line itself is iOS only.
+        services.AddSingleton<WatchSessionInbox>();
+        services.AddSingleton<WatchStateSource>();
+        services.AddSingleton<WatchStateCoordinator>();
+#if IOS
+        services.AddSingleton<IosWatchLink>();
+        services.AddSingleton<IWatchStateSink>(provider => provider.GetRequiredService<IosWatchLink>());
+        services.AddSingleton<IWatchPoseSink>(provider => provider.GetRequiredService<IosWatchLink>());
+#else
+        services.AddSingleton<IWatchStateSink, NullWatchStateSink>();
+        services.AddSingleton<IWatchPoseSink, NullWatchPoseSink>();
+#endif
+#if DEBUG
+        // A sandbox run can ask for a made-up watch, to look at what a real one would be sent. The
+        // later registration is the one that is resolved.
+        if (DebugSandbox.FakesWatch)
+        {
+            services.AddSingleton<IWatchPoseSink, DebugWatchPoseSink>();
+        }
+#endif
+        // The films the watch shows between the countdowns of an exercise (spec 22, D12): the
+        // person's own figure, drawn on the phone at the watch's size and kept apart from the
+        // lists' pictures.
+        // A sandbox run keeps them in the sandbox. On Windows the build's number never changes, so
+        // films kept in the app's own cache were handed over again where they should have been
+        // drawn anew, and drawing them anew is what such a run is for (the pack in the watch app).
+        var watchPoses = Path.Combine(DebugSandbox.CacheDirectory ?? FileSystem.CacheDirectory, "watch-poses");
+        services.AddSingleton(provider => new WatchPoses(
+            new ExercisePictureStore(Path.Combine(watchPoses, "pictures"), AppInfo.BuildString),
+            provider.GetRequiredService<IWatchPoseSink>(),
+            provider.GetRequiredService<IWorkoutCatalog>(),
+            watchPoses,
+            AppInfo.BuildString));
+        // The small pictures of exercises in the list before a session: drawn on the phone from the
+        // person's own figure and kept in the cache, never past the build that drew them.
+        services.AddSingleton<IExercisePictureStore>(_ => new ExercisePictureStore(
+            Path.Combine(FileSystem.CacheDirectory, "exercise-pictures"), AppInfo.BuildString));
+
         // Home-screen widgets (spec 20). The widget process never opens the database: the app writes a
         // small snapshot at the privacy level in force and the widgets only read it. Where there are no
         // widgets the publisher says so and the coordinator stays idle.
@@ -165,6 +266,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<HabitsSectionViewModel>();
         services.AddTransient<CycleStatusViewModel>();
         services.AddTransient<QuickNoteViewModel>();
+        services.AddTransient<Diarion.ViewModels.Workouts.WorkoutDayViewModel>();
         services.AddTransient<MainViewModel>();
         services.AddTransient<LockViewModel>();
         services.AddTransient<PinSetupViewModel>();
@@ -187,6 +289,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<FinanceStatsViewModel>();
         services.AddTransient<HabitStatsViewModel>();
         services.AddTransient<CycleStatsViewModel>();
+        services.AddTransient<WorkoutStatsViewModel>();
         services.AddTransient<PeriodReviewViewModel>();
         services.AddTransient<StatisticsViewModel>();
         
@@ -205,7 +308,15 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SnapshotPreviewViewModel>();
         services.AddTransient<ScheduledBackupViewModel>();
         services.AddTransient<CloudRecoveryViewModel>();
+        services.AddTransient<HealthAccessViewModel>();
+        services.AddTransient<HealthDayViewModel>();
         services.AddTransient<RecoveryViewModel>();
+        services.AddTransient<WorkoutsViewModel>();
+        services.AddTransient<WorkoutBuilderViewModel>();
+        services.AddTransient<WorkoutSessionViewModel>();
+        services.AddTransient<WorkoutSummaryViewModel>();
+        services.AddTransient<WorkoutSettingsViewModel>();
+        services.AddTransient<WorkoutPlanViewModel>();
 
         return services;
     }
@@ -237,6 +348,12 @@ public static class ServiceCollectionExtensions
         services.AddTransient<CyclePage>();
         services.AddTransient<SnapshotPreviewPage>();
         services.AddTransient<PaywallPage>();
+        services.AddTransient<WorkoutsPage>();
+        services.AddTransient<WorkoutBuilderPage>();
+        services.AddTransient<WorkoutSessionPage>();
+        services.AddTransient<WorkoutSummaryPage>();
+        services.AddTransient<WorkoutSettingsPage>();
+        services.AddTransient<WorkoutPlanPage>();
 
         return services;
     }

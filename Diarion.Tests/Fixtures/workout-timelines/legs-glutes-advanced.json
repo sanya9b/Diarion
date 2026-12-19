@@ -1,0 +1,24 @@
+{
+  "name": "legs-glutes-advanced",
+  "workout": "legs-glutes",
+  "level": "Advanced",
+  "options": {"warmup": false, "stretch": false},
+  "totalSeconds": 350,
+  "circuitExercises": 7,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "jump-squat", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jump-squat", "start": 10, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "forward-lunges", "start": 50, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "forward-lunges", "start": 60, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "glute-bridge", "start": 100, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "glute-bridge", "start": 110, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "side-lunges", "start": 150, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "side-lunges", "start": 160, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "calf-raises", "start": 200, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "calf-raises", "start": 210, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "reverse-lunges", "start": 250, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "reverse-lunges", "start": 260, "duration": 40},
+    {"kind": "Rest", "part": "Circuit", "exercise": "skater-jumps", "start": 300, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "skater-jumps", "start": 310, "duration": 40}
+  ]
+}

@@ -52,14 +52,17 @@
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Allows you to securely unlock your diary.</string>
-	<!-- Removed for v1 together with the HealthKit entitlement and both localised copies:
-	         <key>NSHealthShareUsageDescription</key>
-	         <string>Used to read sleep data and populate your diary automatically.</string>
-	     Read-only was always the claim — HealthDataService passes an empty share set, so there was
-	     deliberately no NSHealthUpdateUsageDescription to go with it — but the feature had no way
-	     in: ImportSleepDataAsync is bound by no XAML, so nothing in the app could ever call it.
-	     A permission prompt App Review asks about, for a button that does not exist, is a cost with
-	     no matching benefit. Restore this verbatim in the same commit that defines HEALTHKIT. -->
+	<!-- Spec 23: what the system's sheet says when a person switches sleep or steps on in the Apple
+	     Health card of Profile. Goes together with the entitlement and the HEALTHKIT symbol
+	     (ci.yml). -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>Diarion reads the sleep and the steps you switch on, to show them in your day and to find how they go with your mood. They are kept in your diary; Diarion does not send them anywhere.</string>
+	<!-- The phone only reads: every request passes an empty share set, and this string is never
+	     shown. It is here because App Store Connect refuses an upload with the HealthKit
+	     entitlement and without it (ITMS-90683, build 65, 2026-12-10), so it says what is true:
+	     the watch app writes the workouts, the phone writes nothing. -->
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Workouts you do with Diarion on Apple Watch are saved to Health, so that they count in your Activity rings. On iPhone, Diarion only reads Health and writes nothing to it.</string>
 
 	<!-- Export compliance, answered once here instead of by hand on every single build: without
 	     this key App Store Connect stops each upload on the questionnaire.
@@ -77,6 +80,28 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
+	<!-- Scene lifecycle, required by the iOS 27 SDK: an app built with Xcode 27 that does not declare
+	     it is closed by UIKit right after the splash screen. The configuration name is the one MAUI
+	     creates its window for and must stay exactly this; the delegate name is the [Register] name of
+	     Platforms/iOS/SceneDelegate.cs. Multiple scenes stay off: one window, iPhone only. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>__MAUI_DEFAULT_SCENE_CONFIGURATION__</string>
+					<key>UISceneDelegateClassName</key>
+					<string>SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+
 	<!-- The diarion:// scheme the home-screen widgets open the app with (spec 20, D3/R5). A custom
 	     scheme, not a universal link: nothing outside the phone needs to open the app, and the only
 	     code that builds these links lives in this repository (WidgetDeepLink). -->
@@ -91,5 +116,10 @@
 			</array>
 		</dict>
 	</array>
+
+	<!-- The card of a running workout on the lock screen and in the Dynamic Island (spec 22, R14).
+	     Without this key ActivityKit refuses to start one. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

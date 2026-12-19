@@ -140,6 +140,14 @@ public class OnboardingModuleService : IOnboardingModuleService
             Description = AppResources.OnboardingModuleFinanceDescription,
             Group = OnboardingModuleGroup.Section,
             QuickMenuId = "Finance"
+        },
+        new()
+        {
+            Id = MenuConfigurationService.WorkoutsId,
+            Title = AppResources.WorkoutsTitle,
+            Description = AppResources.OnboardingModuleWorkoutsDescription,
+            Group = OnboardingModuleGroup.Section,
+            QuickMenuId = MenuConfigurationService.WorkoutsId
         }
     };
 

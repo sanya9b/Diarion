@@ -8,6 +8,7 @@ using Diarion.Resources.Localization;
 using Diarion.Services;
 using Diarion.Services.Database;
 using Diarion.Services.Widgets;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using Xunit;
 
@@ -258,5 +259,70 @@ public class WidgetSnapshotServiceTests : IDisposable
         WidgetSnapshotJson.Serialize(counts).Should().Contain("\"theme\":{\"name\":\"Pink\"");
 
         (await _service.BuildAsync(_today, WidgetPrivacyLevel.Counts)).Theme.Should().BeNull();
+    }
+
+    // ---- The workout section (spec 22, R13) --------------------------------------------------------
+
+    private sealed class WorkoutSection : IWorkoutWidgetSource
+    {
+        public bool? AskedWithText { get; private set; }
+
+        public bool Fails { get; init; }
+
+        public Task<WidgetWorkout> BuildAsync(DateTime today, bool withText)
+        {
+            AskedWithText = withText;
+            if (Fails) throw new InvalidOperationException("no catalogue");
+
+            return Task.FromResult(new WidgetWorkout
+            {
+                State = WidgetWorkoutStates.Idle, Caption = "c", Title = "t", Hint = "h", StreakDays = 0, StreakLabel = "s"
+            });
+        }
+    }
+
+    [Fact]
+    public async Task Workout_section_is_absent_without_its_source()
+    {
+        (await _service.BuildAsync(_today, WidgetPrivacyLevel.WithText)).Workout.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(WidgetPrivacyLevel.Counts, false)]
+    [InlineData(WidgetPrivacyLevel.WithText, true)]
+    public async Task Workout_section_rides_at_the_data_levels_and_is_told_which(WidgetPrivacyLevel level, bool withText)
+    {
+        var section = new WorkoutSection();
+        var service = new WidgetSnapshotService(_diary, _todos, _habits, workouts: section);
+
+        var snapshot = await service.BuildAsync(_today, level);
+
+        snapshot.Workout!.Title.Should().Be("t");
+        section.AskedWithText.Should().Be(withText);
+    }
+
+    [Fact]
+    public async Task Workout_section_is_not_even_asked_for_at_the_button_only_level()
+    {
+        var section = new WorkoutSection();
+        var service = new WidgetSnapshotService(_diary, _todos, _habits, workouts: section);
+
+        var snapshot = await service.BuildAsync(_today, WidgetPrivacyLevel.ButtonOnly);
+
+        snapshot.Workout.Should().BeNull();
+        section.AskedWithText.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_failing_workout_section_costs_the_snapshot_that_section_only()
+    {
+        await SeedDayAsync();
+        var service = new WidgetSnapshotService(_diary, _todos, _habits, workouts: new WorkoutSection { Fails = true });
+
+        var snapshot = await service.BuildAsync(_today, WidgetPrivacyLevel.Counts);
+
+        snapshot.Workout.Should().BeNull();
+        snapshot.Tasks!.Total.Should().Be(2, "the other widgets draw as before");
+        snapshot.Habits.Should().NotBeNull();
     }
 }

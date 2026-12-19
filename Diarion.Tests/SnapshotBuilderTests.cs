@@ -50,6 +50,7 @@ public class SnapshotBuilderTests
         _statistics.Setup(s => s.GetFinanceStatisticsAsync(It.IsAny<StatsRange>(), It.IsAny<Guid?>()))
             .ReturnsAsync(() => _finance);
 
+        _correlations.Setup(c => c.DiaryOnly).Returns(() => _correlations.Object);
         _correlations.Setup(c => c.GetMoodCorrelationsAsync(It.IsAny<StatsRange>(), 0))
             .ReturnsAsync(() => _sameDay);
         _correlations.Setup(c => c.GetMoodCorrelationsAsync(It.IsAny<StatsRange>(), 1))
@@ -84,6 +85,17 @@ public class SnapshotBuilderTests
         var entry = new DiaryEntry { Date = date };
         configure(entry);
         _entries.Add(entry);
+    }
+
+    [Fact]
+    public async Task The_snapshot_reads_the_typed_nights_and_never_sleep_as_the_day_screen_shows_it()
+    {
+        // Sleep as the day screen shows it holds the nights Apple Health measured (spec 23, D18).
+        // The snapshot is what the cloud report sends: it reads the typed nights and nothing else.
+        await BuildAsync();
+
+        _statistics.Verify(s => s.GetSleepStatisticsAsync(It.IsAny<StatsRange>()), Times.Once);
+        _statistics.Verify(s => s.GetShownSleepStatisticsAsync(It.IsAny<StatsRange>()), Times.Never);
     }
 
     [Fact]

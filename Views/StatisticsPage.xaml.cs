@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,6 +20,7 @@ public partial class StatisticsPage : ContentPage
         _viewModel = viewModel;
         _shareService = shareService;
         BindingContext = viewModel;
+        viewModel.PropertyChanged += OnViewModelChanged;
 
         TourOverlay.AnchorResolver = AnchorFor;
         TourOverlay.PrepareStepAsync = PrepareTourStepAsync;
@@ -36,10 +38,31 @@ public partial class StatisticsPage : ContentPage
             await _viewModel.RefreshCycleTabAvailabilityAsync();
             await _viewModel.LoadStatisticsAsync();
 
+            // A tab chosen from elsewhere while the page was not yet laid out (see RevealTab).
+            RevealTab();
+
             // After loading, not before: two of the four steps point at cards that only exist once there
             // is something to put in them.
             await _viewModel.Tour.StartAsync(TourId.Statistics);
         });
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(StatisticsViewModel.SelectedTab)) RevealTab();
+    }
+
+    /// <summary>
+    /// The tab in force, in view. The strip of tabs runs off the edge of the page, and a tab can be
+    /// chosen from elsewhere: the workouts module sends a person to its tab, the last of the strip,
+    /// and with the strip left at its beginning the page looked as if no tab was chosen. A tab that
+    /// is in view stays where it is, and nothing is animated: the strip is simply where it should be.
+    /// </summary>
+    private void RevealTab()
+    {
+        if (_viewModel.SelectedTab is not { } tab || !_viewModel.Tabs.Contains(tab)) return;
+
+        TabsList.ScrollTo(tab, position: ScrollToPosition.MakeVisible, animate: false);
     }
 
     /// <summary>

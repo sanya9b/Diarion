@@ -148,6 +148,12 @@ public class TourService : ITourService
         }
     };
 
+    /// <remarks>
+    /// Three steps since 2026-12-12. The fourth pointed at the Save button and warned that leaving
+    /// without it kept the old settings; the button is gone, every change is kept as it is made,
+    /// and the first step says so. No version bump: a removed warning is not a step worth showing
+    /// again to someone who has seen the guide.
+    /// </remarks>
     private static List<TourStep> SettingsSteps() => new()
     {
         new()
@@ -167,12 +173,6 @@ public class TourService : ITourService
             Id = TourStepId.SettingsPrompts,
             Title = AppResources.TourSettingsPromptsTitle,
             Body = AppResources.TourSettingsPromptsText
-        },
-        new()
-        {
-            Id = TourStepId.SettingsSave,
-            Title = AppResources.TourSettingsSaveTitle,
-            Body = AppResources.TourSettingsSaveText
         }
     };
 

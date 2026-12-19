@@ -48,7 +48,8 @@ public partial class SleepStatsViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var sleepStats = await _statisticsService.GetSleepStatisticsAsync(range);
+            // As the day screen shows it: the nights Apple Health measured among the typed ones.
+            var sleepStats = await _statisticsService.GetShownSleepStatisticsAsync(range);
             
             // Check if there's any actual sleep data > 0
             if (!sleepStats.DailyData.Any(x => x.Duration.TotalHours > 0))

@@ -5,6 +5,7 @@ using Diarion.Models;
 using Diarion.Services;
 using Diarion.Services.Database;
 using Diarion.Services.Store;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -58,6 +59,33 @@ public class ReminderAccessCoordinatorTests
         _notifications.Verify(n => n.CancelHabitReminder(_weeklyHabit.Id), Times.Once);
         _notifications.Verify(n => n.CancelHabitReminder(_tracker.Id), Times.Once);
         _notifications.Verify(n => n.ScheduleDailyJournalReminder(It.IsAny<TimeSpan>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Going_read_only_cancels_the_reminders_of_the_training_plan()
+    {
+        var coordinator = Create(new FixedEntitlementService(Subscribed));
+        await coordinator.StartAsync();
+
+        await coordinator.ApplyAsync(AccessState.ReadOnly);
+
+        _notifications.Verify(n => n.CancelWorkoutReminders(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Access_returning_places_the_reminders_of_the_training_plan_again()
+    {
+        var workouts = new Mock<IWorkoutReminderService>();
+        workouts.Setup(w => w.RefreshAsync()).Returns(Task.CompletedTask);
+        var coordinator = new ReminderAccessCoordinator(
+            new FixedEntitlementService(AccessState.ReadOnly), _notifications.Object, _profiles.Object, _habits.Object, _store,
+            workouts.Object);
+        await coordinator.StartAsync();
+        workouts.Verify(w => w.RefreshAsync(), Times.Never);
+
+        await coordinator.ApplyAsync(Subscribed);
+
+        workouts.Verify(w => w.RefreshAsync(), Times.Once);
     }
 
     [Fact]
@@ -176,6 +204,30 @@ public class AccessAwareNotificationServiceTests
 
         _inner.Verify(n => n.ScheduleDailyJournalReminder(It.IsAny<TimeSpan>()), Times.Never);
         _inner.Verify(n => n.ScheduleHabitReminder(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<IReadOnlyList<int>?>()), Times.Never);
+    }
+
+    [Fact]
+    public void Read_only_places_no_workout_reminder_and_takes_away_the_ones_there()
+    {
+        var service = Create();
+
+        service.ScheduleWorkoutReminders("Time to work out", "Today by the plan", [DateTime.Today.AddDays(1)]);
+
+        _inner.Verify(n => n.ScheduleWorkoutReminders(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<DateTime>>()), Times.Never);
+        _inner.Verify(n => n.CancelWorkoutReminders(), Times.Once);
+    }
+
+    [Fact]
+    public void Writable_passes_workout_reminders_through()
+    {
+        _entitlements.Set(AccessState.LegacyUntil(DateTime.MaxValue));
+        var service = Create();
+        IReadOnlyList<DateTime> moments = [DateTime.Today.AddDays(1)];
+
+        service.ScheduleWorkoutReminders("Time to work out", "Today by the plan", moments);
+
+        _inner.Verify(n => n.ScheduleWorkoutReminders("Time to work out", "Today by the plan", moments), Times.Once);
+        _inner.Verify(n => n.CancelWorkoutReminders(), Times.Never);
     }
 
     [Fact]

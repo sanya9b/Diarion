@@ -103,6 +103,59 @@ public partial class UserProfile : ObservableObject
     // IsAiEnabled and IsWifiOnlyModelDownload lived here for the on-device AI, removed 2026-10-21. Older
     // profiles still carry the two fields; LiteDB ignores fields the class no longer has.
 
+    // Тренування (спека 22). Кожне поле має типове значення, правильне й для профілю, записаного
+    // до появи модуля: оновлення не потребує міграції.
+
+    /// <summary>
+    /// The pace of a session (spec 22, D2). Beginner until the person says otherwise: a first
+    /// session that is too easy costs two taps on "easy", one that is too hard can cost a knee.
+    /// </summary>
+    [ObservableProperty] private Workouts.WorkoutLevel _workoutLevel = Workouts.WorkoutLevel.Beginner;
+
+    /// <summary>
+    /// The workout last chosen on the module's screen (owner, 2026-12-08: more programs than the
+    /// classic circuit). Null until the person picks one: the screen then shows its first.
+    /// </summary>
+    [ObservableProperty] private string? _workoutId;
+
+    // Розминка й розтяжка (D3): вибір запам'ятовується.
+    [ObservableProperty] private bool _isWorkoutWarmupEnabled;
+    [ObservableProperty] private bool _isWorkoutStretchEnabled;
+
+    // Голос і сигнали (D4) вимикаються окремо.
+    [ObservableProperty] private bool _isWorkoutVoiceEnabled = true;
+    [ObservableProperty] private bool _isWorkoutSoundsEnabled = true;
+
+    // Одне нагадування на день тренування (D8).
+    [ObservableProperty] private bool _isWorkoutReminderEnabled;
+    [ObservableProperty] private TimeSpan _workoutReminderTime = new(18, 0, 0);
+
+    // Блок «Тренування» на екрані дня (D8, R11). Як і решта блоків, типово показаний: значення
+    // в ініціалізаторі дістається і профілям, збереженим до появи поля.
+    [ObservableProperty] private bool _isWorkoutBlockVisible = true;
+
+    /// <summary>
+    /// When the person agreed to the health notice shown before the first session (spec 22, D16);
+    /// null until then, which is also what every older profile reads as.
+    /// </summary>
+    [ObservableProperty] private DateTime? _workoutDisclaimerAcceptedAt;
+
+    /// <summary>
+    /// The figure the person chose (spec 22, D17); null is "not chosen", and then
+    /// <see cref="GetWorkoutFigure"/> answers from the gender above.
+    /// </summary>
+    [ObservableProperty] private Workouts.ExerciseFigure? _workoutFigure;
+
+    /// <summary>
+    /// The four colours of the figure as "#RRGGBB"; null is "not chosen", and the figure keeps the
+    /// colour its model carries. They follow no theme and go nowhere but this profile. Null rather
+    /// than an empty string because that is what LiteDB hands back for an empty string anyway.
+    /// </summary>
+    [ObservableProperty] private string? _workoutSkinColor;
+    [ObservableProperty] private string? _workoutHairColor;
+    [ObservableProperty] private string? _workoutShirtColor;
+    [ObservableProperty] private string? _workoutShortsColor;
+
     // Сортування меню
     [ObservableProperty] private System.Collections.Generic.List<string>? _quickMenuOrder;
 
@@ -162,6 +215,17 @@ public partial class UserProfile : ObservableObject
         => string.IsNullOrWhiteSpace(CurrencyCode)
             ? Services.MoneyFormatter.DeviceDefaultCode()
             : CurrencyCode;
+
+    /// <summary>The figure that shows the exercises: the chosen one, or the one the gender gives (spec 22, D17).</summary>
+    public Workouts.ExerciseFigure GetWorkoutFigure()
+        => WorkoutFigure ?? Workouts.FigureAppearance.DefaultFigure(Gender);
+
+    /// <summary>What a session starts with unless the person changes it on the screen before the start.</summary>
+    public Workouts.WorkoutOptions GetWorkoutOptions() => new()
+    {
+        Warmup = IsWorkoutWarmupEnabled,
+        Stretch = IsWorkoutStretchEnabled
+    };
 
     public int GetNormalizedCycleLength()
     {

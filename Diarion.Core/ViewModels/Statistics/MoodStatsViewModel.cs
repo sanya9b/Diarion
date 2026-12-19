@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Diarion.Models;
 using Diarion.Resources.Localization;
 using Diarion.Services;
+using Diarion.Services.Health;
 using Diarion.ViewModels;
 
 namespace Diarion.ViewModels.Statistics;
@@ -13,6 +16,8 @@ public partial class MoodStatsViewModel : ObservableObject
 {
     private readonly IStatisticsService _statisticsService;
     private readonly ICorrelationService _correlationService;
+    private readonly IHealthSyncService? _health;
+    private readonly INavigationService? _navigation;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -95,6 +100,26 @@ public partial class MoodStatsViewModel : ObservableObject
 
     public bool HasInsightProgress => !string.IsNullOrEmpty(InsightProgressText);
 
+    /// <summary>
+    /// Under "too few days yet": sleep and steps can come from Apple Health, which fills the days
+    /// without any typing (spec 23, D1). Only where there is a Health and a switch is still off,
+    /// and never beside "compared, nothing held": more days are not what that state is short of.
+    /// </summary>
+    [ObservableProperty]
+    private bool _showHealthHint;
+
+    private bool HealthCanAddDays =>
+        _health is { IsAvailable: true }
+        && !(_health.IsEnabled(HealthMetric.Sleep) && _health.IsEnabled(HealthMetric.Steps));
+
+    /// <summary>The hint leads to the settings, straight to the card with the two switches.</summary>
+    [RelayCommand]
+    private Task OpenHealthAccessAsync() =>
+        _navigation?.NavigateToAsync(
+            "//ProfilePage",
+            new Dictionary<string, object> { [HealthAccessViewModel.RouteParameter] = HealthAccessViewModel.RouteValue })
+        ?? Task.CompletedTask;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMoodTrend))]
     private System.Collections.ObjectModel.ObservableCollection<MoodTrendPoint> _moodTrend = new();
@@ -125,10 +150,16 @@ public partial class MoodStatsViewModel : ObservableObject
     /// <summary>Show the heatmap only for windows of at least ~a month with some logged mood.</summary>
     public bool HasMoodCalendar => MoodCalendar.Count >= 28 && MoodCalendar.Any(d => d.HasData);
 
-    public MoodStatsViewModel(IStatisticsService statisticsService, ICorrelationService correlationService)
+    public MoodStatsViewModel(
+        IStatisticsService statisticsService,
+        ICorrelationService correlationService,
+        IHealthSyncService? health = null,
+        INavigationService? navigation = null)
     {
         _statisticsService = statisticsService;
         _correlationService = correlationService;
+        _health = health;
+        _navigation = navigation;
     }
 
     /// <summary>
@@ -155,6 +186,7 @@ public partial class MoodStatsViewModel : ObservableObject
                 AppResources.StatsHypothesesCheckedFormat, correlations.Count, items.Count);
             InsightProgressText = string.Empty;
             InsightProgressHint = string.Empty;
+            ShowHealthHint = false;
             return;
         }
 
@@ -167,6 +199,7 @@ public partial class MoodStatsViewModel : ObservableObject
             InsightProgressText = AppResources.StatsNoHypothesisHolds;
             InsightProgressHint = string.Format(
                 AppResources.StatsNoHypothesisHoldsHintFormat, correlations.Count);
+            ShowHealthHint = false;
             return;
         }
 
@@ -178,6 +211,7 @@ public partial class MoodStatsViewModel : ObservableObject
             Math.Min(readiness.PairedDays, readiness.RequiredDays),
             readiness.RequiredDays);
         InsightProgressHint = AppResources.StatsInsightProgressHint;
+        ShowHealthHint = HealthCanAddDays;
     }
 
     /// <summary>
@@ -244,6 +278,7 @@ public partial class MoodStatsViewModel : ObservableObject
                 InsightProgressText = string.Format(
                     AppResources.StatsInsightProgressFormat, 0, CorrelationService.MinSampleSize);
                 InsightProgressHint = AppResources.StatsInsightProgressHint;
+                ShowHealthHint = HealthCanAddDays;
                 TopEmotionText = AppResources.EmotionNone;
                 TopEmotionShareText = string.Empty;
                 EntriesCountText = "0";

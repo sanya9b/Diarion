@@ -26,7 +26,7 @@ public partial class App : Application
         using var _ = StartupTrace.Measure("App..ctor");
 
         // Відновлюємо мову з налаштувань
-        var savedLanguage = Preferences.Get("AppLanguage", string.Empty);
+        var savedLanguage = DebugSandbox.ForcedLanguage ?? Preferences.Get("AppLanguage", string.Empty);
         if (!string.IsNullOrEmpty(savedLanguage))
         {
             var culture = new System.Globalization.CultureInfo(savedLanguage);
@@ -54,6 +54,14 @@ public partial class App : Application
     {
         using var _ = StartupTrace.Measure("App.CreateWindow");
 
+#if DEBUG || FIGURE_CHECK
+        // The simulator run in CI asks for the figure alone (spec 22, R8): see FigureCheck.
+        if (FigureCheck.TryOpen(IPlatformApplication.Current?.Services) is { } figureCheck)
+        {
+            return figureCheck;
+        }
+#endif
+
         // Decide the root page BEFORE first paint. When the app lock is enabled we make LockPage
         // the window root (not a modal pushed after render) so the real content never flashes
         // before unlock. Services come from the app provider — the window Handler isn't attached
@@ -64,12 +72,22 @@ public partial class App : Application
         // before onboarding can complete in this launch, and the access state is restored from the
         // keychain before the first frame (spec 15, R1.2, R2.1).
         var entitlements = services?.GetService<IEntitlementService>();
+        // Resolved here for the same reason: whether this install had the app before this launch
+        // decides if the news of the release is told at all, and a fresh install is marked as told now.
+        services?.GetService<Diarion.Services.WhatsNew.IWhatsNewService>();
         services?.GetService<PaywallPresenter>()?.Start();
         StartReminderCoordinator(services);
+        RefreshWorkoutReminders(services);
         // Widgets (spec 20): subscribes to the saves and publishes the first snapshot of this launch.
         services?.GetService<WidgetSnapshotCoordinator>()?.Start();
         // iCloud recovery (spec 21): follows the saves so the background copy knows there is something new.
         services?.GetService<Diarion.Services.Recovery.CloudRecoveryService>()?.Start();
+#if IOS
+        // The Apple Watch app (spec 22, R15): sessions done on the wrist since the last launch come in now.
+        services?.GetService<Diarion.Services.Workouts.IosWatchLink>()?.Start();
+#endif
+        // What the watch follows the phone in: the level, the language, which workouts may start.
+        services?.GetService<Diarion.Services.Workouts.WatchStateCoordinator>()?.Start();
         var deepLinks = services?.GetService<IDeepLinkService>();
 
         var window = new Window();
@@ -114,11 +132,13 @@ public partial class App : Application
             ClearRetiredAppActions();
             StartScheduledBackup(services);
             StartCloudRecoveryCopy(services);
+            StartHealthSync(services);
             ReportRolledBackMigration(services);
         };
         window.Resumed += async (s, e) =>
         {
             await CheckSecurityAsync(window, coldStart: false);
+            StartHealthSync(services);
         };
 
         return window;
@@ -211,6 +231,16 @@ public partial class App : Application
         _ = Task.Run(coordinator.StartAsync);
     }
 
+    /// <summary>The reminders of the training plan (spec 22, D8) are placed a few ahead, one by
+    /// one; each start of the app places them anew from the plan as it stands. Off the first
+    /// frame's path: it reads the profile and the plan from the database.</summary>
+    private static void RefreshWorkoutReminders(IServiceProvider? services)
+    {
+        var reminders = services?.GetService<Diarion.Services.Workouts.IWorkoutReminderService>();
+        if (reminders is null) return;
+        _ = Task.Run(reminders.RefreshAsync);
+    }
+
     private static void RefreshEntitlements(IEntitlementService? entitlements)
     {
         if (entitlements is null) return;
@@ -270,6 +300,9 @@ public partial class App : Application
         // The home screen is about to be looked at: a snapshot still waiting on its debounce goes out now.
         var coordinator = IPlatformApplication.Current?.Services.GetService<WidgetSnapshotCoordinator>();
         if (coordinator is not null) _ = coordinator.FlushAsync();
+        // The watch may be what is picked up next: it gets the level and the rest as they are now (spec 22, R15).
+        var watch = IPlatformApplication.Current?.Services.GetService<Diarion.Services.Workouts.WatchStateCoordinator>();
+        if (watch is not null) _ = watch.RefreshAsync();
         // Likewise the iCloud copy, if something was written and an hour has passed (spec 21, D3).
         var recovery = IPlatformApplication.Current?.Services.GetService<Diarion.Services.Recovery.ICloudRecoveryService>();
         if (recovery is not null) _ = Task.Run(() => recovery.FlushOnBackgroundAsync());
@@ -365,6 +398,29 @@ public partial class App : Application
         {
             System.Diagnostics.Debug.WriteLine($"iCloud recovery consent failed: {ex}");
         }
+    }
+
+    /// <summary>
+    /// Sleep and steps from Apple Health, for what the person has switched on (spec 23, D12). Read
+    /// when the app comes to the front, because Health is closed to an app while the phone is
+    /// locked; the service itself does nothing when the last reading was a short while ago.
+    /// </summary>
+    private static void StartHealthSync(IServiceProvider? services)
+    {
+        var health = services?.GetService<Diarion.Services.Health.IHealthSyncService>();
+        if (health is null || !health.IsAvailable) return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await health.SyncAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Health sync failed: {ex}");
+            }
+        });
     }
 
     /// <summary>The daily copy, on the same launch hook and after the same pause as the autocopies.</summary>

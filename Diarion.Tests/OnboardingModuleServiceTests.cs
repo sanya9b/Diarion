@@ -124,6 +124,6 @@ public class OnboardingModuleServiceTests
         // so it lands after everything that was chosen.
         profile.QuickMenuOrder!.Should().Equal(
             "Habits", "Notes", "Reading", "Moments", "Deeds", "Wishlist", "Finance",
-            MenuConfigurationService.SearchId);
+            MenuConfigurationService.WorkoutsId, MenuConfigurationService.SearchId);
     }
 }

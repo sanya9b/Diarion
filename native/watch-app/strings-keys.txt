@@ -1,0 +1,57 @@
+# The strings of the phone app's dictionary (AppResources.resx, AppResources.uk.resx) that the watch
+# app shows on its own screens (spec 22, R1): one key a line. scripts/gen-watch-resources.py copies
+# them into the watch app's Localizable.strings at build time, together with the name of every
+# exercise and workout of the catalogue; Diarion.Tests/WatchStringsTests.cs fails when a key listed
+# here is missing from either language, so that the gap shows before the macOS runner is asked.
+#
+# Each is a string the phone app already says in the same place, except WorkoutSessionEnd: the phone
+# has a cross where the watch has a button with a word on it.
+WorkoutsTitle
+WorkoutLevelLabel
+WorkoutLevelBeginner
+WorkoutLevelIntermediate
+WorkoutLevelAdvanced
+WorkoutStartButton
+WorkoutExercisesOne
+WorkoutExercisesFew
+WorkoutExercisesMany
+WorkoutExercisesDoneFormat
+WorkoutSessionGetReady
+WorkoutSessionRest
+WorkoutSessionPaused
+WorkoutSessionNextFormat
+WorkoutSessionSecondSide
+WorkoutSessionPause
+WorkoutSessionResume
+WorkoutSessionSkip
+WorkoutSessionEnd
+WorkoutSessionEndTitle
+WorkoutSessionEndFinish
+WorkoutSessionEndCancel
+WorkoutCueFinished
+WorkoutSummaryDone
+# Health on the watch (spec 22, R16): the screen that asks before the system does, and the readings.
+WatchHealthTitle
+WatchHealthAbout
+HealthConsentContinue
+WatchHealthOffNote
+WatchHeartRateFormat
+WatchCaloriesFormat
+# What the phone's access rule means on the wrist (spec 22, D14): the mark of a workout only Plus
+# starts, and the note that stands where the start button would.
+WorkoutPlusBadge
+WatchNeedsPlus
+WatchReadOnly
+
+# What comes from the phone (spec 22, R15): the caption of the plan's day and the headings of the
+# list once it has more than the ready programs in it.
+WorkoutDayPlanCaption
+WorkoutFilterOwn
+WorkoutsTabPrograms
+# The watch-face complication (spec 22, D15): what the list of complications says it is for. Its
+# name in that list and the word on a face are WorkoutsTitle.
+WatchComplicationAbout
+# What the system's own Health sheet says the app wants; the build also writes these two into
+# InfoPlist.strings as NSHealthShareUsageDescription and NSHealthUpdateUsageDescription.
+HealthShareUsage
+HealthUpdateUsage

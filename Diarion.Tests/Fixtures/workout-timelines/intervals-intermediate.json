@@ -1,0 +1,26 @@
+{
+  "name": "intervals-intermediate",
+  "workout": "intervals-20-10",
+  "level": "Intermediate",
+  "options": {"warmup": false, "stretch": false},
+  "totalSeconds": 240,
+  "circuitExercises": 8,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "jumping-jacks", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jumping-jacks", "start": 10, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "jump-squat", "start": 30, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "jump-squat", "start": 40, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "high-knees", "start": 60, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "high-knees", "start": 70, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "forward-lunges", "start": 90, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "forward-lunges", "start": 100, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "mountain-climbers", "start": 120, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "mountain-climbers", "start": 130, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "push-up", "start": 150, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "push-up", "start": 160, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "plank", "start": 180, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "plank", "start": 190, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "crunches", "start": 210, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "crunches", "start": 220, "duration": 20}
+  ]
+}

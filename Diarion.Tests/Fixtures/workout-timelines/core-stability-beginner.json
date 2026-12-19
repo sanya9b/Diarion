@@ -1,0 +1,20 @@
+{
+  "name": "core-stability-beginner",
+  "workout": "core-stability",
+  "level": "Beginner",
+  "options": {"warmup": false, "stretch": false},
+  "totalSeconds": 190,
+  "circuitExercises": 5,
+  "segments": [
+    {"kind": "Prepare", "part": "Circuit", "exercise": "crunches", "start": 0, "duration": 10},
+    {"kind": "Work", "part": "Circuit", "exercise": "crunches", "start": 10, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "side-plank", "start": 30, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "side-plank", "start": 50, "duration": 20, "switchSideAt": 10},
+    {"kind": "Rest", "part": "Circuit", "exercise": "bird-dog", "start": 70, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "bird-dog", "start": 90, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "glute-bridge", "start": 110, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "glute-bridge", "start": 130, "duration": 20},
+    {"kind": "Rest", "part": "Circuit", "exercise": "leg-raises", "start": 150, "duration": 20},
+    {"kind": "Work", "part": "Circuit", "exercise": "leg-raises", "start": 170, "duration": 20}
+  ]
+}

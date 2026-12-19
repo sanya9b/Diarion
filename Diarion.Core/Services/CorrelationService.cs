@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Services.Health;
+using Diarion.Services.Workouts;
 
 namespace Diarion.Services;
 
@@ -36,6 +38,15 @@ public class CorrelationService : ICorrelationService
         public const string MealsLogged = "MealsLogged";
         public const string TaskCompletion = "TaskCompletion";
         public const string DailySpend = "DailySpend";
+
+        /// <summary>Whether the day had a workout (spec 22, D9).</summary>
+        public const string WorkoutDone = "WorkoutDone";
+
+        /// <summary>How long the day's workouts were, on the days that had one.</summary>
+        public const string WorkoutMinutes = "WorkoutMinutes";
+
+        /// <summary>Steps of the day, as Apple Health counted them (spec 23, D7).</summary>
+        public const string Steps = "Steps";
     }
 
     private readonly IDiaryService _diaryService;
@@ -43,20 +54,36 @@ public class CorrelationService : ICorrelationService
     private readonly IProfileService _profileService;
     private readonly ITodoService _todoService;
     private readonly IFinanceService _financeService;
+    private readonly IWorkoutService _workoutService;
+    private readonly IHealthDayStore? _healthDays;
+    private CorrelationService? _diaryOnly;
 
+    /// <param name="healthDays">
+    /// The days Apple Health gave (spec 23). Without it the engine sees the diary alone, which is
+    /// how it worked before that spec and how <see cref="DiaryOnly"/> works still.
+    /// </param>
     public CorrelationService(
         IDiaryService diaryService,
         ICycleLogService cycleLogService,
         IProfileService profileService,
         ITodoService todoService,
-        IFinanceService financeService)
+        IFinanceService financeService,
+        IWorkoutService workoutService,
+        IHealthDayStore? healthDays = null)
     {
+        _healthDays = healthDays;
         _diaryService = diaryService;
         _cycleLogService = cycleLogService;
         _profileService = profileService;
         _todoService = todoService;
         _financeService = financeService;
+        _workoutService = workoutService;
     }
+
+    public ICorrelationService DiaryOnly => _healthDays is null
+        ? this
+        : _diaryOnly ??= new CorrelationService(
+            _diaryService, _cycleLogService, _profileService, _todoService, _financeService, _workoutService);
 
     /// <summary>
     /// Loads the mood series and every factor series for the window. Shared by the correlation pass
@@ -91,6 +118,8 @@ public class CorrelationService : ICorrelationService
         factors.AddRange(await BuildCycleFactorsAsync(start, range.End));
         factors.AddRange(await BuildTaskFactorAsync(start, range.End));
         factors.AddRange(await BuildSpendFactorAsync(start, range.End));
+        factors.AddRange(await BuildWorkoutFactorsAsync(start, range.End));
+        await AddHealthAsync(factors, entries, start, range.End);
 
         return (moodByDate, factors);
     }
@@ -303,6 +332,125 @@ public class CorrelationService : ICorrelationService
         {
             (Factors.DailySpend, series),
         };
+    }
+
+    /// <summary>
+    /// Two questions about training (spec 22, D9), or nothing when the window holds no workout.
+    ///
+    /// "Was there a workout" is a yes or a no for every day from the first workout ever recorded: from
+    /// then on a day without one is a real "no", and before then the module was simply not in use,
+    /// which is the reasoning of the spending series above.
+    ///
+    /// "How long" is asked only of the days that had a workout. A day off is not a workout of zero
+    /// minutes, and filling the zeros in would make this series a copy of the first one, testing one
+    /// guess twice and charging the other factors for it in the correction.
+    ///
+    /// A workout here is a session that counts as done, the same rule the streak goes by: one broken
+    /// off, or skipped through, is not training.
+    /// </summary>
+    private async Task<List<(string Key, Dictionary<DateTime, double> Values)>> BuildWorkoutFactorsAsync(DateTime start, DateTime end)
+    {
+        var empty = new List<(string, Dictionary<DateTime, double>)>();
+
+        var sessions = await _workoutService.GetSessionsAsync();
+        var counted = sessions?.Where(s => s.Counts).ToList();
+        if (counted is not { Count: > 0 })
+        {
+            return empty;
+        }
+
+        var minutes = counted
+            .Where(s => s.Date >= start.Date && s.Date <= end.Date)
+            .GroupBy(s => s.Date)
+            .ToDictionary(g => g.Key, g => g.Sum(s => s.ActiveSeconds) / 60.0);
+
+        if (minutes.Count == 0)
+        {
+            return empty;
+        }
+
+        var first = counted.Min(s => s.Date);
+        var from = first > start.Date ? first : start.Date;
+
+        var done = new Dictionary<DateTime, double>();
+        for (var d = from; d <= end.Date; d = d.AddDays(1))
+        {
+            done[d] = minutes.ContainsKey(d) ? 1 : 0;
+        }
+
+        return new List<(string, Dictionary<DateTime, double>)>
+        {
+            (Factors.WorkoutDone, done),
+            (Factors.WorkoutMinutes, minutes),
+        };
+    }
+
+    /// <summary>
+    /// What Apple Health measured (spec 23), read from the database and never from Health itself.
+    ///
+    /// Sleep joins the series that are already there (D5, D18): a day whose night the person typed
+    /// keeps the typed one, and the other days take the measured one, counted the way the day
+    /// screen counts it (<see cref="ShownNight"/>): from falling asleep to waking. The stars a
+    /// measured night's score gives (D19) join the sleep quality the same way. One factor each, so
+    /// there are not two hypotheses about the same thing, and its fourteen days fill up sooner.
+    ///
+    /// Steps are a series of their own, of the days that have a count (D7): a day without one is a
+    /// day the phone stayed at home, not a day of standing still.
+    /// </summary>
+    private async Task AddHealthAsync(
+        List<(string Key, Dictionary<DateTime, double> Values)> factors,
+        IReadOnlyList<DiaryEntryStatsDto> entries,
+        DateTime start,
+        DateTime end)
+    {
+        if (_healthDays is null)
+        {
+            return;
+        }
+
+        // Further back than the window: the score of a night looks at the bedtimes before it.
+        var days = await _healthDays.GetRangeAsync(start.AddDays(-SleepScore.BedtimeNights), end);
+        if (days is not { Count: > 0 })
+        {
+            return;
+        }
+
+        var sleep = factors.First(f => f.Key == Factors.SleepDuration).Values;
+        var quality = factors.First(f => f.Key == Factors.SleepQuality).Values;
+        var typed = new Dictionary<DateTime, DiaryEntryStatsDto>();
+        foreach (var e in entries)
+        {
+            typed[e.Date.Date] = e;
+        }
+
+        foreach (var (d, night) in MeasuredSleep.Nights(days, start, end))
+        {
+            typed.TryGetValue(d, out var entry);
+
+            if (!sleep.ContainsKey(d) && ShownNight.Length(entry?.SleepStart, entry?.SleepEnd, night) is { } length)
+            {
+                sleep[d] = length.TotalHours;
+            }
+
+            if (!quality.ContainsKey(d) && night.Stars > 0)
+            {
+                quality[d] = night.Stars;
+            }
+        }
+
+        var steps = new Dictionary<DateTime, double>();
+        foreach (var day in days)
+        {
+            if (day.Steps is { } count && day.Date >= start.Date && day.Date <= end.Date)
+            {
+                steps[day.Date] = count;
+            }
+        }
+
+        if (steps.Count > 0)
+        {
+            factors.Add((Factors.Steps, steps));
+        }
     }
 
     /// <summary>

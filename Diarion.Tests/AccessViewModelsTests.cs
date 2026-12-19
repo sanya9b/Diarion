@@ -5,7 +5,10 @@ using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Messages;
 using Diarion.Resources.Localization;
 using Diarion.Services;
+using Diarion.Services.Health;
 using Diarion.Services.Store;
+using Diarion.Services.WhatsNew;
+using Diarion.Services.Workouts;
 using Diarion.ViewModels;
 using FluentAssertions;
 using Moq;
@@ -173,12 +176,101 @@ public class AccessBannerViewModelTests
 {
     private static readonly DateTime Until = new(2027, 1, 23, 12, 0, 0, DateTimeKind.Utc);
 
+    private static readonly AccessState Subscriber = new(true, AccessTier.Base, AccessSource.Subscription, null, true);
+
     private readonly InMemoryEntitlementStore _keychain = new();
+    private readonly FakeWhatsNew _news = new();
+    private readonly Mock<IHealthSyncService> _health = new();
+    private readonly Mock<INavigationService> _navigation = new();
 
     private AccessBannerViewModel Create(AccessState state, out FixedEntitlementService entitlements)
     {
         entitlements = new FixedEntitlementService(state);
-        return new AccessBannerViewModel(entitlements, _keychain, new InlineDispatcher());
+        return new AccessBannerViewModel(entitlements, _keychain, new InlineDispatcher(), _news, _health.Object, _navigation.Object);
+    }
+
+    /// <summary>The news of a release: nothing to tell unless a test says there is.</summary>
+    private sealed class FakeWhatsNew : IWhatsNewService
+    {
+        public bool IsPending { get; set; }
+
+        public void MarkSeen() => IsPending = false;
+    }
+
+    [Fact]
+    public void Someone_who_had_the_app_is_told_the_news_once_and_Got_it_ends_it()
+    {
+        _news.IsPending = true;
+        var vm = Create(Subscriber, out _);
+        vm.ShowWhatsNew.Should().BeTrue();
+
+        vm.DismissWhatsNewCommand.Execute(null);
+
+        vm.ShowWhatsNew.Should().BeFalse();
+        _news.IsPending.Should().BeFalse("the card is told and does not come back");
+        Create(Subscriber, out _).ShowWhatsNew.Should().BeFalse();
+        _navigation.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Take_a_look_leads_to_the_workouts_and_the_card_is_gone()
+    {
+        _news.IsPending = true;
+        var vm = Create(Subscriber, out _);
+
+        await vm.OpenWhatsNewCommand.ExecuteAsync(null);
+
+        _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.Module, null), Times.Once);
+        vm.ShowWhatsNew.Should().BeFalse();
+        _news.IsPending.Should().BeFalse();
+    }
+
+    [Fact]
+    public void With_no_news_nobody_is_shown_a_card()
+    {
+        Create(Subscriber, out _).ShowWhatsNew.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_read_only_diary_is_told_about_access_and_the_news_waits()
+    {
+        _news.IsPending = true;
+
+        var vm = Create(AccessState.ReadOnly, out var entitlements);
+
+        vm.IsReadOnly.Should().BeTrue();
+        vm.ShowWhatsNew.Should().BeFalse("one thing at the top at a time");
+        _news.IsPending.Should().BeTrue("nothing was told yet");
+
+        entitlements.Set(Subscriber);
+
+        vm.ShowWhatsNew.Should().BeTrue("the banner is out of the way");
+    }
+
+    [Fact]
+    public void A_legacy_user_reads_the_free_months_first_and_the_news_in_the_next_launch()
+    {
+        _news.IsPending = true;
+        var vm = Create(AccessState.LegacyUntil(Until), out var entitlements);
+        vm.ShowLegacyCard.Should().BeTrue();
+        vm.ShowWhatsNew.Should().BeFalse();
+
+        vm.DismissLegacyCardCommand.Execute(null);
+        entitlements.Set(AccessState.LegacyUntil(Until));
+
+        vm.ShowWhatsNew.Should().BeFalse("a card just dismissed is not replaced by another one");
+        Create(AccessState.LegacyUntil(Until), out _).ShowWhatsNew.Should().BeTrue("the next launch tells the news");
+    }
+
+    [Fact]
+    public void The_news_names_the_watch_and_Health_only_where_there_is_a_Health()
+    {
+        _health.SetupGet(h => h.IsAvailable).Returns(true);
+        Create(Subscriber, out _).WhatsNewText.Should().Be(AppResources.WhatsNewText);
+
+        _health.SetupGet(h => h.IsAvailable).Returns(false);
+        Create(Subscriber, out _).WhatsNewText.Should().Be(AppResources.WhatsNewTextNoHealth);
+        AppResources.WhatsNewTextNoHealth.Should().NotContain("Apple");
     }
 
     [Fact]

@@ -154,7 +154,7 @@ public class StatisticsViewModelsTests
     {
         var today = DateTime.Today;
         var statsMock = new Mock<IStatisticsService>();
-        statsMock.Setup(s => s.GetSleepStatisticsAsync(It.IsAny<StatsRange>()))
+        statsMock.Setup(s => s.GetShownSleepStatisticsAsync(It.IsAny<StatsRange>()))
             .ReturnsAsync(new SleepStatistics
             {
                 AverageSleepDuration = TimeSpan.FromHours(7),

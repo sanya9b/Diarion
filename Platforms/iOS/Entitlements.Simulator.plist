@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- For simulator builds only (.github/workflows/ios-simulator.yml passes it as
+	     CodesignEntitlements). No build that reaches a phone or the App Store uses this file.
+
+	     On a phone the provisioning profile gives the app its application identifier and, with it,
+	     a Keychain access group. A simulator build has no profile, and Entitlements.plist is empty
+	     of live keys, so the app had no Keychain at all there: SecureStorage quietly answered
+	     "nothing", IosKeychainKeyProvider read the synced record, got MissingEntitlement and
+	     stopped the launch - correctly, a Keychain that cannot answer is no reason to make a new
+	     database key. The first simulator run on GitHub (2026-12-06) crashed exactly so, three
+	     times, before a single screen.
+
+	     These two keys are what the profile supplies on a device. The prefix expands to nothing
+	     without a profile; the SDK stores the result inside the executable, which is how the
+	     simulator reads entitlements. -->
+	<key>application-identifier</key>
+	<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
+	</array>
+</dict>
+</plist>

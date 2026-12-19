@@ -37,6 +37,19 @@ public class LocalNotificationService : INotificationService
     private const AndroidScheduleMode ReminderScheduleMode = AndroidScheduleMode.InexactAllowWhileIdle;
 
     /// <summary>
+    /// How late a reminder is still shown on Android. The plugin throws away a notification whose
+    /// alarm reaches it later than this after the reminder's time, and its own default is one
+    /// minute. An inexact alarm, though, is by Android's rule delivered anywhere in a window after
+    /// its time: three quarters of the wait, an hour at most, and doze may add some minutes. With
+    /// the default, a reminder on a quiet phone was delivered to the plugin and dropped: seen on
+    /// the emulator on 2026-12-09, where the alarm of a reminder set three minutes ahead came
+    /// 2 min 11 s after its time and showed nothing. An hour and a half covers the window and
+    /// doze; a reminder later than that is stale (the phone was off) and is dropped as before.
+    /// iOS delivers on time and reads none of this.
+    /// </summary>
+    private static readonly TimeSpan ReminderAllowedDelay = TimeSpan.FromMinutes(90);
+
+    /// <summary>
     /// The one place a reminder's timing is described. Shared so the schedule mode cannot drift
     /// between the seven call sites that used to spell this out individually.
     /// </summary>
@@ -45,7 +58,11 @@ public class LocalNotificationService : INotificationService
         var schedule = new NotificationRequestSchedule
         {
             NotifyTime = notifyTime,
-            Android = new AndroidScheduleOptions { ScheduleMode = ReminderScheduleMode }
+            Android = new AndroidScheduleOptions
+            {
+                ScheduleMode = ReminderScheduleMode,
+                AllowedDelay = ReminderAllowedDelay
+            }
         };
 
         if (repeat.HasValue)
@@ -324,6 +341,40 @@ public class LocalNotificationService : INotificationService
             LocalNotificationCenter.Current.Cancel(TaskRuleReminderId(ruleId, slot));
         }
         ForgetSpoken(ruleId, "rule");
+#endif
+    }
+
+    // Fixed ids for the reminders of the training plan (spec 22, D8): one for each moment placed
+    // ahead. Core places ten; the slots leave room for that number to grow a little.
+    private const int WorkoutReminderId = 990500;
+    private const int WorkoutReminderSlots = 16;
+
+    public void ScheduleWorkoutReminders(string title, string text, IReadOnlyList<DateTime> moments)
+    {
+#if ANDROID || IOS || MACCATALYST
+        CancelWorkoutReminders();
+
+        var slot = 0;
+        foreach (var moment in moments.Where(m => m > DateTime.Now).Take(WorkoutReminderSlots))
+        {
+            LocalNotificationCenter.Current.Show(new NotificationRequest
+            {
+                NotificationId = WorkoutReminderId + slot++,
+                Title = title,
+                Description = text,
+                Schedule = At(moment)
+            });
+        }
+#endif
+    }
+
+    public void CancelWorkoutReminders()
+    {
+#if ANDROID || IOS || MACCATALYST
+        for (var slot = 0; slot < WorkoutReminderSlots; slot++)
+        {
+            LocalNotificationCenter.Current.Cancel(WorkoutReminderId + slot);
+        }
 #endif
     }
 

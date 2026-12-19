@@ -23,6 +23,7 @@ public class HomeBlockVisibilityTests
         profile.IsHabitsBlockVisible.Should().BeTrue();
         profile.IsGuidedPromptBlockVisible.Should().BeTrue();
         profile.IsReflectionBlockVisible.Should().BeTrue();
+        profile.IsWorkoutBlockVisible.Should().BeTrue();
     }
 
     [Fact]
@@ -49,5 +50,6 @@ public class HomeBlockVisibilityTests
         profile.IsHabitsBlockVisible.Should().BeTrue();
         profile.IsGuidedPromptBlockVisible.Should().BeTrue();
         profile.IsReflectionBlockVisible.Should().BeTrue();
+        profile.IsWorkoutBlockVisible.Should().BeTrue();
     }
 }

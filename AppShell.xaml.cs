@@ -31,5 +31,11 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("Cycle", typeof(Views.CyclePage));
         Routing.RegisterRoute("Search", typeof(Views.SearchPage));
         Routing.RegisterRoute("SnapshotPreview", typeof(Views.SnapshotPreviewPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Module, typeof(Views.WorkoutsPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Builder, typeof(Views.WorkoutBuilderPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Session, typeof(Views.WorkoutSessionPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Summary, typeof(Views.WorkoutSummaryPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Settings, typeof(Views.WorkoutSettingsPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Plan, typeof(Views.WorkoutPlanPage));
     }
 }

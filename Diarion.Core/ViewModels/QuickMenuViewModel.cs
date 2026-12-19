@@ -55,6 +55,7 @@ public partial class QuickMenuViewModel : ObservableObject
                 case "Habits": item.Command = OpenHabitTrackerCommand; break;
                 case "Wishlist": item.Command = OpenWishlistCommand; break;
                 case "Finance": item.Command = OpenFinanceCommand; break;
+                case MenuConfigurationService.WorkoutsId: item.Command = OpenWorkoutsCommand; break;
             }
 
             _catalogue.Add(item);
@@ -169,6 +170,9 @@ public partial class QuickMenuViewModel : ObservableObject
 
     [RelayCommand]
     private async Task OpenFinanceAsync() => await _navigationService.NavigateToAsync("Finance");
+
+    [RelayCommand]
+    private async Task OpenWorkoutsAsync() => await _navigationService.NavigateToAsync(Services.Workouts.WorkoutRoutes.Module);
 
     [RelayCommand]
     private async Task OpenNotesAsync() => await _navigationService.NavigateToAsync("Notes");

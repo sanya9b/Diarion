@@ -61,6 +61,38 @@ public static class AppIcons
 
     public static Geometry Bars => Parse(BarsPath);
 
+    /// <summary>
+    /// A dumbbell held aslant: a handle, and at each end a tall plate with a shorter one outside it, a
+    /// line between the two. The workouts tile of the home strip and the workouts tab of the statistics.
+    /// Drawn here, taken from no icon set. It took the place of five bare strokes, a bar and four
+    /// plates seen edge on (owner, 2026-12-12: "не дуже файна"); the line between the plates is the
+    /// owner's own touch to the redrawn one.
+    /// </summary>
+    /// <remarks>
+    /// It is a level dumbbell turned by 45 degrees, so its coordinates are rounded. Every round end of a
+    /// plate is two quarter arcs and never one half circle: after rounding, the ends of a half circle
+    /// lie a hair further apart than its diameter, and MAUI then draws an arc that misses them.
+    /// </remarks>
+    public const string DumbbellPath =
+        "M 5.99 10.94 L 13.06 18.01 A 2 2 0 0 1 13.06 20.84 A 2 2 0 0 1 10.23 20.84 L 9.53 20.13 L 8.11 21.55 " +
+        "A 1.5 1.5 0 0 1 5.99 21.55 L 2.45 18.01 A 1.5 1.5 0 0 1 2.45 15.89 L 3.87 14.47 L 3.16 13.77 " +
+        "A 2 2 0 0 1 3.16 10.94 A 2 2 0 0 1 5.99 10.94 Z " +
+        "M 10.94 5.99 L 18.01 13.06 A 2 2 0 0 0 20.84 13.06 A 2 2 0 0 0 20.84 10.23 L 20.13 9.53 L 21.55 8.11 " +
+        "A 1.5 1.5 0 0 0 21.55 5.99 L 18.01 2.45 A 1.5 1.5 0 0 0 15.89 2.45 L 14.47 3.87 L 13.77 3.16 " +
+        "A 2 2 0 0 0 10.94 3.16 A 2 2 0 0 0 10.94 5.99 Z " +
+        "M 9.53 14.47 L 14.47 9.53 M 3.87 14.47 L 9.53 20.13 M 14.47 3.87 L 20.13 9.53";
+
+    public static Geometry Dumbbell => Parse(DumbbellPath);
+
+    /// <summary>A gear, eight teeth around a hub: the way into the settings of the workouts module. Drawn here, taken from no icon set.</summary>
+    public const string GearPath =
+        "M 9.9 5.1 L 10.4 2.6 L 13.6 2.6 L 14.1 5.1 L 15.4 5.6 L 17.4 4.2 L 19.8 6.6 L 18.4 8.6 L 18.9 9.9 L 21.4 10.4 " +
+        "L 21.4 13.6 L 18.9 14.1 L 18.4 15.4 L 19.8 17.4 L 17.4 19.8 L 15.4 18.4 L 14.1 18.9 L 13.6 21.4 L 10.4 21.4 " +
+        "L 9.9 18.9 L 8.6 18.4 L 6.6 19.8 L 4.2 17.4 L 5.6 15.4 L 5.1 14.1 L 2.6 13.6 L 2.6 10.4 L 5.1 9.9 L 5.6 8.6 " +
+        "L 4.2 6.6 L 6.6 4.2 L 8.6 5.6 Z M 9 12 A 3 3 0 1 1 15 12 A 3 3 0 1 1 9 12 Z";
+
+    public static Geometry Gear => Parse(GearPath);
+
     /// <summary>An autumn leaf with its midrib — the streak tile from September to November.</summary>
     public const string LeafPath = "M 5 19 C 5 10.5 10.5 5 19 5 C 19 13.5 13.5 19 5 19 Z M 5 19 L 14 10";
 

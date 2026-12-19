@@ -4,6 +4,7 @@ using Diarion.Models;
 using Diarion.Resources.Icons;
 using FluentAssertions;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Graphics;
 using Xunit;
 
 namespace Diarion.Tests;
@@ -32,6 +33,54 @@ public class AppIconsTests
         geometry.Should().BeOfType<PathGeometry>()
             .Which.Figures.Should().NotBeEmpty($"{name} must draw something");
     }
+
+    [Fact]
+    public void NoArcOfTheDumbbell_SpansMoreThanItsDiameter()
+    {
+        // MAUI does not widen an arc whose ends lie further apart than its diameter: it draws one that
+        // misses both ends. The dumbbell is a turned drawing with rounded coordinates, which put a half
+        // circle exactly there; its round ends are two quarter arcs each for that reason.
+        var geometry = (PathGeometry)AppIcons.Dumbbell;
+
+        foreach (var figure in geometry.Figures)
+        {
+            var from = figure.StartPoint;
+            foreach (var segment in figure.Segments)
+            {
+                if (segment is ArcSegment arc)
+                {
+                    var diameter = 2 * System.Math.Min(arc.Size.Width, arc.Size.Height);
+                    from.Distance(arc.Point).Should().BeLessThanOrEqualTo(diameter + 1e-9,
+                        $"the arc ending at {arc.Point} must fit its own circle");
+                }
+
+                from = EndOf(segment, from);
+            }
+        }
+    }
+
+    [Fact]
+    public void TheDumbbell_IsTwoPlatesASideAHandleAndALineBetweenThePlates()
+    {
+        // Two closed outlines, the pair of plates at each end, and three open strokes: the handle and
+        // the line the owner asked for between the plates of each side (2026-12-12).
+        var figures = ((PathGeometry)AppIcons.Dumbbell).Figures;
+
+        figures.Count(f => f.IsClosed).Should().Be(2);
+        figures.Count(f => !f.IsClosed).Should().Be(3);
+    }
+
+    private static Point EndOf(PathSegment segment, Point from) => segment switch
+    {
+        LineSegment line => line.Point,
+        ArcSegment arc => arc.Point,
+        BezierSegment curve => curve.Point3,
+        QuadraticBezierSegment curve => curve.Point2,
+        PolyLineSegment lines when lines.Points.Count > 0 => lines.Points[^1],
+        PolyBezierSegment curves when curves.Points.Count > 0 => curves.Points[^1],
+        PolyQuadraticBezierSegment curves when curves.Points.Count > 0 => curves.Points[^1],
+        _ => from
+    };
 
     [Fact]
     public void EachRead_HandsOutAFreshGeometry()

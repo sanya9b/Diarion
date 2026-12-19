@@ -41,5 +41,13 @@ public interface INotificationService
     void ScheduleDailyJournalReminder(TimeSpan timeOfDay);
     void CancelDailyJournalReminder();
 
+    /// <summary>
+    /// One reminder per listed moment that a workout of the training plan waits (spec 22, D8).
+    /// They are placed one by one, not as a repeat: a day whose workout is done stays silent, and
+    /// the reminders end with the plan. Replaces the ones placed before.
+    /// </summary>
+    void ScheduleWorkoutReminders(string title, string text, IReadOnlyList<DateTime> moments);
+    void CancelWorkoutReminders();
+
     Task<bool> RequestPermissionsAsync();
 }

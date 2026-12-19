@@ -29,10 +29,14 @@ on:
         description: 'iCloud (spec 21): контейнер iCloud.org.diarion.app у entitlements; профіль застосунку має нести iCloud. Вмикає й віджети.'
         type: boolean
         default: true
+      watch:
+        description: 'Вбудувати застосунок годинника DiarionWatch (спека 22, фаза G). У режимі appstore потрібні ще два профілі: для org.diarion.app.watchkitapp і для його розширення з функцією циферблата, org.diarion.app.watchkitapp.widgets'
+        type: boolean
+        default: false
 
 jobs:
   build:
-    runs-on: macos-26 # .NET 10.0.300 iOS workload (26.5.10301) requires Xcode 26.6
+    runs-on: xcode-27 # macOS 27 image; workload set 10.0.405.1 (iOS 27.2.10029) requires Xcode 27.2
 
     env:
       SIGNED: ${{ inputs.mode == 'appstore' }}
@@ -42,6 +46,9 @@ jobs:
       # Spec 21. Off is the build before the iCloud container: Entitlements.Widgets.plist, the
       # profile without iCloud — the way back if the capability ever blocks a release.
       CLOUD: ${{ inputs.cloud }}
+      # Spec 22, phase G. Off is the build without the watch app: nothing in Diarion.app/Watch
+      # and no third profile — the way back if the watch app ever blocks a release.
+      WATCH: ${{ inputs.watch }}
 
     steps:
     - name: Checkout repository
@@ -61,6 +68,8 @@ jobs:
         IOS_CODESIGN_IDENTITY: ${{ secrets.IOS_CODESIGN_IDENTITY }}
         IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
         IOS_WIDGETS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WIDGETS_PROVISIONING_PROFILE_BASE64 }}
+        IOS_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_PROVISIONING_PROFILE_BASE64 }}
+        IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64 }}
       run: |
         MISSING=0
         for NAME in IOS_P12_BASE64 IOS_P12_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 \
@@ -73,6 +82,14 @@ jobs:
         done
         if [ "$WIDGETS" = "true" ] && [ -z "$IOS_WIDGETS_PROVISIONING_PROFILE_BASE64" ]; then
           echo "::error::Секрет IOS_WIDGETS_PROVISIONING_PROFILE_BASE64 не заданий, а віджети ввімкнено. Див. specs/20, R6."
+          MISSING=1
+        fi
+        if [ "$WATCH" = "true" ] && [ -z "$IOS_WATCH_PROVISIONING_PROFILE_BASE64" ]; then
+          echo "::error::Секрет IOS_WATCH_PROVISIONING_PROFILE_BASE64 не заданий, а застосунок годинника ввімкнено. Див. specs/22, фаза G."
+          MISSING=1
+        fi
+        if [ "$WATCH" = "true" ] && [ -z "$IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64" ]; then
+          echo "::error::Секрет IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64 не заданий, а застосунок годинника ввімкнено: його розширення з функцією циферблата підписується власним профілем. Див. specs/22, D15."
           MISSING=1
         fi
         [ "$MISSING" -eq 0 ] || exit 1
@@ -91,48 +108,60 @@ jobs:
             exit 1;;
         esac
 
-    - name: Select Xcode 26.6
-      # The .NET for iOS workload restored below requires Xcode 26.6, so select it.
+    - name: Select Xcode 27.2
+      # The .NET for iOS workload restored below requires exactly Xcode 27.2, so select it. From
+      # April 2027 App Store Connect takes only builds made with the iOS 27 SDK (altool warning
+      # 90725 on the last Xcode 26.6 upload), which is why this is no longer 26.6.
       run: |
         echo "Installed Xcode versions:"
         ls -d /Applications/Xcode*.app || true
-        # Prefer the canonical alias (Xcode_26.6.app). The patch-suffixed bundle
-        # (Xcode_26.6.0.app) on this runner is missing the macOS SDK that actool needs.
-        if [ -d /Applications/Xcode_26.6.app ]; then
-          XCODE_PATH=/Applications/Xcode_26.6.app
+        # Prefer the canonical alias (Xcode_27.2.app): on the 26.6 image the patch-suffixed bundle
+        # (Xcode_26.6.0.app) was missing the macOS SDK that actool needs.
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          XCODE_PATH=/Applications/Xcode_27.2.app
         else
-          XCODE_PATH=$(ls -d /Applications/Xcode_26.6*.app 2>/dev/null | head -n 1)
+          XCODE_PATH=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -n 1)
         fi
         if [ -z "$XCODE_PATH" ]; then
-          echo "::error::Xcode 26.6 is not installed on this runner. See the list above and pin a matching .NET iOS workload instead."
+          echo "::error::Xcode 27.2 is not installed on this runner. See the list above and pin a matching .NET iOS workload instead."
           exit 1
         fi
         echo "Using Xcode at: $XCODE_PATH"
         sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
-        # DEVELOPER_DIR points at .../Contents/Developer, but MD_APPLE_SDK_ROOT
-        # must point at the .app bundle root itself (not the Developer subfolder).
+        # DEVELOPER_DIR alone tells the iOS workload which Xcode to use. MD_APPLE_SDK_ROOT, which
+        # this step also exported until 2026-12-06, is deprecated: the 27.2 workload warns about
+        # it on every build and .NET 11 ignores it.
         echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
-        echo "MD_APPLE_SDK_ROOT=$XCODE_PATH" >> $GITHUB_ENV
         xcodebuild -version
         # Fail early (with a clear message) if the macOS SDK actool relies on is missing.
         xcrun --sdk macosx --show-sdk-path
+        # The upload step is altool; say so here, in every mode, if a new Xcode ever drops it.
+        xcrun --find altool || echo "::warning::altool is not part of this Xcode; the appstore mode cannot upload."
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: '10.0.300' # Використовуємо поточний SDK, сумісний з iOS workload 26.5
+        dotnet-version: '10.0.404' # SDK, чий набір воркладів несе iOS 27.2 під Xcode 27.2
 
-    # setup-dotnet ставить 10.0.300 поруч із тим, що вже є на образі, а без global.json dotnet бере
-    # найновіший SDK. У жовтні 2026 на образі з'явився 10.0.4xx — і разом із ним набір воркладів
-    # 10.0.401.1 з iOS 27.0, який вимагає Xcode 27, якого на раннері немає. global.json лише тут, а
-    # не в корені: ci.yml на Linux бере «найновіший 10.0.x» і з таким файлом не знайшов би SDK.
-    - name: Pin the .NET SDK band the iOS workload matches
+    # Пара «SDK ↔ Xcode» жорстка: набір воркладів кожного SDK несе iOS-ворклад під рівно одну версію
+    # Xcode (10.0.404 → iOS 27.2.10000 → Xcode 27.2; попередні патчі 10.0.4xx — під 27.0 і 27.1). setup-dotnet ставить SDK
+    # поруч із тим, що вже є на образі, а без global.json dotnet бере найновіший: так у жовтні 2026
+    # збірка зламалась, коли на образі з'явився 10.0.4xx з iOS 27.0 під Xcode, якого на раннері не
+    # було. Тому версія закріплена точно, без переходу на новіший патч. global.json лише тут, а не в
+    # корені: ci.yml на Linux бере «найновіший 10.0.x» і з таким файлом не знайшов би SDK.
+    - name: Pin the .NET SDK the iOS workload matches
       run: |
-        dotnet new globaljson --sdk-version 10.0.300 --roll-forward latestPatch --force
+        dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
         dotnet --version
 
+    # Набір воркладів закріплено окремо від SDK. 2026-12-17 збірка 80 впала на «.NET for iOS
+    # 27.3.10074 requires Xcode 27.3»: SDK лишався 10.0.404, але restore взяв свіжий набір
+    # 10.0.405.2 (iOS 27.3), бо --skip-manifest-update пошуку нового набору не спиняє. Набір
+    # 10.0.405.1 несе iOS 27.2.10029 під Xcode 27.2; ним зібрано збірку 79. Міняти разом із Xcode.
     - name: Restore required workloads
-      run: dotnet workload restore Diarion.csproj --skip-manifest-update
+      run: |
+        dotnet workload restore Diarion.csproj --version 10.0.405.1
+        dotnet workload --version
 
     # Окремий keychain, а не login: раннер одноразовий, але keychain за замовчуванням залочений і
     # codesign на ньому спиняється на діалозі, якого нікому натиснути.
@@ -143,6 +172,8 @@ jobs:
         IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
         IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
         IOS_WIDGETS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WIDGETS_PROVISIONING_PROFILE_BASE64 }}
+        IOS_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_PROVISIONING_PROFILE_BASE64 }}
+        IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64 }}
       run: |
         KEYCHAIN=$RUNNER_TEMP/signing.keychain-db
         KEYCHAIN_PASSWORD=$(uuidgen)
@@ -184,6 +215,36 @@ jobs:
           echo "Widget extension profile '$WIDGETS_PROFILE_NAME' ($WIDGETS_APP_ID)"
         fi
 
+        # Spec 22, phase G: the third profile, for the watch app, and the check that it was
+        # issued for that very identifier — here, not after twenty minutes.
+        if [ "$WATCH" = "true" ]; then
+          echo "$IOS_WATCH_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/watch.mobileprovision"
+          cp "$RUNNER_TEMP/watch.mobileprovision" "$PROFILES/"
+          security cms -D -i "$RUNNER_TEMP/watch.mobileprovision" > "$RUNNER_TEMP/watch-profile.plist"
+          WATCH_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/watch-profile.plist")
+          WATCH_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$RUNNER_TEMP/watch-profile.plist")
+          echo "Watch app profile '$WATCH_PROFILE_NAME' ($WATCH_APP_ID)"
+          case "$WATCH_APP_ID" in
+            *.org.diarion.app.watchkitapp) ;;
+            *) echo "::error::Профіль у IOS_WATCH_PROVISIONING_PROFILE_BASE64 видано для $WATCH_APP_ID, а потрібен для org.diarion.app.watchkitapp."; exit 1;;
+          esac
+          echo "WATCH_PROFILE_NAME=$WATCH_PROFILE_NAME" >> $GITHUB_ENV
+
+          # The widget extension inside the watch app (the watch-face complication, spec 22, D15)
+          # is signed with a profile of its own.
+          echo "$IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/watch-widgets.mobileprovision"
+          cp "$RUNNER_TEMP/watch-widgets.mobileprovision" "$PROFILES/"
+          security cms -D -i "$RUNNER_TEMP/watch-widgets.mobileprovision" > "$RUNNER_TEMP/watch-widgets-profile.plist"
+          WATCH_WIDGETS_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/watch-widgets-profile.plist")
+          WATCH_WIDGETS_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$RUNNER_TEMP/watch-widgets-profile.plist")
+          echo "Watch widget extension profile '$WATCH_WIDGETS_PROFILE_NAME' ($WATCH_WIDGETS_APP_ID)"
+          case "$WATCH_WIDGETS_APP_ID" in
+            *.org.diarion.app.watchkitapp.widgets) ;;
+            *) echo "::error::Профіль у IOS_WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64 видано для $WATCH_WIDGETS_APP_ID, а потрібен для org.diarion.app.watchkitapp.widgets."; exit 1;;
+          esac
+          echo "WATCH_WIDGETS_PROFILE_NAME=$WATCH_WIDGETS_PROFILE_NAME" >> $GITHUB_ENV
+        fi
+
         echo "Identities available to codesign:"
         security find-identity -v -p codesigning "$KEYCHAIN"
 
@@ -223,10 +284,41 @@ jobs:
             "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
         fi
 
+    # The Apple Watch app (spec 22, phase G), built by xcodebuild from the XcodeGen spec before the
+    # phone app takes it into Diarion.app/Watch. Versions come from Diarion.csproj: App Store
+    # Connect refuses a watch app whose versions differ from the phone app's. In the appstore mode
+    # it is signed here, with the distribution identity and its own profile; MSBuild does not sign
+    # it again, it only seals it inside the phone app.
+    - name: Build the watch app
+      if: env.WATCH == 'true'
+      env:
+        IOS_CODESIGN_IDENTITY: ${{ secrets.IOS_CODESIGN_IDENTITY }}
+      run: |
+        command -v xcodegen > /dev/null || brew install xcodegen
+        DISPLAY_VERSION=$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' Diarion.csproj)
+        BUILD_NUMBER=$(sed -n 's:.*<ApplicationVersion>\(.*\)</ApplicationVersion>.*:\1:p' Diarion.csproj)
+        echo "Watch app version $DISPLAY_VERSION ($BUILD_NUMBER)"
+        if [ "$SIGNED" = "true" ]; then
+          bash native/watch-app/scripts/build-watch-app.sh watchos \
+            CODE_SIGN_STYLE=Manual \
+            "CODE_SIGN_IDENTITY=$IOS_CODESIGN_IDENTITY" \
+            "WATCH_APP_PROFILE=$WATCH_PROFILE_NAME" \
+            "WATCH_WIDGETS_PROFILE=$WATCH_WIDGETS_PROFILE_NAME" \
+            DEVELOPMENT_TEAM=9XZ2FQC6B7 \
+            "OTHER_CODE_SIGN_FLAGS=--keychain $RUNNER_TEMP/signing.keychain-db" \
+            "MARKETING_VERSION=$DISPLAY_VERSION" \
+            "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+        else
+          bash native/watch-app/scripts/build-watch-app.sh watchos \
+            CODE_SIGNING_ALLOWED=NO \
+            "MARKETING_VERSION=$DISPLAY_VERSION" \
+            "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+        fi
+
     # Непідписаний шлях — рівно те, що тут було: перевірка, що воно збирається.
     - name: Publish unsigned app
       if: env.SIGNED != 'true'
-      run: dotnet publish Diarion.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:DiarionWidgets=$WIDGETS -p:DiarionCloud=$CLOUD -p:CodesignKey="-" -p:CodesignProvision="-"
+      run: dotnet publish Diarion.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:DiarionWidgets=$WIDGETS -p:DiarionCloud=$CLOUD -p:DiarionWatch=$WATCH -p:CodesignKey="-" -p:CodesignProvision="-"
 
     - name: Package the unsigned app into an IPA
       # zip з текою Payload. Для встановлення це не годиться і для магазину теж — тільки артефакт.
@@ -251,6 +343,7 @@ jobs:
           -p:ArchiveOnBuild=true \
           -p:DiarionWidgets=$WIDGETS \
           -p:DiarionCloud=$CLOUD \
+          -p:DiarionWatch=$WATCH \
           -p:CodesignKey="$IOS_CODESIGN_IDENTITY" \
           -p:CodesignProvision="$IOS_PROVISIONING_PROFILE_NAME"
 
@@ -270,7 +363,7 @@ jobs:
         APP=$(find . -type d -name "Diarion.app" -path "*Release*" | head -n 1)
         BIN="$APP/Diarion"
         missing=0
-        for symbol in dsk_load_products dsk_purchase dsk_current_entitlements dsk_subscription_statuses                       dsk_sync dsk_app_transaction dsk_manage_subscriptions dsk_start_updates dsk_reload_widgets; do
+        for symbol in dsk_load_products dsk_purchase dsk_current_entitlements dsk_subscription_statuses                       dsk_sync dsk_app_transaction dsk_manage_subscriptions dsk_start_updates dsk_reload_widgets dsk_workout_activity_show dsk_workout_activity_end dsk_workout_activity_end_now; do
           if ! nm -g "$BIN" 2>/dev/null | grep -q " _${symbol}$"; then
             echo "::error::Symbol _${symbol} is missing from $BIN"
             missing=1
@@ -280,7 +373,20 @@ jobs:
           echo "::error::DiarionStoreKit ended up as an embedded framework; it must be linked statically"
           missing=1
         fi
-        [ "$missing" = 0 ] && echo "all nine facade symbols are in the binary"
+        # Spec 22, R14: ActivityKit came with iOS 16.1 and the app starts on 16.0. Linked any way
+        # but weakly, the app would not start there at all.
+        kit=$(otool -L "$BIN" | grep ActivityKit || true)
+        echo "ActivityKit: ${kit:-not linked}"
+        case "$kit" in
+          *weak*) ;;
+          "") echo "::warning::ActivityKit is not linked: the card of a workout cannot come up" ;;
+          *) echo "::error::ActivityKit is linked strongly: the app would not start on iOS 16.0"; missing=1 ;;
+        esac
+        if [ "$(/usr/libexec/PlistBuddy -c 'Print NSSupportsLiveActivities' "$APP/Info.plist" 2>/dev/null)" != "true" ]; then
+          echo "::error::Info.plist of the app does not allow Live Activities (NSSupportsLiveActivities)"
+          missing=1
+        fi
+        [ "$missing" = 0 ] && echo "all twelve facade symbols are in the binary"
         exit $missing
 
     # Spec 20, R6: the extension has to end up inside the bundle, with the app's versions, and the
@@ -312,6 +418,62 @@ jobs:
             || { echo "::error::DiarionWidgets.appex is signed without the App Group."; exit 1; }
           echo "Both the app and the extension carry group.org.diarion.app"
         fi
+
+    # Spec 22, phase G: the watch app has to end up in Diarion.app/Watch, with the phone app's
+    # versions and pointing at the phone app; in the appstore mode, still under the signature
+    # xcodebuild gave it, and inside the IPA.
+    - name: Watch app is embedded
+      if: env.WATCH == 'true'
+      run: |
+        APP=$(find . -type d -name "Diarion.app" -path "*Release*" | head -n 1)
+        WATCH_APP="$APP/Watch/DiarionWatch.app"
+        if [ ! -d "$WATCH_APP" ]; then
+          echo "::error::Watch/DiarionWatch.app is missing from $APP"
+          ls -la "$APP" "$APP/Watch" 2>/dev/null || true
+          exit 1
+        fi
+        du -sh "$WATCH_APP"
+        failed=0
+        for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion WKCompanionAppBundleIdentifier; do
+          echo "$key: $(/usr/libexec/PlistBuddy -c "Print $key" "$WATCH_APP/Info.plist")"
+        done
+        for key in CFBundleShortVersionString CFBundleVersion; do
+          OURS=$(/usr/libexec/PlistBuddy -c "Print $key" "$APP/Info.plist")
+          THEIRS=$(/usr/libexec/PlistBuddy -c "Print $key" "$WATCH_APP/Info.plist")
+          if [ "$OURS" != "$THEIRS" ]; then
+            echo "::error::$key: the watch app says $THEIRS, the phone app $OURS. App Store Connect refuses this."
+            failed=1
+          fi
+        done
+        APP_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+        COMPANION=$(/usr/libexec/PlistBuddy -c 'Print WKCompanionAppBundleIdentifier' "$WATCH_APP/Info.plist")
+        if [ "$COMPANION" != "$APP_ID" ]; then
+          echo "::error::The watch app belongs to '$COMPANION', the phone app is '$APP_ID'."
+          failed=1
+        fi
+        # The widget extension with the watch-face complication (spec 22, D15) rides inside it.
+        WATCH_APPEX="$WATCH_APP/PlugIns/DiarionWatchWidgets.appex"
+        if [ ! -f "$WATCH_APPEX/Info.plist" ]; then
+          echo "::error::The watch app does not carry its widget extension (PlugIns/DiarionWatchWidgets.appex)."
+          failed=1
+        fi
+        if [ "$SIGNED" = "true" ]; then
+          codesign --verify --strict -vv "$WATCH_APPEX" \
+            || { echo "::error::The signature of the watch app's widget extension does not verify inside the phone app."; failed=1; }
+          codesign -d --entitlements :- "$WATCH_APPEX" 2>/dev/null | grep -q "org.diarion.app.watchkitapp.widgets" \
+            || { echo "::error::The watch app's widget extension is not signed for org.diarion.app.watchkitapp.widgets."; failed=1; }
+          unzip -l "$IPA_PATH" | grep -q "Payload/Diarion.app/Watch/DiarionWatch.app/PlugIns/DiarionWatchWidgets.appex/Info.plist" \
+            || { echo "::error::The IPA does not carry the watch app's widget extension."; failed=1; }
+          codesign --verify --strict -vv "$WATCH_APP" \
+            || { echo "::error::The signature of the watch app does not verify inside the phone app."; failed=1; }
+          codesign -d --entitlements :- "$WATCH_APP" 2>/dev/null | grep -q "org.diarion.app.watchkitapp" \
+            || { echo "::error::The watch app is not signed for org.diarion.app.watchkitapp."; failed=1; }
+          codesign --verify -vv "$APP" \
+            || echo "::warning::The signature of the phone app does not verify with the watch app inside."
+          unzip -l "$IPA_PATH" | grep -q "Payload/Diarion.app/Watch/DiarionWatch.app/Info.plist" \
+            || { echo "::error::The IPA does not carry the watch app."; failed=1; }
+        fi
+        exit $failed
 
     # Те, що App Store Connect перевіряє у вкладених фреймворках, але збірка — ні. Перший аплоуд
     # 2026-09-20 упав саме тут: Info.plist фреймворку onnxruntime-genai без MinimumOSVersion і з
@@ -368,10 +530,12 @@ jobs:
       if: always() && env.SIGNED == 'true'
       run: |
         security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
-        rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/widgets.mobileprovision"
+        rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/widgets.mobileprovision" "$RUNNER_TEMP/watch.mobileprovision" "$RUNNER_TEMP/watch-widgets.mobileprovision"
         rm -rf ~/private_keys
         rm -f ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
         rm -f ~/Library/MobileDevice/Provisioning\ Profiles/widgets.mobileprovision
+        rm -f ~/Library/MobileDevice/Provisioning\ Profiles/watch.mobileprovision
+        rm -f ~/Library/MobileDevice/Provisioning\ Profiles/watch-widgets.mobileprovision
 
     - name: Upload IPA Artifact
       uses: actions/upload-artifact@v4

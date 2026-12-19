@@ -43,6 +43,12 @@ public sealed record WidgetSnapshot
     public WidgetTasks? Tasks { get; init; }
 
     public WidgetHabits? Habits { get; init; }
+
+    /// <summary>
+    /// The workout module's section (spec 22, R13). An addition to schema 1: a reader that does not
+    /// know it ignores it, and a file without it leaves the workout widget on its button.
+    /// </summary>
+    public WidgetWorkout? Workout { get; init; }
 }
 
 /// <summary>Strings every level carries, so even the button-only widget reads in the app's language.</summary>
@@ -151,4 +157,51 @@ public sealed record WidgetHabitItem
     public required string Name { get; init; }
 
     public required bool Done { get; init; }
+}
+
+/// <summary>
+/// What the "Workouts" widget says today (spec 22, R13): one workout and the streak. The words are
+/// the app's own at both data levels, with one exception the writer takes care of: the name a
+/// person gave a workout they built travels only at <see cref="WidgetPrivacyLevel.WithText"/>.
+/// </summary>
+public sealed record WidgetWorkout
+{
+    /// <summary>One of <see cref="WidgetWorkoutStates"/>: what the day holds, so the widget can mark a workout done.</summary>
+    public required string State { get; init; }
+
+    /// <summary>The small line over the name: "Today by the plan", "Done today", "Next: Friday", "Selected workout".</summary>
+    public required string Caption { get; init; }
+
+    /// <summary>The workout's name.</summary>
+    public required string Title { get; init; }
+
+    /// <summary>
+    /// True when <see cref="Title"/> is a name the person gave a workout they built, which only the
+    /// top privacy level carries. iOS hides such a name on a locked screen, as it does a task's.
+    /// </summary>
+    public bool OwnTitle { get; init; }
+
+    /// <summary>Under the name: "Start" while there is something to begin, the time and the feel of a workout done, empty on a day of rest.</summary>
+    public required string Hint { get; init; }
+
+    public required int StreakDays { get; init; }
+
+    /// <summary>"3 days in a row" in the right plural form, or the words for no streak yet.</summary>
+    public required string StreakLabel { get; init; }
+}
+
+/// <summary>The values of <see cref="WidgetWorkout.State"/>. Strings, like every enum the Swift side reads.</summary>
+public static class WidgetWorkoutStates
+{
+    /// <summary>No plan, nothing done today: the workout in hand.</summary>
+    public const string Idle = "Idle";
+
+    /// <summary>A workout of the plan waits today.</summary>
+    public const string Due = "Due";
+
+    /// <summary>A workout was done today, and nothing of the plan waits.</summary>
+    public const string Done = "Done";
+
+    /// <summary>A plan is being followed and today is a day of rest.</summary>
+    public const string Rest = "Rest";
 }

@@ -214,6 +214,8 @@ public class StatisticsRangeTests
              .ReturnsAsync(new MoodStatistics());
         stats.Setup(s => s.GetSleepStatisticsAsync(It.IsAny<StatsRange>()))
              .ReturnsAsync(new SleepStatistics());
+        stats.Setup(s => s.GetShownSleepStatisticsAsync(It.IsAny<StatsRange>()))
+             .ReturnsAsync(new SleepStatistics());
         stats.Setup(s => s.GetTodoStatisticsAsync(It.IsAny<StatsRange>()))
              .ReturnsAsync(new TodoStatistics());
         stats.Setup(s => s.GetFinanceStatisticsAsync(It.IsAny<StatsRange>(), It.IsAny<Guid?>()))
@@ -254,6 +256,7 @@ public class StatisticsRangeTests
             new FinanceStatsViewModel(stats.Object, profile.Object),
             new HabitStatsViewModel(new Mock<IHabitService>().Object, profile.Object),
             new CycleStatsViewModel(new Mock<ICycleLogService>().Object, profile.Object),
+            new WorkoutStatsViewModel(WorkoutSessionDoubles.Service(), TimeProvider.System),
             new PeriodReviewViewModel(reviews ?? EmptyReviews(), profile.Object),
             new TourViewModel(profile.Object, new TourService()));
     }
@@ -412,7 +415,7 @@ public class StatisticsRangeTests
 
         await vm.LoadStatisticsAsync();
 
-        stats.Verify(s => s.GetSleepStatisticsAsync(LastMarch), Times.Once);
+        stats.Verify(s => s.GetShownSleepStatisticsAsync(LastMarch), Times.Once);
     }
 
     [Fact]
@@ -426,5 +429,47 @@ public class StatisticsRangeTests
 
         vm.RangeStart.Should().Be(window.Start);
         vm.RangeEnd.Should().Be(window.End);
+    }
+
+    [Fact]
+    public void TheWorkoutsModule_SendsAPersonToTheWorkoutsTab()
+    {
+        // Spec 22: the history and the marks of the module live on this tab, and the module's own
+        // screen leads here.
+        var vm = BuildViewModel(out _, out _);
+        vm.IsWorkoutsTabVisible.Should().BeFalse();
+
+        WeakReferenceMessenger.Default.Send(new Diarion.Messages.WorkoutStatisticsRequestedMessage());
+
+        vm.IsWorkoutsTabVisible.Should().BeTrue();
+        vm.Tabs.Where(t => t.IsSelected).Select(t => t.Option).Should().Equal(StatisticsTabOption.Workouts);
+    }
+
+    [Fact]
+    public void TheWorkoutsTab_StandsAfterHabits()
+    {
+        var vm = BuildViewModel(out _, out _);
+
+        var options = vm.Tabs.Select(t => t.Option).ToList();
+
+        options.Should().ContainSingle(o => o == StatisticsTabOption.Workouts);
+        options.IndexOf(StatisticsTabOption.Workouts).Should().Be(options.IndexOf(StatisticsTabOption.Habits) + 1);
+        vm.Tabs.Single(t => t.Option == StatisticsTabOption.Workouts).IconGeometry.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task OpeningTheWorkoutsTab_ShowsItAlone_AndLoadsItForTheWindow()
+    {
+        var vm = BuildViewModel(out _, out _);
+        vm.WorkoutStats.SessionsText.Should().BeEmpty("nothing is read before the tab is opened");
+
+        vm.SelectTab(vm.Tabs.Single(t => t.Option == StatisticsTabOption.Workouts));
+        await vm.LoadStatisticsAsync();
+
+        vm.IsWorkoutsTabVisible.Should().BeTrue();
+        vm.IsReviewTabVisible.Should().BeFalse();
+        vm.IsHabitsTabVisible.Should().BeFalse();
+        vm.WorkoutStats.SessionsText.Should().Be("0", "the tab was loaded, and there are no workouts");
+        vm.WorkoutStats.IsEmpty.Should().BeTrue();
     }
 }

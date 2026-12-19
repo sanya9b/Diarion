@@ -20,7 +20,7 @@ public enum ReviewTone
 }
 
 /// <summary>
-/// The "Review" tab: six tiles and a habit list, each number next to how it moved against the
+/// The "Review" tab: eight tiles and a habit list, each number next to how it moved against the
 /// period before. Every delta is spelled with an arrow and a magnitude; the tone is a second
 /// encoding, never the only one, because the palette is not distinguishable by hue alone.
 /// </summary>
@@ -104,6 +104,24 @@ public partial class PeriodReviewViewModel : ObservableObject
     [ObservableProperty]
     private ReviewTone _expenseTone;
 
+    [ObservableProperty]
+    private string _workoutsValue = string.Empty;
+
+    [ObservableProperty]
+    private string _workoutsDelta = string.Empty;
+
+    [ObservableProperty]
+    private ReviewTone _workoutsTone;
+
+    [ObservableProperty]
+    private string _workoutTimeValue = string.Empty;
+
+    [ObservableProperty]
+    private string _workoutTimeDelta = string.Empty;
+
+    [ObservableProperty]
+    private ReviewTone _workoutTimeTone;
+
     public ObservableCollection<ReviewHabitRow> HabitRows { get; } = new();
 
     [ObservableProperty]
@@ -156,6 +174,12 @@ public partial class PeriodReviewViewModel : ObservableObject
                 d => MoneyFormatter.Format((decimal)d, currency, culture),
                 higherIsBetter: false);
 
+            // The same two numbers the workouts tab opens with, here against the period before.
+            (WorkoutsValue, WorkoutsDelta, WorkoutsTone) = Tile(
+                review.Workouts, v => v.ToString("0", culture), d => d.ToString("0", culture), higherIsBetter: true);
+            (WorkoutTimeValue, WorkoutTimeDelta, WorkoutTimeTone) = Tile(
+                review.WorkoutMinutes, v => Minutes(v, culture), d => Minutes(d, culture), higherIsBetter: true);
+
             HabitRows.Clear();
             foreach (var habit in review.Habits)
             {
@@ -203,6 +227,10 @@ public partial class PeriodReviewViewModel : ObservableObject
             ? $"{m} {AppResources.MinutesShort}"
             : $"{h} {AppResources.HoursShort} {m:00} {AppResources.MinutesShort}";
     }
+
+    /// <summary>"24 хв": the minutes of workouts, whole, as the workouts tab counts them.</summary>
+    private static string Minutes(double minutes, CultureInfo culture) =>
+        $"{minutes.ToString("0", culture)} {AppResources.MinutesShort}";
 
     /// <summary>Below this the average mood has not moved in any way a person would notice.</summary>
     public const double MoodNoticeableChange = 0.1;

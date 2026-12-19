@@ -54,7 +54,9 @@ public sealed class SnapshotBuilder : ISnapshotBuilder
         IGuidedPromptService prompts)
     {
         _statistics = statistics;
-        _correlations = correlations;
+        // The snapshot is what a cloud report is written from, so it is built as if Apple Health
+        // had given nothing (spec 23, D8).
+        _correlations = correlations.DiaryOnly;
         _diary = diary;
         _habits = habits;
         _cycle = cycle;
@@ -148,7 +150,8 @@ public sealed class SnapshotBuilder : ISnapshotBuilder
     private static string CurrentLanguage()
         => (AppResources.Culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
 
-    private static SnapshotSleep BuildSleep(SleepStatistics stats) => new()
+    /// <summary>Sleep statistics in the snapshot's shape. Public for the period review, which reads sleep by itself.</summary>
+    public static SnapshotSleep BuildSleep(SleepStatistics stats) => new()
     {
         AverageHours = Math.Round(stats.AverageSleepDuration.TotalHours, 2),
         AverageQuality = Math.Round(stats.AverageSleepQuality, 2),

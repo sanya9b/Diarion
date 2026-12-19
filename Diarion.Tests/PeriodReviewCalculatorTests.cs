@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Diarion.Models;
 using Diarion.Models.Ai.Reports;
+using Diarion.Models.Reports;
+using Diarion.Models.Workouts;
 using Diarion.Services.Reports;
 using FluentAssertions;
 using Xunit;
@@ -223,6 +225,93 @@ public class PeriodReviewCalculatorTests
             Days = new List<SnapshotDay> { new() { Date = Day(0), SoulFood = "walked" } }
         };
         PeriodReviewCalculator.Compare(oneLine, Empty(), Week, Before).IsEmpty.Should().BeFalse();
+    }
+
+    // ---- Workouts: not in the snapshot, read beside it ---------------------------------
+
+    /// <summary>A whole workout of twelve exercises on a day, so many seconds long.</summary>
+    private static WorkoutSessionRecord Workout(DateTime day, int seconds) => new()
+    {
+        Date = day,
+        ActiveSeconds = seconds,
+        ExercisesPlanned = 12,
+        ExercisesDone = 12,
+        Outcome = WorkoutOutcome.Completed
+    };
+
+    [Fact]
+    public void Workouts_are_counted_as_the_workouts_tab_counts_them_with_whole_minutes()
+    {
+        var brokenOff = Workout(Week.Start.AddDays(2), 200);
+        brokenOff.Outcome = WorkoutOutcome.Aborted;
+        var skippedThrough = Workout(Week.Start.AddDays(3), 90);
+        skippedThrough.ExercisesDone = 3;
+        var sessions = new[]
+        {
+            Workout(Before.Start, 300),
+            Workout(Before.End, 310),
+            Workout(Before.End, 100),
+            Workout(Week.Start, 480),
+            Workout(Week.End, 200),
+            brokenOff,
+            skippedThrough
+        };
+
+        var review = PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, sessions);
+
+        review.Workouts.Should().Be(new ReviewMetric(2, 3), "a session broken off or skipped through is not a workout done");
+        review.WorkoutMinutes.Should().Be(new ReviewMetric(11, 12), "680 seconds are eleven minutes, 710 are twelve");
+        review.Workouts.Delta.Should().Be(-1);
+    }
+
+    [Fact]
+    public void Before_the_first_workout_ever_the_workout_tiles_have_no_number()
+    {
+        PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before).Workouts
+            .Should().Be(ReviewMetric.None, "workouts were not looked at");
+
+        var none = PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, Array.Empty<WorkoutSessionRecord>());
+        none.Workouts.Should().Be(ReviewMetric.None);
+        none.WorkoutMinutes.Should().Be(ReviewMetric.None);
+
+        var onlyBrokenOff = Workout(Week.Start, 60);
+        onlyBrokenOff.Outcome = WorkoutOutcome.Aborted;
+        PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, new[] { onlyBrokenOff }).Workouts
+            .Should().Be(ReviewMetric.None, "a first workout that was broken off is not a first workout");
+
+        var stillAhead = PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, new[] { Workout(Week.End.AddDays(3), 480) });
+        stillAhead.Workouts.Should().Be(ReviewMetric.None, "a window that ended before the first workout is not a window without workouts");
+    }
+
+    [Fact]
+    public void A_person_who_began_this_period_has_nothing_to_compare_with()
+    {
+        var review = PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, new[] { Workout(Week.Start.AddDays(1), 480) });
+
+        review.Workouts.Should().Be(new ReviewMetric(1, null));
+        review.WorkoutMinutes.Should().Be(new ReviewMetric(8, null));
+        review.Workouts.Delta.Should().BeNull("began this week is not one more than last week");
+    }
+
+    [Fact]
+    public void Once_a_person_trains_a_period_without_a_workout_is_zero_not_unknown()
+    {
+        var longAgo = Workout(Before.Start.AddDays(-30), 480);
+
+        var restedNow = PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, new[] { longAgo, Workout(Before.End, 480) });
+        restedNow.Workouts.Should().Be(new ReviewMetric(0, 1));
+        restedNow.WorkoutMinutes.Should().Be(new ReviewMetric(0, 8));
+
+        var restedBoth = PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, new[] { longAgo });
+        restedBoth.Workouts.Should().Be(new ReviewMetric(0, 0));
+        restedBoth.IsEmpty.Should().BeTrue("two periods of rest and nothing else are not a review");
+    }
+
+    [Fact]
+    public void A_period_with_nothing_but_a_workout_is_not_empty()
+    {
+        PeriodReviewCalculator.Compare(Empty(), Empty(), Week, Before, new[] { Workout(Week.Start, 480) }).IsEmpty
+            .Should().BeFalse();
     }
 
     [Fact]

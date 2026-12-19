@@ -10,7 +10,6 @@ using Diarion.Diagnostics;
 using Diarion.Messages;
 using Diarion.Models;
 using Diarion.Services;
-using Diarion.Core.Services;
 using Diarion.Helpers;
 using Diarion.Services.Store;
 
@@ -25,10 +24,14 @@ public partial class MainViewModel : BaseViewModel
     private readonly IDiaryHabitSyncService _diaryHabitSyncService;
     private readonly INavigationService _navigationService;
     private readonly IDialogService _dialogService;
-    private readonly IHealthDataService _healthDataService;
     private readonly IProfileService _profileService;
     private readonly IGuidedPromptService _guidedPromptService;
     private readonly IMoodIconSetService _moodIconSets;
+
+    // The shell is built anew when the language changes, and the home screen it had stays in
+    // memory with the day as it was then. Only the screen made last answers for the day on show.
+    private static int _screensMade;
+    private readonly int _screenNumber;
 
     // Read once and reused across day loads; the library only changes when the user edits it.
     private PromptLibrary? _promptLibrary;
@@ -44,6 +47,12 @@ public partial class MainViewModel : BaseViewModel
 
     /// <summary>The note field at the foot of the day; what it takes goes to Notes, not to the day.</summary>
     public QuickNoteViewModel QuickNote { get; }
+
+    /// <summary>The "Workouts" block of the day (spec 22, D8): there only when the day has something to say.</summary>
+    public Workouts.WorkoutDayViewModel WorkoutDay { get; }
+
+    /// <summary>What Apple Health measured for the day (spec 23, D16): a line for the sleep block, a line for the health block.</summary>
+    public HealthDayViewModel HealthDay { get; }
 
     [ObservableProperty]
     private DiaryEntryViewModel? _currentEntry;
@@ -108,7 +117,6 @@ public partial class MainViewModel : BaseViewModel
         IDiaryHabitSyncService diaryHabitSyncService,
         INavigationService navigationService,
         IDialogService dialogService,
-        IHealthDataService healthDataService,
         IProfileService profileService,
         IGuidedPromptService guidedPromptService,
         CalendarSectionViewModel calendarSection,
@@ -119,17 +127,19 @@ public partial class MainViewModel : BaseViewModel
         TourViewModel tour,
         IMoodIconSetService moodIconSets,
         QuickNoteViewModel quickNote,
+        Workouts.WorkoutDayViewModel workoutDay,
+        HealthDayViewModel healthDay,
         ICrashReporter? crashReporter = null,
         Diarion.Services.Review.IReviewPromptService? reviewPrompt = null)
     {
         _crashReporter = crashReporter;
         _reviewPrompt = reviewPrompt;
+        _screenNumber = Interlocked.Increment(ref _screensMade);
         using var trace = StartupTrace.Measure("MainViewModel..ctor");
         _diaryService = diaryService;
         _diaryHabitSyncService = diaryHabitSyncService;
         _navigationService = navigationService;
         _dialogService = dialogService;
-        _healthDataService = healthDataService;
         _profileService = profileService;
         _guidedPromptService = guidedPromptService;
         _moodIconSets = moodIconSets;
@@ -141,6 +151,12 @@ public partial class MainViewModel : BaseViewModel
         CycleStatusSection = cycleStatusSection;
         Tour = tour;
         QuickNote = quickNote;
+        WorkoutDay = workoutDay;
+        HealthDay = healthDay;
+
+        // The night Health measured is shown in the entry's own fields where nothing is typed
+        // (spec 23, D17). Both live as long as the app does.
+        HealthDay.Loaded += (_, _) => ShowMeasuredSleep(CurrentEntry);
 
         Title = Diarion.Resources.Localization.AppResources.MyEntriesTitle;
 
@@ -199,6 +215,30 @@ public partial class MainViewModel : BaseViewModel
         WeakReferenceMessenger.Default.Register<MoodIconSetChangedMessage>(this, (r, m) =>
         {
             if (((MainViewModel)r).CurrentEntry is { } entry) entry.IconSet = m.Set;
+        });
+
+        // A workout that counts ticks "Physical activity" (spec 22). The day open here is ticked
+        // in the entry this screen holds and saved as a tap is: written past the screen, the tick
+        // would be undone by its next autosave, or stored as a second entry of the day.
+        WeakReferenceMessenger.Default.Register<HabitTickRequestedMessage>(this, (r, m) =>
+        {
+            var self = (MainViewModel)r;
+            if (self._screenNumber == Volatile.Read(ref _screensMade))
+            {
+                m.Take(self.TickHabitOfTheOpenDayAsync(m.Day, m.HabitId));
+            }
+        });
+
+        // A day ticked past this screen, because it was not open here when the tick was asked
+        // for, may have been opened here meanwhile: the app starts and the watch delivers its
+        // session in the same moment. What was read before the tick is read again.
+        WeakReferenceMessenger.Default.Register<DayEntryChangedElsewhereMessage>(this, (r, m) =>
+        {
+            var self = (MainViewModel)r;
+            if (self._screenNumber == Volatile.Read(ref _screensMade))
+            {
+                _ = self.ReadTheOpenDayAgainAsync(m.Day);
+            }
         });
 
         CalendarSection.Initialize();
@@ -270,6 +310,24 @@ public partial class MainViewModel : BaseViewModel
         }
 
         HabitsSection.Entry = newValue;
+
+        // An entry made again for the day already read keeps the night that was shown in it.
+        ShowMeasuredSleep(newValue);
+    }
+
+    /// <summary>The day the entry on screen was read for.</summary>
+    private DateTime? _entryDay;
+
+    /// <summary>
+    /// Hands the entry the night Apple Health measured, when what was read is of the entry's day.
+    /// It is shown, not written: see <see cref="DiaryEntryViewModel.ShowMeasuredSleep"/>.
+    /// </summary>
+    private void ShowMeasuredSleep(DiaryEntryViewModel? entry)
+    {
+        if (entry is not null && _entryDay is { } day && HealthDay?.Day == day)
+        {
+            entry.ShowMeasuredSleep(HealthDay.SleepStart, HealthDay.SleepEnd, HealthDay.SleepHours, HealthDay.SleepQuality);
+        }
     }
 
     private void OnHabitsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -294,8 +352,8 @@ public partial class MainViewModel : BaseViewModel
     /// Saving on these would persist a blank row just because the user expanded a panel or highlighted
     /// an hour — the same way browsing a day used to create entries.
     /// </summary>
-    private static readonly HashSet<string> NonPersistedProperties = new()
-    {
+    private static readonly HashSet<string> NonPersistedProperties =
+    [
         nameof(IsBusy),
         nameof(DiaryEntryViewModel.SelectedHour),
         nameof(DiaryEntryViewModel.IsHourSelected),
@@ -326,7 +384,11 @@ public partial class MainViewModel : BaseViewModel
         nameof(DiaryEntryViewModel.HasHourChipBadge),
         nameof(DiaryEntryViewModel.IsHourChipFilled),
         nameof(DiaryEntryViewModel.HourChipFillColorKey),
-    };
+
+        // What the sleep fields show of a night Apple Health measured (spec 23, D17). A time that
+        // is typed changes SleepStart or SleepEnd too, and those save the day.
+        .. DiaryEntryViewModel.MeasuredSleepProperties,
+    ];
 
     private void OnEntryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -335,7 +397,7 @@ public partial class MainViewModel : BaseViewModel
         ScheduleAutoSave();
     }
 
-    private void ScheduleAutoSave()
+    private void ScheduleAutoSave(bool asksForRating = true)
     {
         // Capture the entry being edited NOW; the debounced save must persist THIS entry even if
         // the user switches to another day before the debounce fires (otherwise edits are lost).
@@ -350,7 +412,7 @@ public partial class MainViewModel : BaseViewModel
             entry.SyncToModel();
             if (!await WriteGate.TryAsync(() => _diaryService.SaveEntryAsync(entry.Model))) return;
             System.Diagnostics.Debug.WriteLine($"Auto-saved entry for {entry.Date:dd.MM.yyyy}");
-            await AfterEntrySavedAsync();
+            if (asksForRating) await AfterEntrySavedAsync();
         });
     }
 
@@ -358,6 +420,66 @@ public partial class MainViewModel : BaseViewModel
     {
         // The pending action already captured the correct entry (see ScheduleAutoSave).
         return _autoSaveDebouncer.FlushAsync();
+    }
+
+    /// <summary>
+    /// Ticks a habit in the entry on screen when it is the entry of the day asked about, and has
+    /// it saved. False when another day is open here: the one who asked writes the stored entry.
+    /// </summary>
+    private async Task<bool> TickHabitOfTheOpenDayAsync(DateTime day, Guid habitId)
+    {
+        // A day being opened is waited for: until it is read the entry here is the one before
+        // it, and autosave is held, so a tick put in now would be lost with the old entry.
+        await WhenIdleAsync();
+        if (CurrentEntry is not { } entry || _entryDay != day.Date) return false;
+
+        if (entry.Habits.FirstOrDefault(h => h.HabitId == habitId) is { IsCompleted: false } habit)
+        {
+            habit.IsCompleted = true;
+            // Saved now, not a second later: the screen of the workout reads the day next. And
+            // without the question about a rating, which is for what the person saved by hand.
+            ScheduleAutoSave(asksForRating: false);
+            await FlushAutoSaveAsync();
+        }
+
+        return true;
+    }
+
+    /// <summary>Reads the day on screen again when it is the day that was changed past this screen.</summary>
+    private async Task ReadTheOpenDayAgainAsync(DateTime day)
+    {
+        try
+        {
+            await WhenIdleAsync();
+            if (_entryDay == day.Date) await LoadDayContentAsync(day.Date);
+        }
+        catch (Exception ex)
+        {
+            _crashReporter?.Record("MainViewModel.ReadTheOpenDayAgain (survived)", ex);
+        }
+    }
+
+    /// <summary>Ends when no day is being opened here.</summary>
+    private async Task WhenIdleAsync()
+    {
+        while (IsBusy)
+        {
+            var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Watch(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(IsBusy) && !IsBusy) idle.TrySetResult();
+            }
+
+            PropertyChanged += Watch;
+            try
+            {
+                if (IsBusy) await idle.Task;
+            }
+            finally
+            {
+                PropertyChanged -= Watch;
+            }
+        }
     }
 
     private async Task LoadDayContentAsync(DateTime date)
@@ -384,11 +506,19 @@ public partial class MainViewModel : BaseViewModel
                 // and a day that no longer counts must not keep showing the one it was given.
                 CurrentEntry.CycleDay = CycleStatusSection.IsVisible ? CycleStatusSection.CycleDay : string.Empty;
             }
+
+            // The day's workouts are their own records, not a part of the entry; the block reads
+            // them itself and fails nothing if it cannot.
+            await WorkoutDay.LoadAsync(date, Profile.IsWorkoutBlockVisible);
         }
         finally
         {
             IsBusy = wasBusy;
         }
+
+        // What Apple Health measured for the day. After the busy scope on purpose: it writes nothing
+        // into the entry, and autosave is not held while Health is asked for today's steps.
+        await HealthDay.LoadAsync(date);
 
         if (IsPlannerMode)
         {
@@ -404,7 +534,9 @@ public partial class MainViewModel : BaseViewModel
         using var _ = StartupTrace.Measure("MainViewModel.LoadEntriesForDateAsync");
         var entry = await _diaryService.GetEntryForDateAsync(date.Date);
         await _diaryHabitSyncService.SyncHabitsForEntryAsync(entry);
-        CurrentEntry = new DiaryEntryViewModel(entry, await EnsurePromptLibraryAsync())
+        var library = await EnsurePromptLibraryAsync();
+        _entryDay = date.Date;
+        CurrentEntry = new DiaryEntryViewModel(entry, library)
         {
             IconSet = _moodIconSets.Current
         };
@@ -429,30 +561,6 @@ public partial class MainViewModel : BaseViewModel
 
     [RelayCommand]
     public async Task OpenPromptLibraryAsync() => await _navigationService.NavigateToAsync("PromptLibrary");
-
-    [RelayCommand]
-    public async Task ImportSleepDataAsync()
-    {
-        if (CurrentEntry == null) return;
-
-        if (!await _healthDataService.IsSupportedAsync())
-        {
-            await _dialogService.ShowAlertAsync(
-                Diarion.Resources.Localization.AppResources.AlertError,
-                Diarion.Resources.Localization.AppResources.HealthSyncUnsupported);
-            return;
-        }
-
-        var hasPermission = await _healthDataService.RequestPermissionsAsync();
-        if (hasPermission)
-        {
-            var data = await _healthDataService.GetSleepDataAsync(CurrentEntry.Date);
-            if (data.SleepStart.HasValue)
-                CurrentEntry.SleepStart = data.SleepStart;
-            if (data.SleepEnd.HasValue)
-                CurrentEntry.SleepEnd = data.SleepEnd;
-        }
-    }
 
     [RelayCommand]
     public async Task SaveEntryAsync()

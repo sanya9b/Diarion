@@ -20,6 +20,9 @@ public static class FactorNames
             CorrelationService.Factors.MealsLogged => AppResources.FactorMealsLogged,
             CorrelationService.Factors.TaskCompletion => AppResources.FactorTaskCompletion,
             CorrelationService.Factors.DailySpend => AppResources.FactorDailySpend,
+            CorrelationService.Factors.WorkoutDone => AppResources.FactorWorkoutDone,
+            CorrelationService.Factors.WorkoutMinutes => AppResources.FactorWorkoutMinutes,
+            CorrelationService.Factors.Steps => AppResources.FactorSteps,
             _ => key
         };
     }

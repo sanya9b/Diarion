@@ -31,8 +31,7 @@ public enum TourStepId
     // Settings
     SettingsTabs,
     SettingsBlocks,
-    SettingsPrompts,
-    SettingsSave
+    SettingsPrompts
 }
 
 /// <summary>One coach mark: what is being pointed at, and what to say about it.</summary>

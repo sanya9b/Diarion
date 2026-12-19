@@ -140,7 +140,7 @@ jobs:
 
   # Nothing in CI compiled the iOS target until this job existed. The tests job builds Core and
   # Tests (plain net10.0), the android job builds the Android head — so everything under
-  # Platforms/iOS was checked by exactly one thing: remembering to check it. HealthDataService,
+  # Platforms/iOS was checked by exactly one thing: remembering to check it. The HealthKit source,
   # the biometrics code and the notification delegate all live there.
   #
   # windows-latest, not macOS. `-t:Compile` runs Roslyn and the XAML source generator against the
@@ -232,7 +232,19 @@ jobs:
           # shipped broken for months: the usage string was there, the entitlement was not, and
           # HealthKit authorisation came back unsuccessful with no error anywhere.
           health_string = "NSHealthShareUsageDescription" in info
-          health_entitlement = bool(entitlements.get("com.apple.developer.healthkit"))
+          # A build signs with exactly one of the three entitlement files (plain, with the widgets,
+          # with iCloud), so the key is either in all of them or in none.
+          health_files = {
+              name: bool(plist("Platforms/iOS/" + name).get("com.apple.developer.healthkit"))
+              for name in ("Entitlements.plist", "Entitlements.Widgets.plist", "Entitlements.Cloud.plist")
+          }
+          if len(set(health_files.values())) > 1:
+              errors.append(
+                  "com.apple.developer.healthkit is in some entitlement files and not in others: "
+                  + ", ".join(f"{name}={'yes' if has else 'no'}" for name, has in health_files.items())
+                  + ". A build signs with one of them, so Health would work in one build and fail "
+                  "silently in another.")
+          health_entitlement = all(health_files.values())
           health_compiled = "HEALTHKIT" in " ".join(
               re.findall(r"<DefineConstants>(.*?)</DefineConstants>", csproj, re.S))
           if health_string and not health_entitlement:
@@ -243,9 +255,15 @@ jobs:
               errors.append(
                   "com.apple.developer.healthkit is claimed with no NSHealthShareUsageDescription. "
                   "iOS terminates the app the moment it asks, and App Review rejects it before that.")
+          # Proven by an upload (build 65, 2026-12-10): with the entitlement, App Store Connect
+          # wants the write string too, even from an app that only reads.
+          if health_entitlement and "NSHealthUpdateUsageDescription" not in info:
+              errors.append(
+                  "com.apple.developer.healthkit is claimed with no NSHealthUpdateUsageDescription. "
+                  "App Store Connect refuses the upload (ITMS-90683), whether or not the app writes.")
           if health_compiled and not (health_string and health_entitlement):
               errors.append(
-                  "The HEALTHKIT symbol is defined, so HealthDataService links HKHealthStore, but "
+                  "The HEALTHKIT symbol is defined, so IosHealthMetricsSource links HKHealthStore, but "
                   "the usage string or the entitlement is missing. Apple scans the binary for API "
                   "references: this is ITMS-90683 at upload, not a review comment.")
           if not health_compiled and (health_string or health_entitlement):
@@ -289,6 +307,33 @@ jobs:
               errors.append(
                   "The Preferences API is used but PrivacyInfo.xcprivacy does not declare "
                   "NSPrivacyAccessedAPICategoryUserDefaults. Expect an ITMS-91053 email.")
+
+          # An app built with the iOS 27 SDK is closed by UIKit right after the splash screen unless
+          # Info.plist declares a scene configuration and the delegate it names exists. The compiler
+          # checks neither half, and the only symptom is an app that never opens.
+          scenes = (info.get("UIApplicationSceneManifest", {})
+                    .get("UISceneConfigurations", {})
+                    .get("UIWindowSceneSessionRoleApplication", []))
+          if len(scenes) != 1:
+              errors.append(
+                  "Info.plist: UIApplicationSceneManifest must declare exactly one "
+                  "UIWindowSceneSessionRoleApplication configuration. Without it an app built with "
+                  "Xcode 27 exits after the splash screen.")
+          else:
+              if scenes[0].get("UISceneConfigurationName") != "__MAUI_DEFAULT_SCENE_CONFIGURATION__":
+                  errors.append(
+                      "Info.plist: UISceneConfigurationName is not __MAUI_DEFAULT_SCENE_CONFIGURATION__, "
+                      "the one name MAUI creates its window for.")
+              delegate = scenes[0].get("UISceneDelegateClassName", "")
+              declaration = re.compile(
+                  r'\[Register\("' + re.escape(delegate) + r'"\)\]\s*public\s+class\s+\w+\s*:\s*MauiUISceneDelegate')
+              registered = any(
+                  declaration.search(p.read_text(encoding="utf-8", errors="ignore"))
+                  for p in (root / "Platforms/iOS").rglob("*.cs"))
+              if not delegate or not registered:
+                  errors.append(
+                      f"Info.plist names the scene delegate '{delegate}', but no class under "
+                      "Platforms/iOS is registered under that name and derives from MauiUISceneDelegate.")
 
           # iPhone-only is a claim the store listing depends on: an app that also runs on iPad needs
           # iPad screenshots, and Apple will not accept the submission without them.

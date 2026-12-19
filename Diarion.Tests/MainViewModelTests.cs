@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Diarion.Messages;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using Diarion.Services;
-using Diarion.Core.Services;
+using Diarion.Services.Workouts;
 using Diarion.ViewModels;
+using Diarion.ViewModels.Workouts;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -28,6 +31,9 @@ public class MainViewModelTests
     private readonly Mock<ICalendarService> _calendarServiceMock;
     private readonly Mock<IMenuConfigurationService> _menuConfigServiceMock;
     private readonly Mock<IMoodIconSetService> _moodIconSetsMock = new();
+    private readonly Mock<IWorkoutService> _workoutServiceMock = new();
+    private readonly Mock<Diarion.Services.Health.IHealthSyncService> _healthMock = new();
+    private readonly Mock<Diarion.Services.Health.IHealthDayStore> _healthDaysMock = new();
 
     private readonly CalendarSectionViewModel _calendarSection;
     private readonly PlannerSectionViewModel _plannerSection;
@@ -76,6 +82,13 @@ public class MainViewModelTests
             .Setup(s => s.GetDefaultMenuItems())
             .Returns(new List<QuickMenuItem>());
 
+        _workoutServiceMock
+            .Setup(s => s.GetSessionsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .ReturnsAsync(new List<WorkoutSessionRecord>());
+        _workoutServiceMock
+            .Setup(s => s.GetActivePlanAsync())
+            .ReturnsAsync((WorkoutPlanStatus?)null);
+
         _calendarSection = new CalendarSectionViewModel(
             _calendarServiceMock.Object,
             _cycleLogServiceMock.Object,
@@ -100,14 +113,13 @@ public class MainViewModelTests
             _navigationServiceMock.Object);
     }
 
-    private MainViewModel CreateViewModel()
+    private MainViewModel CreateViewModel(Diarion.Services.Review.IReviewPromptService? reviewPrompt = null)
     {
         return new MainViewModel(
             _diaryServiceMock.Object,
             new Mock<IDiaryHabitSyncService>().Object,
             _navigationServiceMock.Object,
             _dialogServiceMock.Object,
-            new Mock<IHealthDataService>().Object,
             _profileServiceMock.Object,
             _guidedPromptServiceMock.Object,
             _calendarSection,
@@ -117,7 +129,119 @@ public class MainViewModelTests
             new Mock<CycleStatusViewModel>(_cycleLogServiceMock.Object, _profileServiceMock.Object).Object,
             new TourViewModel(_profileServiceMock.Object, new TourService()),
             _moodIconSetsMock.Object,
-            new QuickNoteViewModel(new Mock<INoteService>().Object));
+            new QuickNoteViewModel(new Mock<INoteService>().Object),
+            new WorkoutDayViewModel(_workoutServiceMock.Object, _navigationServiceMock.Object, TimeProvider.System),
+            new HealthDayViewModel(
+                _healthMock.Object,
+                _healthDaysMock.Object,
+                new Diarion.Services.Health.MeasuredSleep(_healthMock.Object, _healthDaysMock.Object),
+                TimeProvider.System),
+            reviewPrompt: reviewPrompt);
+    }
+
+    /// <summary>Apple Health is on and has, for every day asked, a night from 23:15 to 06:50 and 8,432 steps.</summary>
+    private void HealthHasANightForEveryDay()
+    {
+        _healthMock.Setup(h => h.IsEnabled(It.IsAny<Diarion.Services.Health.HealthMetric>())).Returns(true);
+        _healthMock.Setup(h => h.GetStepsTodayAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(3210);
+        _healthDaysMock
+            .Setup(d => d.GetRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime first, DateTime last) => Enumerable.Range(0, (last.Date - first.Date).Days + 1)
+                .Select(offset => new HealthDay
+                {
+                    Id = HealthDay.KeyOf(first.Date.AddDays(offset)), SleepHours = 7.2,
+                    SleepStartMinute = 23 * 60 + 15, SleepEndMinute = 6 * 60 + 50, Steps = 8432,
+                })
+                .ToArray());
+    }
+
+    [Fact]
+    public async Task LoadEntries_ShowsTheNightHealthMeasured_InTheEntrysOwnFields_WithoutSavingTheDay()
+    {
+        // The owner's word after build 66: the beginning and the end fill in by themselves. They are
+        // shown, not typed: a day that was only looked at must not become an entry (spec 23, D17).
+        HealthHasANightForEveryDay();
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        var entry = viewModel.CurrentEntry!;
+        entry.ShownSleepStart.Should().Be(new TimeSpan(23, 15, 0));
+        entry.ShownSleepEnd.Should().Be(new TimeSpan(6, 50, 0));
+        entry.SleepDurationText.Should().StartWith("07 ");
+        entry.SleepStart.Should().BeNull();
+        entry.Model.SleepStart.Should().BeNull();
+        viewModel.HealthDay.Steps.Should().NotBeEmpty();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task WhenHealthIsReadLater_TheDayOnScreenGetsItsNight_WithoutBeingSaved()
+    {
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        viewModel.CurrentEntry!.HasShownSleepStart.Should().BeFalse("Health is off");
+
+        // The switch has just gone on and the first reading ended.
+        HealthHasANightForEveryDay();
+        _healthMock.Raise(h => h.Changed += null, EventArgs.Empty);
+        await viewModel.FlushAutoSaveAsync();
+
+        viewModel.CurrentEntry.ShownSleepStart.Should().Be(new TimeSpan(23, 15, 0));
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ATimeTypedOverTheMeasuredOne_IsSaved()
+    {
+        HealthHasANightForEveryDay();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.CurrentEntry!.SleepStartTime = new TimeSpan(23, 40, 0);
+        await viewModel.FlushAutoSaveAsync();
+
+        _diaryServiceMock.Verify(
+            s => s.SaveEntryAsync(It.Is<DiaryEntry>(e => e.SleepStart == new TimeSpan(23, 40, 0) && e.SleepEnd == null)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task LoadEntries_ReadsTheWorkoutsOfTheDay_ForItsBlock()
+    {
+        var day = DateTime.Today;
+        _workoutServiceMock
+            .Setup(s => s.GetSessionsAsync(day, day))
+            .ReturnsAsync(new List<WorkoutSessionRecord>
+            {
+                new()
+                {
+                    WorkoutId = "easy-start", Date = day, StartedAt = day.AddHours(7), ActiveSeconds = 350,
+                    ExercisesDone = 9, ExercisesPlanned = 9, Outcome = WorkoutOutcome.Completed
+                }
+            });
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.WorkoutDay.IsVisible.Should().BeTrue();
+        viewModel.WorkoutDay.Sessions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task LoadEntries_WithTheWorkoutBlockSwitchedOff_ReadsNoWorkouts()
+    {
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { IsWorkoutBlockVisible = false });
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.WorkoutDay.IsVisible.Should().BeFalse();
+        _workoutServiceMock.Verify(s => s.GetSessionsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()), Times.Never);
+        _workoutServiceMock.Verify(s => s.GetActivePlanAsync(), Times.Never);
     }
 
     [Fact]
@@ -394,5 +518,204 @@ public class MainViewModelTests
         saved.Should().ContainSingle();
         saved[0].Date.Date.Should().Be(new DateTime(2026, 1, 10));
         saved[0].SleepQuality.Should().Be(5);
+    }
+
+    // ---- A habit ticked by a workout (spec 22; the owner's word, 2026-12-12) ----------
+
+    private static readonly Guid Activity = Guid.Parse("0d6f3f0e-8a55-4d0c-9a53-2f1f8d0c7a11");
+
+    private static DiaryEntry ADayWithTheActivityHabit(DateTime day) => new()
+    {
+        Date = day,
+        HabitsList = { new HabitItem { HabitId = Activity, Name = "Physical activity" } },
+    };
+
+    /// <summary>Every day asked for has the habit, not ticked.</summary>
+    private void EveryDayHasTheActivityHabit() => _diaryServiceMock
+        .Setup(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()))
+        .ReturnsAsync((DateTime day) => ADayWithTheActivityHabit(day));
+
+    /// <summary>What a workout that counts asks of whoever holds the day open.</summary>
+    private static HabitTickRequestedMessage AskForTheTick(DateTime day)
+    {
+        var request = new HabitTickRequestedMessage(day, Activity);
+        WeakReferenceMessenger.Default.Send(request);
+        return request;
+    }
+
+    [Fact]
+    public async Task ATickAskedForTheDayOnScreen_GoesIntoTheEntryTheScreenHolds_AndIsSavedAtOnce()
+    {
+        EveryDayHasTheActivityHabit();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        var held = viewModel.CurrentEntry!;
+
+        var request = AskForTheTick(_calendarSection.GetSelectedDate());
+
+        request.Taken.Should().NotBeNull();
+        (await request.Taken!).Should().BeTrue();
+        viewModel.CurrentEntry.Should().BeSameAs(held);
+        held.Habits.Single().IsCompleted.Should().BeTrue();
+        // One save, and of the very entry on screen: a second copy of the day must not appear.
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Once);
+        _diaryServiceMock.Verify(
+            s => s.SaveEntryAsync(It.Is<DiaryEntry>(e => ReferenceEquals(e, held.Model) && e.HabitsList.Single().IsCompleted)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ATickAskedForADayAlreadyTicked_IsTaken_AndSavesNothing()
+    {
+        EveryDayHasTheActivityHabit();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        var day = _calendarSection.GetSelectedDate();
+        await AskForTheTick(day).Taken!;
+
+        (await AskForTheTick(day).Taken!).Should().BeTrue();
+
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ATickAskedForAnotherDay_IsNotTaken_AndTheDayOnScreenIsLeftAlone()
+    {
+        EveryDayHasTheActivityHabit();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        var request = AskForTheTick(_calendarSection.GetSelectedDate().AddDays(-1));
+
+        (await request.Taken!).Should().BeFalse();
+        viewModel.CurrentEntry!.Habits.Single().IsCompleted.Should().BeFalse();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ATickAskedWhileTheDayIsBeingOpened_WaitsForTheDay_AndGoesIntoTheEntryThatWasRead()
+    {
+        EveryDayHasTheActivityHabit();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        var day = _calendarSection.GetSelectedDate();
+        // The day is opened again and the diary takes its time: the screen is busy meanwhile.
+        var reading = new TaskCompletionSource<DiaryEntry>();
+        _diaryServiceMock.Setup(s => s.GetEntryForDateAsync(It.IsAny<DateTime>())).Returns(reading.Task);
+        var opening = viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        var request = AskForTheTick(day);
+        request.Taken!.IsCompleted.Should().BeFalse("the entry on screen is about to be replaced");
+
+        var read = ADayWithTheActivityHabit(day);
+        reading.SetResult(read);
+        await opening;
+
+        (await request.Taken).Should().BeTrue();
+        viewModel.CurrentEntry!.Model.Should().BeSameAs(read);
+        read.HabitsList.Single().IsCompleted.Should().BeTrue();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(read), Times.Once);
+    }
+
+    [Fact]
+    public async Task ATickPutInByAWorkout_AsksForNoRating_WhileOneMadeByHandStillDoes()
+    {
+        EveryDayHasTheActivityHabit();
+        var rating = new Mock<Diarion.Services.Review.IReviewPromptService>();
+        rating.Setup(r => r.MaybeRequestAsync()).Returns(Task.CompletedTask);
+        var viewModel = CreateViewModel(rating.Object);
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        await AskForTheTick(_calendarSection.GetSelectedDate()).Taken!;
+        rating.Verify(r => r.MaybeRequestAsync(), Times.Never);
+
+        viewModel.CurrentEntry!.Habits.Single().IsCompleted = false;
+        await viewModel.FlushAutoSaveAsync();
+        rating.Verify(r => r.MaybeRequestAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task AScreenLeftFromBeforeTheShellWasBuiltAnew_DoesNotAnswerForTheDay()
+    {
+        EveryDayHasTheActivityHabit();
+        var before = CreateViewModel();
+        await before.LoadEntriesCommand.ExecuteAsync(null);
+        // The language was changed: the shell and its home screen were made anew.
+        var onShow = CreateViewModel();
+        await onShow.LoadEntriesCommand.ExecuteAsync(null);
+
+        var request = AskForTheTick(_calendarSection.GetSelectedDate());
+
+        (await request.Taken!).Should().BeTrue();
+        onShow.CurrentEntry!.Habits.Single().IsCompleted.Should().BeTrue();
+        before.CurrentEntry!.Habits.Single().IsCompleted.Should().BeFalse("its copy of the day is an old one and must not be written");
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Once);
+    }
+
+    private static DiaryEntry ADayWithTheHabitTicked(DateTime day)
+    {
+        var entry = ADayWithTheActivityHabit(day);
+        entry.HabitsList.Single().IsCompleted = true;
+        return entry;
+    }
+
+    private static bool Shows(MainViewModel viewModel, DiaryEntry entry) =>
+        SpinWait.SpinUntil(() => ReferenceEquals(viewModel.CurrentEntry?.Model, entry), TimeSpan.FromSeconds(5));
+
+    [Fact]
+    public async Task ADayTickedPastTheScreen_IsReadAgain_WhenItIsTheDayOnScreen()
+    {
+        EveryDayHasTheActivityHabit();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        var day = _calendarSection.GetSelectedDate();
+        var stored = ADayWithTheHabitTicked(day);
+        _diaryServiceMock.Setup(s => s.GetEntryForDateAsync(It.IsAny<DateTime>())).ReturnsAsync(stored);
+
+        WeakReferenceMessenger.Default.Send(new DayEntryChangedElsewhereMessage(day));
+
+        Shows(viewModel, stored).Should().BeTrue();
+        viewModel.CurrentEntry!.Habits.Single().IsCompleted.Should().BeTrue();
+        await viewModel.FlushAutoSaveAsync();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ADayTickedPastTheScreen_WhileTheScreenWasOpeningIt_IsReadAgainOnceItIsOpen()
+    {
+        // The app starts while the watch delivers a session: the screen reads the day, the tick is
+        // written, and only then does the screen finish opening what it read.
+        var viewModel = CreateViewModel();
+        var day = _calendarSection.GetSelectedDate();
+        var readBefore = ADayWithTheActivityHabit(day);
+        var stored = ADayWithTheHabitTicked(day);
+        var reading = new TaskCompletionSource<DiaryEntry>();
+        _diaryServiceMock.SetupSequence(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()))
+            .Returns(reading.Task)
+            .ReturnsAsync(stored);
+        var opening = viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        WeakReferenceMessenger.Default.Send(new DayEntryChangedElsewhereMessage(day));
+        reading.SetResult(readBefore);
+        await opening;
+
+        Shows(viewModel, stored).Should().BeTrue();
+        viewModel.CurrentEntry!.Habits.Single().IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ADayTickedPastTheScreen_IsNotRead_WhenAnotherDayIsOnScreen()
+    {
+        EveryDayHasTheActivityHabit();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        var held = viewModel.CurrentEntry;
+        _diaryServiceMock.Invocations.Clear();
+
+        WeakReferenceMessenger.Default.Send(
+            new DayEntryChangedElsewhereMessage(_calendarSection.GetSelectedDate().AddDays(-1)));
+
+        _diaryServiceMock.Verify(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()), Times.Never);
+        viewModel.CurrentEntry.Should().BeSameAs(held);
     }
 }

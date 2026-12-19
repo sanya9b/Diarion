@@ -1,0 +1,13 @@
+{
+  "name": "diarion-figure-viewer",
+  "private": true,
+  "description": "Builds Resources/Raw/figure/figure.js: the three.js page that shows the exercise figure (spec 22, R7).",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/viewer.js --bundle --minify --format=iife --target=es2020 --outfile=../../../Resources/Raw/figure/figure.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  }
+}

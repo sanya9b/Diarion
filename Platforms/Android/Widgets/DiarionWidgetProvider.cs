@@ -17,7 +17,7 @@ using Microsoft.Maui;
 namespace Diarion.Widgets;
 
 /// <summary>
-/// What the three Android widgets share (spec 20, R7): reading the snapshot file, the tap that opens
+/// What the Android widgets share (spec 20, R7; the workout one is spec 22, R13): reading the snapshot file, the tap that opens
 /// the app on a <c>diarion://</c> link, the button-only overlay, and the theme (D7): every colour on
 /// the widget comes from the snapshot's theme section — the app's own Light, Dark or Pink — and only
 /// the gallery preview, which cannot run code, uses the fixed resources in the layout.
@@ -86,7 +86,7 @@ public abstract class DiarionWidgetProvider : AppWidgetProvider
     protected abstract void Render(Context context, RemoteViews views, WidgetSnapshot snapshot, WidgetPalette palette);
 
     /// <summary>
-    /// Opens <c>MainActivity</c> with the link as both data and extra. Data makes the three intents
+    /// Opens <c>MainActivity</c> with the link as both data and extra. Data makes the widgets' intents
     /// distinct to the system, so one widget's PendingIntent is never recycled for another's; the extra
     /// is what the activity reads. SingleTop plus ClearTop lands in OnNewIntent when the app is alive.
     /// </summary>
@@ -223,7 +223,11 @@ public static class WidgetSnapshotStore
         var manager = AppWidgetManager.GetInstance(context);
         if (manager is null) return;
 
-        foreach (var provider in new[] { typeof(TodayWidgetProvider), typeof(TasksWidgetProvider), typeof(HabitsWidgetProvider) })
+        foreach (var provider in new[]
+                 {
+                     typeof(TodayWidgetProvider), typeof(TasksWidgetProvider), typeof(HabitsWidgetProvider),
+                     typeof(WorkoutWidgetProvider)
+                 })
         {
             var component = new ComponentName(context, Java.Lang.Class.FromType(provider));
             var ids = manager.GetAppWidgetIds(component);

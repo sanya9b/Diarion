@@ -63,6 +63,21 @@ public partial class PaywallViewModel : BaseViewModel
     /// <summary>Set by the page: dismiss the sheet. Called at most once.</summary>
     public Action? Closed { get; set; }
 
+    /// <summary>Which tier the sheet sells. Set by whoever shows it, before it loads.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Headline))]
+    [NotifyPropertyChangedFor(nameof(Subtitle))]
+    private PaywallOffer _offer;
+
+    public string Headline => Offer == PaywallOffer.Plus ? AppResources.PaywallPlusTitle : AppResources.PaywallTitle;
+
+    public string Subtitle => Offer == PaywallOffer.Plus ? AppResources.PaywallPlusSubtitle : AppResources.PaywallSubtitle;
+
+    private IReadOnlyList<string> OfferedIds => Offer == PaywallOffer.Plus ? StoreCatalog.PlusProductIds : StoreCatalog.BaseProductIds;
+
+    /// <summary>What the sheet was opened for is had: writing for Base, the Plus tier for Plus.</summary>
+    private bool IsSatisfiedBy(AccessState state) => Offer == PaywallOffer.Plus ? state.Tier == AccessTier.Plus : state.CanWrite;
+
     public ObservableCollection<PaywallPlan> Plans { get; } = new();
 
     public bool HasPlans => Plans.Count > 0;
@@ -105,9 +120,9 @@ public partial class PaywallViewModel : BaseViewModel
         IsWorking = true;
         try
         {
-            var products = await _store.LoadProductsAsync(StoreCatalog.BaseProductIds);
+            var products = await _store.LoadProductsAsync(OfferedIds);
             BuildPlans(products);
-            if (!HasPlans) Message = Unavailable($"{products.Count} of {StoreCatalog.BaseProductIds.Count} products");
+            if (!HasPlans) Message = Unavailable($"{products.Count} of {OfferedIds.Count} products");
         }
         catch (StoreException ex)
         {
@@ -185,10 +200,10 @@ public partial class PaywallViewModel : BaseViewModel
         {
             await _store.SyncAsync();
             await _entitlements.RefreshAsync();
-            if (_entitlements.Current.CanWrite)
+            if (IsSatisfiedBy(_entitlements.Current))
                 Close();
             else
-                Message = AppResources.PaywallRestoreNothingFound;
+                Message = Offer == PaywallOffer.Plus ? AppResources.PaywallPlusRestoreNothingFound : AppResources.PaywallRestoreNothingFound;
         }
         catch (StoreException)
         {
@@ -210,10 +225,10 @@ public partial class PaywallViewModel : BaseViewModel
     private Task OpenPrivacyAsync() => _links.OpenAsync(StoreLinks.Privacy(Culture));
 
     /// <summary>Ask to Buy approved, a renewal from another device: the sheet goes as soon as
-    /// writing is allowed, whatever opened it.</summary>
+    /// what it sells is had, whatever opened it. A Plus sheet stays over a renewed Base.</summary>
     private void OnEntitlementsChanged(AccessState state)
     {
-        if (state.CanWrite) Close();
+        if (IsSatisfiedBy(state)) Close();
     }
 
     private void Close()
@@ -227,9 +242,12 @@ public partial class PaywallViewModel : BaseViewModel
     private void BuildPlans(IReadOnlyList<StoreProduct> products)
     {
         Plans.Clear();
-        var monthly = products.FirstOrDefault(p => p.Id == StoreCatalog.BaseMonthly);
-        var quarterly = products.FirstOrDefault(p => p.Id == StoreCatalog.BaseQuarterly);
-        var yearly = products.FirstOrDefault(p => p.Id == StoreCatalog.BaseYearly);
+        var (monthlyId, quarterlyId, yearlyId) = Offer == PaywallOffer.Plus
+            ? (StoreCatalog.PlusMonthly, StoreCatalog.PlusQuarterly, StoreCatalog.PlusYearly)
+            : (StoreCatalog.BaseMonthly, StoreCatalog.BaseQuarterly, StoreCatalog.BaseYearly);
+        var monthly = products.FirstOrDefault(p => p.Id == monthlyId);
+        var quarterly = products.FirstOrDefault(p => p.Id == quarterlyId);
+        var yearly = products.FirstOrDefault(p => p.Id == yearlyId);
 
         // Longest first and preselected: the plan most people should take is the one already chosen.
         if (yearly is not null)
@@ -285,4 +303,14 @@ public partial class PaywallViewModel : BaseViewModel
             : AppResources.PaywallTrialDayMany;
         return string.Format(Culture, format, n);
     }
+}
+
+/// <summary>Which tier the paywall sells (spec 15, the Plus amendment of 2026-12-10).</summary>
+public enum PaywallOffer
+{
+    /// <summary>Writing: the three Base products.</summary>
+    Base,
+
+    /// <summary>Everything in Base and the workouts: the three Plus products (spec 22, D14).</summary>
+    Plus
 }

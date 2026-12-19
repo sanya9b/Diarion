@@ -54,7 +54,7 @@ public class CorrelationFactorsTests
                .ReturnsAsync(transactions?.ToList() ?? new List<FinanceTransaction>());
 
         return new CorrelationService(
-            diary.Object, cycle.Object, profile.Object, todoService.Object, finance.Object);
+            diary.Object, cycle.Object, profile.Object, todoService.Object, finance.Object, WorkoutSessionDoubles.Service());
     }
 
     private static List<DiaryEntryStatsDto> MoodOnly() =>

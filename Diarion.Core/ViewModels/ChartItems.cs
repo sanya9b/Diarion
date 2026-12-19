@@ -9,6 +9,12 @@ public class EmotionChartItem
     public Color Color { get; set; } = Colors.Gray;
 }
 
+/// <summary>One slice of the workout ratings ring, with the count its legend row prints.</summary>
+public class WorkoutRatingChartItem : EmotionChartItem
+{
+    public int Count { get; set; }
+}
+
 public class SleepBarChartItem
 {
     public string Label { get; set; } = string.Empty;

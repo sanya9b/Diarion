@@ -1,0 +1,17 @@
+{
+  "kind": "workout-session",
+  "version": 1,
+  "id": "C2E8F0A4-6B1D-4E93-A5F7-1D3B5C7E9F02",
+  "workoutId": "core",
+  "level": "Advanced",
+  "startedAt": 1796976000000,
+  "endedAt": 1796976420000,
+  "localDate": "2026-12-11",
+  "plannedSeconds": 420,
+  "activeSeconds": 418,
+  "exercisesPlanned": 10,
+  "exercisesDone": 10,
+  "outcome": "Completed",
+  "planRunId": "5B1E7C94-2F6A-4D08-B3C1-9A7E0D2F4C66",
+  "planDayIndex": 4
+}

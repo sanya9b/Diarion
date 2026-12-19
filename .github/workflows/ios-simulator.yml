@@ -1,0 +1,587 @@
+name: iOS simulator launch
+
+# The one thing no other check does: start the app on iOS. build-ios.yml proves the IPA builds and
+# signs, ci.yml proves the iOS target compiles, and neither would notice an app that shows its splash
+# screen and exits — which is exactly how an app built with the iOS 27 SDK fails when its scene
+# configuration is wrong ("UIScene life cycle is required for apps built with this SDK"). There is no
+# Mac in the team, so the simulator on the runner is the only iOS 27 that can be looked at without
+# a TestFlight round trip.
+#
+# What it does: builds the app for the simulator with the same Xcode and .NET SDK as build-ios.yml,
+# starts it as a new user would, starts it again past onboarding, sends it to the background and
+# brings it back, and checks each time that the process is still alive. Every step leaves a
+# screenshot in the artifact: "alive" is checked by the script, "looks right" is checked by eye.
+# The last step opens the settings page of the workouts module alone (spec 22) and reads whether
+# the figure on it came up in WKWebView.
+# A second job then starts the very same .app on the newest simulator of the previous Xcode, because
+# a build made with the iOS 27 SDK is what phones on older iOS get from the store too.
+#
+# What it does not do: the widgets themselves, purchases, Face ID, notifications and iCloud need a
+# signed build on a phone. So do the widget links (diarion://): `simctl openurl` makes the simulator
+# ask «Open in "Diarion"?», nothing on a runner can tap Open, the app never gets the URL, and the
+# alert stays over every later screenshot. Both ways a link comes in — to a running app through
+# scene:openURLContexts:, to a closed one through the scene's connection options — are checked on a
+# phone with a real widget. The content of the home screen is a phone check too: here it stays
+# empty behind the notification permission alert, which the runner cannot answer either.
+#
+# Runs by itself on a push that touches what decides how the app starts on iOS (the platform folder
+# with Info.plist, the app's start-up code, the csproj with the MAUI version, this file with the Xcode
+# pin), and by hand at any time.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Platforms/iOS/**'
+      - 'MauiProgram.cs'
+      - 'App.xaml.cs'
+      - 'Diarion.csproj'
+      - 'native/ios-storekit/**'
+      - 'Controls/ExerciseFigureView.cs'
+      - 'Resources/Raw/figure/**'
+      - '.github/workflows/ios-simulator.yml'
+
+jobs:
+  launch:
+    name: Start the app on an iOS 27 simulator
+    runs-on: xcode-27
+    timeout-minutes: 60
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Select Xcode 27.2
+      # Same toolchain as build-ios.yml, or the answer is about a different build.
+      run: |
+        if [ -d /Applications/Xcode_27.2.app ]; then
+          XCODE_PATH=/Applications/Xcode_27.2.app
+        else
+          XCODE_PATH=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -n 1)
+        fi
+        if [ -z "$XCODE_PATH" ]; then
+          echo "::error::Xcode 27.2 is not installed on this runner."
+          ls -d /Applications/Xcode*.app || true
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+        echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
+        xcodebuild -version
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.404'
+
+    - name: Pin the .NET SDK the iOS workload matches
+      run: |
+        dotnet new globaljson --sdk-version 10.0.404 --roll-forward disable --force
+        dotnet --version
+
+    - name: Restore required workloads
+      # Набір воркладів закріплено, як у build-ios.yml: свіжіший (10.0.405.2) несе iOS 27.3 і
+      # вимагає Xcode 27.3.
+      run: |
+        dotnet workload restore Diarion.csproj --version 10.0.405.1
+        dotnet workload --version
+
+    # The paywall code calls into the facade at startup; without the simulator slice linked in, the
+    # first of those calls would be the failure this run reports.
+    - name: Build the StoreKit facade
+      run: native/ios-storekit/build-xcframework.sh
+
+    # Release, like the store build: the linker settings and the interpreter live there. No widgets
+    # and no iCloud: both need signing the simulator cannot do, and neither changes how the app starts.
+    # The entitlements file is the simulator's own: it stands in for the Keychain access a
+    # provisioning profile gives the app on a phone (the reasons are written in the file). With any
+    # live key in that file the SDK starts asking for a signing certificate and a profile, even
+    # for a simulator ("No valid iOS code signing keys found in keychain"); the last property says
+    # that none is needed, which for a simulator is simply true.
+    - name: Build the app for the simulator
+      run: |
+        dotnet build Diarion.csproj -f net10.0-ios -c Release \
+          -p:RuntimeIdentifier=iossimulator-arm64 \
+          -p:DiarionWidgets=false \
+          -p:DiarionCloud=false \
+          -p:DiarionFigureCheck=true \
+          -p:CodesignEntitlements=Platforms/iOS/Entitlements.Simulator.plist \
+          -p:CodesignRequireProvisioningProfile=false
+        APP=$(find bin -type d -name "Diarion.app" -path "*iossimulator*" | head -n 1)
+        if [ -z "$APP" ]; then
+          echo "::error::The build left no Diarion.app for the simulator."
+          exit 1
+        fi
+        echo "APP_PATH=$APP" >> $GITHUB_ENV
+        echo "Built: $APP"
+        /usr/libexec/PlistBuddy -c 'Print UIApplicationSceneManifest' "$APP/Info.plist"
+        /usr/libexec/PlistBuddy -c 'Print DTSDKName' "$APP/Info.plist"
+        # A simulator reads entitlements from a section of the executable, not from the signature.
+        if otool -l "$APP/Diarion" | grep -q "__entitlements"; then
+          echo "Entitlements are inside the executable."
+        else
+          echo "::error::The executable carries no entitlements: the Keychain will refuse the app."
+          exit 1
+        fi
+
+    # The same .app goes to the second job, which starts it on the iOS before this one. A failed
+    # upload must not take this job's own answer with it; the second job then fails at the download.
+    - name: Pack the app for the older-iOS job
+      run: tar -czf "$RUNNER_TEMP/Diarion-simulator.tgz" -C "$(dirname "$APP_PATH")" Diarion.app
+
+    - name: Upload the app for the older-iOS job
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-app
+        path: ${{ runner.temp }}/Diarion-simulator.tgz
+        retention-days: 1
+        if-no-files-found: error
+
+    # The limits on this step and the next are for a simulator that hangs. One run sat in the next
+    # step for 55 minutes until the job's own limit killed it, and a job killed that way leaves no
+    # log and no screenshots; a step that times out fails like any other, and both are kept.
+    # That did not hold: late on 2026-12-08 the next step stood again, for 53 minutes, and its limit
+    # did not end it. So the two steps no longer rely on their limits: see guard.py below and the
+    # three rules in the next step.
+    - name: Boot an iPhone with iOS 27
+      timeout-minutes: 15
+      run: |
+        # A time to wait and a command. When the time is out, the command is killed with all it
+        # started on this runner and the answer is 142. simctl is called through it from here on
+        # (the list of devices and the reader of the device log aside).
+        cat > "$RUNNER_TEMP/guard.py" <<'PY'
+        import os, signal, subprocess, sys
+        limit, command = int(sys.argv[1]), sys.argv[2:]
+        child = subprocess.Popen(command, start_new_session=True)
+        try:
+            sys.exit(child.wait(timeout=limit))
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+            print("::warning::No answer in", limit, "s from:", *command, file=sys.stderr)
+            sys.exit(142)
+        PY
+
+        # The iOS of the SDK the app was built with, and an ordinary phone. "The newest runtime in the
+        # list" is not that: the first run landed on "iPhone Duo", a device with a runtime of its
+        # own (iOS-27-2-iPhone19-4) and a 466 pt wide screen, and not one screenshot came out of it.
+        SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+        UDID=$(xcrun simctl list devices available -j | SDK="$SDK" python3 -c '
+        import json, os, sys
+        wanted = "iOS-" + os.environ["SDK"].replace(".", "-")
+        devices = json.load(sys.stdin)["devices"]
+        phones = [(runtime, d) for runtime, ds in devices.items() if runtime.endswith(wanted)
+                  for d in ds if d["name"].startswith("iPhone")]
+        if not phones:
+            print("runtimes on this runner:", *sorted(devices), sep="\n  ", file=sys.stderr)
+            sys.exit("no available iPhone simulator with " + wanted)
+        phones.sort(key=lambda p: (p[1]["name"] == "iPhone 17", p[1]["name"]))
+        runtime, device = phones[-1]
+        print(device["udid"])
+        print(device["name"], runtime, file=sys.stderr)')
+        echo "UDID=$UDID" >> $GITHUB_ENV
+        python3 "$RUNNER_TEMP/guard.py" 120 xcrun simctl boot "$UDID"
+        python3 "$RUNNER_TEMP/guard.py" 720 xcrun simctl bootstatus "$UDID" -b
+
+    - name: Wait for the runner to calm down after the boot
+      timeout-minutes: 15
+      run: |
+        # A simulator that has just booted goes on working for minutes after it says "booted". On
+        # 2026-12-09 the load of the runner stood at 400-600 on three cores when the next step
+        # began: calls that take two seconds took a minute or never came back, and the run went
+        # red or green by luck, with the app's old code as with the new. So the load is printed
+        # every half minute and the run goes on when it falls under 40, or after twelve minutes
+        # whatever it is: the next step writes the load down after each of its calls.
+        for i in $(seq 1 24); do
+          LOAD=$(sysctl -n vm.loadavg | awk '{ print $2 }')
+          echo "$(date -u +%H:%M:%S) load $LOAD"
+          if awk -v now="$LOAD" 'BEGIN { exit !(now < 40) }'; then
+            break
+          fi
+          sleep 30
+        done
+
+    - name: Start the app, leave it and come back
+      timeout-minutes: 20
+      run: |
+        OUT="$RUNNER_TEMP/simulator"
+        mkdir -p "$OUT"
+        BUNDLE=org.diarion.app
+        FAILED=0
+        LOG_PID=
+
+        # Which call stood on 2026-12-08 is not known: a job ended at its own limit keeps nothing.
+        # Hence three rules. Every call of simctl has a time of its own (guard.py of the step
+        # above). What a call starts inside the simulator is not ours to kill and could go on
+        # holding what it was given, so it is given a file, never this step's output or a pipe.
+        # And the step writes down each call before making it: steps.log is printed when the step
+        # ends, however it ends, and goes up with the screenshots.
+        guard() {
+          local limit=$1 code=0 began=$SECONDS
+          shift
+          echo "$(date -u +%H:%M:%S) $*" >> "$OUT/steps.log"
+          python3 "$RUNNER_TEMP/guard.py" "$limit" "$@" || code=$?
+          if [ "$code" -eq 142 ]; then
+            echo "         no answer in $limit s" >> "$OUT/steps.log"
+          fi
+          echo "         $((SECONDS - began)) s, load $(sysctl -n vm.loadavg 2>/dev/null || true)" >> "$OUT/steps.log"
+          if [ "$code" -eq 142 ] || [ $((SECONDS - began)) -ge 20 ]; then
+            busy
+          fi
+          return "$code"
+        }
+
+        # Who had the processor of the runner. The simulator's processes are the runner's own, so
+        # this names the one that starves the rest: the app, a daemon of the simulator, or
+        # something of the machine itself. Three runs of 2026-12-08 slowed down to no answer at
+        # all in this step and left nothing to say which it was.
+        busy() {
+          python3 "$RUNNER_TEMP/guard.py" 30 ps -Ao pcpu,pmem,etime,comm -r > "$OUT/busy.log" 2>&1 || true
+          head -n 9 "$OUT/busy.log" \
+            | awk '{ n = split($0, part, "/"); printf "         %5s %5s %8s  %s\n", $1, $2, $3, (n > 1 ? part[n] : $4) }' \
+            >> "$OUT/steps.log" || true
+        }
+
+        finish() {
+          kill -9 $LOG_PID 2>/dev/null || true
+          pkill -9 -f "log stream --style compact" 2>/dev/null || true
+          echo "$(date -u +%H:%M:%S) the busiest when the step ended" >> "$OUT/steps.log"
+          busy
+          echo "What this step called and when (UTC):"
+          cat "$OUT/steps.log" 2>/dev/null || true
+        }
+        trap finish EXIT
+
+        shot() { guard 60 xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > "$OUT/shot.log" 2>&1 || echo "::warning::no screenshot for $1: $(tail -n 1 "$OUT/shot.log")"; }
+        # 0: the app runs; 1: the simulator answered and the app is not in its list; 142: the
+        # simulator gave no answer, which says nothing about the app.
+        alive() {
+          local code=0
+          guard 60 xcrun simctl spawn "$UDID" launchctl list > "$OUT/alive.log" 2>&1 || code=$?
+          if [ "$code" -eq 142 ]; then
+            return 142
+          fi
+          grep -q "UIKitApplication:$BUNDLE" "$OUT/alive.log"
+        }
+        check() {
+          local code=0
+          alive || code=$?
+          if [ "$code" -eq 0 ]; then
+            echo "alive: $1"
+          elif [ "$code" -eq 142 ]; then
+            echo "::error::The simulator gave no answer in 60 s, so whether the app runs is not known after: $1"
+            FAILED=1
+          else
+            echo "::error::The app is not running after: $1"
+            FAILED=1
+          fi
+        }
+
+        guard 300 xcrun simctl install "$UDID" "$APP_PATH"
+
+        # What the device says, for the run that fails: the scene message is one line in here. It
+        # is written down as it is said. Reading the last twenty minutes back at the end
+        # ("log show") took six and a half of this step's twenty minutes in the green run of
+        # 2026-12-07; the day after no run finished: the step no longer fit in its time and did
+        # not end even then (most likely the reader went on holding the step's output), so the job
+        # was cancelled at its own limit and the screenshots went with it.
+        xcrun simctl spawn "$UDID" log stream --style compact \
+          --predicate 'process == "Diarion" OR eventMessage CONTAINS[c] "org.diarion.app"' \
+          > "$OUT/device.log" 2>/dev/null &
+        LOG_PID=$!
+
+        # 1. A first launch, the way a new user meets the app. The interpreter on a shared runner is
+        #    slow, hence the long waits: a short one reports a healthy app as a dead one.
+        guard 180 xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 60
+        shot 01-first-launch
+        check "first launch"
+
+        # 2. Past onboarding, to the home screen. The flag is the one App.xaml.cs reads from
+        #    Preferences.
+        guard 60 xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        guard 60 xcrun simctl spawn "$UDID" defaults write "$BUNDLE" OnboardingCompleted -bool YES > "$OUT/defaults.log" 2>&1 || { cat "$OUT/defaults.log"; exit 1; }
+        guard 180 xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 45
+        shot 02-home
+        check "launch after onboarding"
+        # The day itself never shows here. The home screen asks for the notification permission
+        # before it loads the day (MainPage.OnAppearing), and nothing on a runner can answer the
+        # alert: the first screenshot has the spinner, the second has the alert over an empty day.
+        # What the second wait proves is that the app is still alive two minutes in, no more.
+        sleep 75
+        shot 03-home-later
+        check "two minutes on the home screen"
+
+        # 3. To the background and back: the lock and the widgets hang on these callbacks.
+        guard 120 xcrun simctl launch "$UDID" com.apple.Preferences
+        sleep 6
+        guard 180 xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 10
+        shot 04-back-from-background
+        check "return from the background"
+
+        # 4. The figure of spec 22. The variable makes the settings page of the workouts module the
+        #    app's whole window (Services/FigureCheck.cs), and the figure's status goes to the console
+        #    (on iOS that goes through NSLog and lands in the stderr file, the stdout one stays empty):
+        #    "figure: ready in N ms" or "figure: failed: why". WKWebView is the one web view the
+        #    figure could not be seen in before a TestFlight round trip, and build 31 showed why
+        #    that matters. On this runner the page can be slower than the control's three seconds:
+        #    then "failed" comes first and "ready" after it, and the last line is the one that counts.
+        guard 60 xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        sleep 3
+        guard 180 env SIMCTL_CHILD_DIARION_OPEN_FIGURE=1 xcrun simctl launch \
+          --stdout="$OUT/figure-stdout.log" --stderr="$OUT/figure-stderr.log" "$UDID" "$BUNDLE"
+        sleep 60
+        shot 05-figure
+        sleep 45
+        shot 06-figure-later
+        check "figure on the settings page"
+        grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null \
+          || echo "::warning::The app printed no status line for the figure; look at 06-figure-later.png."
+        LAST=$(grep -h "figure:" "$OUT/figure-stdout.log" "$OUT/figure-stderr.log" 2>/dev/null | tail -n 1 || true)
+        case "$LAST" in
+          *"figure: failed"*) echo "::error::The figure did not appear: $LAST"; FAILED=1 ;;
+        esac
+
+        # The device log is whole by now: stop the one who writes it, and the reader it started
+        # inside the simulator, so that nothing of this step is left holding its output.
+        kill "$LOG_PID" 2>/dev/null || true
+        pkill -f "log stream --style compact" 2>/dev/null || true
+        # Asked first, so that the last lines get written; five seconds later, not asked.
+        for _ in 1 2 3 4 5; do
+          kill -0 "$LOG_PID" 2>/dev/null || break
+          sleep 1
+        done
+        kill -9 "$LOG_PID" 2>/dev/null || true
+        pkill -9 -f "log stream --style compact" 2>/dev/null || true
+        LOG_PID=
+        grep -i -E "scene life ?cycle|failed to launch|terminating app|uncaught exception" "$OUT/device.log" | head -n 20 || true
+
+        DATA=$(guard 60 xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
+        if [ -n "$DATA" ]; then
+          find "$DATA" -name "last-crash.log" -exec cp {} "$OUT/" \; 2>/dev/null || true
+        fi
+        cp ~/Library/Logs/DiagnosticReports/Diarion* "$OUT/" 2>/dev/null || true
+        echo "$(date -u +%H:%M:%S) the end of the step" >> "$OUT/steps.log"
+        ls -la "$OUT"
+
+        exit $FAILED
+
+    - name: Upload the screenshots and the device log
+      id: upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-launch
+        path: ${{ runner.temp }}/simulator
+        if-no-files-found: warn
+
+    # The artifact service timed out five times in a row on 2026-12-06 and took the only evidence
+    # of that run with it. A run without its screenshots has to be done again, so try once more.
+    - name: Upload again if the first upload failed
+      if: always() && steps.upload.outcome == 'failure'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-launch-retry
+        path: ${{ runner.temp }}/simulator
+        if-no-files-found: warn
+
+  # The store hands a build made with the iOS 27 SDK to every iOS from 16 up (SupportedOSPlatformVersion
+  # in the csproj). The runner with Xcode 27 has only iOS 27 simulators, so the very same .app is
+  # carried to the runner with the previous Xcode and started there on the newest iOS it has.
+  older-ios:
+    name: Start the same build on the iOS before it
+    needs: launch
+    runs-on: macos-26
+    timeout-minutes: 40
+
+    steps:
+    - name: Select Xcode 26.6
+      # Only for its simulators: nothing is built here.
+      run: |
+        if [ -d /Applications/Xcode_26.6.app ]; then
+          XCODE_PATH=/Applications/Xcode_26.6.app
+        else
+          XCODE_PATH=$(ls -d /Applications/Xcode_26.6*.app 2>/dev/null | head -n 1)
+        fi
+        if [ -z "$XCODE_PATH" ]; then
+          echo "::error::Xcode 26.6 is not installed on this runner."
+          ls -d /Applications/Xcode*.app || true
+          exit 1
+        fi
+        sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+        echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> $GITHUB_ENV
+        xcodebuild -version
+
+    - name: Download the app built with Xcode 27.2
+      uses: actions/download-artifact@v4
+      with:
+        name: ios-simulator-app
+        path: ${{ runner.temp }}/app
+
+    - name: Boot an iPhone with the newest iOS this Xcode has
+      timeout-minutes: 15
+      run: |
+        # The same guard as in the first job: a time to wait and a command, 142 when the time is out.
+        cat > "$RUNNER_TEMP/guard.py" <<'PY'
+        import os, signal, subprocess, sys
+        limit, command = int(sys.argv[1]), sys.argv[2:]
+        child = subprocess.Popen(command, start_new_session=True)
+        try:
+            sys.exit(child.wait(timeout=limit))
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+            print("::warning::No answer in", limit, "s from:", *command, file=sys.stderr)
+            sys.exit(142)
+        PY
+
+        # Plain runtimes only (iOS-26-5, not iOS-26-5-iPhone18-3), the highest version among them.
+        UDID=$(xcrun simctl list devices available -j | python3 -c '
+        import json, re, sys
+        devices = json.load(sys.stdin)["devices"]
+        phones = []
+        for runtime, ds in devices.items():
+            m = re.search(r"\.iOS-(\d+)-(\d+)$", runtime)
+            if m:
+                version = (int(m.group(1)), int(m.group(2)))
+                phones += [(version, d["name"], d["udid"], runtime) for d in ds if d["name"].startswith("iPhone")]
+        if not phones:
+            print("runtimes on this runner:", *sorted(devices), sep="\n  ", file=sys.stderr)
+            sys.exit("no available iPhone simulator on this runner")
+        version, name, udid, runtime = max(phones)
+        print(udid)
+        print(name, runtime, file=sys.stderr)')
+        echo "UDID=$UDID" >> $GITHUB_ENV
+        python3 "$RUNNER_TEMP/guard.py" 120 xcrun simctl boot "$UDID"
+        python3 "$RUNNER_TEMP/guard.py" 720 xcrun simctl bootstatus "$UDID" -b
+
+    - name: Wait for the runner to calm down after the boot
+      timeout-minutes: 15
+      run: |
+        # A simulator that has just booted goes on working for minutes after it says "booted". On
+        # 2026-12-09 the load of the runner stood at 400-600 on three cores when the next step
+        # began: calls that take two seconds took a minute or never came back, and the run went
+        # red or green by luck, with the app's old code as with the new. So the load is printed
+        # every half minute and the run goes on when it falls under 40, or after twelve minutes
+        # whatever it is: the next step writes the load down after each of its calls.
+        for i in $(seq 1 24); do
+          LOAD=$(sysctl -n vm.loadavg | awk '{ print $2 }')
+          echo "$(date -u +%H:%M:%S) load $LOAD"
+          if awk -v now="$LOAD" 'BEGIN { exit !(now < 40) }'; then
+            break
+          fi
+          sleep 30
+        done
+
+    - name: Start the app twice
+      timeout-minutes: 12
+      run: |
+        OUT="$RUNNER_TEMP/simulator"
+        mkdir -p "$OUT"
+        BUNDLE=org.diarion.app
+        FAILED=0
+
+        # The three rules of the first job: a time for every call of simctl, a file for what a call
+        # starts inside the simulator, and the list of calls printed when the step ends.
+        guard() {
+          local limit=$1 code=0 began=$SECONDS
+          shift
+          echo "$(date -u +%H:%M:%S) $*" >> "$OUT/steps.log"
+          python3 "$RUNNER_TEMP/guard.py" "$limit" "$@" || code=$?
+          if [ "$code" -eq 142 ]; then
+            echo "         no answer in $limit s" >> "$OUT/steps.log"
+          fi
+          echo "         $((SECONDS - began)) s, load $(sysctl -n vm.loadavg 2>/dev/null || true)" >> "$OUT/steps.log"
+          if [ "$code" -eq 142 ] || [ $((SECONDS - began)) -ge 20 ]; then
+            busy
+          fi
+          return "$code"
+        }
+
+        # Who had the processor of the runner. The simulator's processes are the runner's own, so
+        # this names the one that starves the rest: the app, a daemon of the simulator, or
+        # something of the machine itself. Three runs of 2026-12-08 slowed down to no answer at
+        # all in this step and left nothing to say which it was.
+        busy() {
+          python3 "$RUNNER_TEMP/guard.py" 30 ps -Ao pcpu,pmem,etime,comm -r > "$OUT/busy.log" 2>&1 || true
+          head -n 9 "$OUT/busy.log" \
+            | awk '{ n = split($0, part, "/"); printf "         %5s %5s %8s  %s\n", $1, $2, $3, (n > 1 ? part[n] : $4) }' \
+            >> "$OUT/steps.log" || true
+        }
+
+        finish() {
+          echo "$(date -u +%H:%M:%S) the busiest when the step ended" >> "$OUT/steps.log"
+          busy
+          echo "What this step called and when (UTC):"
+          cat "$OUT/steps.log" 2>/dev/null || true
+        }
+        trap finish EXIT
+
+        shot() { guard 60 xcrun simctl io "$UDID" screenshot "$OUT/$1.png" > "$OUT/shot.log" 2>&1 || echo "::warning::no screenshot for $1: $(tail -n 1 "$OUT/shot.log")"; }
+        # 0: the app runs; 1: the simulator answered and the app is not in its list; 142: the
+        # simulator gave no answer, which says nothing about the app.
+        alive() {
+          local code=0
+          guard 60 xcrun simctl spawn "$UDID" launchctl list > "$OUT/alive.log" 2>&1 || code=$?
+          if [ "$code" -eq 142 ]; then
+            return 142
+          fi
+          grep -q "UIKitApplication:$BUNDLE" "$OUT/alive.log"
+        }
+        check() {
+          local code=0
+          alive || code=$?
+          if [ "$code" -eq 0 ]; then
+            echo "alive: $1"
+          elif [ "$code" -eq 142 ]; then
+            echo "::error::The simulator gave no answer in 60 s, so whether the app runs is not known after: $1"
+            FAILED=1
+          else
+            echo "::error::The app is not running after: $1"
+            FAILED=1
+          fi
+        }
+
+        tar -xzf "$RUNNER_TEMP/app/Diarion-simulator.tgz" -C "$RUNNER_TEMP/app"
+        guard 300 xcrun simctl install "$UDID" "$RUNNER_TEMP/app/Diarion.app"
+
+        # The same two launches as in the first job: as a new user, then past onboarding.
+        guard 180 xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 60
+        shot 01-first-launch
+        check "first launch"
+
+        guard 60 xcrun simctl terminate "$UDID" "$BUNDLE" || true
+        guard 60 xcrun simctl spawn "$UDID" defaults write "$BUNDLE" OnboardingCompleted -bool YES > "$OUT/defaults.log" 2>&1 || { cat "$OUT/defaults.log"; exit 1; }
+        guard 180 xcrun simctl launch "$UDID" "$BUNDLE"
+        sleep 60
+        shot 02-home
+        check "launch after onboarding"
+
+        # Reading the log back took six and a half minutes in the first job once; here it has four,
+        # and the reader inside the simulator is stopped whether it was done or not.
+        guard 240 xcrun simctl spawn "$UDID" log show --last 10m --style compact \
+          --predicate 'process == "Diarion" OR eventMessage CONTAINS[c] "org.diarion.app"' \
+          > "$OUT/device.log" 2>/dev/null || true
+        pkill -9 -f "log show --last 10m" 2>/dev/null || true
+        grep -i -E "scene life ?cycle|failed to launch|terminating app|uncaught exception" "$OUT/device.log" | head -n 20 || true
+
+        DATA=$(guard 60 xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
+        if [ -n "$DATA" ]; then
+          find "$DATA" -name "last-crash.log" -exec cp {} "$OUT/" \; 2>/dev/null || true
+        fi
+        cp ~/Library/Logs/DiagnosticReports/Diarion* "$OUT/" 2>/dev/null || true
+        echo "$(date -u +%H:%M:%S) the end of the step" >> "$OUT/steps.log"
+        ls -la "$OUT"
+
+        exit $FAILED
+
+    - name: Upload the screenshots and the device log
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-simulator-launch-older-ios
+        path: ${{ runner.temp }}/simulator
+        if-no-files-found: warn

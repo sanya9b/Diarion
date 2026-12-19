@@ -1,18 +1,111 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Settings. Three tabs: about the person, about the diary, about the data.
+
+  Reworked on 2026-12-12 after the owner's "не дуже зрозуміло все що там є":
+  - There is no Save button. Every change is kept as it is made (ProfileViewModel, "Kept as it is
+    changed"); the line at the bottom of the page says so where the button used to stand.
+  - Every group has its name above its card and every switch has a line on what it does
+    (controls:SettingSwitchRow). Before, most switches were a bare name.
+  - Language and theme have names and each segment is its own press, like the mood icons: the old
+    pills had no caption and a press anywhere moved to the next value, so "pink" from "light" took
+    two presses on a control that looked like three buttons.
+  - The middle tab is "Diary", not "Screen": besides the home screen's blocks it holds finances,
+    tasks, reminders and streaks.
+  - The numbers (cycle, period, forgiven days) are stepped, not typed.
+
+  The tabs keep their order: ProfilePage.xaml.cs opens the middle one for the guide and the last
+  one for the "Apple Health" card.
+-->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:icons="clr-namespace:Diarion.Resources.Icons;assembly=Diarion.Core"
              xmlns:behaviors="clr-namespace:Diarion.Behaviors"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
-             xmlns:sys="clr-namespace:System;assembly=netstandard"
              xmlns:viewmodels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             xmlns:views="clr-namespace:Diarion.Views"
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
              xmlns:controls="clr-namespace:Diarion.Controls"
              xmlns:models="clr-namespace:Diarion.Models;assembly=Diarion.Core"
+             xmlns:services="clr-namespace:Diarion.Services"
              x:Class="Diarion.Views.ProfilePage"
              x:DataType="viewmodels:ProfileViewModel"
              Title="{Binding Title}"
              BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <!-- A group: its name, then its card. -->
+        <Style x:Key="Group" TargetType="VerticalStackLayout">
+            <Setter Property="Spacing" Value="8" />
+        </Style>
+
+        <Style x:Key="GroupTitle" TargetType="Label" BasedOn="{StaticResource SectionHeader}">
+            <Setter Property="Margin" Value="4,0,0,0" />
+        </Style>
+
+        <!-- A card of rows: the rows bring their own height, so the card pads less than a card of text. -->
+        <Style x:Key="RowsCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="16,6" />
+        </Style>
+
+        <Style x:Key="RowTitle" TargetType="Label">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+        </Style>
+
+        <Style x:Key="RowNote" TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+        </Style>
+
+        <!-- What a card is about, in a sentence or two, where the card is not a list of switches. -->
+        <Style x:Key="CardNote" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+        </Style>
+
+        <Style x:Key="RowLine" TargetType="BoxView">
+            <Setter Property="HeightRequest" Value="1" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Color" Value="{DynamicResource Theme_Dust_Ocean}" />
+        </Style>
+
+        <!-- A row that leads to another page: bold, in the accent of things that can be pressed. -->
+        <Style x:Key="LinkText" TargetType="Label">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="InputTransparent" Value="True" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Coral}" />
+        </Style>
+
+        <!-- The outline of a row of segments (language, theme, mood icons) and the mark of the chosen one. -->
+        <Style x:Key="SegmentsOutline" TargetType="Border">
+            <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Black}" />
+        </Style>
+
+        <Style x:Key="SegmentMark" TargetType="Border">
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Dust_Ocean}" />
+        </Style>
+
+        <Style x:Key="SegmentText" TargetType="Label">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="InputTransparent" Value="True" />
+            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+        </Style>
+    </ContentPage.Resources>
 
     <!-- The grid exists for the guide layer alone: it has to sit over the scroller, not inside it,
          or it would scroll away with the content it is explaining. -->
@@ -56,7 +149,7 @@
                         </Label>
                     </Border>
 
-                    <!-- Screen tab -->
+                    <!-- Diary tab (the view model still calls it the "screen" tab: index 1) -->
                     <Border Grid.Column="1" StrokeShape="RoundRectangle 10" StrokeThickness="0" BackgroundColor="Transparent" Padding="0,10">
                         <Border.Triggers>
                             <DataTrigger TargetType="Border" Binding="{Binding IsScreenTab}" Value="True">
@@ -66,7 +159,7 @@
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="1" />
                         </Border.GestureRecognizers>
-                        <Label Text="{x:Static localization:AppResources.SettingsTabScreen}" InputTransparent="True" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Label Text="{x:Static localization:AppResources.SettingsTabDiary}" InputTransparent="True" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label" Binding="{Binding IsScreenTab}" Value="True">
                                     <Setter Property="TextColor" Value="{DynamicResource Theme_Snow}" />
@@ -105,442 +198,460 @@
             <!-- ============ PROFILE TAB ============ -->
             <VerticalStackLayout Spacing="20" IsVisible="{Binding IsProfileTab}">
 
-                <!-- App Customization (Moved from Flyout) -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <VerticalStackLayout Spacing="16">
-                        <Label Text="{x:Static localization:AppResources.SettingsAppearanceTitle}" FontAttributes="Bold" FontSize="11" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                <!-- Вигляд і мова. Three rows of the same make: a name, the current value under it, and
+                     the values as segments, each its own press. Language and theme are kept by the page
+                     (preferences), the mood icons by their own view model (ProfilePage.xaml.cs). -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.SettingsAppearanceTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
 
-                        <HorizontalStackLayout Spacing="16" HorizontalOptions="Center">
-                            <!-- Language Switch -->
-                            <Grid HeightRequest="40" WidthRequest="110" VerticalOptions="Center">
-                                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1" Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="{DynamicResource Theme_Snow_Black}" />
-                                <Border x:Name="LangThumb" StrokeShape="RoundRectangle 16" StrokeThickness="0" BackgroundColor="{DynamicResource Theme_Dust_Ocean}" WidthRequest="50" HorizontalOptions="{Binding LangThumbAlignment, Source={RelativeSource AncestorType={x:Type ContentPage}}}" Margin="4" />
-                                <Grid ColumnDefinitions="*,*">
-                                    <Label Grid.Column="0" Text="EN" FontSize="11" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                    <Label Grid.Column="1" Text="UA" FontSize="11" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56" Padding="0,8">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{x:Static localization:AppResources.SettingsLanguageLabel}" Style="{StaticResource RowTitle}" />
+                                    <Label Text="{Binding LanguageName, Source={RelativeSource AncestorType={x:Type views:ProfilePage}}, x:DataType=views:ProfilePage}" Style="{StaticResource RowNote}" />
+                                </VerticalStackLayout>
+                                <Grid Grid.Column="1" HeightRequest="40" WidthRequest="110" VerticalOptions="Center">
+                                    <Border Style="{StaticResource SegmentsOutline}" />
+                                    <Grid ColumnDefinitions="*,*" Padding="4" InputTransparent="True">
+                                        <Border Grid.Column="{Binding LanguageIndex, Source={RelativeSource AncestorType={x:Type views:ProfilePage}}, x:DataType=views:ProfilePage}" Style="{StaticResource SegmentMark}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*">
+                                        <Grid Grid.Column="0" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.LanguageNameEnglish}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnLanguageTapped" CommandParameter="en" />
+                                            </Grid.GestureRecognizers>
+                                            <Label Text="EN" Style="{StaticResource SegmentText}" />
+                                        </Grid>
+                                        <Grid Grid.Column="1" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.LanguageNameUkrainian}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnLanguageTapped" CommandParameter="uk" />
+                                            </Grid.GestureRecognizers>
+                                            <Label Text="UA" Style="{StaticResource SegmentText}" />
+                                        </Grid>
+                                    </Grid>
                                 </Grid>
-                                <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnToggleLanguageClicked" HorizontalOptions="Fill" VerticalOptions="Fill" ZIndex="10" />
                             </Grid>
 
-                            <!-- Theme Switch -->
-                            <Grid HeightRequest="40" WidthRequest="130" VerticalOptions="Center">
-                                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1" Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="{DynamicResource Theme_Snow_Black}" />
-                                <Border x:Name="ThemeThumb" StrokeShape="RoundRectangle 16" StrokeThickness="0" BackgroundColor="{DynamicResource Theme_Dust_Ocean}" WidthRequest="40" HorizontalOptions="{Binding ThemeThumbAlignment, Source={RelativeSource AncestorType={x:Type ContentPage}}}" Margin="4" />
-                                <Grid ColumnDefinitions="*,*,*">
-                                    <Path Grid.Column="0" Data="{x:Static icons:AppIcons.Sun}" WidthRequest="16" HeightRequest="16" Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" />
-                                    <Path Grid.Column="1" Data="{x:Static icons:AppIcons.Moon}" WidthRequest="15" HeightRequest="15" Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" />
-                                    <Path Grid.Column="2" Data="{x:Static icons:AppIcons.Blossom}" WidthRequest="16" HeightRequest="16" Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" />
-                                </Grid>
-                                <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnToggleThemeClicked" HorizontalOptions="Fill" VerticalOptions="Fill" ZIndex="10" />
-                            </Grid>
-                        </HorizontalStackLayout>
+                            <BoxView Style="{StaticResource RowLine}" />
 
-                        <!-- Mood icons (spec 18): what the five faces on the home screen look like. Each icon is
-                             its own tap target, so one tap picks a set; no captions on the icons, the chosen
-                             set's name sits under the title instead. Its own view model, like the
-                             subscription card (ProfilePage.xaml.cs). -->
-                        <Grid x:Name="MoodIconSetRow" x:DataType="viewmodels:MoodIconSetViewModel"
-                              ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                <Label Text="{x:Static localization:AppResources.MoodIconSetTitle}" FontSize="14" FontAttributes="Bold"
-                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                <Label Text="{Binding CurrentName}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56" Padding="0,8">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{x:Static localization:AppResources.SettingsThemeLabel}" Style="{StaticResource RowTitle}" />
+                                    <Label Text="{Binding ThemeName, Source={RelativeSource AncestorType={x:Type views:ProfilePage}}, x:DataType=views:ProfilePage}" Style="{StaticResource RowNote}" />
+                                </VerticalStackLayout>
+                                <Grid Grid.Column="1" HeightRequest="40" WidthRequest="132" VerticalOptions="Center">
+                                    <Border Style="{StaticResource SegmentsOutline}" />
+                                    <Grid ColumnDefinitions="*,*,*" Padding="4" InputTransparent="True">
+                                        <Border Grid.Column="{Binding ThemeIndex, Source={RelativeSource AncestorType={x:Type views:ProfilePage}}, x:DataType=views:ProfilePage}" Style="{StaticResource SegmentMark}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*,*">
+                                        <Grid Grid.Column="0" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.ThemeNameLight}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnThemeTapped" CommandParameter="{x:Static services:ThemeManager.ThemeLight}" />
+                                            </Grid.GestureRecognizers>
+                                            <Path Data="{x:Static icons:AppIcons.Sun}" WidthRequest="16" HeightRequest="16" Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
+                                        <Grid Grid.Column="1" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.ThemeNameDark}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnThemeTapped" CommandParameter="{x:Static services:ThemeManager.ThemeDark}" />
+                                            </Grid.GestureRecognizers>
+                                            <Path Data="{x:Static icons:AppIcons.Moon}" WidthRequest="15" HeightRequest="15" Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
+                                        <Grid Grid.Column="2" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.ThemeNamePink}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnThemeTapped" CommandParameter="{x:Static services:ThemeManager.ThemePink}" />
+                                            </Grid.GestureRecognizers>
+                                            <Path Data="{x:Static icons:AppIcons.Blossom}" WidthRequest="16" HeightRequest="16" Stroke="{DynamicResource Theme_Midnight_Snow}" StrokeThickness="1.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+
+                            <BoxView Style="{StaticResource RowLine}" />
+
+                            <!-- Mood icons (spec 18): what the five faces on the home screen look like. No
+                                 captions on the icons; the chosen set's name sits under the title. -->
+                            <Grid x:Name="MoodIconSetRow" x:DataType="viewmodels:MoodIconSetViewModel"
+                                  ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56" Padding="0,8">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{x:Static localization:AppResources.MoodIconSetTitle}" Style="{StaticResource RowTitle}" />
+                                    <Label Text="{Binding CurrentName}" Style="{StaticResource RowNote}" />
+                                </VerticalStackLayout>
+                                <Grid Grid.Column="1" HeightRequest="40" WidthRequest="132" VerticalOptions="Center">
+                                    <Border Style="{StaticResource SegmentsOutline}" />
+                                    <Grid ColumnDefinitions="*,*,*" Padding="4" InputTransparent="True">
+                                        <Border Grid.Column="{Binding SelectedIndex}" Style="{StaticResource SegmentMark}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*,*">
+                                        <Grid Grid.Column="0" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.MoodIconSetEmoji}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding SelectCommand}" CommandParameter="{x:Static models:MoodIconSet.Emoji}" />
+                                            </Grid.GestureRecognizers>
+                                            <controls:MoodGlyph Quadrant="PleasantEnergetic" IconSet="Emoji" EmojiSize="18"
+                                                                WidthRequest="24" HeightRequest="24"
+                                                                HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
+                                        <Grid Grid.Column="1" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.MoodIconSetWeather}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding SelectCommand}" CommandParameter="{x:Static models:MoodIconSet.Weather}" />
+                                            </Grid.GestureRecognizers>
+                                            <controls:MoodGlyph Quadrant="PleasantEnergetic" IconSet="Weather" EmojiSize="18"
+                                                                WidthRequest="24" HeightRequest="24"
+                                                                HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
+                                        <Grid Grid.Column="2" BackgroundColor="Transparent"
+                                              SemanticProperties.Description="{x:Static localization:AppResources.MoodIconSetPlants}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding SelectCommand}" CommandParameter="{x:Static models:MoodIconSet.Plants}" />
+                                            </Grid.GestureRecognizers>
+                                            <controls:MoodGlyph Quadrant="PleasantEnergetic" IconSet="Plants" EmojiSize="18"
+                                                                WidthRequest="24" HeightRequest="24"
+                                                                HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Про вас. The fields are wide (a text box, a picker, a date), so what a field is for
+                     stands on a line of its own under it, not squeezed beside it. -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.GeneralInfoLabel}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <Label Text="{x:Static localization:AppResources.SettingsAboutYouNote}" Style="{StaticResource CardNote}" Margin="0,10" />
+
+                            <BoxView Style="{StaticResource RowLine}" />
+
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="56">
+                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.NameLabel}" Style="{StaticResource RowTitle}" />
+                                <Entry Grid.Column="1" Text="{Binding Profile.Name}" Placeholder="{x:Static localization:AppResources.NamePlaceholder}"
+                                       HorizontalTextAlignment="End" VerticalOptions="Center" BackgroundColor="Transparent" FontSize="15" />
+                            </Grid>
+
+                            <BoxView Style="{StaticResource RowLine}" />
+
+                            <VerticalStackLayout Spacing="0" Padding="0,0,0,10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56">
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.GenderLabel}" Style="{StaticResource RowTitle}" />
+                                    <Picker Grid.Column="1" ItemsSource="{Binding GenderList}" ItemDisplayBinding="{Binding DisplayName}" SelectedItem="{Binding SelectedGenderItem}"
+                                            WidthRequest="160" VerticalOptions="Center" BackgroundColor="Transparent" FontSize="15"
+                                            TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                </Grid>
+                                <Label Text="{x:Static localization:AppResources.SettingsGenderNote}" Style="{StaticResource RowNote}" />
                             </VerticalStackLayout>
-                            <Grid Grid.Column="1" HeightRequest="40" WidthRequest="132" VerticalOptions="Center">
-                                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1" Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="{DynamicResource Theme_Snow_Black}" />
-                                <Grid ColumnDefinitions="*,*,*" Padding="4" InputTransparent="True">
-                                    <Border Grid.Column="{Binding SelectedIndex}" StrokeShape="RoundRectangle 16" StrokeThickness="0"
-                                            BackgroundColor="{DynamicResource Theme_Dust_Ocean}" />
+
+                            <BoxView Style="{StaticResource RowLine}" />
+
+                            <!-- Replaced the typed "Age" box on 2026-09-20: a number goes stale every birthday, and
+                                 the two age gates (intimate life 18+, cycle 14+) need a date to count from. A DatePicker
+                                 has no empty state, so "not set" is the button that sets it, and the picker only
+                                 appears once there is a date to show. The name gives way (wraps) before the
+                                 date does: a date cut short is a wrong date. -->
+                            <VerticalStackLayout Spacing="0" Padding="0,0,0,10">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" MinimumHeightRequest="56">
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.BirthDateLabel}" Style="{StaticResource RowTitle}" />
+
+                                    <Button Style="{StaticResource SecondaryButton}" FontSize="13" HeightRequest="44" Padding="14,0" Grid.Column="1" Grid.ColumnSpan="2" HorizontalOptions="End" VerticalOptions="Center" Text="{x:Static localization:AppResources.BirthDateSetAction}" Command="{Binding SetBirthDateCommand}" IsVisible="{Binding HasBirthDate, Converter={toolkit:InvertedBoolConverter}}" />
+
+                                    <DatePicker Grid.Column="1" Date="{Binding BirthDateInput}" MinimumDate="{Binding MinimumBirthDate}" MaximumDate="{Binding MaximumBirthDate}" IsVisible="{Binding HasBirthDate}" HorizontalOptions="End" VerticalOptions="Center" BackgroundColor="Transparent" FontSize="15" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    <Button Style="{StaticResource GhostButton}" FontSize="18" HeightRequest="44" Padding="0" Grid.Column="2" VerticalOptions="Center" Text="×" Command="{Binding ClearBirthDateCommand}" IsVisible="{Binding HasBirthDate}" SemanticProperties.Description="{x:Static localization:AppResources.BirthDateClearAction}" WidthRequest="44" />
                                 </Grid>
-                                <Grid ColumnDefinitions="*,*,*">
-                                    <Grid Grid.Column="0" BackgroundColor="Transparent"
-                                          SemanticProperties.Description="{x:Static localization:AppResources.MoodIconSetEmoji}">
-                                        <Grid.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding SelectCommand}" CommandParameter="{x:Static models:MoodIconSet.Emoji}" />
-                                        </Grid.GestureRecognizers>
-                                        <controls:MoodGlyph Quadrant="PleasantEnergetic" IconSet="Emoji" EmojiSize="18"
-                                                            WidthRequest="24" HeightRequest="24"
-                                                            HorizontalOptions="Center" VerticalOptions="Center" />
-                                    </Grid>
-                                    <Grid Grid.Column="1" BackgroundColor="Transparent"
-                                          SemanticProperties.Description="{x:Static localization:AppResources.MoodIconSetWeather}">
-                                        <Grid.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding SelectCommand}" CommandParameter="{x:Static models:MoodIconSet.Weather}" />
-                                        </Grid.GestureRecognizers>
-                                        <controls:MoodGlyph Quadrant="PleasantEnergetic" IconSet="Weather" EmojiSize="18"
-                                                            WidthRequest="24" HeightRequest="24"
-                                                            HorizontalOptions="Center" VerticalOptions="Center" />
-                                    </Grid>
-                                    <Grid Grid.Column="2" BackgroundColor="Transparent"
-                                          SemanticProperties.Description="{x:Static localization:AppResources.MoodIconSetPlants}">
-                                        <Grid.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding SelectCommand}" CommandParameter="{x:Static models:MoodIconSet.Plants}" />
-                                        </Grid.GestureRecognizers>
-                                        <controls:MoodGlyph Quadrant="PleasantEnergetic" IconSet="Plants" EmojiSize="18"
-                                                            WidthRequest="24" HeightRequest="24"
-                                                            HorizontalOptions="Center" VerticalOptions="Center" />
-                                    </Grid>
-                                </Grid>
+                                <Label Text="{x:Static localization:AppResources.BirthDatePrivacyHint}" Style="{StaticResource RowNote}" />
+                            </VerticalStackLayout>
+
+                            <BoxView Style="{StaticResource RowLine}" />
+
+                            <!-- Each on a row of its own: side by side they were four narrow columns, and the
+                                 captions wrapped on a small phone. -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56">
+                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.WeightLabel}" Style="{StaticResource RowTitle}" />
+                                <Entry Grid.Column="1" Text="{Binding Profile.Weight}" Keyboard="Numeric" Placeholder="0.0"
+                                       WidthRequest="110" HorizontalTextAlignment="End" VerticalOptions="Center" BackgroundColor="Transparent" FontSize="15" />
                             </Grid>
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
 
-                <!-- Особиста інформація -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                            <BoxView Style="{StaticResource RowLine}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.GeneralInfoLabel}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Grid ColumnDefinitions="80, *" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.NameLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Entry Grid.Column="1" Text="{Binding Profile.Name}" Placeholder="{x:Static localization:AppResources.NamePlaceholder}" BackgroundColor="Transparent" FontSize="14" HeightRequest="36" />
-                        </Grid>
-
-                        <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" />
-
-                        <Grid ColumnDefinitions="80, *" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.GenderLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Picker Grid.Column="1" ItemsSource="{Binding GenderList}" ItemDisplayBinding="{Binding DisplayName}" SelectedItem="{Binding SelectedGenderItem}" BackgroundColor="Transparent" FontSize="14" HeightRequest="36" />
-                        </Grid>
-
-                        <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" />
-
-                        <!-- Replaced the typed "Age" box on 2026-09-20: a number goes stale every birthday, and
-                             the two age gates (intimate life 18+, cycle 14+) need a date to count from. A DatePicker
-                             has no empty state, so "not set" is a separate row with a button, and the picker only
-                             appears once there is a date to show. -->
-                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BirthDateLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-
-                            <Label Grid.Column="1" Text="{x:Static localization:AppResources.BirthDateNotSet}" IsVisible="{Binding HasBirthDate, Converter={toolkit:InvertedBoolConverter}}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                            <Button Style="{StaticResource SecondaryButton}" FontSize="13" HeightRequest="36" Padding="14,0" Grid.Column="2" Text="{x:Static localization:AppResources.BirthDateSetAction}" Command="{Binding SetBirthDateCommand}" IsVisible="{Binding HasBirthDate, Converter={toolkit:InvertedBoolConverter}}" />
-
-                            <DatePicker Grid.Column="1" Date="{Binding BirthDateInput}" MinimumDate="{Binding MinimumBirthDate}" MaximumDate="{Binding MaximumBirthDate}" IsVisible="{Binding HasBirthDate}" BackgroundColor="Transparent" FontSize="14" HeightRequest="36" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Button Style="{StaticResource GhostButton}" FontSize="18" HeightRequest="36" Padding="0" Grid.Column="2" Text="×" Command="{Binding ClearBirthDateCommand}" IsVisible="{Binding HasBirthDate}" SemanticProperties.Description="{x:Static localization:AppResources.BirthDateClearAction}" WidthRequest="36" />
-                        </Grid>
-                        <Label Text="{x:Static localization:AppResources.BirthDatePrivacyHint}" FontSize="11" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" Margin="0,-4,0,0" />
-
-                        <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" />
-
-                        <Grid ColumnDefinitions="80, *, 80, *" ColumnSpacing="8">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.WeightLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Entry Grid.Column="1" Text="{Binding Profile.Weight}" Keyboard="Numeric" Placeholder="0.0" BackgroundColor="Transparent" FontSize="14" HeightRequest="36" />
-
-                            <Label Grid.Column="2" Text="{x:Static localization:AppResources.HeightLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" HorizontalTextAlignment="End" />
-                            <Entry Grid.Column="3" Text="{Binding Profile.Height}" Keyboard="Numeric" Placeholder="0" BackgroundColor="Transparent" FontSize="14" HeightRequest="36" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56">
+                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.HeightLabel}" Style="{StaticResource RowTitle}" />
+                                <Entry Grid.Column="1" Text="{Binding Profile.Height}" Keyboard="Numeric" Placeholder="0"
+                                       WidthRequest="110" HorizontalTextAlignment="End" VerticalOptions="Center" BackgroundColor="Transparent" FontSize="15" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Stands where the cycle card would be while the birth date is unknown (and the gender does
                      not rule the feature out). Once the date is known and under 14, neither card shows. -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        IsVisible="{Binding Profile.NeedsBirthDateForCycle}"
-                        Padding="16">
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.MenstrualTrackingTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" />
-                        <Label Text="{x:Static localization:AppResources.CycleAgeHint}" FontSize="13" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                    </VerticalStackLayout>
-                </Border>
+                <VerticalStackLayout Style="{StaticResource Group}" IsVisible="{Binding Profile.NeedsBirthDateForCycle}">
+                    <Label Text="{x:Static localization:AppResources.MenstrualTrackingTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <Label Text="{x:Static localization:AppResources.CycleAgeHint}" Style="{StaticResource CardNote}" />
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Менструальний календар (Menstrual Tracker) -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        IsVisible="{Binding Profile.IsCycleFeatureAvailable}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout Style="{StaticResource Group}" IsVisible="{Binding Profile.IsCycleFeatureAvailable}">
+                    <Label Text="{x:Static localization:AppResources.MenstrualTrackingTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.EnableTrackingLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsCycleNote}"
+                                                       IsToggled="{Binding Profile.IsMenstrualTrackingEnabled}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.MenstrualTrackingTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" />
+                            <VerticalStackLayout Spacing="0" IsVisible="{Binding Profile.IsMenstrualTrackingEnabled}">
+                                <BoxView Style="{StaticResource RowLine}" />
 
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.EnableTrackingLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsMenstrualTrackingEnabled}" VerticalOptions="Center" />
-                        </Grid>
+                                <VerticalStackLayout Spacing="0" Padding="0,0,0,10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="60">
+                                        <Label Grid.Column="0" Text="{x:Static localization:AppResources.CycleLengthLabel}" Style="{StaticResource RowTitle}" />
+                                        <controls:NumberStepper Grid.Column="1" Value="{Binding Profile.CycleLength}" Minimum="15" Maximum="90"
+                                                                Subject="{x:Static localization:AppResources.CycleLengthLabel}" />
+                                    </Grid>
+                                    <Label Text="{x:Static localization:AppResources.SettingsCycleLengthNote}" Style="{StaticResource RowNote}" />
+                                </VerticalStackLayout>
 
-                        <VerticalStackLayout Spacing="16" IsVisible="{Binding Profile.IsMenstrualTrackingEnabled}">
-                            <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" />
+                                <BoxView Style="{StaticResource RowLine}" />
 
-                            <Grid ColumnDefinitions="*, 80" ColumnSpacing="12">
-                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.CycleLengthLabel}" VerticalOptions="Center" FontSize="13" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                <Entry Grid.Column="1" Text="{Binding Profile.CycleLength}" Keyboard="Numeric" BackgroundColor="Transparent" FontSize="14" HorizontalTextAlignment="Center" />
-                            </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="60">
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.PeriodLengthLabel}" Style="{StaticResource RowTitle}" />
+                                    <controls:NumberStepper Grid.Column="1" Value="{Binding Profile.PeriodLength}" Minimum="1" Maximum="14"
+                                                            Subject="{x:Static localization:AppResources.PeriodLengthLabel}" />
+                                </Grid>
 
-                            <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" />
+                                <BoxView Style="{StaticResource RowLine}" />
 
-                            <Grid ColumnDefinitions="*, 80" ColumnSpacing="12">
-                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.PeriodLengthLabel}" VerticalOptions="Center" FontSize="13" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                <Entry Grid.Column="1" Text="{Binding Profile.PeriodLength}" Keyboard="Numeric" BackgroundColor="Transparent" FontSize="14" HorizontalTextAlignment="Center" />
-                            </Grid>
-
-                            <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" />
-
-                            <!-- Recording a period moved to the home screen, the "+ Місячні" chip in the health
-                                 block (spec 18). What stays here is the page with the history and forecast. -->
-                            <!-- The history, forecast and symptoms live on their own page: it is a handful of
-                                 days a month, so it has no business occupying the daily screen. That page is
-                                 reachable from here alone, so the row is a row and not dim small print. -->
-                            <!-- Padded to a full touch target rather than to the text: at two pixels the row
-                                 was a 24dp strip, and a tap that lands a hair above or below it does nothing. -->
-                            <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,12" BackgroundColor="Transparent">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding OpenCycleCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.CycleOpenLink}" InputTransparent="True" FontSize="14" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
-                                <Label Grid.Column="1" Text="›" InputTransparent="True" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
-                            </Grid>
+                                <!-- Recording a period moved to the home screen, the "+ Місячні" chip in the health
+                                     block (spec 18). What stays here is the page with the history and forecast: it
+                                     is a handful of days a month, so it has no business occupying the daily screen,
+                                     and it is reachable from here alone, so the row is a row and not small print. -->
+                                <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="56" BackgroundColor="Transparent">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenCycleCommand}" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.CycleOpenLink}" Style="{StaticResource LinkText}" />
+                                    <Label Grid.Column="1" Text="›" Style="{StaticResource LinkText}" FontSize="18" />
+                                </Grid>
+                            </VerticalStackLayout>
                         </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Share the app (2026-11-13). One button, the system sheet, the site link: there is no
                      referral programme behind it, just the easiest way to pass Diarion on. -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.ShareAppTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                        <Label Text="{x:Static localization:AppResources.ShareAppDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" Margin="0,0,0,8" />
-                        <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.ShareAppButton}" Command="{Binding ShareAppCommand}" />
-                    </VerticalStackLayout>
-                </Border>
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.ShareAppTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static localization:AppResources.ShareAppDescription}" Style="{StaticResource CardNote}" />
+                            <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.ShareAppButton}" Command="{Binding ShareAppCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
             </VerticalStackLayout>
 
-            <!-- ============ SCREEN TAB ============ -->
+            <!-- ============ DIARY TAB ============ -->
             <VerticalStackLayout Spacing="20" IsVisible="{Binding IsScreenTab}">
 
                 <!-- Блоки головного екрана (Home screen blocks) -->
-                <!-- x:Name on the three settings-guide anchors; ProfilePage.xaml.cs maps a TourStepId
-                     onto each one and measures it. -->
-                <Border x:Name="BlocksCardAnchor"
-                        StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <!-- x:Name on the settings-guide anchors; ProfilePage.xaml.cs maps a TourStepId onto each
+                     one and measures it. -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.HomeBlocksTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border x:Name="BlocksCardAnchor" Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <Label Text="{x:Static localization:AppResources.SettingsBlocksNote}" Style="{StaticResource CardNote}" Margin="0,10" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.HomeBlocksTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockMoodLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsMoodBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockSleepLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsSleepBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockHealthLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsHealthBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockFoodLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsFoodBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockHabitsLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsHabitsBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" Margin="0,2" />
-
-                        <!-- The guides, replayable. They belong to this card because they are about
-                             the layout it configures, and this is the one way back to an explanation
-                             that otherwise happens once and never again. -->
-                        <Label behaviors:PressFeedback.IsEnabled="True" Text="{x:Static localization:AppResources.TourReplayLabel}"
-                               FontSize="13" TextColor="{DynamicResource Theme_Sage}">
-                            <Label.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding ReplayTourCommand}" />
-                            </Label.GestureRecognizers>
-                        </Label>
-                    </VerticalStackLayout>
-                </Border>
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockMoodLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockMoodNote}"
+                                                       IsToggled="{Binding Profile.IsMoodBlockVisible}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockSleepLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockSleepNote}"
+                                                       IsToggled="{Binding Profile.IsSleepBlockVisible}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockHealthLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockHealthNote}"
+                                                       IsToggled="{Binding Profile.IsHealthBlockVisible}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockFoodLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockFoodNote}"
+                                                       IsToggled="{Binding Profile.IsFoodBlockVisible}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockHabitsLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockHabitsNote}"
+                                                       IsToggled="{Binding Profile.IsHabitsBlockVisible}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockWorkoutsLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockWorkoutsNote}"
+                                                       IsToggled="{Binding Profile.IsWorkoutBlockVisible}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Промти й рефлексія (Prompts and reflection).
-                     Its own card rather than two more checkboxes in the list above: these two blocks
+                     Its own card rather than two more switches in the list above: these two blocks
                      are the only ones that ask the user a question instead of recording an answer,
                      and the library and the answer history hang off them. Buried among the toggles
                      they read as switches for something already understood, which they are not. -->
-                <Border x:Name="PromptsCardAnchor"
-                        StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.SettingsPromptsTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border x:Name="PromptsCardAnchor" Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockGuidedPromptLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsGuidedPromptNote}"
+                                                       IsToggled="{Binding Profile.IsGuidedPromptBlockVisible}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.SettingsPromptsTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                        <Label Text="{x:Static localization:AppResources.SettingsPromptsHint}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <!-- Full rows with a chevron, like the cycle link. As indented grey captions
+                                 these two were read as help text and never tapped. -->
+                            <VerticalStackLayout Spacing="0" IsVisible="{Binding Profile.IsGuidedPromptBlockVisible}">
+                                <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="48" BackgroundColor="Transparent">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenPromptLibraryCommand}" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.PromptLibraryManage}" Style="{StaticResource LinkText}" />
+                                    <Label Grid.Column="1" Text="›" Style="{StaticResource LinkText}" FontSize="18" />
+                                </Grid>
 
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockGuidedPromptLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsGuidedPromptBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
+                                <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="48" BackgroundColor="Transparent">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenPromptHistoryCommand}" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.PromptHistoryOpen}" Style="{StaticResource LinkText}" />
+                                    <Label Grid.Column="1" Text="›" Style="{StaticResource LinkText}" FontSize="18" />
+                                </Grid>
+                            </VerticalStackLayout>
 
-                        <!-- Full rows with a chevron, like the cycle link above. As indented grey
-                             captions these two were read as help text and never tapped, which is the
-                             whole reason this card exists. -->
-                        <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,10" BackgroundColor="Transparent"
-                              IsVisible="{Binding Profile.IsGuidedPromptBlockVisible}">
-                            <Grid.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding OpenPromptLibraryCommand}" />
-                            </Grid.GestureRecognizers>
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.PromptLibraryManage}" InputTransparent="True" FontSize="14" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
-                            <Label Grid.Column="1" Text="›" InputTransparent="True" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
-                        </Grid>
+                            <BoxView Style="{StaticResource RowLine}" />
 
-                        <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,10" BackgroundColor="Transparent"
-                              IsVisible="{Binding Profile.IsGuidedPromptBlockVisible}">
-                            <Grid.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding OpenPromptHistoryCommand}" />
-                            </Grid.GestureRecognizers>
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.PromptHistoryOpen}" InputTransparent="True" FontSize="14" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
-                            <Label Grid.Column="1" Text="›" InputTransparent="True" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" TextColor="{DynamicResource Theme_Coral}" />
-                        </Grid>
-
-                        <BoxView HeightRequest="1" Color="{DynamicResource Theme_Dust_Ocean}" Opacity="0.5" Margin="0,2" />
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BlockReflectionLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsReflectionBlockVisible}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <Label Text="{x:Static localization:AppResources.SettingsReflectionHint}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                    </VerticalStackLayout>
-                </Border>
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockReflectionLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsReflectionHint}"
+                                                       IsToggled="{Binding Profile.IsReflectionBlockVisible}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Фінанси (Finances). Out of the blocks card: none of these three decide what shows
                      on the home screen, which is what that card is about. -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.SettingsFinanceTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.SettingsBudgetsToggle}"
+                                                       Note="{x:Static localization:AppResources.SettingsBudgetsNote}"
+                                                       IsToggled="{Binding Profile.IsBudgetsEnabled}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.SettingsPlannedToggle}"
+                                                       Note="{x:Static localization:AppResources.SettingsPlannedNote}"
+                                                       IsToggled="{Binding Profile.IsPlannedTransactionsEnabled}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56" Padding="0,8">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{x:Static localization:AppResources.SettingsCurrencyLabel}" Style="{StaticResource RowTitle}" />
+                                    <Label Text="{x:Static localization:AppResources.SettingsCurrencyNote}" Style="{StaticResource RowNote}" />
+                                </VerticalStackLayout>
+                                <Picker Grid.Column="1"
+                                        ItemsSource="{Binding CurrencyList}"
+                                        ItemDisplayBinding="{Binding DisplayName}"
+                                        SelectedItem="{Binding SelectedCurrency}"
+                                        WidthRequest="130" VerticalOptions="Center"
+                                        TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                        TitleColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.SettingsFinanceTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                <!-- Завдання -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.TaskSettingsTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <controls:SettingSwitchRow Title="{x:Static localization:AppResources.AutoMigrateTasksLabel}"
+                                                   Note="{x:Static localization:AppResources.SettingsAutoMigrateNote}"
+                                                   IsToggled="{Binding Profile.AutoMigrateUncompletedTasksEnabled}" />
+                    </Border>
+                </VerticalStackLayout>
 
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.SettingsBudgetsToggle}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsBudgetsEnabled}" VerticalOptions="Center" />
-                        </Grid>
+                <!-- Нагадування (Reminders). The switch asks the phone for leave to notify; refused, it
+                     goes back off and the amber line says why. -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.RemindersTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.DailyReminderLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsDailyReminderNote}"
+                                                       IsToggled="{Binding Profile.IsDailyReminderEnabled}" />
 
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.SettingsPlannedToggle}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsPlannedTransactionsEnabled}" VerticalOptions="Center" />
-                        </Grid>
+                            <Label Text="{x:Static localization:AppResources.SettingsReminderDenied}" IsVisible="{Binding IsReminderRefused}"
+                                   Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Amber}" Margin="0,0,0,10" />
 
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.SettingsCurrencyLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Picker Grid.Column="1"
-                                    ItemsSource="{Binding CurrencyList}"
-                                    ItemDisplayBinding="{Binding DisplayName}"
-                                    SelectedItem="{Binding SelectedCurrency}"
-                                    WidthRequest="130"
-                                    TextColor="{DynamicResource Theme_Midnight_Snow}"
-                                    TitleColor="{DynamicResource Theme_Ocean_Dust}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Налаштування завдань -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
-
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.TaskSettingsTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.AutoMigrateTasksLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.AutoMigrateUncompletedTasksEnabled}" VerticalOptions="Center" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Нагадування (Reminders) -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
-
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.RemindersTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.DailyReminderLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsDailyReminderEnabled}" OnColor="{DynamicResource Theme_Ocean_Ocean}" VerticalOptions="Center" />
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12" IsVisible="{Binding Profile.IsDailyReminderEnabled}">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.ReminderTimeLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                            <TimePicker Grid.Column="1" Time="{Binding Profile.DailyReminderTime}" TextColor="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
+                            <VerticalStackLayout Spacing="0" IsVisible="{Binding Profile.IsDailyReminderEnabled}">
+                                <BoxView Style="{StaticResource RowLine}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="56">
+                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.ReminderTimeLabel}" Style="{StaticResource RowTitle}" />
+                                    <TimePicker Grid.Column="1" Time="{Binding Profile.DailyReminderTime}" Format="HH:mm" VerticalOptions="Center"
+                                                TextColor="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Серії (Streaks) -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.StreaksTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.StreakForgivingLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsStreakForgivingNote}"
+                                                       IsToggled="{Binding Profile.IsForgivingStreaksEnabled}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.StreaksTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <!-- One to three: none forgiven is what the switch above is for. -->
+                            <VerticalStackLayout Spacing="0" IsVisible="{Binding Profile.IsForgivingStreaksEnabled}">
+                                <BoxView Style="{StaticResource RowLine}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="60" Padding="0,8">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{x:Static localization:AppResources.StreakGraceDaysLabel}" Style="{StaticResource RowTitle}" />
+                                        <Label Text="{x:Static localization:AppResources.SettingsStreakGraceNote}" Style="{StaticResource RowNote}" />
+                                    </VerticalStackLayout>
+                                    <controls:NumberStepper Grid.Column="1" Value="{Binding Profile.StreakGraceDays}" Minimum="1"
+                                                            Maximum="{x:Static models:UserProfile.MaxStreakGraceDays}"
+                                                            Subject="{x:Static localization:AppResources.StreakGraceDaysLabel}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.StreakForgivingLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            <Switch Grid.Column="1" IsToggled="{Binding Profile.IsForgivingStreaksEnabled}" OnColor="{DynamicResource Theme_Ocean_Ocean}" VerticalOptions="Center" />
+                <!-- Підказки. The guides, replayable: the one way back to an explanation that otherwise
+                     happens once and never again. It stood inside the blocks card as a line of green
+                     small print; the guides are about three screens, not about the blocks. -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.SettingsGuidesTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <Grid behaviors:PressFeedback.IsEnabled="True" ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="56" Padding="0,8" BackgroundColor="Transparent">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ReplayTourCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{x:Static localization:AppResources.TourReplayLabel}" Style="{StaticResource LinkText}" />
+                                <Label Text="{x:Static localization:AppResources.SettingsGuidesNote}" Style="{StaticResource RowNote}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="›" Style="{StaticResource LinkText}" FontSize="18" />
                         </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12" IsVisible="{Binding Profile.IsForgivingStreaksEnabled}">
-                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.StreakGraceDaysLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                            <Entry Grid.Column="1" Text="{Binding Profile.StreakGraceDays}" Keyboard="Numeric" WidthRequest="60" HorizontalTextAlignment="End" TextColor="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent" />
-                        </Grid>
-
-                        <Label Text="{x:Static localization:AppResources.StreakForgivingHint}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" IsVisible="{Binding Profile.IsForgivingStreaksEnabled}" />
-                    </VerticalStackLayout>
-                </Border>
+                    </Border>
+                </VerticalStackLayout>
             </VerticalStackLayout>
 
             <!-- ============ DATA TAB ============ -->
@@ -549,294 +660,296 @@
                 <!-- Підписка (spec 15, R4.4). Its BindingContext is SubscriptionSectionViewModel, set in
                      ProfilePage.xaml.cs; hidden on platforms with no store. First in the tab because it
                      is the one card here that can change what the rest of the app lets you do. -->
-                <Border x:Name="SubscriptionCard" x:DataType="viewmodels:SubscriptionSectionViewModel"
-                        IsVisible="{Binding IsVisible}"
-                        StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout x:Name="SubscriptionCard" x:DataType="viewmodels:SubscriptionSectionViewModel"
+                                     Style="{StaticResource Group}" IsVisible="{Binding IsVisible}">
+                    <Label Text="{x:Static localization:AppResources.SubscriptionSectionTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{Binding StatusText}" FontSize="15" TextColor="{DynamicResource Theme_Midnight_Snow}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.SubscriptionSectionTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.SubscriptionManageButton}"
+                                    Command="{Binding ManageCommand}" IsVisible="{Binding CanManage}" />
 
-                        <Label Text="{Binding StatusText}" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Button Style="{StaticResource PrimaryButton}" Text="{x:Static localization:AppResources.PaywallSubscribeButton}"
+                                    Command="{Binding SubscribeCommand}" IsVisible="{Binding CanSubscribe}" />
 
-                        <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.SubscriptionManageButton}"
-                                Command="{Binding ManageCommand}" IsVisible="{Binding CanManage}" />
+                            <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.SubscriptionSupportButton}"
+                                    Command="{Binding SubscribeCommand}" IsVisible="{Binding CanSupport}" />
 
-                        <Button Style="{StaticResource PrimaryButton}" Text="{x:Static localization:AppResources.PaywallSubscribeButton}"
-                                Command="{Binding SubscribeCommand}" IsVisible="{Binding CanSubscribe}" />
+                            <!-- Quiet on purpose: a text button under the main action, for the new phone or
+                                 the reinstall, not a second call to pay. -->
+                            <Button Style="{StaticResource GhostButton}" FontSize="13" Text="{x:Static localization:AppResources.PaywallRestoreButton}"
+                                    Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" HorizontalOptions="Center" />
 
-                        <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.SubscriptionSupportButton}"
-                                Command="{Binding SubscribeCommand}" IsVisible="{Binding CanSupport}" />
-
-                        <!-- Quiet on purpose: a text button under the main action, for the new phone or
-                             the reinstall, not a second call to pay. -->
-                        <Button Style="{StaticResource GhostButton}" FontSize="13" Text="{x:Static localization:AppResources.PaywallRestoreButton}"
-                                Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" HorizontalOptions="Center" />
-
-                        <Label Text="{Binding RestoreMessage}" IsVisible="{Binding HasRestoreMessage}"
-                               FontSize="12" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"
-                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                    </VerticalStackLayout>
-                </Border>
+                            <Label Text="{Binding RestoreMessage}" IsVisible="{Binding HasRestoreMessage}"
+                                   FontSize="12" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"
+                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Безпека (Security) -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.SecurityLabel}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static localization:AppResources.SettingsSecurityNote}" Style="{StaticResource CardNote}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.SecurityLabel}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" />
+                            <!-- No PIN set yet: offer to enable the app lock -->
+                            <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.SetPinButton}"
+                                    Command="{Binding SetPinCommand}"
+                                    IsVisible="{Binding IsLockDisabled}" />
 
-                        <!-- No PIN set yet: offer to enable the app lock -->
-                        <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.SetPinButton}"
-                                Command="{Binding SetPinCommand}"
-                                IsVisible="{Binding IsLockDisabled}" />
-
-                        <!-- PIN set: manage the lock -->
-                        <VerticalStackLayout Spacing="10" IsVisible="{Binding IsLockEnabled}">
-                            <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
-                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.ChangePinButton}"
-                                        Command="{Binding SetPinCommand}" />
-                                <Button Style="{StaticResource DangerButton}" Grid.Column="1" Text="{x:Static localization:AppResources.RemovePinButton}"
-                                        Command="{Binding RemovePinCommand}" />
-                            </Grid>
-
-                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="12">
-                                <Switch Grid.Column="0" IsToggled="{Binding IsBiometricEnabled}" OnColor="{DynamicResource Theme_Ocean_Ocean}" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="{x:Static localization:AppResources.EnableBiometricsLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            </Grid>
-                        </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Віджети домашнього екрана (spec 20, D2). What the widgets may show without the app being
-                     opened. The default follows the app lock; a choice is saved as it is made. Phones only. -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16"
-                        IsVisible="{Binding IsWidgetSettingsAvailable}">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
-
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.WidgetPrivacyTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                        <Label Text="{x:Static localization:AppResources.WidgetPrivacyHint}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Picker ItemsSource="{Binding WidgetPrivacyOptions}" ItemDisplayBinding="{Binding Title}" SelectedItem="{Binding SelectedWidgetPrivacy}" BackgroundColor="Transparent" FontSize="14" HeightRequest="36" />
-
-                        <Label Text="{Binding SelectedWidgetPrivacyHint}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                        <Label Text="{x:Static localization:AppResources.WidgetPrivacyLockedDefault}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" IsVisible="{Binding ShowsWidgetLockedHint}" />
-                        <Label Text="{x:Static localization:AppResources.WidgetPrivacyWarning}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Coral}" IsVisible="{Binding ShowsWidgetTextWarning}" />
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Backup & Restore -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
-
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.BackupTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Label Text="{x:Static localization:AppResources.BackupDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" Margin="0,0,0,8" />
-
-                        <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
-                            <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.BackupExportButton}"
-                                    Command="{Binding ExportBackupCommand}" />
-
-                            <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.BackupImportButton}"
-                                    Command="{Binding ImportBackupCommand}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Automatic copies (roadmap 0.1). Its BindingContext is ScheduledBackupViewModel, set in
-                     ProfilePage.xaml.cs. The same passphrase-protected envelope as "Export" above, written
-                     to a folder the user picked once — iCloud Drive, Google Drive, a card — whenever the
-                     app opens and the interval has passed. Restoring goes through the ordinary "Restore". -->
-                <Border x:Name="AutoBackupCard" x:DataType="viewmodels:ScheduledBackupViewModel"
-                        Style="{StaticResource Card}">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
-
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.AutoBackupTitle}" Style="{StaticResource SectionHeader}" />
-
-                        <Label Text="{x:Static localization:AppResources.AutoBackupDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                        <Label Text="{x:Static localization:AppResources.AutoBackupUnsupported}" IsVisible="{Binding IsUnsupported}"
-                               FontSize="13" TextColor="{DynamicResource Theme_Amber}" />
-
-                        <VerticalStackLayout Spacing="12" IsVisible="{Binding IsSupported}">
-                            <!-- The settings screen's switch row: label left, switch right. -->
-                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.AutoBackupEnableLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding IsEnabled}" VerticalOptions="Center" />
-                            </Grid>
-
-                            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsEnabled}">
-                                <Label Text="{Binding FolderText}" FontSize="13" LineBreakMode="MiddleTruncation"
-                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
-
-                                <Grid ColumnDefinitions="Auto, *" ColumnSpacing="12">
-                                    <Label Grid.Column="0" Text="{x:Static localization:AppResources.AutoBackupIntervalLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                    <Picker Grid.Column="1" ItemsSource="{Binding Intervals}" ItemDisplayBinding="{Binding Label}" SelectedItem="{Binding SelectedInterval}"
-                                            BackgroundColor="Transparent" FontSize="14" HeightRequest="36"
-                                            TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                </Grid>
-
-                                <Label Text="{Binding StatusText}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
+                            <!-- PIN set: manage the lock -->
+                            <VerticalStackLayout Spacing="4" IsVisible="{Binding IsLockEnabled}">
                                 <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
-                                    <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.AutoBackupRunNow}"
-                                            Command="{Binding RunNowCommand}"
-                                            IsEnabled="{Binding IsNotBusy}" />
-
-                                    <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.AutoBackupChangeFolder}"
-                                            Command="{Binding ChangeFolderCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.ChangePinButton}"
+                                            Command="{Binding SetPinCommand}" />
+                                    <Button Style="{StaticResource DangerButton}" Grid.Column="1" Text="{x:Static localization:AppResources.RemovePinButton}"
+                                            Command="{Binding RemovePinCommand}" />
                                 </Grid>
 
-                                <!-- The way back to the phone once copies were sent to a picked folder. -->
-                                <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.AutoBackupUseDevice}"
-                                        Command="{Binding UseDeviceFolderCommand}"
-                                        IsVisible="{Binding CanUseDeviceFolder}" />
-
-                                <!-- The app's own folder in iCloud Drive (spec 21, D1): outlives the app, no picker. -->
-                                <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.AutoBackupUseCloud}"
-                                        Command="{Binding UseCloudFolderCommand}"
-                                        IsVisible="{Binding CanUseCloudFolder}" />
-
-                                <Label Text="{x:Static localization:AppResources.AutoBackupKeepHint}" FontSize="11" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                <controls:SettingSwitchRow Title="{x:Static localization:AppResources.EnableBiometricsLabel}"
+                                                           Note="{x:Static localization:AppResources.SettingsBiometricsNote}"
+                                                           IsToggled="{Binding IsBiometricEnabled}" />
                             </VerticalStackLayout>
                         </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Віджети домашнього екрана (spec 20, D2). What the widgets may show without the app being
+                     opened. The default follows the app lock; a choice is kept as it is made. Phones only. -->
+                <VerticalStackLayout Style="{StaticResource Group}" IsVisible="{Binding IsWidgetSettingsAvailable}">
+                    <Label Text="{x:Static localization:AppResources.WidgetPrivacyTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{x:Static localization:AppResources.WidgetPrivacyHint}" Style="{StaticResource CardNote}" />
+
+                            <Picker ItemsSource="{Binding WidgetPrivacyOptions}" ItemDisplayBinding="{Binding Title}" SelectedItem="{Binding SelectedWidgetPrivacy}" BackgroundColor="Transparent" FontSize="15" />
+
+                            <Label Text="{Binding SelectedWidgetPrivacyHint}" Style="{StaticResource RowNote}" />
+                            <Label Text="{x:Static localization:AppResources.WidgetPrivacyLockedDefault}" Style="{StaticResource RowNote}" IsVisible="{Binding ShowsWidgetLockedHint}" />
+                            <Label Text="{x:Static localization:AppResources.WidgetPrivacyWarning}" Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Coral}" IsVisible="{Binding ShowsWidgetTextWarning}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Backup & Restore: the file the diary can be brought back from. "Export data" further
+                     down is the other thing, files to read elsewhere; the two used to share the word. -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.BackupTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static localization:AppResources.BackupDescription}" Style="{StaticResource CardNote}" />
+
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.BackupExportButton}"
+                                        Command="{Binding ExportBackupCommand}" />
+
+                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.BackupImportButton}"
+                                        Command="{Binding ImportBackupCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Automatic copies (roadmap 0.1). Its BindingContext is ScheduledBackupViewModel, set in
+                     ProfilePage.xaml.cs. The same passphrase-protected envelope as the copy above, written
+                     to a folder the user picked once (iCloud Drive, Google Drive, a card) whenever the
+                     app opens and the interval has passed. Restoring goes through the ordinary "Restore". -->
+                <VerticalStackLayout x:Name="AutoBackupCard" x:DataType="viewmodels:ScheduledBackupViewModel"
+                                     Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.AutoBackupTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{x:Static localization:AppResources.AutoBackupDescription}" Style="{StaticResource CardNote}" />
+
+                            <Label Text="{x:Static localization:AppResources.AutoBackupUnsupported}" IsVisible="{Binding IsUnsupported}"
+                                   FontSize="13" TextColor="{DynamicResource Theme_Amber}" />
+
+                            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsSupported}">
+                                <controls:SettingSwitchRow Title="{x:Static localization:AppResources.AutoBackupEnableLabel}"
+                                                           IsToggled="{Binding IsEnabled}" />
+
+                                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsEnabled}">
+                                    <Label Text="{Binding FolderText}" FontSize="13" LineBreakMode="MiddleTruncation"
+                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+                                    <Grid ColumnDefinitions="Auto, *" ColumnSpacing="12">
+                                        <Label Grid.Column="0" Text="{x:Static localization:AppResources.AutoBackupIntervalLabel}" Style="{StaticResource RowTitle}" />
+                                        <Picker Grid.Column="1" ItemsSource="{Binding Intervals}" ItemDisplayBinding="{Binding Label}" SelectedItem="{Binding SelectedInterval}"
+                                                BackgroundColor="Transparent" FontSize="15"
+                                                TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    </Grid>
+
+                                    <Label Text="{Binding StatusText}" Style="{StaticResource RowNote}" />
+
+                                    <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                                        <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.AutoBackupRunNow}"
+                                                Command="{Binding RunNowCommand}"
+                                                IsEnabled="{Binding IsNotBusy}" />
+
+                                        <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.AutoBackupChangeFolder}"
+                                                Command="{Binding ChangeFolderCommand}" />
+                                    </Grid>
+
+                                    <!-- The way back to the phone once copies were sent to a picked folder. -->
+                                    <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.AutoBackupUseDevice}"
+                                            Command="{Binding UseDeviceFolderCommand}"
+                                            IsVisible="{Binding CanUseDeviceFolder}" />
+
+                                    <!-- The app's own folder in iCloud Drive (spec 21, D1): outlives the app, no picker. -->
+                                    <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.AutoBackupUseCloud}"
+                                            Command="{Binding UseCloudFolderCommand}"
+                                            IsVisible="{Binding CanUseCloudFolder}" />
+
+                                    <Label Text="{x:Static localization:AppResources.AutoBackupKeepHint}" FontSize="11" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- iCloud recovery (spec 21). Its BindingContext is CloudRecoveryViewModel, set in
                      ProfilePage.xaml.cs. The switch is the consent: a copy of the database under this
                      phone's key goes to the user's own iCloud container, and a fresh install offers it
                      back before onboarding. Shown only where a container exists (iPhone). -->
-                <Border x:Name="CloudRecoveryCard" x:DataType="viewmodels:CloudRecoveryViewModel"
-                        Style="{StaticResource Card}" IsVisible="{Binding IsSupported}">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <VerticalStackLayout x:Name="CloudRecoveryCard" x:DataType="viewmodels:CloudRecoveryViewModel"
+                                     Style="{StaticResource Group}" IsVisible="{Binding IsSupported}">
+                    <Label Text="{x:Static localization:AppResources.CloudRecoveryTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{x:Static localization:AppResources.CloudRecoveryDescription}" Style="{StaticResource CardNote}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.CloudRecoveryTitle}" Style="{StaticResource SectionHeader}" />
+                            <Label Text="{x:Static localization:AppResources.CloudRecoveryUnavailable}" IsVisible="{Binding IsUnavailable}"
+                                   FontSize="13" TextColor="{DynamicResource Theme_Amber}" />
 
-                        <Label Text="{x:Static localization:AppResources.CloudRecoveryDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsAvailable}">
+                                <controls:SettingSwitchRow Title="{x:Static localization:AppResources.CloudRecoveryEnableLabel}"
+                                                           IsToggled="{Binding IsEnabled}" IsSwitchEnabled="{Binding IsNotBusy}" />
 
-                        <Label Text="{x:Static localization:AppResources.CloudRecoveryUnavailable}" IsVisible="{Binding IsUnavailable}"
-                               FontSize="13" TextColor="{DynamicResource Theme_Amber}" />
+                                <Label Text="{Binding StatusText}" Style="{StaticResource RowNote}" />
 
-                        <VerticalStackLayout Spacing="12" IsVisible="{Binding IsAvailable}">
-                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                                <Label Grid.Column="0" Text="{x:Static localization:AppResources.CloudRecoveryEnableLabel}" VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding IsEnabled}" IsEnabled="{Binding IsNotBusy}" VerticalOptions="Center" />
-                            </Grid>
+                                <Grid ColumnDefinitions="*, *" ColumnSpacing="12" IsVisible="{Binding IsEnabled}">
+                                    <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.CloudRecoveryCopyNow}"
+                                            Command="{Binding CopyNowCommand}" IsEnabled="{Binding IsNotBusy}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.CloudRecoveryDelete}"
+                                            Command="{Binding DeleteCopyCommand}" IsEnabled="{Binding IsNotBusy}" />
+                                </Grid>
 
-                            <Label Text="{Binding StatusText}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-
-                            <Grid ColumnDefinitions="*, *" ColumnSpacing="12" IsVisible="{Binding IsEnabled}">
-                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.CloudRecoveryCopyNow}"
-                                        Command="{Binding CopyNowCommand}" IsEnabled="{Binding IsNotBusy}" />
-                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.CloudRecoveryDelete}"
-                                        Command="{Binding DeleteCopyCommand}" IsEnabled="{Binding IsNotBusy}" />
-                            </Grid>
-
-                            <!-- Replaces everything on this phone with the copy; it asks first. -->
-                            <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.CloudRecoveryRestore}"
-                                    Command="{Binding RestoreCommand}" IsEnabled="{Binding IsNotBusy}" />
+                                <!-- Replaces everything on this phone with the copy; it asks first. -->
+                                <Button Style="{StaticResource SecondaryButton}" Text="{x:Static localization:AppResources.CloudRecoveryRestore}"
+                                        Command="{Binding RestoreCommand}" IsEnabled="{Binding IsNotBusy}" />
+                            </VerticalStackLayout>
                         </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Apple Health (spec 23). Its BindingContext is HealthAccessViewModel, set in
+                     ProfilePage.xaml.cs. Two switches, each asked about by itself: a switch going on
+                     shows the app's own words and then the system's sheet for that one metric; going
+                     off deletes what was gathered. The amber line is a month of nothing from Health
+                     under a switch that is on, which is how a "no" on the system's sheet looks from
+                     here. Shown only where there is a Health (iPhone). -->
+                <VerticalStackLayout x:Name="HealthCard" x:DataType="viewmodels:HealthAccessViewModel"
+                                     Style="{StaticResource Group}" IsVisible="{Binding IsSupported}">
+                    <Label Text="{x:Static localization:AppResources.HealthCardTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource RowsCard}">
+                        <VerticalStackLayout Spacing="0">
+                            <Label Text="{x:Static localization:AppResources.HealthCardDescription}" Style="{StaticResource CardNote}" Margin="0,10" />
+
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.HealthSleepLabel}"
+                                                       Note="{x:Static localization:AppResources.HealthSleepDetail}"
+                                                       IsToggled="{Binding IsSleepEnabled}" IsSwitchEnabled="{Binding IsNotBusy}" />
+                            <Label Text="{x:Static localization:AppResources.HealthQuietHint}" IsVisible="{Binding ShowSleepQuietHint}"
+                                   Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Amber}" Margin="0,0,0,10" />
+
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.HealthStepsLabel}"
+                                                       Note="{x:Static localization:AppResources.HealthStepsDetail}"
+                                                       IsToggled="{Binding IsStepsEnabled}" IsSwitchEnabled="{Binding IsNotBusy}" />
+                            <Label Text="{x:Static localization:AppResources.HealthQuietHint}" IsVisible="{Binding ShowStepsQuietHint}"
+                                   Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Amber}" Margin="0,0,0,10" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
                 <!-- Crash report. Hidden entirely until something has actually crashed. -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Coral}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16"
-                        IsVisible="{Binding HasCrashReport}">
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.CrashReportTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" />
-                        <Label Text="{x:Static localization:AppResources.CrashReportDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" Margin="0,0,0,4" />
+                <VerticalStackLayout Style="{StaticResource Group}" IsVisible="{Binding HasCrashReport}">
+                    <Label Text="{x:Static localization:AppResources.CrashReportTitle}" Style="{StaticResource GroupTitle}" TextColor="{DynamicResource Theme_Coral}" />
+                    <Border Style="{StaticResource Card}" Stroke="{DynamicResource Theme_Coral}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{x:Static localization:AppResources.CrashReportDescription}" Style="{StaticResource CardNote}" />
 
-                        <!-- The report itself, on screen. Whoever is holding the phone can read the
-                             exception without a Mac, a cable or a second tool. -->
-                        <Border StrokeShape="RoundRectangle 12" StrokeThickness="0"
-                                BackgroundColor="{DynamicResource Theme_Dust_Midnight}"
-                                Padding="10">
-                            <ScrollView Orientation="Both" MaximumHeightRequest="220">
-                                <Label Text="{Binding CrashReportText}"
-                                       FontSize="11"
-                                       FontFamily="Consolas"
-                                       LineBreakMode="NoWrap"
-                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
-                            </ScrollView>
-                        </Border>
+                            <!-- The report itself, on screen. Whoever is holding the phone can read the
+                                 exception without a Mac, a cable or a second tool. -->
+                            <Border StrokeShape="RoundRectangle 12" StrokeThickness="0"
+                                    BackgroundColor="{DynamicResource Theme_Dust_Midnight}"
+                                    Padding="10">
+                                <ScrollView Orientation="Both" MaximumHeightRequest="220">
+                                    <Label Text="{Binding CrashReportText}"
+                                           FontSize="11"
+                                           FontFamily="Consolas"
+                                           LineBreakMode="NoWrap"
+                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                </ScrollView>
+                            </Border>
 
-                        <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
-                            <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.CrashReportShareButton}"
-                                    Command="{Binding ShareCrashReportCommand}" />
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.CrashReportShareButton}"
+                                        Command="{Binding ShareCrashReportCommand}" />
 
-                            <Button Style="{StaticResource DangerButton}" Grid.Column="1" Text="{x:Static localization:AppResources.CrashReportClearButton}"
-                                    Command="{Binding ClearCrashReportCommand}" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
+                                <Button Style="{StaticResource DangerButton}" Grid.Column="1" Text="{x:Static localization:AppResources.CrashReportClearButton}"
+                                        Command="{Binding ClearCrashReportCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
-                <!-- Export data (open, portable formats) -->
-                <Border StrokeShape="RoundRectangle 20" StrokeThickness="1"
-                        Stroke="{DynamicResource Theme_Dust_Ocean}"
-                        BackgroundColor="{DynamicResource Theme_Snow_Black}"
-                        Padding="16">
-                    <Border.Shadow>
-                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.2" />
-                    </Border.Shadow>
+                <!-- Export data (open, portable formats): for reading elsewhere, not for coming back.
+                     The three buttons are narrow, so they pad less: "Markdown" was cut to "Markdow". -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.ExportDataTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static localization:AppResources.ExportDataDescription}" Style="{StaticResource CardNote}" />
 
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{x:Static localization:AppResources.ExportDataTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Ocean_Dust}" />
-                        <Label Text="{x:Static localization:AppResources.ExportDataDescription}" FontSize="13" TextColor="{DynamicResource Theme_Ocean_Dust}" Margin="0,0,0,8" />
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.ExportJsonButton}"
+                                        Padding="6,0" Command="{Binding ExportDataCommand}" CommandParameter="json" />
+                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.ExportCsvButton}"
+                                        Padding="6,0" Command="{Binding ExportDataCommand}" CommandParameter="csv" />
+                                <Button Style="{StaticResource SecondaryButton}" Grid.Column="2" Text="{x:Static localization:AppResources.ExportMarkdownButton}"
+                                        Padding="6,0" Command="{Binding ExportDataCommand}" CommandParameter="markdown" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
-                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                            <Button Style="{StaticResource SecondaryButton}" Grid.Column="0" Text="{x:Static localization:AppResources.ExportJsonButton}"
-                                    Command="{Binding ExportDataCommand}" CommandParameter="json" />
-                            <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" Text="{x:Static localization:AppResources.ExportCsvButton}"
-                                    Command="{Binding ExportDataCommand}" CommandParameter="csv" />
-                            <Button Style="{StaticResource SecondaryButton}" Grid.Column="2" Text="{x:Static localization:AppResources.ExportMarkdownButton}"
-                                    Command="{Binding ExportDataCommand}" CommandParameter="markdown" />
-                        </Grid>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Delete All Data Button -->
-                <Button Style="{StaticResource DangerButton}" Text="{x:Static localization:AppResources.ClearAllDataButton}"
-                        Command="{Binding ClearAllDataCommand}"
-                        Margin="0,0,0,4" />
+                <!-- Deleting everything. A card with a sentence on what goes and what stays, where a
+                     bare coral button used to hang under the last card. -->
+                <VerticalStackLayout Style="{StaticResource Group}">
+                    <Label Text="{x:Static localization:AppResources.SettingsDeleteTitle}" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="{x:Static localization:AppResources.SettingsDeleteNote}" Style="{StaticResource CardNote}" />
+                            <Button Style="{StaticResource DangerButton}" Text="{x:Static localization:AppResources.ClearAllDataButton}"
+                                    Command="{Binding ClearAllDataCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
             </VerticalStackLayout>
 
-            <!-- Save Button (applies to all tabs) -->
-            <Button Style="{StaticResource PrimaryButton}" x:Name="SaveAnchor"
-                    Text="{x:Static localization:AppResources.SaveProfileButton}"
-                    Command="{Binding SaveProfileCommand}"
-                    Margin="0,10,0,10" />
+            <!-- Where the Save button stood: the one line that says nothing has to be saved. Under
+                 every tab, since the button applied to all of them. -->
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="6" Margin="0,2,0,8">
+                <Path Data="M 4 11 L 9 16 L 19 6"
+                      Stroke="{DynamicResource Theme_Sage}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round"
+                      Aspect="Uniform" WidthRequest="12" HeightRequest="12" VerticalOptions="Center" />
+                <Label Text="{x:Static localization:AppResources.SettingsSavedNote}" FontSize="12" VerticalOptions="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </HorizontalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 

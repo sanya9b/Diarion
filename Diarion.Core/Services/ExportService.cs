@@ -5,7 +5,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Diarion.Models;
+using Diarion.Models.Workouts;
 using Diarion.Services.Database;
+using Diarion.Services.Workouts;
 using LiteDB;
 
 namespace Diarion.Services;
@@ -39,6 +41,10 @@ public class ExportService : IExportService
         DatabaseConstants.GuidedPromptsCollection,
         DatabaseConstants.CycleLogsCollection,
         DatabaseConstants.RecurringTasksCollection,
+        DatabaseConstants.WorkoutSessionsCollection,
+        DatabaseConstants.CustomWorkoutsCollection,
+        DatabaseConstants.WorkoutPlanProgressCollection,
+        DatabaseConstants.HealthDaysCollection,
     };
 
     private readonly IDatabaseContext _dbContext;
@@ -208,6 +214,7 @@ public class ExportService : IExportService
         }
 
         AppendCycleLog(sb);
+        AppendWorkouts(sb);
 
         return sb.ToString();
     }
@@ -263,6 +270,52 @@ public class ExportService : IExportService
             }
             sb.Append('\n');
         }
+    }
+
+    /// <summary>
+    /// The workouts as their own section, for the reason the cycle has one: a day with a workout
+    /// very often has no diary entry, and a line under the entries would drop exactly those days
+    /// (spec 22, AC5). Every session is listed, one broken off too: it is part of the diary, and
+    /// its line says how it ended. A shipped workout is named in the app's language, a built one
+    /// by the name it had that day.
+    /// </summary>
+    private void AppendWorkouts(StringBuilder sb)
+    {
+        var sessions = _dbContext.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection)
+            .FindAll()
+            .OrderBy(s => s.StartedAt)
+            .ToList();
+
+        if (sessions.Count == 0) return;
+
+        sb.Append("# Workouts\n\n");
+        foreach (var session in sessions)
+        {
+            sb.Append("- ").Append(session.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+              .Append(": ").Append(WorkoutText.SessionName(session).Replace("\r", " ").Replace("\n", " ").Trim())
+              .Append(", ").Append(WorkoutText.Clock(session.ActiveSeconds))
+              .Append(", ").Append(session.ExercisesDone).Append(" of ").Append(session.ExercisesPlanned).Append(" exercises")
+              .Append(", ").Append(session.Outcome);
+            if (session.Rating != WorkoutRating.None)
+            {
+                sb.Append(", ").Append(session.Rating);
+            }
+
+            // What the watch measured (spec 22, AC9); a session done on the phone has neither.
+            if (session.AverageHeartRate is { } beats)
+            {
+                sb.Append(", ").Append(beats.ToString(CultureInfo.InvariantCulture)).Append(" bpm");
+            }
+
+            if (session.ActiveCalories is { } calories)
+            {
+                sb.Append(", ").Append(Math.Round(calories).ToString(CultureInfo.InvariantCulture)).Append(" kcal");
+            }
+
+            sb.Append('\n');
+        }
+
+        sb.Append('\n');
     }
 
     private static void AppendField(StringBuilder sb, string label, string value)
