@@ -5,7 +5,9 @@
   The person keeps the pace, not the screen (the owner's choice, 2026-12-20): a set of repetitions
   shows its number and waits for "Done"; a rest counts down in a ring and can be skipped; the last
   set is "as many as you can", and the person says how many it was. A hold is kept by the clock:
-  "Start", a few seconds to get into position, and the ring counts the hold.
+  "Start", a few seconds to get into position, and the ring counts the hold. When the person asked
+  for a warm-up, the day begins with the program's own: its moves one after another by the clock,
+  and a way past them.
 
   Laid out like the session of a circuit, so that the two read as one module: the figure small on
   top, the name of the exercise, and one large thing in the middle. The ring is Sage for a rest
@@ -105,7 +107,7 @@
                                              TrackColor="{DynamicResource Theme_Snow_Black}"
                                              MaximumWidthRequest="260" MaximumHeightRequest="260">
                     <controls:ProgressDonutChart.Triggers>
-                        <DataTrigger TargetType="controls:ProgressDonutChart" Binding="{Binding IsHold}" Value="True">
+                        <DataTrigger TargetType="controls:ProgressDonutChart" Binding="{Binding IsWorking}" Value="True">
                             <Setter Property="ProgressColor" Value="{DynamicResource Theme_Coral}" />
                         </DataTrigger>
                     </controls:ProgressDonutChart.Triggers>
@@ -147,7 +149,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Label Grid.Row="3" Text="{Binding NextText}" IsVisible="{Binding IsRest}" FontSize="13"
+            <Label Grid.Row="3" Text="{Binding NextText}" IsVisible="{Binding IsNextShown}" FontSize="13"
                    HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                    LineBreakMode="TailTruncation"
                    TextColor="{DynamicResource Theme_Ocean_Dust}" />
@@ -162,6 +164,9 @@
             <Button Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsRest}"
                     Text="{localization:Translate Key=WorkoutProgressionSkipRest}"
                     Command="{Binding SkipRestCommand}" />
+            <Button Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsWarmup}"
+                    Text="{localization:Translate Key=WorkoutProgressionSkipWarmup}"
+                    Command="{Binding SkipWarmupCommand}" />
             <Button Style="{StaticResource PrimaryButton}" IsVisible="{Binding IsEnter}"
                     Text="{localization:Translate Key=WorkoutProgressionSave}"
                     Command="{Binding SaveEnteredCommand}" />

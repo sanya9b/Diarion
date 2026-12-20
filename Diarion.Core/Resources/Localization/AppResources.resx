@@ -4019,10 +4019,10 @@
     <value>Test</value>
   </data>
   <data name="WorkoutProgressionTestText" xml:space="preserve">
-    <value>One set: as many as you can in one go.</value>
+    <value>One set: as many as you can in one go. Count clean repetitions only.</value>
   </data>
   <data name="WorkoutProgressionTestHoldText" xml:space="preserve">
-    <value>One set: hold the plank for as long as you can.</value>
+    <value>One set: hold the plank for as long as your body stays straight.</value>
   </data>
   <data name="WorkoutProgressionTrainingTitle" xml:space="preserve">
     <value>Training</value>
@@ -4134,5 +4134,11 @@
   </data>
   <data name="WorkoutProgressionGoalInvalid" xml:space="preserve">
     <value>The goal has to be a number from {0} to {1}.</value>
+  </data>
+  <data name="WorkoutProgressionWarmupOf" xml:space="preserve">
+    <value>Warm-up · {0} of {1}</value>
+  </data>
+  <data name="WorkoutProgressionSkipWarmup" xml:space="preserve">
+    <value>Skip the warm-up</value>
   </data>
 </root>

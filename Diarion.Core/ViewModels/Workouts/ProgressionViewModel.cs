@@ -158,6 +158,24 @@ public partial class ProgressionViewModel : BaseViewModel
     [ObservableProperty]
     private bool _isLocked;
 
+    // ---- The warm-up -----------------------------------------------------------
+
+    /// <summary>The program has a warm-up of its own to offer before the day.</summary>
+    [ObservableProperty]
+    private bool _isWarmupOffered;
+
+    /// <summary>
+    /// The person's answer to the offer of a warm-up before the day. It is the answer they give
+    /// for every workout of the module (the owner, 2026-12-20: "switched on when wanted, as with
+    /// the ordinary workouts"), kept with the profile: turned on here, it is on before a circuit too.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isWarmupOn;
+
+    /// <summary>"4 exercises · 1:20": what the program's warm-up is, whether or not it is on.</summary>
+    [ObservableProperty]
+    private string _warmupText = string.Empty;
+
     // ---- The days done ---------------------------------------------------------
 
     public ObservableCollection<ProgressionDayRow> Days { get; } = new();
@@ -176,6 +194,7 @@ public partial class ProgressionViewModel : BaseViewModel
         HairColor = profile.WorkoutHairColor;
         ShirtColor = profile.WorkoutShirtColor;
         ShortsColor = profile.WorkoutShortsColor;
+        IsWarmupOn = profile.IsWorkoutWarmupEnabled;
 
         Show(status);
     }
@@ -198,6 +217,11 @@ public partial class ProgressionViewModel : BaseViewModel
         IsActive = status.IsActive;
         IsCompleted = status.IsCompleted;
         IsLocked = _gate.IsPlusNeeded;
+
+        // The warm-up is the program's own: its moves, twenty seconds each.
+        IsWarmupOffered = program.Warmup.Count > 0;
+        WarmupText = WorkoutText.ExerciseCount(program.Warmup.Count) + " · " +
+                     WorkoutText.Clock(program.Warmup.Count * ProgressionProgram.WarmupMoveSeconds);
         CompletedText = status.CompletedOn is { } completed
             ? string.Format(AppResources.WorkoutProgressionCompletedOn, completed.ToString("d MMMM", culture))
             : string.Empty;
@@ -380,6 +404,18 @@ public partial class ProgressionViewModel : BaseViewModel
 
         await _progressions.StopAsync(status.Program.Id, _time.GetLocalNow().Date);
         await LoadAsync();
+    }
+
+    /// <summary>The answer to the offer of a warm-up before the day, given on the program's screen and kept.</summary>
+    [RelayCommand]
+    private async Task ToggleWarmupAsync()
+    {
+        if (!IsWarmupOffered) return;
+
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.IsWorkoutWarmupEnabled = !profile.IsWorkoutWarmupEnabled;
+        await _profiles.SaveUserProfileAsync(profile);
+        IsWarmupOn = profile.IsWorkoutWarmupEnabled;
     }
 
     [RelayCommand]

@@ -10,6 +10,7 @@
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
              xmlns:controls="clr-namespace:Diarion.Controls"
              xmlns:converters="clr-namespace:Diarion.Converters"
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
@@ -111,6 +112,44 @@
                         <Label Text="{Binding RestAdvice}" IsVisible="{Binding HasRestAdvice}" FontSize="13"
                                LineBreakMode="WordWrap"
                                TextColor="{DynamicResource Theme_Amber}" />
+
+                        <!-- The offer of a warm-up before the day (the owner, 2026-12-20: switched on
+                             when wanted, as with the ordinary workouts). It is the same answer as in
+                             the list before a circuit and looks the same: the row takes the press,
+                             the switch in it only shows the answer. The moves are the program's own. -->
+                        <Grid IsVisible="{Binding IsWarmupOffered}" Margin="0,4,0,0"
+                              behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"
+                              SemanticProperties.Description="{localization:Translate Key=WorkoutWarmupOffer}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleWarmupCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{localization:Translate Key=WorkoutWarmupOffer}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{Binding WarmupText}" FontSize="12"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" WidthRequest="46" HeightRequest="28" Padding="3" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14" VerticalOptions="Center" InputTransparent="True"
+                                    Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border x:Name="WarmupKnob" WidthRequest="20" HeightRequest="20" StrokeThickness="0" StrokeShape="Ellipse"
+                                        HorizontalOptions="Start" VerticalOptions="Center"
+                                        BackgroundColor="{DynamicResource Theme_Ocean_Dust}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
+                            </Border>
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
 

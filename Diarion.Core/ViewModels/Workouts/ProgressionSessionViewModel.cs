@@ -20,6 +20,9 @@ public enum ProgressionSessionPhase
     /// <summary>Nothing is read yet.</summary>
     Loading,
 
+    /// <summary>The warm-up before the first set, when the person asked for one: its moves by the clock.</summary>
+    Warmup,
+
     /// <summary>A set waits to be done: repetitions until "Done", a hold until "Start".</summary>
     Set,
 
@@ -44,6 +47,11 @@ public enum ProgressionSessionPhase
 /// person with "Done" (the owner's choice, 2026-12-20), a rest that counts down between them, and
 /// the number of the last, open set given by the person. A hold is kept by the clock instead: it
 /// counts down a set of so many seconds and counts up an open one until "Stop".
+/// <para>
+/// When the person asked for a warm-up (the one answer they give for every workout of the module;
+/// the owner, 2026-12-20), the day begins with it: the program's own moves, one after another by
+/// the clock, with a way past them. No voice leads it here, as none leads the day.
+/// </para>
 /// <para>
 /// The clock is the wall clock; the timer only asks for a redraw, so a screen that slept through a
 /// rest wakes up at the next set.
@@ -78,6 +86,12 @@ public partial class ProgressionSessionViewModel : BaseViewModel
     private readonly IWorkoutHealthWriter? _health;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<int> _done = [];
+
+    /// <summary>The moves of the warm-up; empty when the person asked for none.</summary>
+    private IReadOnlyList<string> _warmup = [];
+
+    /// <summary>Which move of the warm-up is on; -1 while the person gets ready for the first.</summary>
+    private int _warmupMove = -1;
 
     private ProgressionStatus? _status;
     private ProgressionDayPlan? _plan;
@@ -126,7 +140,7 @@ public partial class ProgressionSessionViewModel : BaseViewModel
     public string? ProgramId { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSet), nameof(IsGetReady), nameof(IsHold), nameof(IsEnter), nameof(IsRest), nameof(IsClockShown), nameof(IsButtonShown), nameof(IsFigurePlaying))]
+    [NotifyPropertyChangedFor(nameof(IsWarmup), nameof(IsSet), nameof(IsGetReady), nameof(IsHold), nameof(IsEnter), nameof(IsRest), nameof(IsClockShown), nameof(IsWorking), nameof(IsNextShown), nameof(IsButtonShown), nameof(IsFigurePlaying))]
     private ProgressionSessionPhase _phase = ProgressionSessionPhase.Loading;
 
     public bool IsSet => Phase == ProgressionSessionPhase.Set;
@@ -139,8 +153,17 @@ public partial class ProgressionSessionViewModel : BaseViewModel
 
     public bool IsRest => Phase == ProgressionSessionPhase.Rest;
 
-    /// <summary>A clock runs on the screen: a rest, a "get ready" or a hold.</summary>
-    public bool IsClockShown => IsRest || IsGetReady || IsHold;
+    /// <summary>The warm-up is on: its "get ready" or one of its moves.</summary>
+    public bool IsWarmup => Phase == ProgressionSessionPhase.Warmup;
+
+    /// <summary>A clock runs on the screen: the warm-up, a rest, a "get ready" or a hold.</summary>
+    public bool IsClockShown => IsWarmup || IsRest || IsGetReady || IsHold;
+
+    /// <summary>The clock counts work, not waiting: a hold being held, a move of the warm-up being done.</summary>
+    public bool IsWorking => IsHold || (IsWarmup && _warmupMove >= 0);
+
+    /// <summary>The line at the foot says what follows: through a rest and through the warm-up.</summary>
+    public bool IsNextShown => IsRest || IsWarmup;
 
     /// <summary>The one button of a set is up: "Done", "Start" or "Stop".</summary>
     public bool IsButtonShown => IsSet || IsGetReady || IsHold;
@@ -206,7 +229,7 @@ public partial class ProgressionSessionViewModel : BaseViewModel
     [ObservableProperty]
     private double _progress;
 
-    /// <summary>During a rest: "Next: 7".</summary>
+    /// <summary>During a rest: "Next: 7"; during the warm-up, the move that follows.</summary>
     [ObservableProperty]
     private string _nextText = string.Empty;
 
@@ -262,17 +285,72 @@ public partial class ProgressionSessionViewModel : BaseViewModel
         ShortsColor = profile.WorkoutShortsColor;
         _sounds = profile.IsWorkoutSoundsEnabled;
 
+        // The warm-up is the person's answer for every workout of the module (the owner,
+        // 2026-12-20: "switched on when wanted, as with the ordinary workouts"); its moves are
+        // the program's own (his word the same day: not arm circles before squats).
+        _warmup = profile.IsWorkoutWarmupEnabled ? status.Program.Warmup : [];
+
         _status = status;
         _plan = plan;
         Title = ProgressionText.Name(status.Program.Id);
-        ExerciseId = plan.ExerciseId;
-        ExerciseName = WorkoutText.ExerciseName(plan.ExerciseId);
+        ShowExercise(plan.ExerciseId);
 
         if (_sounds) await _cues.PrepareAsync([]);
         _screen.KeepAwake(true);
         _startedAt = _time.GetUtcNow();
         _ticking = _timer.Start(TickInterval, Tick);
+        if (_warmup.Count > 0) ShowWarmup(-1);
+        else ShowSet(0);
+    }
+
+    private void ShowExercise(string id)
+    {
+        ExerciseId = id;
+        ExerciseName = WorkoutText.ExerciseName(id);
+    }
+
+    // ---- The warm-up -------------------------------------------------------------
+
+    /// <summary>
+    /// A move of the warm-up, or with -1 the few seconds to get ready before the first one. The
+    /// moves go by the clock one after another, twenty seconds each, and the figure shows each.
+    /// </summary>
+    private void ShowWarmup(int move)
+    {
+        _warmupMove = move;
+        var ready = move < 0;
+        var index = Math.Max(move, 0);
+        ShowExercise(_warmup[index]);
+
+        StageText = ready
+            ? AppResources.WorkoutSessionGetReady
+            : string.Format(AppResources.WorkoutProgressionWarmupOf, index + 1, _warmup.Count);
+        NextText = ready
+            ? string.Empty
+            : string.Format(
+                AppResources.WorkoutProgressionNextSet,
+                WorkoutText.ExerciseName(index + 1 < _warmup.Count ? _warmup[index + 1] : _plan!.ExerciseId));
+
+        Begin(
+            ProgressionSessionPhase.Warmup,
+            ready ? GetReadyTime : TimeSpan.FromSeconds(ProgressionProgram.WarmupMoveSeconds));
+        OnPropertyChanged(nameof(IsWorking));
+    }
+
+    /// <summary>The warm-up is over, done or passed by: the first set of the day.</summary>
+    private void EndWarmup()
+    {
+        _warmupMove = -1;
+        NextText = string.Empty;
+        ShowExercise(_plan!.ExerciseId);
         ShowSet(0);
+    }
+
+    /// <summary>The way past the warm-up: the person is warm already, or changed their mind.</summary>
+    [RelayCommand]
+    private void SkipWarmup()
+    {
+        if (Phase == ProgressionSessionPhase.Warmup) EndWarmup();
     }
 
     // ---- The steps of a day ----------------------------------------------------
@@ -403,6 +481,12 @@ public partial class ProgressionSessionViewModel : BaseViewModel
         {
             switch (Phase)
             {
+                case ProgressionSessionPhase.Warmup:
+                    Signal(WorkoutSignal.ExerciseStart);
+                    if (_warmupMove + 1 < _warmup.Count) ShowWarmup(_warmupMove + 1);
+                    else EndWarmup();
+                    return;
+
                 case ProgressionSessionPhase.Rest:
                     Signal(WorkoutSignal.ExerciseStart);
                     ShowSet(_set + 1);

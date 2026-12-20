@@ -38,6 +38,16 @@ public sealed record ProgressionProgram
     /// <summary>The steps in the order they are climbed; steps of one exercise stand together, ascending.</summary>
     public required IReadOnlyList<ProgressionStep> Steps { get; init; }
 
+    /// <summary>How long one move of a warm-up is done (the owner, 2026-12-20: twenty seconds each).</summary>
+    public const int WarmupMoveSeconds = 20;
+
+    /// <summary>
+    /// The warm-up before a day of this program, by the catalogue's ids: moves for what the
+    /// program's exercise works (the owner, 2026-12-20: every program has its own, "not arm
+    /// circles before squats"). Offered before the day and done only when the person asks.
+    /// </summary>
+    public IReadOnlyList<string> Warmup { get; init; } = [];
+
     /// <summary>The exercise the program is about: that of its last step. The first test is of it.</summary>
     public string MainExerciseId => Steps[^1].ExerciseId;
 
@@ -133,25 +143,33 @@ public static class ProgressionPrograms
             [
                 new("knee-push-up", 10), new("knee-push-up", 20),
                 new("push-up", 10), new("push-up", 20), new("push-up", 30), new("push-up", 50)
-            ]
+            ],
+            // Shoulders, arms and the trunk that is held straight.
+            Warmup = ["march-arm-swings", "shoulder-circles", "big-arm-circles", "torso-twists"]
         },
         new()
         {
             Id = Abs,
             Unit = ProgressionUnit.Reps,
-            Steps = [new("crunches", 20), new("crunches", 40), new("crunches", 60), new("crunches", 100)]
+            Steps = [new("crunches", 20), new("crunches", 40), new("crunches", 60), new("crunches", 100)],
+            // The trunk, every way it bends and turns.
+            Warmup = ["march-arm-swings", "torso-twists", "side-bends", "forward-back-bends"]
         },
         new()
         {
             Id = Squats,
             Unit = ProgressionUnit.Reps,
-            Steps = [new("squat", 20), new("squat", 40), new("squat", 60), new("squat", 100)]
+            Steps = [new("squat", 20), new("squat", 40), new("squat", 60), new("squat", 100)],
+            // Hips, knees and ankles, and the movement itself, shallow.
+            Warmup = ["march-high-knees", "hip-circles", "standing-knee-hug", "half-squat"]
         },
         new()
         {
             Id = PlankHold,
             Unit = ProgressionUnit.Seconds,
-            Steps = [new("plank", 60), new("plank", 120), new("plank", 180), new("plank", 300)]
+            Steps = [new("plank", 60), new("plank", 120), new("plank", 180), new("plank", 300)],
+            // Shoulders and the trunk; the last move is already on the floor, where the plank is.
+            Warmup = ["shoulder-circles", "overhead-reach-breath", "torso-twists", "cat-cow"]
         }
     ];
 

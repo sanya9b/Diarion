@@ -5068,5 +5068,13 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutProgressionGoalInvalid {
             get { return ResourceManager.GetString("WorkoutProgressionGoalInvalid", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutProgressionWarmupOf {
+            get { return ResourceManager.GetString("WorkoutProgressionWarmupOf", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSkipWarmup {
+            get { return ResourceManager.GetString("WorkoutProgressionSkipWarmup", resourceCulture) ?? string.Empty; }
+        }
     }
 }

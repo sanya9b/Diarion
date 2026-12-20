@@ -4019,10 +4019,10 @@
     <value>Тест</value>
   </data>
   <data name="WorkoutProgressionTestText" xml:space="preserve">
-    <value>Один підхід: скільки зможете за один раз.</value>
+    <value>Один підхід: скільки зможете за один раз. Рахуйте лише чисті повторення.</value>
   </data>
   <data name="WorkoutProgressionTestHoldText" xml:space="preserve">
-    <value>Один підхід: тримайте планку, скільки зможете.</value>
+    <value>Один підхід: тримайте планку, скільки зможете, поки тіло рівне.</value>
   </data>
   <data name="WorkoutProgressionTrainingTitle" xml:space="preserve">
     <value>Тренування</value>
@@ -4067,7 +4067,7 @@
     <value>Тест: {0}</value>
   </data>
   <data name="WorkoutProgressionSetOf" xml:space="preserve">
-    <value>Підхід {0} з {1}</value>
+    <value>Підхід {0} із {1}</value>
   </data>
   <data name="WorkoutProgressionDone" xml:space="preserve">
     <value>Готово</value>
@@ -4134,5 +4134,11 @@
   </data>
   <data name="WorkoutProgressionGoalInvalid" xml:space="preserve">
     <value>Ціль має бути числом від {0} до {1}.</value>
+  </data>
+  <data name="WorkoutProgressionWarmupOf" xml:space="preserve">
+    <value>Розминка · {0} із {1}</value>
+  </data>
+  <data name="WorkoutProgressionSkipWarmup" xml:space="preserve">
+    <value>Пропустити розминку</value>
   </data>
 </root>

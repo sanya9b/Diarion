@@ -30,6 +30,7 @@ public class ProgressionViewModelsTests : IDisposable
     private readonly ProfileService _profiles;
     private readonly WorkoutService _workouts;
     private readonly ProgressionService _progressions;
+    private readonly IWorkoutCatalog _catalog = WorkoutCatalog.LoadEmbedded();
     private readonly FakeTimeProvider _clock = new(new DateTime(2026, 12, 7, 10, 0, 0));
     private readonly HandTimer _timer = new();
     private readonly PlayedSignals _cues = new();
@@ -97,6 +98,14 @@ public class ProgressionViewModelsTests : IDisposable
         var plan = ProgressionPlanner.Plan(begun)!;
         var done = await _progressions.RecordDayAsync(begun.Run!.Id, plan, [result], _clock.GetUtcNow(), _clock.GetUtcNow().AddMinutes(2));
         return done.Status;
+    }
+
+    /// <summary>The person's answer "yes" to the offer of a warm-up, as the profile keeps it.</summary>
+    private async Task WarmUpOn()
+    {
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.IsWorkoutWarmupEnabled = true;
+        await _profiles.SaveUserProfileAsync(profile);
     }
 
     private void Pass(double seconds)
@@ -263,7 +272,7 @@ public class ProgressionViewModelsTests : IDisposable
         page.IsActive.Should().BeFalse();
         page.HasDay.Should().BeTrue();
         page.DayTitle.Should().Be("Тест");
-        page.DayText.Should().Be("Один підхід: скільки зможете за один раз.");
+        page.DayText.Should().Be("Один підхід: скільки зможете за один раз. Рахуйте лише чисті повторення.");
         page.HasRestText.Should().BeFalse();
         page.HasRestAdvice.Should().BeFalse();
         page.StartText.Should().Be("Пройти тест");
@@ -277,6 +286,30 @@ public class ProgressionViewModelsTests : IDisposable
         _navigation.Verify(n => n.NavigateToAsync(
             WorkoutRoutes.ProgressionSession,
             It.Is<IDictionary<string, object>>(p => (string)p[WorkoutRoutes.ProgramParameter] == ProgressionPrograms.PushUps)));
+    }
+
+    [Fact]
+    public async Task TheWarmUp_IsOfferedBeforeTheDay_AndTheAnswerIsTheOneOfEveryWorkout()
+    {
+        var page = await Page(ProgressionPrograms.Abs);
+
+        page.IsWarmupOffered.Should().BeTrue();
+        page.IsWarmupOn.Should().BeFalse("nobody asked for it yet");
+        page.WarmupText.Should().Be("4 вправи · 1:20", "four moves of twenty seconds");
+
+        await page.ToggleWarmupCommand.ExecuteAsync(null);
+
+        page.IsWarmupOn.Should().BeTrue();
+        (await _profiles.GetUserProfileAsync()).IsWorkoutWarmupEnabled
+            .Should().BeTrue("it is the answer the list before a circuit shows too");
+
+        // The screen reads the answer each time it is seen.
+        (await Page(ProgressionPrograms.Squats)).IsWarmupOn.Should().BeTrue();
+
+        await page.ToggleWarmupCommand.ExecuteAsync(null);
+
+        page.IsWarmupOn.Should().BeFalse();
+        (await _profiles.GetUserProfileAsync()).IsWorkoutWarmupEnabled.Should().BeFalse();
     }
 
     [Fact]
@@ -469,6 +502,120 @@ public class ProgressionViewModelsTests : IDisposable
     // ---- A day, set by set ---------------------------------------------------
 
     [Fact]
+    public async Task ADay_BeginsWithTheWarmUp_WhenThePersonAskedForOne()
+    {
+        await WarmUpOn();
+        await Tested(ProgressionPrograms.PushUps, 10); // the day asks for 6, 7, 6, 5 and at least 6
+        _clock.Advance(TimeSpan.FromDays(2));
+
+        var day = await Day(ProgressionPrograms.PushUps);
+
+        // A few seconds to get ready, with the first move already shown.
+        day.IsWarmup.Should().BeTrue();
+        day.IsClockShown.Should().BeTrue();
+        day.IsWorking.Should().BeFalse();
+        day.IsButtonShown.Should().BeFalse("the warm-up has its own way past");
+        day.StageText.Should().Be("Приготуйтесь");
+        day.ExerciseId.Should().Be("march-arm-swings");
+        day.ClockText.Should().Be("5");
+        day.IsFigurePlaying.Should().BeTrue();
+
+        Pass(2.5);
+        _cues.Played.Should().Equal(WorkoutSignal.EndingSoon);
+        Pass(2.5);
+
+        day.StageText.Should().Be("Розминка · 1 із 4");
+        day.IsWorking.Should().BeTrue();
+        day.ExerciseName.Should().Be(WorkoutText.ExerciseName("march-arm-swings"));
+        day.ClockText.Should().Be("20");
+        day.IsNextShown.Should().BeTrue();
+        day.NextText.Should().Be("Далі: " + WorkoutText.ExerciseName("shoulder-circles"));
+        _cues.Played.Should().Equal(WorkoutSignal.EndingSoon, WorkoutSignal.ExerciseStart);
+
+        Pass(10);
+        day.ClockText.Should().Be("10");
+        day.Progress.Should().BeApproximately(0.5, 1e-9);
+
+        // The moves follow one another by the clock, twenty seconds each.
+        Pass(10);
+        day.ExerciseId.Should().Be("shoulder-circles");
+        Pass(20);
+        day.ExerciseId.Should().Be("big-arm-circles");
+        Pass(20);
+        day.StageText.Should().Be("Розминка · 4 із 4");
+        day.ExerciseId.Should().Be("torso-twists");
+        day.NextText.Should().Be("Далі: Відтискання");
+
+        // After the last one the day is what it is without a warm-up.
+        Pass(20);
+        day.IsWarmup.Should().BeFalse();
+        day.IsSet.Should().BeTrue();
+        day.IsNextShown.Should().BeFalse();
+        day.StageText.Should().Be("Підхід 1 із 5");
+        day.ExerciseId.Should().Be("push-up");
+        day.ExerciseName.Should().Be("Відтискання");
+        day.AmountText.Should().Be("6");
+        day.ButtonText.Should().Be("Готово");
+    }
+
+    [Fact]
+    public async Task TheWarmUp_CanBePassedBy_AndLeavingInItWritesNothing()
+    {
+        await WarmUpOn();
+        await Tested(ProgressionPrograms.PushUps, 10);
+        _clock.Advance(TimeSpan.FromDays(2));
+
+        var day = await Day(ProgressionPrograms.PushUps);
+        Pass(5);
+        day.IsWorking.Should().BeTrue();
+
+        day.SkipWarmupCommand.Execute(null);
+
+        day.IsSet.Should().BeTrue();
+        day.StageText.Should().Be("Підхід 1 із 5");
+        day.ExerciseId.Should().Be("push-up");
+
+        // The cross in the warm-up: nothing is done yet, so nothing is asked and nothing written.
+        var other = await Day(ProgressionPrograms.PushUps);
+        other.IsWarmup.Should().BeTrue();
+        await other.CloseCommand.ExecuteAsync(null);
+
+        _dialogs.Verify(
+            d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
+        _navigation.Verify(n => n.NavigateBackAsync(), Times.Once);
+        (await _progressions.GetStatusAsync(ProgressionPrograms.PushUps))!.Days.Should().ContainSingle("the test alone");
+    }
+
+    [Fact]
+    public void EveryProgram_HasAWarmUpOfItsOwn_OfMovesTheFigureShows()
+    {
+        foreach (var program in ProgressionPrograms.All)
+        {
+            program.Warmup.Should().NotBeEmpty($"{program.Id} offers a warm-up");
+            program.Warmup.Should().OnlyHaveUniqueItems();
+
+            foreach (var id in program.Warmup)
+            {
+                var move = _catalog.FindExercise(id);
+                move.Should().NotBeNull($"{program.Id} warms up with '{id}', which the catalogue does not have");
+                move!.Animated.Should().BeTrue($"a figure that stands still reads as broken ({id})");
+
+                // A day of a program runs the warm-up by its own clock and does not change sides
+                // halfway, as the session of a circuit does: a move held on each side needs that
+                // written first.
+                move.Sides.Should().NotBe(ExerciseSides.Each, $"'{id}' is held on each side");
+            }
+        }
+
+        // Its own, not one for all (the owner, 2026-12-20: not arm circles before squats).
+        ProgressionPrograms.All.Select(program => string.Join(' ', program.Warmup)).Should().OnlyHaveUniqueItems();
+        ProgressionPrograms.Find(ProgressionPrograms.Squats)!.Warmup
+            .Should().NotContain(["arm-circles", "big-arm-circles", "shoulder-circles", "march-arm-swings"]);
+        ProgressionProgram.WarmupMoveSeconds.Should().Be(20);
+    }
+
+    [Fact]
     public async Task ATrainingDay_GoesSetBySet_WithRestsBetween_AndIsWrittenWithItsWorkout()
     {
         await Tested(ProgressionPrograms.PushUps, 10); // the day asks for 6, 7, 6, 5 and at least 6
@@ -481,7 +628,7 @@ public class ProgressionViewModelsTests : IDisposable
         day.Title.Should().Be("Відтискання");
         day.ExerciseId.Should().Be("push-up");
         day.IsSet.Should().BeTrue();
-        day.StageText.Should().Be("Підхід 1 з 5");
+        day.StageText.Should().Be("Підхід 1 із 5");
         day.AmountText.Should().Be("6");
         day.HasHintText.Should().BeFalse();
         day.ButtonText.Should().Be("Готово");
@@ -507,7 +654,7 @@ public class ProgressionViewModelsTests : IDisposable
         // The rest runs out by itself, by the wall clock: a screen that slept wakes at the next set.
         Pass(40);
         day.IsSet.Should().BeTrue();
-        day.StageText.Should().Be("Підхід 2 з 5");
+        day.StageText.Should().Be("Підхід 2 із 5");
         day.AmountText.Should().Be("7");
         _cues.Played.Should().Equal(WorkoutSignal.Rest, WorkoutSignal.EndingSoon, WorkoutSignal.ExerciseStart);
 
@@ -517,7 +664,7 @@ public class ProgressionViewModelsTests : IDisposable
             await day.PrimaryCommand.ExecuteAsync(null);
             day.IsRest.Should().BeTrue();
             day.SkipRestCommand.Execute(null);
-            day.StageText.Should().Be($"Підхід {set + 1} з 5");
+            day.StageText.Should().Be($"Підхід {set + 1} із 5");
         }
 
         // The last set is open: "Done" asks how many it was.
@@ -625,7 +772,7 @@ public class ProgressionViewModelsTests : IDisposable
 
         Pass(5);
         day.IsHold.Should().BeTrue();
-        day.StageText.Should().Be("Підхід 1 з 5");
+        day.StageText.Should().Be("Підхід 1 із 5");
         day.ClockText.Should().Be("0:20");
 
         Pass(12);
@@ -648,7 +795,7 @@ public class ProgressionViewModelsTests : IDisposable
         await day.PrimaryCommand.ExecuteAsync(null);
         await day.PrimaryCommand.ExecuteAsync(null);
         day.IsSet.Should().BeTrue();
-        day.StageText.Should().Be("Підхід 3 з 5");
+        day.StageText.Should().Be("Підхід 3 із 5");
 
         foreach (var _ in new[] { 3, 4 })
         {
