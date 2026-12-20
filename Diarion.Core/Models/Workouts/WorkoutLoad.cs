@@ -60,3 +60,6 @@ public sealed record WorkoutLoadPoint(DateTime Date, double WeightKg);
 
 /// <summary>An exercise in one session: the day, and the weight of every set of it that had one, in order.</summary>
 public sealed record WorkoutLoadDay(DateTime Date, IReadOnlyList<double> Weights);
+
+/// <summary>An exercise of one session: its sets that had a weight, in the order they were done.</summary>
+public sealed record WorkoutLoadExercise(string ExerciseId, IReadOnlyList<WorkoutLoadSet> Sets);

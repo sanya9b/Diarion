@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -222,6 +223,7 @@ public class ExportService : IExportService
 
         AppendCycleLog(sb);
         AppendWorkouts(sb);
+        AppendProgressions(sb);
 
         return sb.ToString();
     }
@@ -284,7 +286,7 @@ public class ExportService : IExportService
     /// very often has no diary entry, and a line under the entries would drop exactly those days
     /// (spec 22, AC5). Every session is listed, one broken off too: it is part of the diary, and
     /// its line says how it ended. A shipped workout is named in the app's language, a built one
-    /// by the name it had that day.
+    /// by the name it had that day. A session done with weights lists them under its line.
     /// </summary>
     private void AppendWorkouts(StringBuilder sb)
     {
@@ -294,6 +296,10 @@ public class ExportService : IExportService
             .ToList();
 
         if (sessions.Count == 0) return;
+
+        var loads = _dbContext.GetCollection<WorkoutLoadRecord>(DatabaseConstants.WorkoutLoadsCollection)
+            .FindAll()
+            .ToDictionary(load => load.Id);
 
         sb.Append("# Workouts\n\n");
         foreach (var session in sessions)
@@ -320,10 +326,87 @@ public class ExportService : IExportService
             }
 
             sb.Append('\n');
+
+            if (loads.TryGetValue(session.Id, out var load))
+            {
+                AppendLoads(sb, load);
+            }
         }
 
         sb.Append('\n');
     }
+
+    /// <summary>
+    /// The weights of a session by sets (spec 22, R19), a line per exercise under the session's
+    /// own: "10 × 40 kg" is ten repetitions with forty kilograms, which is the weight of one
+    /// dumbbell or of the whole barbell with its bar.
+    /// </summary>
+    private static void AppendLoads(StringBuilder sb, WorkoutLoadRecord load)
+    {
+        foreach (var exercise in WorkoutLoads.Exercises(load))
+        {
+            var name = OneLine(WorkoutText.ExerciseName(exercise.ExerciseId));
+            sb.Append("  - ").Append(name.Length > 0 ? name : exercise.ExerciseId).Append(": ")
+              .Append(string.Join(", ", exercise.Sets.Select(set =>
+                  set.Amount.ToString(CultureInfo.InvariantCulture) + " × "
+                  + set.WeightKg.ToString("0.##", CultureInfo.InvariantCulture) + " kg")))
+              .Append('\n');
+        }
+    }
+
+    /// <summary>
+    /// The days of the programs to a result (spec 22, R18) as their own section: a day says more
+    /// than the session it left among the workouts (what every set was asked for and what was
+    /// done: "9 of 6+" is nine in a set of six or more), and a day whose session was deleted is
+    /// still a day of its run. The numbers of a hold are seconds, and say so.
+    /// </summary>
+    private void AppendProgressions(StringBuilder sb)
+    {
+        var days = _dbContext.GetCollection<ProgressionDayRecord>(DatabaseConstants.ProgressionDaysCollection)
+            .FindAll()
+            .OrderBy(d => d.StartedAt)
+            .ToList();
+
+        if (days.Count == 0) return;
+
+        var programs = _dbContext.GetCollection<ProgressionRun>(DatabaseConstants.ProgressionRunsCollection)
+            .FindAll()
+            .ToDictionary(run => run.Id, run => run.ProgramId);
+
+        sb.Append("# Progressions\n\n");
+        foreach (var day in days)
+        {
+            var programId = programs.GetValueOrDefault(day.RunId);
+            var program = OneLine(ProgressionText.Name(programId));
+            var exercise = OneLine(WorkoutText.ExerciseName(day.ExerciseId));
+
+            sb.Append("- ").Append(day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append(": ");
+            if (program.Length > 0) sb.Append(program).Append(", ");
+            if (exercise.Length > 0 && exercise != program) sb.Append(exercise).Append(", ");
+
+            sb.Append(day.Kind)
+              .Append(", step ").Append((day.StepIndex + 1).ToString(CultureInfo.InvariantCulture)).Append(": ");
+            if (day.Sets.Count == 0)
+            {
+                sb.Append("no set done");
+            }
+            else
+            {
+                sb.Append(string.Join(", ", day.Sets.Select(set =>
+                    set.Done.ToString(CultureInfo.InvariantCulture) + " of "
+                    + set.Planned.ToString(CultureInfo.InvariantCulture) + (set.Open ? "+" : string.Empty))));
+                if (ProgressionPrograms.Find(programId)?.Unit == ProgressionUnit.Seconds) sb.Append(" s");
+            }
+
+            if (day.StepReached) sb.Append(", step reached");
+            sb.Append('\n');
+        }
+
+        sb.Append('\n');
+    }
+
+    private static string OneLine(string? value) =>
+        (value ?? string.Empty).Replace("\r", " ").Replace("\n", " ").Trim();
 
     private static void AppendField(StringBuilder sb, string label, string value)
     {

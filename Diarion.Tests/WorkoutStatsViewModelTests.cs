@@ -21,7 +21,8 @@ public class WorkoutStatsViewModelTests
 
     private static StatsRange Last(int days) => new(End.AddDays(-(days - 1)), End);
 
-    private static WorkoutStatsViewModel Build(params WorkoutSessionRecord[] sessions) => new(Service(sessions), TimeProvider.System);
+    private static WorkoutStatsViewModel Build(params WorkoutSessionRecord[] sessions) =>
+        new(Service(sessions), TimeProvider.System, new Mock<IWorkoutLoadService>().Object);
 
     [Fact]
     public async Task WithoutAWorkoutInTheWindow_TheTabIsEmpty()
@@ -200,7 +201,7 @@ public class WorkoutStatsViewModelTests
     public async Task OnlyTheSessionsOfTheWindow_AreAskedFor()
     {
         var service = Mock(new[] { Done(End) });
-        var vm = new WorkoutStatsViewModel(service.Object, TimeProvider.System);
+        var vm = new WorkoutStatsViewModel(service.Object, TimeProvider.System, new Mock<IWorkoutLoadService>().Object);
 
         // Given backwards and with times of day: the service is asked for whole days in order.
         await vm.LoadDataAsync(new StatsRange(End.AddHours(20), End.AddDays(-6).AddHours(7)));

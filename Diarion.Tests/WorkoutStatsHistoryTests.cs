@@ -9,6 +9,7 @@ using Diarion.Services;
 using Diarion.Services.Database;
 using Diarion.Services.Workouts;
 using Diarion.ViewModels.Statistics;
+using Diarion.ViewModels.Workouts;
 using FluentAssertions;
 using Xunit;
 
@@ -45,7 +46,7 @@ public class WorkoutStatsHistoryTests : IDisposable
 
     private async Task<WorkoutStatsViewModel> Loaded(int days = 30)
     {
-        var tab = new WorkoutStatsViewModel(_workouts, _clock);
+        var tab = new WorkoutStatsViewModel(_workouts, _clock, new WorkoutLoadService(_db));
         await tab.LoadDataAsync(Last(days));
         return tab;
     }
@@ -154,6 +155,51 @@ public class WorkoutStatsHistoryTests : IDisposable
         rows[1].Id.Should().Be(early.Id);
         rows[2].Detail.Should().Be("1:18 · 2 з 12");
         rows.Select(r => r.Counts).Should().Equal(true, true, false);
+    }
+
+    [Fact]
+    public async Task ASessionDoneWithWeights_ListsItsExercises_EachWithTheWeightsOfItsSets()
+    {
+        var start = Now.AddMinutes(-30);
+        var session = new WorkoutSessionRecord
+        {
+            Date = start.Date,
+            StartedAt = start,
+            EndedAt = start.AddMinutes(23),
+            WorkoutId = SetWorkouts.BarbellFullBody,
+            PlannedSeconds = 1380,
+            ActiveSeconds = 1380,
+            ExercisesPlanned = 15,
+            ExercisesDone = 15,
+            Outcome = WorkoutOutcome.Completed
+        };
+        await _workouts.SaveSessionAsync(session);
+        await new WorkoutLoadService(_db).SaveAsync(new WorkoutLoadRecord
+        {
+            Id = session.Id,
+            Date = session.Date,
+            StartedAt = session.StartedAt,
+            WorkoutId = session.WorkoutId,
+            Sets =
+            [
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 1, Amount = 10, WeightKg = 40 },
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 2, Amount = 10, WeightKg = 40 },
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 3, Amount = 10, WeightKg = 42.5 },
+                new WorkoutLoadSet { ExerciseId = "barbell-row", Number = 1, Amount = 10, WeightKg = 30 }
+            ]
+        });
+        await Session(daysAgo: 1);
+
+        var tab = await Loaded();
+
+        var rows = tab.History.SelectMany(month => month.Rows).ToList();
+        rows[0].Name.Should().Be("Штанга: усе тіло");
+        rows[0].HasLoads.Should().BeTrue();
+        rows[0].Loads.Should().Equal(
+            new WorkoutHistoryLoad("Присідання зі штангою", "40 · 40 · 42,5 кг"),
+            new WorkoutHistoryLoad("Тяга штанги в нахилі", "30 кг"));
+        rows[1].HasLoads.Should().BeFalse("a circuit is done with no weight in the hands");
+        rows[1].Loads.Should().BeEmpty();
     }
 
     [Fact]

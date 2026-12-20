@@ -4,6 +4,7 @@ using Diarion.Models;
 using Diarion.Models.Workouts;
 using Diarion.Services;
 using Diarion.Services.Database;
+using Diarion.Services.Workouts;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -275,11 +276,113 @@ public class ExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Markdown_AWorkoutDoneWithWeights_ListsWhatWasLiftedUnderItsLine()
+    {
+        var session = new WorkoutSessionRecord
+        {
+            Date = new DateTime(2026, 12, 20),
+            StartedAt = new DateTime(2026, 12, 20, 19, 0, 0),
+            EndedAt = new DateTime(2026, 12, 20, 19, 23, 0),
+            WorkoutId = SetWorkouts.BarbellFullBody,
+            ActiveSeconds = 1380,
+            ExercisesPlanned = 15,
+            ExercisesDone = 15,
+            Outcome = WorkoutOutcome.Completed
+        };
+        _dbContext.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection).Insert(session);
+        _dbContext.GetCollection<WorkoutLoadRecord>(DatabaseConstants.WorkoutLoadsCollection).Insert(new WorkoutLoadRecord
+        {
+            Id = session.Id,
+            Date = session.Date,
+            StartedAt = session.StartedAt,
+            WorkoutId = session.WorkoutId,
+            Sets =
+            [
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 1, Amount = 10, WeightKg = 40 },
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 2, Amount = 9, WeightKg = 42.5 },
+                new WorkoutLoadSet { ExerciseId = "barbell-row", Number = 1, Amount = 8, WeightKg = 30 }
+            ]
+        });
+        // A session of the same day without a weight: its line stands alone.
+        _dbContext.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection).Insert(new WorkoutSessionRecord
+        {
+            Date = new DateTime(2026, 12, 20),
+            StartedAt = new DateTime(2026, 12, 20, 21, 0, 0),
+            EndedAt = new DateTime(2026, 12, 20, 21, 8, 0),
+            WorkoutId = "classic-circuit",
+            ActiveSeconds = 470,
+            ExercisesPlanned = 12,
+            ExercisesDone = 12,
+            Outcome = WorkoutOutcome.Completed
+        });
+
+        var md = await _service.BuildAsync(ExportFormat.Markdown);
+
+        md.Should().Contain(
+            ", 23:00, 15 of 15 exercises, Completed\n" +
+            "  - " + WorkoutText.ExerciseName("barbell-squat") + ": 10 × 40 kg, 9 × 42.5 kg\n" +
+            "  - " + WorkoutText.ExerciseName("barbell-row") + ": 8 × 30 kg\n" +
+            "- 2026-12-20: ");
+        md.Should().EndWith(", 7:50, 12 of 12 exercises, Completed\n\n");
+    }
+
+    [Fact]
+    public async Task Markdown_ListsTheDaysOfTheProgressions_WithWhatEverySetWasAskedForAndWhatWasDone()
+    {
+        var pushUps = new ProgressionRun { ProgramId = ProgressionPrograms.PushUps, StartDate = new DateTime(2026, 12, 14) };
+        var plank = new ProgressionRun { ProgramId = ProgressionPrograms.PlankHold, StartDate = new DateTime(2026, 12, 14) };
+        var runs = _dbContext.GetCollection<ProgressionRun>(DatabaseConstants.ProgressionRunsCollection);
+        runs.Insert(pushUps);
+        runs.Insert(plank);
+
+        var days = _dbContext.GetCollection<ProgressionDayRecord>(DatabaseConstants.ProgressionDaysCollection);
+        days.Insert(new ProgressionDayRecord
+        {
+            RunId = pushUps.Id,
+            Date = new DateTime(2026, 12, 16),
+            StartedAt = new DateTime(2026, 12, 16, 8, 0, 0),
+            EndedAt = new DateTime(2026, 12, 16, 8, 6, 0),
+            Kind = ProgressionDayKind.Training,
+            StepIndex = 0,
+            ExerciseId = "knee-push-up",
+            Sets =
+            [
+                new ProgressionSetResult { Planned = 6, Done = 6, RestSeconds = 60 },
+                new ProgressionSetResult { Planned = 7, Done = 7, RestSeconds = 60 },
+                new ProgressionSetResult { Planned = 6, Done = 9, Open = true }
+            ]
+        });
+        // A test of a hold, the day before: seconds, and the step is reached. No session stands for it.
+        days.Insert(new ProgressionDayRecord
+        {
+            RunId = plank.Id,
+            Date = new DateTime(2026, 12, 15),
+            StartedAt = new DateTime(2026, 12, 15, 8, 0, 0),
+            EndedAt = new DateTime(2026, 12, 15, 8, 2, 0),
+            Kind = ProgressionDayKind.Test,
+            StepIndex = 1,
+            ExerciseId = "plank",
+            Sets = [new ProgressionSetResult { Planned = 120, Done = 125, Open = true }],
+            StepReached = true
+        });
+
+        var md = await _service.BuildAsync(ExportFormat.Markdown);
+
+        md.Should().NotContain("# Workouts", "neither day left a session here");
+        md.Should().Contain("# Progressions\n\n- 2026-12-15: " + ProgressionText.Name(ProgressionPrograms.PlankHold) + ", ");
+        md.Should().Contain(", Test, step 2: 125 of 120+ s, step reached\n");
+        md.Should().EndWith(
+            "- 2026-12-16: " + ProgressionText.Name(ProgressionPrograms.PushUps) + ", " + WorkoutText.ExerciseName("knee-push-up")
+            + ", Training, step 1: 6 of 6, 7 of 7, 9 of 6+\n\n");
+    }
+
+    [Fact]
     public async Task Markdown_OmitsTheWorkoutsSectionWhenThereAreNone()
     {
         var md = await _service.BuildAsync(ExportFormat.Markdown);
 
         md.Should().NotContain("# Workouts");
+        md.Should().NotContain("# Progressions");
     }
 
     [Fact]

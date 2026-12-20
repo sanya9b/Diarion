@@ -121,6 +121,34 @@ public static class WorkoutLoads
     }
 
     /// <summary>
+    /// What was lifted in one session: its exercises in the order they were done, each with the
+    /// sets of it that had a weight. What the history and the text export say of a session.
+    /// </summary>
+    public static IReadOnlyList<WorkoutLoadExercise> Exercises(WorkoutLoadRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        var order = new List<string>();
+        var sets = new Dictionary<string, List<WorkoutLoadSet>>(StringComparer.Ordinal);
+        foreach (var set in record.Sets)
+        {
+            if (Normalize(set.WeightKg) is not { } kg) continue;
+
+            if (!sets.TryGetValue(set.ExerciseId, out var own))
+            {
+                sets[set.ExerciseId] = own = [];
+                order.Add(set.ExerciseId);
+            }
+
+            own.Add(new WorkoutLoadSet { ExerciseId = set.ExerciseId, Number = set.Number, Amount = set.Amount, WeightKg = kg });
+        }
+
+        return order
+            .Select(id => new WorkoutLoadExercise(id, sets[id].OrderBy(set => set.Number).ToList()))
+            .ToList();
+    }
+
+    /// <summary>
     /// The weights of a session as its row: one entry per set that was done with a weight given.
     /// <paramref name="done"/> and <paramref name="weights"/> go set by set from the first of
     /// <paramref name="sets"/>. Null when no set had a weight: such a session leaves no row.

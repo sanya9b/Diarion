@@ -1103,7 +1103,8 @@
                 <!-- The history: the sessions of the period, by month, the latest first. At first the
                      latest months only; the button under them brings the rest. A session that keeps
                      no streak is listed, and faint; how a session felt is a mark beside the word
-                     that says it. -->
+                     that says it. A session done with weights lists under its line the exercises
+                     that had one, each with the weights of its sets. -->
                 <VerticalStackLayout Spacing="14" IsVisible="{Binding WorkoutStats.HasHistory}">
                     <Label Text="{x:Static localization:AppResources.WorkoutsTabHistory}" TextTransform="Uppercase" FontAttributes="Bold" FontSize="12"
                            CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Coral}" Margin="4,0" />
@@ -1125,8 +1126,8 @@
                                                             <Setter Property="Opacity" Value="0.6" />
                                                         </DataTrigger>
                                                     </Border.Triggers>
-                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                                        <BoxView Grid.Column="0" WidthRequest="4" CornerRadius="2" VerticalOptions="Fill"
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                                                        <BoxView Grid.Column="0" Grid.RowSpan="2" WidthRequest="4" CornerRadius="2" VerticalOptions="Fill"
                                                                  Color="{DynamicResource Theme_Dust_Ocean}">
                                                             <BoxView.Triggers>
                                                                 <DataTrigger TargetType="BoxView" Binding="{Binding Rating}" Value="{x:Static workoutmodels:WorkoutRating.Easy}">
@@ -1154,6 +1155,22 @@
                                                             <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="11"
                                                                    HorizontalTextAlignment="End"
                                                                    TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                        </VerticalStackLayout>
+                                                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="2" Margin="0,6,0,0"
+                                                                             IsVisible="{Binding HasLoads}"
+                                                                             BindableLayout.ItemsSource="{Binding Loads}">
+                                                            <BindableLayout.ItemTemplate>
+                                                                <DataTemplate x:DataType="workouts:WorkoutHistoryLoad">
+                                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                                        <Label Grid.Column="0" Text="{Binding Name}" FontSize="12"
+                                                                               LineBreakMode="TailTruncation"
+                                                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                                        <Label Grid.Column="1" Text="{Binding Weights}" FontSize="12"
+                                                                               HorizontalTextAlignment="End"
+                                                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </BindableLayout.ItemTemplate>
                                                         </VerticalStackLayout>
                                                     </Grid>
                                                 </Border>

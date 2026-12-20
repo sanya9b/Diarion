@@ -256,7 +256,8 @@ public class StatisticsRangeTests
             new FinanceStatsViewModel(stats.Object, profile.Object),
             new HabitStatsViewModel(new Mock<IHabitService>().Object, profile.Object),
             new CycleStatsViewModel(new Mock<ICycleLogService>().Object, profile.Object),
-            new WorkoutStatsViewModel(WorkoutSessionDoubles.Service(), TimeProvider.System),
+            new WorkoutStatsViewModel(
+                WorkoutSessionDoubles.Service(), TimeProvider.System, new Mock<Diarion.Services.Workouts.IWorkoutLoadService>().Object),
             new PeriodReviewViewModel(reviews ?? EmptyReviews(), profile.Object),
             new TourViewModel(profile.Object, new TourService()));
     }

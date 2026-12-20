@@ -46,6 +46,7 @@ public partial class WorkoutStatsViewModel : ObservableObject
 
     private readonly IWorkoutService _workouts;
     private readonly TimeProvider _time;
+    private readonly IWorkoutLoadService _loads;
     private IReadOnlyList<WorkoutHistoryMonth> _months = [];
 
     [ObservableProperty]
@@ -121,7 +122,10 @@ public partial class WorkoutStatsViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasMarks;
 
-    /// <summary>The sessions of the window, by month, the latest first; at first the latest months only (see <see cref="HistoryRowsAtFirst"/>).</summary>
+    /// <summary>
+    /// The sessions of the window, by month, the latest first; at first the latest months only
+    /// (see <see cref="HistoryRowsAtFirst"/>). A session done with weights lists them under its line.
+    /// </summary>
     [ObservableProperty]
     private ObservableCollection<WorkoutHistoryMonth> _history = new();
 
@@ -135,10 +139,11 @@ public partial class WorkoutStatsViewModel : ObservableObject
 
     public bool HasMoreHistory => MoreHistoryText.Length > 0;
 
-    public WorkoutStatsViewModel(IWorkoutService workouts, TimeProvider time)
+    public WorkoutStatsViewModel(IWorkoutService workouts, TimeProvider time, IWorkoutLoadService loads)
     {
         _workouts = workouts;
         _time = time;
+        _loads = loads;
     }
 
     public async Task LoadDataAsync(StatsRange range)
@@ -150,7 +155,9 @@ public partial class WorkoutStatsViewModel : ObservableObject
             var sessions = await _workouts.GetSessionsAsync(range.Start, range.End) ?? new();
             Show(WorkoutStatisticsCalculator.Of(sessions, range));
 
-            _months = WorkoutHistory.Months(sessions);
+            // The weights are few and read whole; a window without a session asks for none.
+            List<WorkoutLoadRecord> loads = sessions.Count == 0 ? [] : await _loads.GetAllAsync() ?? [];
+            _months = WorkoutHistory.Months(sessions, loads);
             ShowHistory(all: false);
 
             ShowMarks(await _workouts.GetOverviewAsync(_time.GetLocalNow().Date));

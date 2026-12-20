@@ -31,7 +31,18 @@ public sealed record WorkoutHistoryRow
 
     /// <summary>False for a session that keeps no streak: one broken off, or skipped through.</summary>
     public bool Counts { get; init; }
+
+    /// <summary>The exercises done with a weight, in the order they were done; none for a session without one.</summary>
+    public IReadOnlyList<WorkoutHistoryLoad> Loads { get; init; } = [];
+
+    public bool HasLoads => Loads.Count > 0;
 }
+
+/// <summary>
+/// An exercise of a past session that was done with a weight: its name, and the weights of its
+/// sets in order, "8 · 8 · 10 kg".
+/// </summary>
+public sealed record WorkoutHistoryLoad(string Name, string Weights);
 
 /// <summary>The sessions of one calendar month, the latest first.</summary>
 public sealed record WorkoutHistoryMonth
@@ -81,10 +92,17 @@ public sealed record WorkoutMarkRow
 /// <summary>Lays past sessions out as the module's screen reads them.</summary>
 public static class WorkoutHistory
 {
-    /// <summary>Every session, by calendar month, the latest month and the latest session first.</summary>
-    public static IReadOnlyList<WorkoutHistoryMonth> Months(IEnumerable<WorkoutSessionRecord> sessions)
+    /// <summary>
+    /// Every session, by calendar month, the latest month and the latest session first. A session
+    /// that has a row among <paramref name="loads"/> says what was lifted in it.
+    /// </summary>
+    public static IReadOnlyList<WorkoutHistoryMonth> Months(
+        IEnumerable<WorkoutSessionRecord> sessions, IEnumerable<WorkoutLoadRecord>? loads = null)
     {
         ArgumentNullException.ThrowIfNull(sessions);
+
+        var lifted = new Dictionary<Guid, WorkoutLoadRecord>();
+        foreach (var load in loads ?? []) lifted[load.Id] = load;
 
         var culture = AppResources.Culture ?? CultureInfo.CurrentCulture;
         return sessions
@@ -94,7 +112,7 @@ public static class WorkoutHistory
             {
                 Title = MonthTitle(month.Key, culture),
                 Summary = Summary(month.Where(session => session.Counts).ToList(), culture),
-                Rows = month.Select(Row).ToList()
+                Rows = month.Select(session => Row(session, lifted.GetValueOrDefault(session.Id))).ToList()
             })
             .ToList();
     }
@@ -124,7 +142,7 @@ public static class WorkoutHistory
             .ToList();
     }
 
-    public static WorkoutHistoryRow Row(WorkoutSessionRecord session)
+    public static WorkoutHistoryRow Row(WorkoutSessionRecord session, WorkoutLoadRecord? load = null)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -142,9 +160,24 @@ public static class WorkoutHistory
                 _ => WorkoutText.RatingName(session.Rating)
             },
             Rating = session.Rating,
-            Counts = session.Counts
+            Counts = session.Counts,
+            Loads = Lifted(load)
         };
     }
+
+    /// <summary>
+    /// What was lifted in a session: every exercise that had a weight, with the weights of its
+    /// sets written as the page of the workout writes them. An exercise the catalogue no longer
+    /// names keeps its id: a weight with no word beside it says nothing.
+    /// </summary>
+    private static IReadOnlyList<WorkoutHistoryLoad> Lifted(WorkoutLoadRecord? load) =>
+        load is null
+            ? []
+            : WorkoutLoads.Exercises(load)
+                .Select(exercise => new WorkoutHistoryLoad(
+                    WorkoutText.ExerciseName(exercise.ExerciseId) is { Length: > 0 } name ? name : exercise.ExerciseId,
+                    WorkoutLoadText.Weights(exercise.Sets.Select(set => set.WeightKg))))
+                .ToList();
 
     /// <summary>The marks as the history shows them, in their own order: the earned ones and how far the others are.</summary>
     public static IReadOnlyList<WorkoutMarkRow> Marks(IEnumerable<WorkoutAchievement> achievements)

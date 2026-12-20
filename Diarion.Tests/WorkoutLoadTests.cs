@@ -132,6 +132,33 @@ public class WorkoutLoadTests : IDisposable
     }
 
     [Fact]
+    public void WhatWasLiftedInASession_IsItsExercisesInTheOrderTheyWereDone_EachWithItsSetsThatHadAWeight()
+    {
+        var record = new WorkoutLoadRecord
+        {
+            Id = Guid.NewGuid(),
+            Date = Monday,
+            StartedAt = Monday.AddHours(19),
+            WorkoutId = SetWorkouts.BarbellFullBody,
+            Sets =
+            [
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 2, Amount = 10, WeightKg = 42.6 },
+                new WorkoutLoadSet { ExerciseId = "barbell-squat", Number = 1, Amount = 10, WeightKg = 40 },
+                new WorkoutLoadSet { ExerciseId = "barbell-row", Number = 1, Amount = 8, WeightKg = 30 },
+                new WorkoutLoadSet { ExerciseId = "barbell-row", Number = 2, Amount = 8, WeightKg = 0 },
+                new WorkoutLoadSet { ExerciseId = "barbell-curl", Number = 1, Amount = 12, WeightKg = 0 }
+            ]
+        };
+
+        var lifted = WorkoutLoads.Exercises(record);
+
+        lifted.Select(exercise => exercise.ExerciseId).Should().Equal("barbell-squat", "barbell-row");
+        lifted[0].Sets.Select(set => (set.Number, set.Amount, set.WeightKg)).Should().Equal((1, 10, 40.0), (2, 10, 42.5));
+        lifted[1].Sets.Should().ContainSingle().Which.WeightKg.Should().Be(30);
+        WorkoutLoads.Exercises(new WorkoutLoadRecord()).Should().BeEmpty("a row without a set names no exercise");
+    }
+
+    [Fact]
     public void AStepOfABarbell_IsAPairOfTheLightestPlates()
     {
         WorkoutLoads.StepOf(barbell: true).Should().Be(2.5);
