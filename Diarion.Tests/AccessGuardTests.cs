@@ -207,11 +207,12 @@ public class ReadOnlyWriteGuardTests : IDisposable
     [Fact]
     public async Task Photo_service_refuses_every_write()
     {
-        // Spec 24, step E.
+        // Spec 24, steps E and F.
         var service = new Diarion.Services.Photos.PhotoService(_db, ReadOnly);
 
         await ShouldRefuse(
             ("AddAsync", () => service.AddAsync(Diarion.Models.PhotoOwner.Day(DateTime.Today), null!)),
+            ("ReplaceAsync", () => service.ReplaceAsync(Guid.NewGuid(), null!)),
             ("DeleteAsync", () => service.DeleteAsync(Guid.NewGuid())),
             ("DeleteOfOwnerAsync", () => service.DeleteOfOwnerAsync(Diarion.Models.PhotoOwner.Day(DateTime.Today))));
 

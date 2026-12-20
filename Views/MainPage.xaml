@@ -53,6 +53,7 @@
                                         ShowsIntimateLifeAgeHint="{Binding BindingContext.Profile.ShowsIntimateLifeAgeHint, Source={x:Reference PageRoot}}" />
 
                 <controls:FoodTrackerSection BindingContext="{Binding}"
+                                             MealPhotos="{Binding BindingContext.MealPhotos, Source={x:Reference PageRoot}}"
                                              IsVisible="{Binding BindingContext.Profile.IsFoodBlockVisible, Source={x:Reference PageRoot}}" />
 
                 <controls:HabitTrackerSection BindingContext="{Binding}"

@@ -346,9 +346,12 @@ public partial class PhotoStripViewModel : ObservableObject
 
     private void Show(IEnumerable<PhotoTile> tiles, int limit)
     {
-        // Only what differs is touched: a row read again with the same photos does not blink.
+        // Only what differs is touched: a row read again with the same photos does not blink. The
+        // pictures are compared too: a photo keeps its id when another picture is put in its place.
         var shown = tiles.ToList();
-        if (!shown.Select(tile => tile.Id).SequenceEqual(Photos.Select(tile => tile.Id)) || Photos.Any(tile => tile.IsWaiting))
+        if (!shown.Select(tile => tile.Id).SequenceEqual(Photos.Select(tile => tile.Id))
+            || Photos.Any(tile => tile.IsWaiting)
+            || !shown.Zip(Photos, (now, before) => now.Thumbnail.AsSpan().SequenceEqual(before.Thumbnail)).All(same => same))
         {
             Photos.Clear();
             foreach (var tile in shown) Photos.Add(tile);

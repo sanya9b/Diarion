@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  One photo on the whole screen (spec 24, step E): the picture, the ✕ that closes and the bin that
-  deletes after a question. The same page for a photo of any owner; it is given the photo's id.
+  One photo on the whole screen (spec 24, steps E and F): the picture, the ✕ that closes, the bin
+  that deletes after a question, and under the picture the button that puts another picture in its
+  place (taken or chosen). The same page for a photo of any owner; it is given the photo's id.
   The page keeps the theme's own background like every other modal page: the ✕ is drawn in the
   theme's colour and would be lost on a black one.
 -->
@@ -22,7 +23,7 @@
         <toolkit:ByteArrayToImageSourceConverter x:Key="Picture" />
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*,Auto">
         <Grid Padding="24,18,24,6" ColumnDefinitions="Auto,*,Auto">
             <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
 
@@ -42,7 +43,7 @@
             </Grid>
         </Grid>
 
-        <Image Grid.Row="1" Margin="0,6,0,24"
+        <Image Grid.Row="1" Margin="0,6,0,12"
                Source="{Binding Image, Converter={StaticResource Picture}}"
                Aspect="AspectFit"
                IsVisible="{Binding HasImage}" />
@@ -51,5 +52,15 @@
                IsVisible="{Binding IsMissing}"
                FontSize="14" HorizontalOptions="Center" VerticalOptions="Center"
                TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+        <VerticalStackLayout Grid.Row="2" Padding="24,0,24,24" Spacing="10">
+            <Label Text="{Binding Message}" IsVisible="{Binding HasMessage}"
+                   FontSize="12" LineBreakMode="WordWrap" HorizontalTextAlignment="Center"
+                   TextColor="{DynamicResource Theme_Coral}" />
+            <Button Text="{localization:Translate Key=PhotoViewerReplace}"
+                    Style="{StaticResource SecondaryButton}"
+                    Command="{Binding ReplaceCommand}"
+                    IsVisible="{Binding CanReplace}" />
+        </VerticalStackLayout>
     </Grid>
 </ContentPage>

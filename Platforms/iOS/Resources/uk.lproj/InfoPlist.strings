@@ -4,6 +4,9 @@
 
 NSFaceIDUsageDescription = "Дозволяє безпечно розблокувати ваш щоденник.";
 
+/* Spec 24, step F: the small camera in a meal's row of the food block. */
+NSCameraUsageDescription = "Diarion відкриває камеру, коли ви робите фото для щоденника. Фото зберігається у вашому щоденнику.";
+
 /* Spec 23: sleep and steps from Apple Health, read only. */
 NSHealthShareUsageDescription = "Diarion читає сон і кроки, які ви ввімкнули, щоб показувати їх у записі дня та шукати, як вони пов'язані з вашим настроєм. Вони зберігаються у вашому щоденнику; Diarion нікуди їх не надсилає.";
 /* Never shown (the phone only reads); App Store Connect wants it beside the HealthKit entitlement. */

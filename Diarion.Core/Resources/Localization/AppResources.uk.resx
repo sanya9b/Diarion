@@ -1210,6 +1210,24 @@
   <data name="HappyMomentsPhotoLabel" xml:space="preserve">
     <value>Фото</value>
   </data>
+  <data name="PhotosSourceCamera" xml:space="preserve">
+    <value>Зробити фото</value>
+  </data>
+  <data name="PhotosSourceGallery" xml:space="preserve">
+    <value>Вибрати з галереї</value>
+  </data>
+  <data name="PhotoViewerReplace" xml:space="preserve">
+    <value>Замінити фото</value>
+  </data>
+  <data name="MealPhotoOpen" xml:space="preserve">
+    <value>Відкрити фото</value>
+  </data>
+  <data name="PhotosCameraFailed" xml:space="preserve">
+    <value>Не вдалося відкрити камеру. Спробуйте ще раз.</value>
+  </data>
+  <data name="PhotosCameraRefused" xml:space="preserve">
+    <value>Diarion не має доступу до камери. Дозвольте його в налаштуваннях телефона.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>

@@ -231,6 +231,7 @@ public class PhotoOwnerTests
         // Written into every photo's owner text through the prefix; a kind is added, never renumbered.
         ((int)PhotoOwnerKind.Day).Should().Be(0);
         ((int)PhotoOwnerKind.HappyMoment).Should().Be(1);
+        ((int)PhotoOwnerKind.Meal).Should().Be(2);
     }
 }
 

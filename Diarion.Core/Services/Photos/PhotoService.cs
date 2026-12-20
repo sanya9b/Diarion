@@ -23,6 +23,19 @@ public enum PhotoAddOutcome
 
 public sealed record PhotoAddResult(PhotoAddOutcome Outcome, Photo? Photo = null);
 
+/// <summary>What became of putting another picture in a photo's place.</summary>
+public enum PhotoReplaceOutcome
+{
+    /// <summary>The photo shows the new picture; it kept its id, its owner and its place.</summary>
+    Replaced,
+
+    /// <summary>The photo is not in the diary any more.</summary>
+    Gone,
+
+    /// <summary>The new picture is not one the diary keeps; the old one stays.</summary>
+    NotAPicture,
+}
+
 /// <summary>
 /// The photos of the diary (spec 24, step E): one store for every kind of owner — a day, a happy
 /// moment, whatever comes next. The pictures live inside the encrypted database, so every copy of
@@ -46,6 +59,13 @@ public interface IPhotoService
     /// (<see cref="JpegMetadata.Strip"/>), whatever prepared the picture.
     /// </summary>
     Task<PhotoAddResult> AddAsync(PhotoOwner owner, PreparedPhoto picture);
+
+    /// <summary>
+    /// Puts another picture in a photo's place (spec 24, step F; the owner's word: «якщо відкрили
+    /// можна замінити ту картинку»). The photo keeps its id, its owner and its place among the
+    /// owner's photos; the new picture is cleaned as an added one is.
+    /// </summary>
+    Task<PhotoReplaceOutcome> ReplaceAsync(Guid photoId, PreparedPhoto picture);
 
     Task DeleteAsync(Guid photoId);
 
@@ -124,6 +144,34 @@ public class PhotoService : IPhotoService
                 Files.Insert(new PhotoFile { Id = photo.Id, Bytes = image });
                 Photos.Insert(photo);
                 return new PhotoAddResult(PhotoAddOutcome.Added, photo);
+            }
+        });
+    }
+
+    public Task<PhotoReplaceOutcome> ReplaceAsync(Guid photoId, PreparedPhoto picture)
+    {
+        _accessGuard.EnsureWritable();
+        ArgumentNullException.ThrowIfNull(picture);
+
+        return Task.Run(() =>
+        {
+            if (!TryClean(picture, out var image, out var thumbnail, out var width, out var height))
+            {
+                return PhotoReplaceOutcome.NotAPicture;
+            }
+
+            lock (Writing)
+            {
+                var photo = Photos.FindById(photoId);
+                if (photo is null) return PhotoReplaceOutcome.Gone;
+
+                // The picture first, as when a photo is added.
+                Files.Upsert(new PhotoFile { Id = photoId, Bytes = image });
+                photo.Width = width;
+                photo.Height = height;
+                photo.Thumbnail = thumbnail;
+                Photos.Update(photo);
+                return PhotoReplaceOutcome.Replaced;
             }
         });
     }

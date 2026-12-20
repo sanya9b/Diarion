@@ -1222,6 +1222,24 @@
   <data name="HappyMomentsPhotoLabel" xml:space="preserve">
     <value>Photo</value>
   </data>
+  <data name="PhotosSourceCamera" xml:space="preserve">
+    <value>Take a photo</value>
+  </data>
+  <data name="PhotosSourceGallery" xml:space="preserve">
+    <value>Choose from the gallery</value>
+  </data>
+  <data name="PhotoViewerReplace" xml:space="preserve">
+    <value>Replace the photo</value>
+  </data>
+  <data name="MealPhotoOpen" xml:space="preserve">
+    <value>Open the photo</value>
+  </data>
+  <data name="PhotosCameraFailed" xml:space="preserve">
+    <value>Could not open the camera. Please try again.</value>
+  </data>
+  <data name="PhotosCameraRefused" xml:space="preserve">
+    <value>Diarion has no access to the camera. Allow it in the phone's settings.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

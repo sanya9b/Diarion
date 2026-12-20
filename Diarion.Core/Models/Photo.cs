@@ -16,6 +16,19 @@ public enum PhotoOwnerKind
 
     /// <summary>A happy moment.</summary>
     HappyMoment = 1,
+
+    /// <summary>A meal of a day: the breakfast of 20 December (spec 24, step F).</summary>
+    Meal = 2,
+}
+
+/// <summary>The meals of the day's food block, in the order the block shows them.</summary>
+public enum DayMeal
+{
+    Breakfast,
+    SecondBreakfast,
+    Lunch,
+    Snack,
+    Dinner,
 }
 
 /// <summary>
@@ -29,11 +42,17 @@ public readonly record struct PhotoOwner(PhotoOwnerKind Kind, string Key)
     /// as a moment, and a moment read in another time zone can be another day. The photos of a day
     /// belong to the day itself, whether or not anything else was written that day.
     /// </summary>
-    public static PhotoOwner Day(DateTime day)
-        => new(PhotoOwnerKind.Day, (day.Year * 10000 + day.Month * 100 + day.Day).ToString(CultureInfo.InvariantCulture));
+    public static PhotoOwner Day(DateTime day) => new(PhotoOwnerKind.Day, DayNumber(day));
 
     /// <summary>The moment's own id: it stays the same however often the moment is saved again.</summary>
     public static PhotoOwner HappyMoment(Guid momentId) => new(PhotoOwnerKind.HappyMoment, momentId.ToString("N"));
+
+    /// <summary>
+    /// A meal of a day: the day as in <see cref="Day"/>, then the meal by a name of its own, so
+    /// that the list of meals can change without the kept photos changing hands.
+    /// </summary>
+    public static PhotoOwner Meal(DateTime day, DayMeal meal)
+        => new(PhotoOwnerKind.Meal, $"{DayNumber(day)}-{MealName(meal)}");
 
     /// <summary>How many photos this owner can have.</summary>
     public int Limit => PhotoRules.LimitFor(Kind);
@@ -44,7 +63,21 @@ public readonly record struct PhotoOwner(PhotoOwnerKind Kind, string Key)
     {
         PhotoOwnerKind.Day => "day",
         PhotoOwnerKind.HappyMoment => "moment",
+        PhotoOwnerKind.Meal => "meal",
         _ => ((int)kind).ToString(CultureInfo.InvariantCulture),
+    };
+
+    private static string DayNumber(DateTime day)
+        => (day.Year * 10000 + day.Month * 100 + day.Day).ToString(CultureInfo.InvariantCulture);
+
+    private static string MealName(DayMeal meal) => meal switch
+    {
+        DayMeal.Breakfast => "breakfast",
+        DayMeal.SecondBreakfast => "second-breakfast",
+        DayMeal.Lunch => "lunch",
+        DayMeal.Snack => "snack",
+        DayMeal.Dinner => "dinner",
+        _ => throw new ArgumentOutOfRangeException(nameof(meal), meal, null),
     };
 }
 
@@ -105,12 +138,13 @@ public static class PhotoRules
     /// </summary>
     public const int MaxImageBytes = 3 * 1024 * 1024, MaxThumbnailBytes = 200 * 1024;
 
-    public const int MaxPerDay = 5, MaxPerHappyMoment = 1;
+    public const int MaxPerDay = 5, MaxPerHappyMoment = 1, MaxPerMeal = 1;
 
     public static int LimitFor(PhotoOwnerKind kind) => kind switch
     {
         PhotoOwnerKind.Day => MaxPerDay,
         PhotoOwnerKind.HappyMoment => MaxPerHappyMoment,
+        PhotoOwnerKind.Meal => MaxPerMeal,
         _ => 1,
     };
 }

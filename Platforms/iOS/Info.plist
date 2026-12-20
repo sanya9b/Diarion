@@ -52,6 +52,13 @@
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Allows you to securely unlock your diary.</string>
+	<!-- Spec 24, step F: what the system's sheet says the first time a person taps the small
+	     camera in a meal's row of the food block (the owner's «так» to this text, 2026-12-20).
+	     It says where the photo is kept and does not say that it goes nowhere: the copy of the
+	     diary a person switches on for iCloud carries the photos. In step with both .lproj files
+	     (the metadata job in ci.yml checks that). -->
+	<key>NSCameraUsageDescription</key>
+	<string>Diarion opens the camera when you take a photo for your diary. The photo is kept in your diary.</string>
 	<!-- Spec 23: what the system's sheet says when a person switches sleep or steps on in the Apple
 	     Health card of Profile. Goes together with the entitlement and the HEALTHKIT symbol
 	     (ci.yml). -->

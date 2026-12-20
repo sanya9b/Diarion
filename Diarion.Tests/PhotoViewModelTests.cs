@@ -18,7 +18,7 @@ using Xunit;
 
 namespace Diarion.Tests;
 
-/// <summary>The system's window for choosing pictures, as a test answers for it.</summary>
+/// <summary>The system's window for choosing pictures and the camera, as a test answers for them.</summary>
 internal sealed class FakePhotoSource : IPhotoSource
 {
     /// <summary>How many pictures each opening was asked for.</summary>
@@ -31,6 +31,21 @@ internal sealed class FakePhotoSource : IPhotoSource
     {
         Asked.Add(limit);
         return Task.FromResult(Answer(limit));
+    }
+
+    /// <summary>Whether the device has a camera; it has unless a test says otherwise.</summary>
+    public bool HasCamera { get; set; } = true;
+
+    /// <summary>How many times the camera was opened.</summary>
+    public int Taken { get; private set; }
+
+    /// <summary>What the camera gives; one good picture unless a test says otherwise.</summary>
+    public Func<Task<PhotoPickResult>> Shot { get; set; } = () => Task.FromResult(Pictures(1));
+
+    public Task<PhotoPickResult> TakeAsync()
+    {
+        Taken++;
+        return Shot();
     }
 
     public static PhotoPickResult Pictures(int count, int failed = 0)
@@ -591,6 +606,55 @@ public class HappyMomentPhotoTests : IDisposable
         viewModel.MomentSlots[1].MomentId.Should().Be(moment.Id);
         viewModel.IsAddMomentFormVisible.Should().BeFalse("the form closed with the save and a list read twice does not open it again");
         viewModel.Photo.IsVisible.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_moment_saved_with_its_picture_reads_the_list_once()
+    {
+        // The word that the picture was kept would start a second reading beside the save's own,
+        // and two readings building one list at the same time is what this keeps out.
+        var counted = new Mock<IAuxiliaryService>();
+        counted.Setup(s => s.GetHappyMomentsAsync()).Returns(() => _moments.GetHappyMomentsAsync());
+        counted
+            .Setup(s => s.SaveHappyMomentAsync(It.IsAny<HappyMoment>()))
+            .Returns((HappyMoment moment) => _moments.SaveHappyMomentAsync(moment));
+        var strip = new PhotoStripViewModel(_photos, _source, new Mock<INavigationService>().Object, _dialogs.Object);
+        var viewModel = new HappyMomentsViewModel(counted.Object, strip, _photos);
+        await viewModel.LoadAsync();
+
+        viewModel.SelectSlotCommand.Execute(viewModel.MomentSlots[0]);
+        await viewModel.Photo!.AddCommand.ExecuteAsync(null);
+        viewModel.NewMomentTitle = "Перший сніг";
+        await viewModel.SaveSelectedMomentCommand.ExecuteAsync(null);
+
+        counted.Verify(s => s.GetHappyMomentsAsync(), Times.Exactly(2), "once on opening and once after the save");
+        viewModel.MomentSlots.Should().HaveCount(2);
+        viewModel.MomentSlots[1].HasPhoto.Should().BeTrue("the save's own reading already sees the picture");
+        viewModel.IsBusy.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task An_older_reading_that_comes_back_later_does_not_replace_the_newer_list()
+    {
+        var slow = new TaskCompletionSource<List<HappyMoment>>();
+        var kept = new HappyMoment { SlotNumber = 1, Title = "Перший сніг", Date = new DateTime(2026, 12, 19) };
+        var service = new Mock<IAuxiliaryService>();
+        service.SetupSequence(s => s.GetHappyMomentsAsync())
+            .Returns(slow.Task)
+            .ReturnsAsync(new List<HappyMoment> { kept });
+        var viewModel = new HappyMomentsViewModel(service.Object);
+
+        var older = viewModel.LoadAsync();
+        await viewModel.LoadAsync();
+        viewModel.MomentSlots.Should().HaveCount(2);
+        viewModel.IsBusy.Should().BeFalse("the reading that counts is done");
+
+        slow.SetResult(new List<HappyMoment>());
+        await older;
+
+        viewModel.MomentSlots.Should().HaveCount(2, "the older reading saw the list before the moment was kept");
+        viewModel.MomentSlots[1].MomentTitle.Should().Be("Перший сніг");
+        viewModel.IsBusy.Should().BeFalse();
     }
 
     [Fact]

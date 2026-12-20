@@ -617,6 +617,23 @@ public partial class DiaryEntryViewModel : ObservableObject
 
     partial void OnHealthNotesChanged(string value) => Model.HealthNotes = value;
 
+    /// <summary>
+    /// Ticks a meal as one that happened, as a tap on its box does (spec 24, step F: a meal that
+    /// was photographed). False when the tick was there already.
+    /// </summary>
+    public bool MarkMealDone(DayMeal meal)
+    {
+        switch (meal)
+        {
+            case DayMeal.Breakfast when !IsBreakfastDone: IsBreakfastDone = true; return true;
+            case DayMeal.SecondBreakfast when !IsSecondBreakfastDone: IsSecondBreakfastDone = true; return true;
+            case DayMeal.Lunch when !IsLunchDone: IsLunchDone = true; return true;
+            case DayMeal.Snack when !IsSnackDone: IsSnackDone = true; return true;
+            case DayMeal.Dinner when !IsDinnerDone: IsDinnerDone = true; return true;
+            default: return false;
+        }
+    }
+
     [ObservableProperty]
     private bool _isBreakfastDone;
 

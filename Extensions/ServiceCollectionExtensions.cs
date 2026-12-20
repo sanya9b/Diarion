@@ -291,6 +291,7 @@ public static class ServiceCollectionExtensions
         // A row of photos for each place that shows them (the day, a happy moment's form), and the
         // one screen that shows a photo whole.
         services.AddTransient<PhotoStripViewModel>();
+        services.AddTransient<MealPhotosViewModel>();
         services.AddTransient<PhotoViewerViewModel>();
         services.AddTransient<ReadingTrackerViewModel>();
         services.AddTransient<HappyMomentsViewModel>();

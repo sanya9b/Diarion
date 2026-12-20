@@ -249,6 +249,12 @@ namespace Diarion.Resources.Localization {
         public static string PhotoViewerDelete => ResourceManager.GetString("PhotoViewerDelete", resourceCulture);
         public static string PhotoViewerMissing => ResourceManager.GetString("PhotoViewerMissing", resourceCulture);
         public static string HappyMomentsPhotoLabel => ResourceManager.GetString("HappyMomentsPhotoLabel", resourceCulture);
+        public static string PhotosSourceCamera => ResourceManager.GetString("PhotosSourceCamera", resourceCulture);
+        public static string PhotosSourceGallery => ResourceManager.GetString("PhotosSourceGallery", resourceCulture);
+        public static string PhotoViewerReplace => ResourceManager.GetString("PhotoViewerReplace", resourceCulture);
+        public static string MealPhotoOpen => ResourceManager.GetString("MealPhotoOpen", resourceCulture);
+        public static string PhotosCameraFailed => ResourceManager.GetString("PhotosCameraFailed", resourceCulture);
+        public static string PhotosCameraRefused => ResourceManager.GetString("PhotosCameraRefused", resourceCulture);
         public static string CycleHighVariabilityNote => ResourceManager.GetString("CycleHighVariabilityNote", resourceCulture);
         public static string CycleDisclaimer => ResourceManager.GetString("CycleDisclaimer", resourceCulture);
         public static string DeleteButton => ResourceManager.GetString("DeleteButton", resourceCulture) ?? string.Empty;

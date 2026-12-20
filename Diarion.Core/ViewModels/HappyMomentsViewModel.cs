@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,6 +21,9 @@ public partial class HappyMomentsViewModel : BaseViewModel
 {
     private readonly IAuxiliaryService _auxiliaryService;
     private readonly IPhotoService? _photos;
+
+    private int _loads;
+    private bool _savingMoment;
 
     public ObservableCollection<HappyMomentSlotItemViewModel> MomentSlots { get; } = new();
 
@@ -55,9 +59,12 @@ public partial class HappyMomentsViewModel : BaseViewModel
         // A photo added or deleted in the form shows on the moment's card in the list behind it.
         WeakReferenceMessenger.Default.Register<PhotosChangedMessage>(this, static (recipient, message) =>
         {
-            if (message.Owner.StartsWith(MomentOwnerPrefix, StringComparison.Ordinal))
+            // A moment being saved reads the list itself when it is done: the word that its
+            // picture was kept starts no second reading beside that one.
+            var viewModel = (HappyMomentsViewModel)recipient;
+            if (!viewModel._savingMoment && message.Owner.StartsWith(MomentOwnerPrefix, StringComparison.Ordinal))
             {
-                _ = ((HappyMomentsViewModel)recipient).ReloadQuietlyAsync();
+                _ = viewModel.ReloadQuietlyAsync();
             }
         });
     }
@@ -84,12 +91,16 @@ public partial class HappyMomentsViewModel : BaseViewModel
 
     public async Task LoadAsync()
     {
+        // The last reading asked for wins: an older one that comes back later shows nothing, so
+        // two readings never build the list at the same time and a stale one never stays on screen.
+        var load = Interlocked.Increment(ref _loads);
         IsBusy = true;
 
         try
         {
             var moments = await _auxiliaryService.GetHappyMomentsAsync();
             var photos = await PhotosOfAsync(moments);
+            if (load != Volatile.Read(ref _loads)) return;
 
             // The slot the form is open for, as it is now and not as it was before the reading: a
             // form closed meanwhile (a moment just saved) is not opened again by a list read twice.
@@ -119,7 +130,7 @@ public partial class HappyMomentsViewModel : BaseViewModel
         }
         finally
         {
-            IsBusy = false;
+            if (load == Volatile.Read(ref _loads)) IsBusy = false;
         }
     }
 
@@ -195,7 +206,15 @@ public partial class HappyMomentsViewModel : BaseViewModel
 
         // The moment exists now, under the id the service gave or kept: the picture that waited
         // for it is kept with it.
-        if (Photo is not null) await Photo.KeepWaitingAsync(PhotoOwner.HappyMoment(moment.Id));
+        _savingMoment = true;
+        try
+        {
+            if (Photo is not null) await Photo.KeepWaitingAsync(PhotoOwner.HappyMoment(moment.Id));
+        }
+        finally
+        {
+            _savingMoment = false;
+        }
 
         SelectedEmptySlot = null;
         Photo?.Clear();

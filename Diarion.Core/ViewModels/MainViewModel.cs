@@ -57,6 +57,9 @@ public partial class MainViewModel : BaseViewModel
     /// <summary>The photos of the day on show (spec 24, step E); null only where the screen is built without them.</summary>
     public PhotoStripViewModel? DayPhotos { get; }
 
+    /// <summary>The photos of the day's meals in the food block (spec 24, step F); null only where the screen is built without them.</summary>
+    public MealPhotosViewModel? MealPhotos { get; }
+
     [ObservableProperty]
     private DiaryEntryViewModel? _currentEntry;
 
@@ -134,7 +137,8 @@ public partial class MainViewModel : BaseViewModel
         HealthDayViewModel healthDay,
         ICrashReporter? crashReporter = null,
         Diarion.Services.Review.IReviewPromptService? reviewPrompt = null,
-        PhotoStripViewModel? dayPhotos = null)
+        PhotoStripViewModel? dayPhotos = null,
+        MealPhotosViewModel? mealPhotos = null)
     {
         _crashReporter = crashReporter;
         _reviewPrompt = reviewPrompt;
@@ -158,6 +162,8 @@ public partial class MainViewModel : BaseViewModel
         WorkoutDay = workoutDay;
         HealthDay = healthDay;
         DayPhotos = dayPhotos;
+        MealPhotos = mealPhotos;
+        if (MealPhotos is not null) MealPhotos.WhenPhotographed = TickMealOfTheOpenDayAsync;
 
         // The night Health measured is shown in the entry's own fields where nothing is typed
         // (spec 23, D17). Both live as long as the app does.
@@ -466,6 +472,32 @@ public partial class MainViewModel : BaseViewModel
         return true;
     }
 
+    /// <summary>
+    /// A meal was photographed (spec 24, step F; the owner's «так» of 2026-12-20): the meal
+    /// happened, so its box is ticked as the person would have ticked it, and the day is saved at
+    /// once. Only on the day open here: a photo kept for another day stays a photo, and the box
+    /// there is the person's to tick.
+    /// </summary>
+    private async Task TickMealOfTheOpenDayAsync(DateTime day, DayMeal meal)
+    {
+        try
+        {
+            // A day being opened is waited for, as for a habit ticked from outside: until it is
+            // read the entry here is the one before it, and autosave is held.
+            await WhenIdleAsync();
+            if (CurrentEntry is not { } entry || _entryDay != day.Date) return;
+            if (!entry.MarkMealDone(meal)) return;
+
+            // Without the question about a rating: that is for what the person saved by hand.
+            ScheduleAutoSave(asksForRating: false);
+            await FlushAutoSaveAsync();
+        }
+        catch (Exception ex)
+        {
+            _crashReporter?.Record("MainViewModel.TickMealOfTheOpenDay (survived)", ex);
+        }
+    }
+
     /// <summary>Reads the day on screen again when it is the day that was changed past this screen.</summary>
     private async Task ReadTheOpenDayAgainAsync(DateTime day)
     {
@@ -535,6 +567,12 @@ public partial class MainViewModel : BaseViewModel
             if (DayPhotos is not null)
             {
                 await DayPhotos.LoadAsync(PhotoOwner.Day(date), Profile.IsPhotosBlockVisible);
+            }
+
+            // And the photos of its meals, shown in the food block (step F).
+            if (MealPhotos is not null)
+            {
+                await MealPhotos.LoadAsync(date, Profile.IsFoodBlockVisible);
             }
         }
         finally
