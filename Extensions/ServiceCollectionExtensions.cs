@@ -72,6 +72,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMoodIconSetService, MoodIconSetService>();
         services.AddSingleton<ITodoService, TodoService>();
         services.AddSingleton<IHabitService, HabitService>();
+        services.AddSingleton<IBodyMeasurementService, BodyMeasurementService>();
         services.AddSingleton<IGuidedPromptService, GuidedPromptService>();
         services.AddSingleton<IDiaryHabitSyncService, DiaryHabitSyncService>();
         services.AddSingleton<IFinanceService, FinanceService>();
@@ -282,6 +283,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<AccessBannerViewModel>();
         services.AddTransient<HabitTrackerViewModel>();
         services.AddTransient<GoodDeedsViewModel>();
+        services.AddTransient<BodyMeasurementsViewModel>();
         services.AddTransient<ReadingTrackerViewModel>();
         services.AddTransient<HappyMomentsViewModel>();
         
@@ -335,6 +337,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ProfilePage>();
         services.AddTransient<HabitTrackerPage>();
         services.AddTransient<GoodDeedsPage>();
+        services.AddTransient<BodyMeasurementsPage>();
         services.AddTransient<ReadingTrackerPage>();
         services.AddTransient<HappyMomentsPage>();
         services.AddTransient<StatisticsPage>();

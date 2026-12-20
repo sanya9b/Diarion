@@ -1081,6 +1081,87 @@
   <data name="HabitAmountInvalid" xml:space="preserve">
     <value>Введіть число, наприклад 250.</value>
   </data>
+  <data name="BodyTitle" xml:space="preserve">
+    <value>Заміри тіла</value>
+  </data>
+  <data name="BodySubtitle" xml:space="preserve">
+    <value>Вага й обхвати з датою</value>
+  </data>
+  <data name="BodyWeight" xml:space="preserve">
+    <value>Вага</value>
+  </data>
+  <data name="BodyWaist" xml:space="preserve">
+    <value>Талія</value>
+  </data>
+  <data name="BodyHips" xml:space="preserve">
+    <value>Стегна</value>
+  </data>
+  <data name="BodyChest" xml:space="preserve">
+    <value>Груди</value>
+  </data>
+  <data name="BodyUnitKg" xml:space="preserve">
+    <value>кг</value>
+  </data>
+  <data name="BodyUnitCm" xml:space="preserve">
+    <value>см</value>
+  </data>
+  <data name="BodyDateLabel" xml:space="preserve">
+    <value>Дата заміру</value>
+  </data>
+  <data name="BodyFormHint" xml:space="preserve">
+    <value>Заповніть лише те, що міряли: жодне поле не обов'язкове. Остання виміряна вага стає вагою у вашому профілі.</value>
+  </data>
+  <data name="BodyDayMeasuredNote" xml:space="preserve">
+    <value>За цей день уже є замір. Збереження замінить його.</value>
+  </data>
+  <data name="BodySave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="BodyDelete" xml:space="preserve">
+    <value>Видалити замір</value>
+  </data>
+  <data name="BodyDeleteConfirmTitle" xml:space="preserve">
+    <value>Видалити замір?</value>
+  </data>
+  <data name="BodyDeleteConfirmMessageFormat" xml:space="preserve">
+    <value>Замір за {0} буде видалено.</value>
+  </data>
+  <data name="BodyNothingTyped" xml:space="preserve">
+    <value>Введіть хоча б одне значення.</value>
+  </data>
+  <data name="BodyInvalidFormat" xml:space="preserve">
+    <value>{0}: введіть число від {1} до {2}.</value>
+  </data>
+  <data name="BodyChartTitle" xml:space="preserve">
+    <value>Динаміка</value>
+  </data>
+  <data name="BodyChartLatestFormat" xml:space="preserve">
+    <value>Останній замір: {0}, {1}</value>
+  </data>
+  <data name="BodyChartChangeFormat" xml:space="preserve">
+    <value>Від {0}: {1}</value>
+  </data>
+  <data name="BodyChartNoChangeFormat" xml:space="preserve">
+    <value>Від {0}: без змін</value>
+  </data>
+  <data name="BodyChartNote" xml:space="preserve">
+    <value>Кожна точка означає один замір. Відстань між точками однакова, хоч би скільки днів минуло між замірами.</value>
+  </data>
+  <data name="BodyHistoryTitle" xml:space="preserve">
+    <value>Історія</value>
+  </data>
+  <data name="BodyHistoryEmpty" xml:space="preserve">
+    <value>Замірів ще немає.</value>
+  </data>
+  <data name="BodyHistoryHint" xml:space="preserve">
+    <value>Торкніться заміру, щоб змінити або видалити його.</value>
+  </data>
+  <data name="SettingsBodyToggle" xml:space="preserve">
+    <value>Заміри тіла</value>
+  </data>
+  <data name="SettingsBodyNote" xml:space="preserve">
+    <value>Вага, талія, стегна і груди з датою та графіком. Додає плитку у швидке меню головного екрана. Жодне поле не обов'язкове.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>

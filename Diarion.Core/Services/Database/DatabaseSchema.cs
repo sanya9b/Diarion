@@ -40,5 +40,6 @@ public static class DatabaseSchema
         new Collection(DatabaseConstants.CustomWorkoutsCollection, typeof(CustomWorkout)),
         new Collection(DatabaseConstants.WorkoutPlanProgressCollection, typeof(WorkoutPlanProgress)),
         new Collection(DatabaseConstants.HealthDaysCollection, typeof(HealthDay)),
+        new Collection(DatabaseConstants.BodyMeasurementsCollection, typeof(BodyMeasurement)),
     };
 }

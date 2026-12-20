@@ -246,9 +246,11 @@ public class OnboardingModuleServiceTests
 
         // Habits sits in the daily-entry group and so is listed before the tile-only modules; the
         // rest follow the menu catalogue. Search is not a module anyone picks — it is a utility —
-        // so it lands after everything that was chosen.
+        // so it lands after everything that was chosen. The body measurements tile (spec 24, step D)
+        // is not offered in onboarding either: the order names it last, and the strip shows it only
+        // once the module is switched on in the settings.
         profile.QuickMenuOrder!.Should().Equal(
             "Habits", "Notes", "Reading", "Moments", "Deeds", "Wishlist", "Finance",
-            MenuConfigurationService.WorkoutsId, MenuConfigurationService.SearchId);
+            MenuConfigurationService.WorkoutsId, MenuConfigurationService.SearchId, MenuConfigurationService.BodyId);
     }
 }

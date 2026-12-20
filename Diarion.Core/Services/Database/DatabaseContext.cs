@@ -128,6 +128,8 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         // What Apple Health measured, a row per day (spec 23). The day itself is the key, so there
         // is nothing more to index.
         db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection);
+        // Body measurements (spec 24, step D): the day is the key here as well.
+        db.GetCollection<BodyMeasurement>(DatabaseConstants.BodyMeasurementsCollection);
 
         entriesCollection.EnsureIndex(x => x.Date);
         workoutSessionsCollection.EnsureIndex(x => x.Date);

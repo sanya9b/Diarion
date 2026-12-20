@@ -45,6 +45,7 @@ public class ExportService : IExportService
         DatabaseConstants.CustomWorkoutsCollection,
         DatabaseConstants.WorkoutPlanProgressCollection,
         DatabaseConstants.HealthDaysCollection,
+        DatabaseConstants.BodyMeasurementsCollection,
     };
 
     private readonly IDatabaseContext _dbContext;

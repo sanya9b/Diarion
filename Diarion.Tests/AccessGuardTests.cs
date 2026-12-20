@@ -192,6 +192,19 @@ public class ReadOnlyWriteGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task Body_measurement_service_refuses_every_write()
+    {
+        // Spec 24, step D.
+        var service = new BodyMeasurementService(_db, new ProfileService(_db), ReadOnly);
+
+        await ShouldRefuse(
+            ("SaveAsync", () => service.SaveAsync(null!)),
+            ("DeleteAsync", () => service.DeleteAsync(DateTime.Today)));
+
+        (await service.GetAllAsync()).Should().BeEmpty("reading stays open");
+    }
+
+    [Fact]
     public async Task Workout_service_refuses_every_write()
     {
         var service = new WorkoutService(_db, WorkoutCatalog.LoadEmbedded(), new ProfileService(_db), ReadOnly);

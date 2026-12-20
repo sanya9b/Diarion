@@ -56,6 +56,7 @@ public partial class ProfileViewModel : BaseViewModel
         [nameof(UserProfile.BirthDate)] = (shown, kept) => kept.BirthDate = shown.BirthDate,
         [nameof(UserProfile.Weight)] = (shown, kept) => kept.Weight = shown.Weight,
         [nameof(UserProfile.Height)] = (shown, kept) => kept.Height = shown.Height,
+        [nameof(UserProfile.IsBodyMeasurementsEnabled)] = (shown, kept) => kept.IsBodyMeasurementsEnabled = shown.IsBodyMeasurementsEnabled,
 
         [nameof(UserProfile.IsMenstrualTrackingEnabled)] = (shown, kept) => kept.IsMenstrualTrackingEnabled = shown.IsMenstrualTrackingEnabled,
         [nameof(UserProfile.CycleLength)] = (shown, kept) => kept.CycleLength = shown.CycleLength,

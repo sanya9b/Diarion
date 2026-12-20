@@ -26,4 +26,7 @@ public static class DatabaseConstants
 
     /// <summary>What Apple Health measured, a row per day (spec 23). Not in the copy in iCloud.</summary>
     public const string HealthDaysCollection = "health_days";
+
+    /// <summary>Body measurements typed by the person, a row per day (spec 24, step D).</summary>
+    public const string BodyMeasurementsCollection = "body_measurements";
 }

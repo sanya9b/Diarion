@@ -1093,6 +1093,87 @@
   <data name="HabitAmountInvalid" xml:space="preserve">
     <value>Enter a number, for example 250.</value>
   </data>
+  <data name="BodyTitle" xml:space="preserve">
+    <value>Body measurements</value>
+  </data>
+  <data name="BodySubtitle" xml:space="preserve">
+    <value>Weight and girths by date</value>
+  </data>
+  <data name="BodyWeight" xml:space="preserve">
+    <value>Weight</value>
+  </data>
+  <data name="BodyWaist" xml:space="preserve">
+    <value>Waist</value>
+  </data>
+  <data name="BodyHips" xml:space="preserve">
+    <value>Hips</value>
+  </data>
+  <data name="BodyChest" xml:space="preserve">
+    <value>Chest</value>
+  </data>
+  <data name="BodyUnitKg" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="BodyUnitCm" xml:space="preserve">
+    <value>cm</value>
+  </data>
+  <data name="BodyDateLabel" xml:space="preserve">
+    <value>Date of measurement</value>
+  </data>
+  <data name="BodyFormHint" xml:space="preserve">
+    <value>Fill in only what you measured: no field is required. The latest measured weight becomes the weight in your profile.</value>
+  </data>
+  <data name="BodyDayMeasuredNote" xml:space="preserve">
+    <value>This day already has a measurement. Saving replaces it.</value>
+  </data>
+  <data name="BodySave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="BodyDelete" xml:space="preserve">
+    <value>Delete measurement</value>
+  </data>
+  <data name="BodyDeleteConfirmTitle" xml:space="preserve">
+    <value>Delete the measurement?</value>
+  </data>
+  <data name="BodyDeleteConfirmMessageFormat" xml:space="preserve">
+    <value>The measurement of {0} will be deleted.</value>
+  </data>
+  <data name="BodyNothingTyped" xml:space="preserve">
+    <value>Enter at least one value.</value>
+  </data>
+  <data name="BodyInvalidFormat" xml:space="preserve">
+    <value>{0}: enter a number from {1} to {2}.</value>
+  </data>
+  <data name="BodyChartTitle" xml:space="preserve">
+    <value>Trend</value>
+  </data>
+  <data name="BodyChartLatestFormat" xml:space="preserve">
+    <value>Latest: {0}, {1}</value>
+  </data>
+  <data name="BodyChartChangeFormat" xml:space="preserve">
+    <value>Since {0}: {1}</value>
+  </data>
+  <data name="BodyChartNoChangeFormat" xml:space="preserve">
+    <value>Since {0}: no change</value>
+  </data>
+  <data name="BodyChartNote" xml:space="preserve">
+    <value>Each point is one measurement. The points are evenly spaced, however many days lie between measurements.</value>
+  </data>
+  <data name="BodyHistoryTitle" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="BodyHistoryEmpty" xml:space="preserve">
+    <value>No measurements yet.</value>
+  </data>
+  <data name="BodyHistoryHint" xml:space="preserve">
+    <value>Tap a measurement to change or delete it.</value>
+  </data>
+  <data name="SettingsBodyToggle" xml:space="preserve">
+    <value>Body measurements</value>
+  </data>
+  <data name="SettingsBodyNote" xml:space="preserve">
+    <value>Weight, waist, hips and chest by date, with a chart. Adds a tile to the quick menu of the home screen. No field is required.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

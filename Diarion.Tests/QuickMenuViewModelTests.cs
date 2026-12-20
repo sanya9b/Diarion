@@ -140,4 +140,61 @@ public class QuickMenuViewModelTests
         changes.Should().Be(0);
     }
 
+    // ---- The body measurements tile (spec 24, step D) ----
+
+    [Fact]
+    public async Task TheBodyTile_IsInTheStripOnlyWhileTheModuleIsSwitchedOn()
+    {
+        // Off until switched on in the settings (the owner's word, 2026-12-20: the data are not
+        // mandatory): the one tile of the strip that can be absent.
+        var viewModel = Build();
+        await viewModel.RefreshAsync();
+        Ids(viewModel).Should().NotContain(MenuConfigurationService.BodyId);
+
+        _profile.IsBodyMeasurementsEnabled = true;
+        await viewModel.RefreshAsync();
+        Ids(viewModel).Should().Contain(MenuConfigurationService.BodyId);
+
+        _profile.IsBodyMeasurementsEnabled = false;
+        await viewModel.RefreshAsync();
+        Ids(viewModel).Should().NotContain(MenuConfigurationService.BodyId);
+    }
+
+    [Fact]
+    public async Task TheBodyTile_SwitchedOnBeforeTheAppStarted_IsThereFromTheStart()
+    {
+        _profile.IsBodyMeasurementsEnabled = true;
+
+        var viewModel = Build();
+        await Task.Yield();
+
+        Ids(viewModel).Should().Contain(MenuConfigurationService.BodyId);
+    }
+
+    [Fact]
+    public async Task TheBodyTile_ComesAtTheEnd_KeepsAPlaceItWasDraggedTo_AndOpensTheScreen()
+    {
+        // A tile the saved order never named goes last, like every tile an update adds.
+        _profile.QuickMenuOrder = ["Finance", "Notes", "Habits"];
+        _profile.IsBodyMeasurementsEnabled = true;
+        var viewModel = Build();
+        await viewModel.RefreshAsync();
+        Ids(viewModel).Last().Should().Be(MenuConfigurationService.BodyId);
+
+        viewModel.QuickMenuItems.Last().Command!.Execute(null);
+        _navigation.Verify(n => n.NavigateToAsync(MenuConfigurationService.BodyRoute), Times.Once);
+
+        // An order that names it keeps it where it was put, over a switch off and on again.
+        _profile.QuickMenuOrder = [MenuConfigurationService.BodyId, "Finance", "Notes"];
+        await viewModel.RefreshAsync();
+        Ids(viewModel).First().Should().Be(MenuConfigurationService.BodyId);
+
+        _profile.IsBodyMeasurementsEnabled = false;
+        await viewModel.RefreshAsync();
+        Ids(viewModel).First().Should().Be("Finance");
+
+        _profile.IsBodyMeasurementsEnabled = true;
+        await viewModel.RefreshAsync();
+        Ids(viewModel).First().Should().Be(MenuConfigurationService.BodyId);
+    }
 }

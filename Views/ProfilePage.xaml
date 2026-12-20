@@ -387,6 +387,14 @@
                                 <Entry Grid.Column="1" Text="{Binding Profile.Height}" Keyboard="Numeric" Placeholder="0"
                                        WidthRequest="110" HorizontalTextAlignment="End" VerticalOptions="Center" BackgroundColor="Transparent" FontSize="15" />
                             </Grid>
+
+                            <BoxView Style="{StaticResource RowLine}" />
+
+                            <!-- Body measurements (spec 24, step D): off until switched on here; the tile of
+                                 the quick menu exists only with it. -->
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.SettingsBodyToggle}"
+                                                       Note="{x:Static localization:AppResources.SettingsBodyNote}"
+                                                       IsToggled="{Binding Profile.IsBodyMeasurementsEnabled}" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>

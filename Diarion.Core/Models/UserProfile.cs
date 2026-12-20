@@ -39,6 +39,12 @@ public partial class UserProfile : ObservableObject
     private DateTime? _birthDate;
     [ObservableProperty] private double? _weight;
     [ObservableProperty] private int? _height;
+
+    /// <summary>
+    /// Body measurements with their history (spec 24, step D). Off until the person switches it on:
+    /// the tile of the quick menu exists only with it. Every profile saved before reads as off.
+    /// </summary>
+    [ObservableProperty] private bool _isBodyMeasurementsEnabled;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCycleFeatureAvailable))]
     [NotifyPropertyChangedFor(nameof(IsCycleTrackingActive))]
