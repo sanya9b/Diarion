@@ -1,0 +1,363 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Diarion.Models.Workouts;
+
+/// <summary>What a program to a result counts in.</summary>
+public enum ProgressionUnit
+{
+    /// <summary>Repetitions done in one go.</summary>
+    Reps,
+
+    /// <summary>Seconds held in one go.</summary>
+    Seconds
+}
+
+/// <summary>One step of a program to a result: so many of an exercise in one go.</summary>
+public sealed record ProgressionStep(string ExerciseId, int Target);
+
+/// <summary>
+/// A program that leads to a result (spec 22, R18; the owner's word, 2026-12-19: workouts "of the
+/// growing kind", push-ups, abs and the like, "so as to come to some result"). One exercise, done
+/// in sets on its training days, and a ladder of steps, each "so many in one go" (the owner chose
+/// steps, 2026-12-20). A program may begin from an easier form of its exercise: the first steps
+/// then name that form.
+/// </summary>
+/// <remarks>
+/// Names and words are not here: they live in the resources in both languages, keyed by
+/// <see cref="Id"/>. The numbers of a training day are not here either: the rule works them out
+/// from what the person can do (<c>ProgressionPlanner</c>).
+/// </remarks>
+public sealed record ProgressionProgram
+{
+    public required string Id { get; init; }
+
+    public required ProgressionUnit Unit { get; init; }
+
+    /// <summary>The steps in the order they are climbed; steps of one exercise stand together, ascending.</summary>
+    public required IReadOnlyList<ProgressionStep> Steps { get; init; }
+
+    /// <summary>The exercise the program is about: that of its last step. The first test is of it.</summary>
+    public string MainExerciseId => Steps[^1].ExerciseId;
+
+    /// <summary>
+    /// The step a person is first tested for: the first one of the main exercise. Above zero in a
+    /// program that has an easier form to begin from.
+    /// </summary>
+    public int EntryStepIndex
+    {
+        get
+        {
+            var main = MainExerciseId;
+            for (var i = 0; i < Steps.Count; i++)
+            {
+                if (Steps[i].ExerciseId == main) return i;
+            }
+
+            return 0;
+        }
+    }
+
+    /// <summary>The smallest change of a level, and what every number is rounded to: one repetition, five seconds.</summary>
+    public int Grain => Unit == ProgressionUnit.Seconds ? 5 : 1;
+}
+
+/// <summary>
+/// The programs to a result the app has (the owner's choice of the first four, 2026-12-20:
+/// push-ups, abs, squats and the plank on time, all of exercises the figure already does).
+/// Pull-ups and dips come with the kind of workouts that needs a bar.
+/// </summary>
+public static class ProgressionPrograms
+{
+    public const string PushUps = "push-ups";
+    public const string Abs = "abs";
+    public const string Squats = "squats";
+    public const string PlankHold = "plank-hold";
+
+    public static IReadOnlyList<ProgressionProgram> All { get; } =
+    [
+        new()
+        {
+            Id = PushUps,
+            Unit = ProgressionUnit.Reps,
+            Steps =
+            [
+                new("knee-push-up", 10), new("knee-push-up", 20),
+                new("push-up", 10), new("push-up", 20), new("push-up", 30), new("push-up", 50)
+            ]
+        },
+        new()
+        {
+            Id = Abs,
+            Unit = ProgressionUnit.Reps,
+            Steps = [new("crunches", 20), new("crunches", 40), new("crunches", 60), new("crunches", 100)]
+        },
+        new()
+        {
+            Id = Squats,
+            Unit = ProgressionUnit.Reps,
+            Steps = [new("squat", 20), new("squat", 40), new("squat", 60), new("squat", 100)]
+        },
+        new()
+        {
+            Id = PlankHold,
+            Unit = ProgressionUnit.Seconds,
+            Steps = [new("plank", 60), new("plank", 120), new("plank", 180), new("plank", 300)]
+        }
+    ];
+
+    public static ProgressionProgram? Find(string? id) => All.FirstOrDefault(program => program.Id == id);
+}
+
+/// <summary>
+/// One run of a program to a result: a row of <c>progression_runs</c>. It holds what the person
+/// decided, which program and from which day; where the run stands is read from its days
+/// (<see cref="ProgressionDayRecord"/>), see <see cref="ProgressionStatus"/>.
+/// </summary>
+public class ProgressionRun
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    /// <summary>The id of the program (<see cref="ProgressionProgram.Id"/>).</summary>
+    public string ProgramId { get; set; } = string.Empty;
+
+    private DateTime _startDate;
+
+    /// <summary>The day the run was begun, a calendar day.</summary>
+    public DateTime StartDate
+    {
+        get => _startDate;
+        set => _startDate = AsCalendarDay(value);
+    }
+
+    private DateTime? _stoppedOn;
+
+    /// <summary>The day the person left the program, or began it anew; null while the run is on, and for one climbed to the top.</summary>
+    public DateTime? StoppedOn
+    {
+        get => _stoppedOn;
+        set => _stoppedOn = value is null ? null : AsCalendarDay(value.Value);
+    }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    internal static DateTime AsCalendarDay(DateTime value) =>
+        DateTime.SpecifyKind(value.Date, DateTimeKind.Unspecified);
+}
+
+/// <summary>What a day of a program is.</summary>
+public enum ProgressionDayKind
+{
+    /// <summary>One set, as many as the person can: it says where they stand, and proves a step.</summary>
+    Test,
+
+    /// <summary>Sets with rests between them; the last one is as many as the person can.</summary>
+    Training
+}
+
+/// <summary>One set of a day as it was asked and as it was done.</summary>
+public class ProgressionSetResult
+{
+    /// <summary>Repetitions or seconds asked for; for a set of "as many as you can", the least asked for.</summary>
+    public int Planned { get; set; }
+
+    /// <summary>What was done. A set closed with "Done" counts as done in full; an open set holds the number the person gave.</summary>
+    public int Done { get; set; }
+
+    /// <summary>True for a set of "as many as you can".</summary>
+    public bool Open { get; set; }
+
+    /// <summary>The rest that followed the set, as planned; 0 after the last one.</summary>
+    public int RestSeconds { get; set; }
+}
+
+/// <summary>
+/// One day of a run as it was done: a row of <c>progression_days</c>, with the result of every set
+/// (the owner's yes to these two collections, 2026-12-20). The day also keeps where the run stood
+/// after it, by the rule as it was that day: a later build with other numbers in the rule does not
+/// move a person who is already on their way.
+/// </summary>
+public class ProgressionDayRecord
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid RunId { get; set; }
+
+    private DateTime _date;
+
+    /// <summary>The calendar day the day's work started on, by the clock of the place.</summary>
+    public DateTime Date
+    {
+        get => _date;
+        set => _date = ProgressionRun.AsCalendarDay(value);
+    }
+
+    /// <summary>The instant the first set began. LiteDB hands instants back in local time.</summary>
+    public DateTime StartedAt { get; set; }
+
+    public DateTime EndedAt { get; set; }
+
+    public ProgressionDayKind Kind { get; set; }
+
+    /// <summary>The step the day worked towards.</summary>
+    public int StepIndex { get; set; }
+
+    /// <summary>The exercise done, by the catalogue's id.</summary>
+    public string ExerciseId { get; set; } = string.Empty;
+
+    public List<ProgressionSetResult> Sets { get; set; } = [];
+
+    /// <summary>What the day was planned from: the most the person was taken to do in one go; null for a first test.</summary>
+    public int? LevelBefore { get; set; }
+
+    /// <summary>The same after the day; null when the step that follows is of another exercise, not tested yet.</summary>
+    public int? LevelAfter { get; set; }
+
+    /// <summary>The step the run stands on after the day; the number of steps once the last one is reached.</summary>
+    public int StepAfter { get; set; }
+
+    /// <summary>True when this day's test reached the target of its step.</summary>
+    public bool StepReached { get; set; }
+
+    /// <summary>The session this day left in the diary's workouts, when it left one.</summary>
+    public Guid? SessionId { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>One set of a day as the rule asks for it.</summary>
+public sealed record ProgressionSetPlan
+{
+    /// <summary>Repetitions or seconds; for an open set, the least to do. 0 only in a first test: there is nothing to aim at yet.</summary>
+    public required int Planned { get; init; }
+
+    /// <summary>True for "as many as you can": the person says how many it was.</summary>
+    public bool Open { get; init; }
+
+    /// <summary>The rest after the set; 0 after the last one.</summary>
+    public int RestSeconds { get; init; }
+}
+
+/// <summary>The day that comes next in a run, as the rule lays it out.</summary>
+public sealed record ProgressionDayPlan
+{
+    public required ProgressionDayKind Kind { get; init; }
+
+    public required int StepIndex { get; init; }
+
+    public required string ExerciseId { get; init; }
+
+    /// <summary>The target of the step the day works towards.</summary>
+    public required int Target { get; init; }
+
+    public required IReadOnlyList<ProgressionSetPlan> Sets { get; init; }
+
+    /// <summary>Everything asked for in the day, open sets by their least.</summary>
+    public int Total => Sets.Sum(set => set.Planned);
+}
+
+/// <summary>
+/// Where a person stands in a program to a result: worked out from the program, the run and the
+/// run's days. Nothing here is stored.
+/// </summary>
+public sealed record ProgressionStatus
+{
+    /// <summary>A day of rest stands between two days of one program.</summary>
+    public const int DaysBetween = 2;
+
+    public required ProgressionProgram Program { get; init; }
+
+    /// <summary>The latest run of the program; null when it was never begun.</summary>
+    public ProgressionRun? Run { get; init; }
+
+    /// <summary>The days of that run, oldest first.</summary>
+    public IReadOnlyList<ProgressionDayRecord> Days { get; init; } = [];
+
+    /// <summary>The step being climbed; the number of steps once the last one is reached.</summary>
+    public int StepIndex => Days.Count > 0 ? Days[^1].StepAfter : Program.EntryStepIndex;
+
+    /// <summary>The most the person is taken to do in one go of the step's exercise; null until a test has said.</summary>
+    public int? Level => Days.Count > 0 ? Days[^1].LevelAfter : null;
+
+    public ProgressionStep? Step => StepIndex >= 0 && StepIndex < Program.Steps.Count ? Program.Steps[StepIndex] : null;
+
+    /// <summary>Every step is reached.</summary>
+    public bool IsCompleted => Run is not null && StepIndex >= Program.Steps.Count;
+
+    /// <summary>The program is being followed: begun, not left, not climbed to the top.</summary>
+    public bool IsActive => Run is not null && Run.StoppedOn is null && !IsCompleted;
+
+    /// <summary>The day the top step was reached; null until then.</summary>
+    public DateTime? CompletedOn => IsCompleted && Days.Count > 0 ? Days[^1].Date : null;
+
+    /// <summary>How many training days were done since the last test.</summary>
+    public int TrainingDaysSinceTest
+    {
+        get
+        {
+            var count = 0;
+            for (var i = Days.Count - 1; i >= 0 && Days[i].Kind == ProgressionDayKind.Training; i--)
+            {
+                count++;
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>How far the person is on the way to the step's target, from 0 to 1.</summary>
+    public double ShareOfStep =>
+        Step is { Target: > 0 } step && Level is { } level ? Math.Clamp((double)level / step.Target, 0, 1) : 0;
+
+    /// <summary>The most done in one go of the step's exercise in this run; null when nothing was.</summary>
+    public int? Best
+    {
+        get
+        {
+            var exercise = Step?.ExerciseId ?? Program.MainExerciseId;
+            var done = Days.Where(day => day.ExerciseId == exercise).SelectMany(day => day.Sets).Select(set => set.Done).ToList();
+            return done.Count > 0 && done.Max() > 0 ? done.Max() : null;
+        }
+    }
+
+    /// <summary>
+    /// The day the next day of the program falls on, as of <paramref name="today"/>: today for a
+    /// run with no day done yet, otherwise the day after a day of rest, and today again once that
+    /// has passed. A first test that sent the person to the easier form asks for no rest: it was
+    /// next to no work, and the test of the easier form may follow at once. Null when the program
+    /// is not being followed.
+    /// </summary>
+    public DateTime? NextDate(DateTime today)
+    {
+        if (!IsActive) return null;
+
+        var day = ProgressionRun.AsCalendarDay(today);
+        if (Days.Count == 0) return day;
+
+        var last = Days[^1];
+        var rest = last.StepAfter < last.StepIndex ? 0 : DaysBetween;
+        var next = last.Date.AddDays(rest);
+        return next > day ? next : day;
+    }
+
+    /// <summary>True when the next day of the program waits to be done on <paramref name="today"/>.</summary>
+    public bool IsDueOn(DateTime today) => NextDate(today) == ProgressionRun.AsCalendarDay(today);
+
+    public static ProgressionStatus From(
+        ProgressionProgram program,
+        ProgressionRun? run,
+        IEnumerable<ProgressionDayRecord>? days)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+
+        return new ProgressionStatus
+        {
+            Program = program,
+            Run = run,
+            Days = run is null
+                ? []
+                : (days ?? []).Where(day => day.RunId == run.Id).OrderBy(day => day.Date).ThenBy(day => day.EndedAt).ToList()
+        };
+    }
+}

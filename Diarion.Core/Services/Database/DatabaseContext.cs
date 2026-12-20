@@ -125,12 +125,17 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         var workoutSessionsCollection = db.GetCollection<WorkoutSessionRecord>(DatabaseConstants.WorkoutSessionsCollection);
         db.GetCollection<CustomWorkout>(DatabaseConstants.CustomWorkoutsCollection);
         db.GetCollection<WorkoutPlanProgress>(DatabaseConstants.WorkoutPlanProgressCollection);
+        // The programs to a result (spec 22, R18): a run per program begun, a handful, and a row
+        // per day done, read by its run.
+        db.GetCollection<ProgressionRun>(DatabaseConstants.ProgressionRunsCollection);
+        var progressionDaysCollection = db.GetCollection<ProgressionDayRecord>(DatabaseConstants.ProgressionDaysCollection);
         // What Apple Health measured, a row per day (spec 23). The day itself is the key, so there
         // is nothing more to index.
         db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection);
 
         entriesCollection.EnsureIndex(x => x.Date);
         workoutSessionsCollection.EnsureIndex(x => x.Date);
+        progressionDaysCollection.EnsureIndex(x => x.RunId);
         wishlistCollection.EnsureIndex(x => x.Date);
         financeCollection.EnsureIndex(x => x.Date);
         transfersCollection.EnsureIndex(x => x.Date);

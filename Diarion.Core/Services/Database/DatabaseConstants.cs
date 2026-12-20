@@ -24,6 +24,12 @@ public static class DatabaseConstants
     public const string CustomWorkoutsCollection = "custom_workouts";
     public const string WorkoutPlanProgressCollection = "workout_plan_progress";
 
+    /// <summary>The runs of the programs to a result (spec 22, R18): which program, from which day.</summary>
+    public const string ProgressionRunsCollection = "progression_runs";
+
+    /// <summary>The days done in those runs, each with the result of every set.</summary>
+    public const string ProgressionDaysCollection = "progression_days";
+
     /// <summary>What Apple Health measured, a row per day (spec 23). Not in the copy in iCloud.</summary>
     public const string HealthDaysCollection = "health_days";
 }

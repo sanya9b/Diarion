@@ -212,6 +212,21 @@ public class ReadOnlyWriteGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task Progression_service_refuses_every_write()
+    {
+        var service = new ProgressionService(_db, ReadOnly);
+
+        await ShouldRefuse(
+            ("StartAsync", () => service.StartAsync(null!, DateTime.Today)),
+            ("RecordDayAsync", () => service.RecordDayAsync(Guid.NewGuid(), null!, null!, DateTimeOffset.Now, DateTimeOffset.Now)),
+            ("LinkSessionAsync", () => service.LinkSessionAsync(Guid.NewGuid(), Guid.NewGuid())),
+            ("StopAsync", () => service.StopAsync(null!, DateTime.Today)));
+
+        // What was reached stays readable.
+        (await service.GetStatusesAsync()).Should().OnlyContain(status => status.Run == null);
+    }
+
+    [Fact]
     public async Task Automatic_write_paths_fall_silent_instead_of_throwing()
     {
         // The planner's day load and the Finance page's due postings run by themselves on open;

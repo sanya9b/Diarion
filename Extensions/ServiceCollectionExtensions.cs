@@ -179,6 +179,8 @@ public static class ServiceCollectionExtensions
         // Session records, built workouts and runs of plans, with the streak, the marks and the
         // offer about the level worked out from them.
         services.AddSingleton<IWorkoutService, WorkoutService>();
+        // The programs to a result (R18): their runs and the days done in them.
+        services.AddSingleton<IProgressionService, ProgressionService>();
         // Who may start which workout (R10). The tier is not asked about until phase F.
         services.AddSingleton(WorkoutAccessPolicy.Current);
 #if DEBUG
