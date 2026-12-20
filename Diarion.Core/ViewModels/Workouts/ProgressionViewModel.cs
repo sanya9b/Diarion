@@ -99,6 +99,16 @@ public partial class ProgressionViewModel : BaseViewModel
     [ObservableProperty]
     private double _share;
 
+    /// <summary>
+    /// "The program's goal: 50 in one go", under the step in hand; empty while the line above
+    /// names that goal itself.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgramGoalText))]
+    private string _programGoalText = string.Empty;
+
+    public bool HasProgramGoalText => ProgramGoalText.Length > 0;
+
     public ObservableCollection<ProgressionStepRow> Steps { get; } = new();
 
     /// <summary>The program is being followed: it can be left, and begun anew.</summary>
@@ -195,11 +205,10 @@ public partial class ProgressionViewModel : BaseViewModel
         // Before a first test nobody knows where the person begins: no step is marked as theirs,
         // and the goal named is the program's own, as on its card.
         var known = followed && status.Days.Count > 0;
-        GoalText = string.Format(
-            AppResources.WorkoutProgressionGoalLabel,
-            known && step is not null
-                ? ProgressionText.StepInHand(program, step)
-                : ProgressionText.Goal(program, program.Steps[^1]));
+        var top = ProgressionText.Goal(program, program.Steps[^1]);
+        var inHand = known && step is not null ? ProgressionText.StepInHand(program, step) : top;
+        GoalText = string.Format(AppResources.WorkoutProgressionGoalLabel, inHand);
+        ProgramGoalText = inHand == top ? string.Empty : string.Format(AppResources.WorkoutProgressionProgramGoal, top);
         LevelText = followed && status.Level is { } level
             ? string.Format(AppResources.WorkoutProgressionLevelNow, ProgressionText.Amount(program.Unit, level))
             : string.Empty;
@@ -315,6 +324,45 @@ public partial class ProgressionViewModel : BaseViewModel
         if (!sure) return;
 
         Show(await _progressions.StartAsync(status.Program.Id, _time.GetLocalNow().Date));
+    }
+
+    /// <summary>
+    /// The goal is the person's (the owner, 2026-12-20: "there must be a way to change the number
+    /// I am going to"): asks for the number and lays the steps anew. What was reached stays
+    /// reached; a program not begun yet is begun with the goal. What is not a number within the
+    /// program's bounds is said and changes nothing.
+    /// </summary>
+    [RelayCommand]
+    private async Task ChangeGoalAsync()
+    {
+        if (_status is not { } status || !MayStart()) return;
+
+        var program = status.Program;
+        var name = ProgressionText.Name(program.Id);
+        var typed = await _dialogs.ShowNumberPromptAsync(
+            name,
+            string.Format(
+                program.Unit == ProgressionUnit.Seconds
+                    ? AppResources.WorkoutProgressionGoalQuestionHold
+                    : AppResources.WorkoutProgressionGoalQuestionReps,
+                program.MinGoal,
+                program.MaxGoal),
+            AppResources.WorkoutProgressionSave,
+            AppResources.WorkoutProgressionCancel,
+            program.Goal.ToString(CultureInfo.InvariantCulture),
+            maxLength: 4);
+        if (typed is null) return;
+
+        if (!int.TryParse(typed.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var goal)
+            || goal < program.MinGoal
+            || goal > program.MaxGoal)
+        {
+            await _dialogs.ShowAlertAsync(
+                name, string.Format(AppResources.WorkoutProgressionGoalInvalid, program.MinGoal, program.MaxGoal));
+            return;
+        }
+
+        Show(await _progressions.SetGoalAsync(program.Id, goal, _time.GetLocalNow().Date));
     }
 
     /// <summary>Leaves the program when the person says so; what was done stays in the diary.</summary>

@@ -280,6 +280,97 @@ public class ProgressionViewModelsTests : IDisposable
     }
 
     [Fact]
+    public async Task TheGoal_IsThePersons_AndChangingItLaysTheStepsAnew()
+    {
+        await Tested(ProgressionPrograms.PushUps, 25); // ten and twenty reached, thirty in hand
+        var page = await Page(ProgressionPrograms.PushUps);
+
+        page.GoalText.Should().Be("Ціль: 30 за один раз");
+        page.ProgramGoalText.Should().Be("Ціль програми: 50 за один раз");
+
+        // The dialog stands on the goal there is, and asks within the program's bounds.
+        _dialogs.Setup(d => d.ShowNumberPromptAsync(
+                "Відтискання", "Скільки разів за один раз — ваша ціль? Від 1 до 1000.",
+                "Зберегти", "Скасувати", "50", 4))
+            .ReturnsAsync("35");
+        await page.ChangeGoalCommand.ExecuteAsync(null);
+
+        page.ProgramGoalText.Should().Be("Ціль програми: 35 за один раз");
+        page.GoalText.Should().Be("Ціль: 30 за один раз", "what was reached stays reached");
+        page.LevelText.Should().Be("Зараз: 25");
+        page.Steps.Select(step => step.Text).Should().Equal(
+            "Відтискання з колін · 10 за один раз",
+            "Відтискання з колін · 20 за один раз",
+            "Відтискання · 10 за один раз",
+            "Відтискання · 20 за один раз",
+            "Відтискання · 30 за один раз",
+            "Відтискання · 35 за один раз");
+        page.Steps.Select(step => step.IsCurrent).Should().Equal(false, false, false, false, true, false);
+
+        // A goal that is the step in hand: the line below has nothing to add.
+        _dialogs.Setup(d => d.ShowNumberPromptAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(" 28 ");
+        await page.ChangeGoalCommand.ExecuteAsync(null);
+
+        page.GoalText.Should().Be("Ціль: 28 за один раз");
+        page.HasProgramGoalText.Should().BeFalse();
+
+        // What is not a number within the bounds is said and changes nothing; so does backing out.
+        foreach (var typed in new[] { "багато", "0", "1001", "" })
+        {
+            _dialogs.Setup(d => d.ShowNumberPromptAsync(
+                    It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+                .ReturnsAsync(typed);
+            await page.ChangeGoalCommand.ExecuteAsync(null);
+        }
+
+        _dialogs.Verify(
+            d => d.ShowAlertAsync("Відтискання", "Ціль має бути числом від 1 до 1000.", It.IsAny<string>()),
+            Times.Exactly(4));
+
+        _dialogs.Setup(d => d.ShowNumberPromptAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync((string?)null);
+        await page.ChangeGoalCommand.ExecuteAsync(null);
+
+        (await _progressions.GetStatusAsync(ProgressionPrograms.PushUps))!.Program.Goal.Should().Be(28);
+        page.GoalText.Should().Be("Ціль: 28 за один раз");
+    }
+
+    [Fact]
+    public async Task TheGoal_CanBeSetBeforeTheFirstTest_AndWithoutPlusLeadsToThePlusScreen()
+    {
+        var page = await Page(ProgressionPrograms.PlankHold);
+        _dialogs.Setup(d => d.ShowNumberPromptAsync(
+                "Планка на час", "Скільки секунд без перерви — ваша ціль? Від 5 до 3600; наприклад, 120 — це 2:00.",
+                It.IsAny<string>(), It.IsAny<string>(), "300", It.IsAny<int>()))
+            .ReturnsAsync("93");
+
+        await page.ChangeGoalCommand.ExecuteAsync(null);
+
+        page.GoalText.Should().Be("Ціль: 1:35 без перерви", "a hold is a whole number of five seconds");
+        page.HasProgramGoalText.Should().BeFalse();
+        page.Steps.Select(step => step.Text).Should().Equal("1:00 без перерви", "1:35 без перерви");
+        page.IsActive.Should().BeTrue("a program not begun is begun with the goal");
+        page.StartText.Should().Be("Пройти тест");
+
+        // The card of the leaf says the same goal.
+        var leaf = Leaf();
+        await leaf.LoadAsync(Today);
+        leaf.Cards[3].GoalText.Should().Be("Ціль: 1:35 без перерви");
+
+        _gate.SetupGet(g => g.IsPlusNeeded).Returns(true);
+        await page.ChangeGoalCommand.ExecuteAsync(null);
+
+        _paywalls.Should().Equal(PaywallReason.PlusNeeded);
+        _dialogs.Verify(
+            d => d.ShowNumberPromptAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task AProgramBeingFollowed_ShowsTheNextDay_AndAdvisesTheRest()
     {
         await Tested(ProgressionPrograms.PushUps, 10);

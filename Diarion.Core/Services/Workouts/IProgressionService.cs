@@ -28,6 +28,14 @@ public interface IProgressionService
     Task<ProgressionStatus> StartAsync(string programId, DateTime today);
 
     /// <summary>
+    /// Sets the person's own goal for the program: so many in one go, or so many seconds held.
+    /// The steps on the way are laid anew and what was reached stays reached. A program that is
+    /// not being followed is begun with the goal; beginning it anew keeps the goal. The program's
+    /// own goal takes the person's away.
+    /// </summary>
+    Task<ProgressionStatus> SetGoalAsync(string programId, int goal, DateTime today);
+
+    /// <summary>
     /// Writes a day as it was done and returns where the run stands after it.
     /// <paramref name="done"/> holds one number per set that was done, in order. Nothing is
     /// written, and <see cref="ProgressionDayResult.Day"/> is null, when no set was done, when the

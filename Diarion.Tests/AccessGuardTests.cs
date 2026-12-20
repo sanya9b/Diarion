@@ -218,6 +218,7 @@ public class ReadOnlyWriteGuardTests : IDisposable
 
         await ShouldRefuse(
             ("StartAsync", () => service.StartAsync(null!, DateTime.Today)),
+            ("SetGoalAsync", () => service.SetGoalAsync(null!, 10, DateTime.Today)),
             ("RecordDayAsync", () => service.RecordDayAsync(Guid.NewGuid(), null!, null!, DateTimeOffset.Now, DateTimeOffset.Now)),
             ("LinkSessionAsync", () => service.LinkSessionAsync(Guid.NewGuid(), Guid.NewGuid())),
             ("StopAsync", () => service.StopAsync(null!, DateTime.Today)));

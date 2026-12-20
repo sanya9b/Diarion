@@ -3971,16 +3971,16 @@
     <value>Планка на час</value>
   </data>
   <data name="WorkoutProgressionAboutPushUps" xml:space="preserve">
-    <value>Від перших відтискань до п'ятдесяти за один раз.</value>
+    <value>Від перших відтискань до вашої цілі, сходинка за сходинкою.</value>
   </data>
   <data name="WorkoutProgressionAboutAbs" xml:space="preserve">
-    <value>Скручування: до ста за один раз.</value>
+    <value>Скручування: сходинками до вашої цілі за один раз.</value>
   </data>
   <data name="WorkoutProgressionAboutSquats" xml:space="preserve">
-    <value>Присідання: до ста за один раз.</value>
+    <value>Присідання: сходинками до вашої цілі за один раз.</value>
   </data>
   <data name="WorkoutProgressionAboutPlankHold" xml:space="preserve">
-    <value>Планка: до п'яти хвилин без перерви.</value>
+    <value>Планка: сходинками до вашої цілі без перерви.</value>
   </data>
   <data name="WorkoutProgressionGoalReps" xml:space="preserve">
     <value>{0} за один раз</value>
@@ -4119,5 +4119,20 @@
   </data>
   <data name="WorkoutProgressionEasierForm" xml:space="preserve">
     <value>Почнемо з легшої форми: {0}. Тест із неї можна пройти вже зараз.</value>
+  </data>
+  <data name="WorkoutProgressionChangeGoal" xml:space="preserve">
+    <value>Змінити ціль</value>
+  </data>
+  <data name="WorkoutProgressionProgramGoal" xml:space="preserve">
+    <value>Ціль програми: {0}</value>
+  </data>
+  <data name="WorkoutProgressionGoalQuestionReps" xml:space="preserve">
+    <value>Скільки разів за один раз — ваша ціль? Від {0} до {1}.</value>
+  </data>
+  <data name="WorkoutProgressionGoalQuestionHold" xml:space="preserve">
+    <value>Скільки секунд без перерви — ваша ціль? Від {0} до {1}; наприклад, 120 — це 2:00.</value>
+  </data>
+  <data name="WorkoutProgressionGoalInvalid" xml:space="preserve">
+    <value>Ціль має бути числом від {0} до {1}.</value>
   </data>
 </root>

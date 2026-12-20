@@ -3971,16 +3971,16 @@
     <value>Plank hold</value>
   </data>
   <data name="WorkoutProgressionAboutPushUps" xml:space="preserve">
-    <value>From the first push-ups to fifty in one go.</value>
+    <value>From the first push-ups to your goal, step by step.</value>
   </data>
   <data name="WorkoutProgressionAboutAbs" xml:space="preserve">
-    <value>Crunches: up to a hundred in one go.</value>
+    <value>Crunches: step by step to your goal in one go.</value>
   </data>
   <data name="WorkoutProgressionAboutSquats" xml:space="preserve">
-    <value>Squats: up to a hundred in one go.</value>
+    <value>Squats: step by step to your goal in one go.</value>
   </data>
   <data name="WorkoutProgressionAboutPlankHold" xml:space="preserve">
-    <value>The plank: up to five minutes without a break.</value>
+    <value>The plank: step by step to your goal without a break.</value>
   </data>
   <data name="WorkoutProgressionGoalReps" xml:space="preserve">
     <value>{0} in one go</value>
@@ -4119,5 +4119,20 @@
   </data>
   <data name="WorkoutProgressionEasierForm" xml:space="preserve">
     <value>Let's begin with an easier form: {0}. You can take its test right away.</value>
+  </data>
+  <data name="WorkoutProgressionChangeGoal" xml:space="preserve">
+    <value>Change the goal</value>
+  </data>
+  <data name="WorkoutProgressionProgramGoal" xml:space="preserve">
+    <value>The program's goal: {0}</value>
+  </data>
+  <data name="WorkoutProgressionGoalQuestionReps" xml:space="preserve">
+    <value>How many in one go is your goal? From {0} to {1}.</value>
+  </data>
+  <data name="WorkoutProgressionGoalQuestionHold" xml:space="preserve">
+    <value>How many seconds without a break is your goal? From {0} to {1}; 120 is 2:00, for example.</value>
+  </data>
+  <data name="WorkoutProgressionGoalInvalid" xml:space="preserve">
+    <value>The goal has to be a number from {0} to {1}.</value>
   </data>
 </root>

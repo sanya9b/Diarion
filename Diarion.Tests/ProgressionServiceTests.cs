@@ -365,4 +365,74 @@ public class ProgressionServiceTests : IDisposable
         read.Level.Should().Be(11);
         read.NextDate(Monday).Should().Be(Monday.AddDays(4));
     }
+
+    // ---- The person's own goal ----------------------------------------------
+
+    [Fact]
+    public async Task AnOwnGoal_IsKeptWithTheRun_AndBeginsAProgramThatWasNotBegun()
+    {
+        var listener = new Listener();
+        try
+        {
+            var status = await _service.SetGoalAsync(ProgressionPrograms.PushUps, 35, Monday);
+
+            status.IsActive.Should().BeTrue("a program never begun is begun with the goal");
+            status.Run!.Goal.Should().Be(35);
+            status.Program.Goal.Should().Be(35);
+            listener.Heard.Should().Be(1);
+
+            // The goal is the person's for the program: read again, and kept when it is begun anew.
+            (await _service.GetStatusAsync(ProgressionPrograms.PushUps))!.Program.Goal.Should().Be(35);
+            (await _service.GetStatusesAsync())[0].Program.Goal.Should().Be(35);
+            var anew = await _service.StartAsync(ProgressionPrograms.PushUps, Monday.AddDays(1));
+            anew.Run!.Id.Should().NotBe(status.Run.Id);
+            anew.Program.Goal.Should().Be(35);
+
+            // Changed in the run that is on; the program's own goal takes the person's away.
+            var changed = await _service.SetGoalAsync(ProgressionPrograms.PushUps, 60, Monday.AddDays(1));
+            changed.Run!.Id.Should().Be(anew.Run.Id);
+            changed.Program.Goal.Should().Be(60);
+            var own = await _service.SetGoalAsync(ProgressionPrograms.PushUps, 50, Monday.AddDays(1));
+            own.Run!.Id.Should().Be(anew.Run.Id);
+            own.Run.Goal.Should().BeNull();
+            own.Program.Should().BeSameAs(ProgressionPrograms.Find(ProgressionPrograms.PushUps));
+
+            // The other programs know nothing of it.
+            (await _service.GetStatusAsync(ProgressionPrograms.Abs))!.Run.Should().BeNull();
+        }
+        finally
+        {
+            listener.Leave();
+        }
+    }
+
+    [Fact]
+    public async Task AChangedGoal_KeepsTheDaysAndWhatWasReached()
+    {
+        var begun = await _service.StartAsync(ProgressionPrograms.PushUps, Monday);
+        var tested = (await Do(begun, Monday, 25)).Status; // ten and twenty reached, thirty in hand
+        tested.Step!.Target.Should().Be(30);
+
+        var changed = await _service.SetGoalAsync(ProgressionPrograms.PushUps, 28, Monday);
+
+        changed.Run!.Id.Should().Be(begun.Run!.Id);
+        changed.Days.Should().HaveCount(1);
+        changed.Step!.Target.Should().Be(28);
+        changed.Level.Should().Be(25);
+
+        // The next day is planned and written against the ladder of the goal.
+        var day = await Do(changed, Monday.AddDays(2), 20);
+        day.Day.Should().NotBeNull();
+        day.Day!.ReachedAfter.Should().Be(20);
+        day.Status.Step!.Target.Should().Be(28);
+        day.Status.Level.Should().Be(28, "five over the least: three more");
+
+        // A program that was left has no run to keep a goal in: it is begun with the new one.
+        await _service.StopAsync(ProgressionPrograms.PushUps, Monday.AddDays(2));
+        var again = await _service.SetGoalAsync(ProgressionPrograms.PushUps, 40, Monday.AddDays(3));
+        again.IsActive.Should().BeTrue();
+        again.Run!.Id.Should().NotBe(begun.Run.Id);
+        again.Days.Should().BeEmpty();
+        again.Program.Goal.Should().Be(40);
+    }
 }

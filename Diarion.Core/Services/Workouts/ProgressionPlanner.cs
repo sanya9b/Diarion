@@ -213,8 +213,26 @@ public static class ProgressionPlanner
             LevelBefore = status.Level,
             LevelAfter = outcome.LevelAfter,
             StepAfter = outcome.StepAfter,
+            ReachedAfter = Reached(status.Program, outcome.StepAfter),
             StepReached = outcome.StepReached
         };
+    }
+
+    /// <summary>
+    /// What a run that stands on <paramref name="stepIndex"/> has reached of the exercise it
+    /// stands in: the target of the step just below, 0 on the first step of that exercise.
+    /// </summary>
+    public static int Reached(ProgressionProgram program, int stepIndex)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+
+        var steps = program.Steps;
+        if (stepIndex <= 0 || steps.Count == 0) return 0;
+
+        var index = Math.Min(stepIndex, steps.Count);
+        var below = steps[index - 1];
+        var standsIn = index < steps.Count ? steps[index].ExerciseId : steps[^1].ExerciseId;
+        return below.ExerciseId == standsIn ? below.Target : 0;
     }
 
     /// <summary>A share of a level in percent, rounded to the grain, half up, never below one grain.</summary>

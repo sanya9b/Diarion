@@ -5048,5 +5048,25 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutProgressionEasierForm {
             get { return ResourceManager.GetString("WorkoutProgressionEasierForm", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutProgressionChangeGoal {
+            get { return ResourceManager.GetString("WorkoutProgressionChangeGoal", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionProgramGoal {
+            get { return ResourceManager.GetString("WorkoutProgressionProgramGoal", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionGoalQuestionReps {
+            get { return ResourceManager.GetString("WorkoutProgressionGoalQuestionReps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionGoalQuestionHold {
+            get { return ResourceManager.GetString("WorkoutProgressionGoalQuestionHold", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionGoalInvalid {
+            get { return ResourceManager.GetString("WorkoutProgressionGoalInvalid", resourceCulture) ?? string.Empty; }
+        }
     }
 }

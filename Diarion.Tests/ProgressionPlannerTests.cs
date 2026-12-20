@@ -533,4 +533,137 @@ public class ProgressionPlannerTests
             gap.Should().Be(status.Days[i - 1].StepAfter < status.Days[i - 1].StepIndex ? 0 : 2);
         }
     }
+
+    // ---- The person's own goal ----------------------------------------------
+
+    private static int[] Targets(ProgressionProgram program) => program.Steps.Select(step => step.Target).ToArray();
+
+    /// <summary>The same run and days, read with another goal: what a person who changed it sees.</summary>
+    private static ProgressionStatus WithGoal(ProgressionStatus status, int? goal) => ProgressionStatus.From(
+        Program(status.Program.Id),
+        new ProgressionRun { Id = status.Run!.Id, ProgramId = status.Run.ProgramId, StartDate = Monday, Goal = goal },
+        status.Days);
+
+    [Fact]
+    public void AnOwnGoal_IsTheLastStep_AndTheProgramsStepsBelowItStayOnTheWay()
+    {
+        var pushUps = Program(ProgressionPrograms.PushUps);
+
+        Targets(pushUps.WithGoal(35)).Should().Equal(10, 20, 10, 20, 30, 35);
+        Targets(pushUps.WithGoal(70)).Should().Equal(10, 20, 10, 20, 30, 50, 70);
+        Targets(pushUps.WithGoal(5)).Should().Equal(10, 20, 5);
+        pushUps.WithGoal(35).EntryStepIndex.Should().Be(2, "the easier form stays as it is");
+        pushUps.WithGoal(35).MainExerciseId.Should().Be("push-up");
+        pushUps.WithGoal(35).Goal.Should().Be(35);
+
+        // Beyond the program's own top the steps go on in the same pattern, ten times larger.
+        Targets(pushUps.WithGoal(120)).Should().Equal(10, 20, 10, 20, 30, 50, 100, 120);
+        Targets(pushUps.WithGoal(1000)).Should().Equal(10, 20, 10, 20, 30, 50, 100, 200, 300, 500, 1000);
+
+        pushUps.WithGoal(null).Should().BeSameAs(pushUps);
+        pushUps.WithGoal(50).Should().BeSameAs(pushUps, "the program's own goal is the program as it is");
+    }
+
+    [Fact]
+    public void AnOwnGoal_IsAWholeNumberOfGrains_WithinTheProgramsBounds()
+    {
+        var plank = Program(ProgressionPrograms.PlankHold);
+        var pushUps = Program(ProgressionPrograms.PushUps);
+
+        Targets(plank.WithGoal(93)).Should().Equal(60, 95);
+        Targets(plank.WithGoal(400)).Should().Equal(60, 120, 180, 300, 400);
+        plank.NormalizeGoal(0).Should().Be(5);
+        plank.NormalizeGoal(-7).Should().Be(5);
+        plank.NormalizeGoal(99999).Should().Be(3600);
+        pushUps.NormalizeGoal(0).Should().Be(1);
+        pushUps.NormalizeGoal(99999).Should().Be(1000);
+
+        foreach (var program in ProgressionPrograms.All)
+        {
+            foreach (var goal in new[] { program.MinGoal, program.Goal - program.Grain, program.Goal + program.Grain, program.MaxGoal })
+            {
+                var own = program.WithGoal(goal);
+                Targets(own).Skip(own.EntryStepIndex).Should().BeInAscendingOrder().And.OnlyHaveUniqueItems();
+                own.Goal.Should().Be(goal);
+            }
+        }
+    }
+
+    [Fact]
+    public void AChangedGoal_KeepsWhatWasReached_AndLaysTheStepsAnew()
+    {
+        // A first test of 25 push-ups: ten and twenty are reached, thirty is in hand.
+        var status = After(Begun(ProgressionPrograms.PushUps), 25);
+        status.Step!.Target.Should().Be(30);
+        status.Days[^1].ReachedAfter.Should().Be(20);
+
+        // A goal between the steps is the step in hand, and the level is kept.
+        var nearer = WithGoal(status, 28);
+        nearer.Step!.Target.Should().Be(28);
+        nearer.Level.Should().Be(25);
+        nearer.IsActive.Should().BeTrue();
+        ProgressionPlanner.Plan(nearer)!.Kind.Should().Be(ProgressionDayKind.Training);
+
+        // A goal the person has passed already: the program is done.
+        var passed = WithGoal(status, 15);
+        passed.IsCompleted.Should().BeTrue();
+        ProgressionPlanner.Plan(passed).Should().BeNull();
+
+        // And up again: the step in hand is the first one above what was reached, whatever the ladder.
+        var further = WithGoal(status, 60);
+        Targets(further.Program).Should().Equal(10, 20, 10, 20, 30, 50, 60);
+        further.StepIndex.Should().Be(4);
+        further.Step!.Target.Should().Be(30);
+
+        // A goal at the level the person has: the next day is a test, and it reaches the goal.
+        var atHand = WithGoal(status, 25);
+        ProgressionPlanner.Plan(atHand)!.Kind.Should().Be(ProgressionDayKind.Test);
+        After(atHand, 26).IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AChangedGoal_LeavesTheEasierFormAlone()
+    {
+        // A first test of next to none: the knee form, its first step.
+        var status = After(Begun(ProgressionPrograms.PushUps), 1);
+        status.StepIndex.Should().Be(0);
+
+        var own = WithGoal(status, 12);
+
+        Targets(own.Program).Should().Equal(10, 20, 10, 12);
+        own.StepIndex.Should().Be(0);
+        own.Step!.ExerciseId.Should().Be("knee-push-up");
+
+        // Twenty from the knees closes both steps of that form: the test of the main one is next.
+        var main = After(own, 20);
+        main.Step.Should().Be(new ProgressionStep("push-up", 10));
+        main.Days[^1].ReachedAfter.Should().Be(0, "nothing of the main exercise is reached yet");
+        main.Level.Should().BeNull();
+    }
+
+    [Fact]
+    public void AProgramClimbedToTheTop_GoesOn_WhenTheGoalIsRaised()
+    {
+        var done = After(Begun(ProgressionPrograms.Squats), 110);
+        done.IsCompleted.Should().BeTrue();
+        done.Days[^1].ReachedAfter.Should().Be(100);
+
+        var raised = WithGoal(done, 150);
+
+        Targets(raised.Program).Should().Equal(20, 40, 60, 100, 150);
+        raised.IsCompleted.Should().BeFalse();
+        raised.IsActive.Should().BeTrue();
+        raised.Step!.Target.Should().Be(150);
+        raised.Level.Should().Be(110);
+    }
+
+    [Fact]
+    public void ADayWrittenBeforeGoalsCouldChange_IsReadByItsStep()
+    {
+        var status = After(Begun(ProgressionPrograms.Abs), 45); // twenty and forty reached, sixty in hand
+        status.Days[^1].ReachedAfter = null;
+
+        status.StepIndex.Should().Be(2);
+        status.Step!.Target.Should().Be(60);
+    }
 }

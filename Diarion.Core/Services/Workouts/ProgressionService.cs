@@ -44,38 +44,73 @@ public class ProgressionService : IProgressionService
     public async Task<ProgressionStatus> StartAsync(string programId, DateTime today)
     {
         _accessGuard.EnsureWritable();
-        var program = ProgressionPrograms.Find(programId)
-            ?? throw new ArgumentException($"There is no program '{programId}'.", nameof(programId));
+        var program = ProgramOf(programId);
 
         var day = today.Date;
         var status = await Task.Run(() =>
         {
             var earlier = RunsOf(program);
 
-            // One run of a program at a time: the one that is on ends where the new one begins.
-            foreach (var run in earlier.Where(r => r.StoppedOn is null && Status(program, r).IsActive))
-            {
-                run.StoppedOn = day;
-                Runs.Update(run);
-            }
-
-            var begun = new ProgressionRun { ProgramId = program.Id, StartDate = day };
-
-            // The run begun last speaks for the program, and two begun on one day are told apart
-            // by the instant alone: it is kept later than every earlier one, by more than the
-            // millisecond the database rounds to.
-            if (earlier.Count > 0)
-            {
-                var latest = earlier.Max(r => r.CreatedAt.ToUniversalTime()).AddMilliseconds(2);
-                if (begun.CreatedAt < latest) begun.CreatedAt = latest;
-            }
-
-            Runs.Insert(begun);
-            return ProgressionStatus.From(program, begun, []);
+            // The goal is the person's for the program, not for one run of it: beginning anew keeps it.
+            return Begin(program, earlier, day, Latest(earlier, program.Id)?.Goal);
         });
 
         Announce();
         return status;
+    }
+
+    public async Task<ProgressionStatus> SetGoalAsync(string programId, int goal, DateTime today)
+    {
+        _accessGuard.EnsureWritable();
+        var program = ProgramOf(programId);
+
+        var own = program.NormalizeGoal(goal);
+        int? kept = own == program.Goal ? null : own;
+        var day = today.Date;
+        var status = await Task.Run(() =>
+        {
+            var earlier = RunsOf(program);
+            var latest = Latest(earlier, program.Id);
+
+            // A program never begun, or left, has no run to keep the goal in: it is begun with it.
+            if (latest is null || latest.StoppedOn is not null) return Begin(program, earlier, day, kept);
+
+            latest.Goal = kept;
+            Runs.Update(latest);
+            return Status(program, latest);
+        });
+
+        Announce();
+        return status;
+    }
+
+    private static ProgressionProgram ProgramOf(string programId) =>
+        ProgressionPrograms.Find(programId)
+        ?? throw new ArgumentException($"There is no program '{programId}'.", nameof(programId));
+
+    /// <summary>A new run of the program from <paramref name="day"/>, with the goal given.</summary>
+    private ProgressionStatus Begin(ProgressionProgram program, List<ProgressionRun> earlier, DateTime day, int? goal)
+    {
+        // One run of a program at a time: the one that is on ends where the new one begins.
+        foreach (var run in earlier.Where(r => r.StoppedOn is null && Status(program, r).IsActive))
+        {
+            run.StoppedOn = day;
+            Runs.Update(run);
+        }
+
+        var begun = new ProgressionRun { ProgramId = program.Id, StartDate = day, Goal = goal };
+
+        // The run begun last speaks for the program, and two begun on one day are told apart
+        // by the instant alone: it is kept later than every earlier one, by more than the
+        // millisecond the database rounds to.
+        if (earlier.Count > 0)
+        {
+            var latest = earlier.Max(r => r.CreatedAt.ToUniversalTime()).AddMilliseconds(2);
+            if (begun.CreatedAt < latest) begun.CreatedAt = latest;
+        }
+
+        Runs.Insert(begun);
+        return ProgressionStatus.From(program, begun, []);
     }
 
     public async Task<ProgressionDayResult> RecordDayAsync(

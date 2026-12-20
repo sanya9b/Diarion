@@ -83,6 +83,19 @@
                                TextColor="{DynamicResource Theme_Ocean_Dust}" />
                         <Label Text="{Binding CompletedText}" IsVisible="{Binding IsCompleted}" FontSize="13" FontAttributes="Bold"
                                TextColor="{DynamicResource Theme_Sage}" />
+
+                        <!-- The goal is the person's (the owner, 2026-12-20): the program's goal, said
+                             when the line above speaks of a step on the way to it, and the way to
+                             change it. -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Label Grid.Column="0" Text="{Binding ProgramGoalText}" IsVisible="{Binding HasProgramGoalText}"
+                                   FontSize="13" VerticalTextAlignment="Center" LineBreakMode="WordWrap"
+                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="36" Padding="14,0" FontSize="13"
+                                    Text="{localization:Translate Key=WorkoutProgressionChangeGoal}"
+                                    Command="{Binding ChangeGoalCommand}" />
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
 

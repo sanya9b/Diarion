@@ -61,6 +61,54 @@ public sealed record ProgressionProgram
 
     /// <summary>The smallest change of a level, and what every number is rounded to: one repetition, five seconds.</summary>
     public int Grain => Unit == ProgressionUnit.Seconds ? 5 : 1;
+
+    /// <summary>What the program leads to: the target of its last step.</summary>
+    public int Goal => Steps[^1].Target;
+
+    /// <summary>The least a person may set as their own goal: one repetition, five seconds.</summary>
+    public int MinGoal => Grain;
+
+    /// <summary>The most a person may set as their own goal: a thousand repetitions, an hour.</summary>
+    public int MaxGoal => Unit == ProgressionUnit.Seconds ? 3600 : 1000;
+
+    /// <summary>A goal as the program takes it: within its bounds and a whole number of grains (93 seconds are 95).</summary>
+    public int NormalizeGoal(int goal)
+    {
+        var grain = Grain;
+        var rounded = (2 * Math.Clamp(goal, 0, MaxGoal) + grain) / (2 * grain) * grain;
+        return Math.Clamp(rounded, MinGoal, MaxGoal);
+    }
+
+    /// <summary>
+    /// The program with the person's own goal (the owner, 2026-12-20: "there must be a way to
+    /// change the number I am going to, not only the numbers sewn in"). The steps of an easier
+    /// form stay as they are. Of the main exercise, the program's own steps below the goal stay
+    /// as the steps on the way and the goal is the last one; beyond the program's own top the
+    /// steps go on in the same pattern, ten times larger (10, 20, 30, 50, then 100, 200, 300,
+    /// 500). Null, or the program's own goal, gives the program as it is.
+    /// </summary>
+    public ProgressionProgram WithGoal(int? goal)
+    {
+        if (goal is null) return this;
+
+        var own = NormalizeGoal(goal.Value);
+        if (own == Goal) return this;
+
+        var entry = EntryStepIndex;
+        var main = MainExerciseId;
+        var pattern = Steps.Skip(entry).Select(step => step.Target).ToList();
+        var steps = Steps.Take(entry).ToList();
+
+        for (var scale = 1; ; scale *= 10)
+        {
+            var onTheWay = pattern.Select(target => target * scale).TakeWhile(target => target < own).ToList();
+            steps.AddRange(onTheWay.Select(target => new ProgressionStep(main, target)));
+            if (onTheWay.Count < pattern.Count) break;
+        }
+
+        steps.Add(new ProgressionStep(main, own));
+        return this with { Steps = steps };
+    }
 }
 
 /// <summary>
@@ -140,6 +188,12 @@ public class ProgressionRun
         set => _stoppedOn = value is null ? null : AsCalendarDay(value.Value);
     }
 
+    /// <summary>
+    /// The person's own goal for the program, in its unit: the target of the last step
+    /// (<see cref="ProgressionProgram.WithGoal"/>). Null for the program's own goal.
+    /// </summary>
+    public int? Goal { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     internal static DateTime AsCalendarDay(DateTime value) =>
@@ -217,6 +271,14 @@ public class ProgressionDayRecord
     /// <summary>The step the run stands on after the day; the number of steps once the last one is reached.</summary>
     public int StepAfter { get; set; }
 
+    /// <summary>
+    /// What the run has reached of the exercise it stands in after the day: the target of the
+    /// step just below the one it stands on, 0 on the first step of that exercise. By it the
+    /// step is found again in a ladder that has changed since (the person's own goal). Null in a
+    /// day written before a goal could be changed: such a day is read by <see cref="StepAfter"/>.
+    /// </summary>
+    public int? ReachedAfter { get; set; }
+
     /// <summary>True when this day's test reached the target of its step.</summary>
     public bool StepReached { get; set; }
 
@@ -266,6 +328,7 @@ public sealed record ProgressionStatus
     /// <summary>A day of rest stands between two days of one program.</summary>
     public const int DaysBetween = 2;
 
+    /// <summary>The program as the run climbs it: with the person's own goal, when they set one.</summary>
     public required ProgressionProgram Program { get; init; }
 
     /// <summary>The latest run of the program; null when it was never begun.</summary>
@@ -275,7 +338,34 @@ public sealed record ProgressionStatus
     public IReadOnlyList<ProgressionDayRecord> Days { get; init; } = [];
 
     /// <summary>The step being climbed; the number of steps once the last one is reached.</summary>
-    public int StepIndex => Days.Count > 0 ? Days[^1].StepAfter : Program.EntryStepIndex;
+    /// <remarks>
+    /// The ladder may have changed since the last day was written: the person may have set their
+    /// own goal. The steps of an easier form never change, so there the step is the one written.
+    /// In the main exercise the step is found by what was reached: the first one above it.
+    /// </remarks>
+    public int StepIndex
+    {
+        get
+        {
+            var steps = Program.Steps;
+            var entry = Program.EntryStepIndex;
+            if (Days.Count == 0) return entry;
+
+            var last = Days[^1];
+            if (last.StepAfter < entry || last.ReachedAfter is not { } reached)
+            {
+                return Math.Min(last.StepAfter, steps.Count);
+            }
+
+            var index = entry;
+            while (index < steps.Count && steps[index].Target <= reached)
+            {
+                index++;
+            }
+
+            return index;
+        }
+    }
 
     /// <summary>The most the person is taken to do in one go of the step's exercise; null until a test has said.</summary>
     public int? Level => Days.Count > 0 ? Days[^1].LevelAfter : null;
@@ -353,7 +443,7 @@ public sealed record ProgressionStatus
 
         return new ProgressionStatus
         {
-            Program = program,
+            Program = program.WithGoal(run?.Goal),
             Run = run,
             Days = run is null
                 ? []
