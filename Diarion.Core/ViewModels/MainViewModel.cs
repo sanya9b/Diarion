@@ -54,6 +54,9 @@ public partial class MainViewModel : BaseViewModel
     /// <summary>What Apple Health measured for the day (spec 23, D16): a line for the sleep block, a line for the health block.</summary>
     public HealthDayViewModel HealthDay { get; }
 
+    /// <summary>The photos of the day on show (spec 24, step E); null only where the screen is built without them.</summary>
+    public PhotoStripViewModel? DayPhotos { get; }
+
     [ObservableProperty]
     private DiaryEntryViewModel? _currentEntry;
 
@@ -130,7 +133,8 @@ public partial class MainViewModel : BaseViewModel
         Workouts.WorkoutDayViewModel workoutDay,
         HealthDayViewModel healthDay,
         ICrashReporter? crashReporter = null,
-        Diarion.Services.Review.IReviewPromptService? reviewPrompt = null)
+        Diarion.Services.Review.IReviewPromptService? reviewPrompt = null,
+        PhotoStripViewModel? dayPhotos = null)
     {
         _crashReporter = crashReporter;
         _reviewPrompt = reviewPrompt;
@@ -153,6 +157,7 @@ public partial class MainViewModel : BaseViewModel
         QuickNote = quickNote;
         WorkoutDay = workoutDay;
         HealthDay = healthDay;
+        DayPhotos = dayPhotos;
 
         // The night Health measured is shown in the entry's own fields where nothing is typed
         // (spec 23, D17). Both live as long as the app does.
@@ -524,6 +529,13 @@ public partial class MainViewModel : BaseViewModel
             // The day's workouts are their own records, not a part of the entry; the block reads
             // them itself and fails nothing if it cannot.
             await WorkoutDay.LoadAsync(date, Profile.IsWorkoutBlockVisible);
+
+            // So are the day's photos: they belong to the day itself, entry or no entry, and are
+            // kept the moment they are chosen (spec 24, step E).
+            if (DayPhotos is not null)
+            {
+                await DayPhotos.LoadAsync(PhotoOwner.Day(date), Profile.IsPhotosBlockVisible);
+            }
         }
         finally
         {

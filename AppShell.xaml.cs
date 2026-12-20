@@ -20,6 +20,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("HappyMoments", typeof(Views.HappyMomentsPage));
         Routing.RegisterRoute("GoodDeeds", typeof(Views.GoodDeedsPage));
         Routing.RegisterRoute(Diarion.Services.MenuConfigurationService.BodyRoute, typeof(Views.BodyMeasurementsPage));
+        Routing.RegisterRoute(Diarion.ViewModels.PhotoRoutes.Viewer, typeof(Views.PhotoViewerPage));
         Routing.RegisterRoute("Wishlist", typeof(Views.WishlistPage));
         Routing.RegisterRoute("Finance", typeof(Views.FinancePage));
         Routing.RegisterRoute("Notes", typeof(Views.NotesPage));

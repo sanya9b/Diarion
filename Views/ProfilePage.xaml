@@ -534,6 +534,11 @@
                             <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockWorkoutsLabel}"
                                                        Note="{x:Static localization:AppResources.SettingsBlockWorkoutsNote}"
                                                        IsToggled="{Binding Profile.IsWorkoutBlockVisible}" />
+                            <BoxView Style="{StaticResource RowLine}" />
+                            <!-- Off until switched on (spec 24, step E): nobody finds a block for photos in their diary unasked. -->
+                            <controls:SettingSwitchRow Title="{x:Static localization:AppResources.BlockPhotosLabel}"
+                                                       Note="{x:Static localization:AppResources.SettingsBlockPhotosNote}"
+                                                       IsToggled="{Binding Profile.IsPhotosBlockVisible}" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>

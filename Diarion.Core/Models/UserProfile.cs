@@ -65,6 +65,12 @@ public partial class UserProfile : ObservableObject
     [ObservableProperty] private bool _isGuidedPromptBlockVisible = true;
     [ObservableProperty] private bool _isReflectionBlockVisible = true;
 
+    /// <summary>
+    /// The block «Фото» of the day (spec 24, step E). Unlike the blocks above it is off until the
+    /// person switches it on, so a profile saved before it reads as off.
+    /// </summary>
+    [ObservableProperty] private bool _isPhotosBlockVisible;
+
     // Фінанси: показувати бюджети (за замовчуванням увімкнено)
     [ObservableProperty] private bool _isBudgetsEnabled = true;
 

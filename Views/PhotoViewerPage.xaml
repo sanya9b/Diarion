@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  One photo on the whole screen (spec 24, step E): the picture, the ✕ that closes and the bin that
+  deletes after a question. The same page for a photo of any owner; it is given the photo's id.
+  The page keeps the theme's own background like every other modal page: the ✕ is drawn in the
+  theme's colour and would be lost on a black one.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:viewModels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             x:Class="Diarion.Views.PhotoViewerPage"
+             x:DataType="viewModels:PhotoViewerViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{localization:Translate Key=BlockPhotosLabel}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <toolkit:ByteArrayToImageSourceConverter x:Key="Picture" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid Padding="24,18,24,6" ColumnDefinitions="Auto,*,Auto">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+
+            <!-- Transparent itself, with the drawing one layer down: see PhotoStrip. -->
+            <Grid Grid.Column="2" WidthRequest="44" HeightRequest="44" BackgroundColor="Transparent"
+                  IsVisible="{Binding HasImage}"
+                  behaviors:PressFeedback.IsEnabled="True"
+                  SemanticProperties.Description="{localization:Translate Key=PhotoViewerDelete}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding DeleteCommand}" />
+                </Grid.GestureRecognizers>
+                <Path Data="M 4 7 H 20 M 9 7 V 4 H 15 V 7 M 6 7 L 7 20 H 17 L 18 7 M 10 11 V 16 M 14 11 V 16"
+                      Stroke="{DynamicResource Theme_Coral}" StrokeThickness="1.8"
+                      StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                      WidthRequest="20" HeightRequest="20" InputTransparent="True"
+                      HorizontalOptions="Center" VerticalOptions="Center" />
+            </Grid>
+        </Grid>
+
+        <Image Grid.Row="1" Margin="0,6,0,24"
+               Source="{Binding Image, Converter={StaticResource Picture}}"
+               Aspect="AspectFit"
+               IsVisible="{Binding HasImage}" />
+
+        <Label Grid.Row="1" Text="{localization:Translate Key=PhotoViewerMissing}"
+               IsVisible="{Binding IsMissing}"
+               FontSize="14" HorizontalOptions="Center" VerticalOptions="Center"
+               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+    </Grid>
+</ContentPage>

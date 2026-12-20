@@ -29,4 +29,11 @@ public static class DatabaseConstants
 
     /// <summary>Body measurements typed by the person, a row per day (spec 24, step D).</summary>
     public const string BodyMeasurementsCollection = "body_measurements";
+
+    /// <summary>
+    /// The photos of the diary, whatever they belong to (spec 24, step E): a row per photo with its
+    /// small picture, and the picture itself in a collection of its own, read only when it is opened.
+    /// </summary>
+    public const string PhotosCollection = "photos";
+    public const string PhotoFilesCollection = "photo_files";
 }

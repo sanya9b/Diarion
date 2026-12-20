@@ -1174,6 +1174,54 @@
   <data name="SettingsBodyNote" xml:space="preserve">
     <value>Weight, waist, hips and chest by date, with a chart. Adds a tile to the quick menu of the home screen. No field is required.</value>
   </data>
+  <data name="BlockPhotosLabel" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="SettingsBlockPhotosNote" xml:space="preserve">
+    <value>Up to 5 photos a day, kept in the diary without location or camera data.</value>
+  </data>
+  <data name="PhotosAdd" xml:space="preserve">
+    <value>Add a photo</value>
+  </data>
+  <data name="PhotosDayHint" xml:space="preserve">
+    <value>Add photos of the day.</value>
+  </data>
+  <data name="PhotosCountFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="PhotosAddFailedOne" xml:space="preserve">
+    <value>This photo could not be added. Try another one.</value>
+  </data>
+  <data name="PhotosAddFailedManyFormat" xml:space="preserve">
+    <value>Photos that could not be added: {0}.</value>
+  </data>
+  <data name="PhotosNoMoreRoom" xml:space="preserve">
+    <value>Not all photos were added: no more fit here.</value>
+  </data>
+  <data name="PhotosPickFailed" xml:space="preserve">
+    <value>Could not open your photos. Please try again.</value>
+  </data>
+  <data name="PhotosRemoveWaitingTitle" xml:space="preserve">
+    <value>Remove the photo?</value>
+  </data>
+  <data name="PhotosRemoveWaitingMessage" xml:space="preserve">
+    <value>The photo will not be added.</value>
+  </data>
+  <data name="PhotoDeleteConfirmTitle" xml:space="preserve">
+    <value>Delete the photo?</value>
+  </data>
+  <data name="PhotoDeleteConfirmMessage" xml:space="preserve">
+    <value>The photo will be removed from the diary.</value>
+  </data>
+  <data name="PhotoViewerDelete" xml:space="preserve">
+    <value>Delete photo</value>
+  </data>
+  <data name="PhotoViewerMissing" xml:space="preserve">
+    <value>The photo was not found.</value>
+  </data>
+  <data name="HappyMomentsPhotoLabel" xml:space="preserve">
+    <value>Photo</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

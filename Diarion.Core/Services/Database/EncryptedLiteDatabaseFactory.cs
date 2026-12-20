@@ -176,6 +176,8 @@ public static class EncryptedLiteDatabaseFactory
     /// </summary>
     public static void CopyAllCollections(LiteDatabase source, LiteDatabase destination, bool forCloud = false)
     {
+        const int CopyPortion = 32;
+
         foreach (var name in source.GetCollectionNames())
         {
             if (forCloud && CloudCopyRules.LeftOutCollections.Contains(name))
@@ -183,23 +185,30 @@ public static class EncryptedLiteDatabaseFactory
                 continue;
             }
 
-            var docs = source.GetCollection<BsonDocument>(name).FindAll().ToList();
-            if (forCloud && CloudCopyRules.LeftOutFields.TryGetValue(name, out var fields))
+            IReadOnlyList<string>? fields = null;
+            if (forCloud) CloudCopyRules.LeftOutFields.TryGetValue(name, out fields);
+
+            // In portions, never the whole collection at once: since the photos live in the
+            // database (spec 24, step E) one collection can be hundreds of megabytes, and a phone
+            // that reads it whole into memory to make a backup is a phone that kills the app.
+            // A collection without documents is still not created in the copy.
+            var target = destination.GetCollection<BsonDocument>(name);
+            foreach (var docs in source.GetCollection<BsonDocument>(name).FindAll().Chunk(CopyPortion))
             {
-                // The documents are this query's own, so taking fields out of them changes
-                // nothing in the source.
-                foreach (var doc in docs)
+                if (fields is not null)
                 {
-                    foreach (var field in fields)
+                    // The documents are this query's own, so taking fields out of them changes
+                    // nothing in the source.
+                    foreach (var doc in docs)
                     {
-                        doc.Remove(field);
+                        foreach (var field in fields)
+                        {
+                            doc.Remove(field);
+                        }
                     }
                 }
-            }
 
-            if (docs.Count > 0)
-            {
-                destination.GetCollection<BsonDocument>(name).InsertBulk(docs);
+                target.InsertBulk(docs);
             }
         }
 

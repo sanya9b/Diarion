@@ -46,6 +46,9 @@ public class ExportService : IExportService
         DatabaseConstants.WorkoutPlanProgressCollection,
         DatabaseConstants.HealthDaysCollection,
         DatabaseConstants.BodyMeasurementsCollection,
+
+        // The photos (spec 24, step E) are not here on purpose: this export is text, and a picture
+        // as text is megabytes of letters nobody can open. The backup carries them.
     };
 
     private readonly IDatabaseContext _dbContext;

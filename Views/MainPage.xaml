@@ -30,8 +30,12 @@
                  VerticalStackLayout collapses hidden blocks without leaving empty gaps.
                  The whole stack stays hidden (IsContentReady) until the real profile is
                  loaded, so the default all-blocks-visible layout never flashes on startup. -->
-            <VerticalStackLayout x:Name="BlocksAnchor" behaviors:ReadOnlyAccess.DisableWhenReadOnly="True" Spacing="16" BindingContext="{Binding CurrentEntry}" x:DataType="viewmodels:DiaryEntryViewModel"
-                                 IsVisible="{Binding BindingContext.IsContentReady, Source={x:Reference PageRoot}}">
+            <!-- The outer stack is the day; the inner one, BlocksAnchor, is what is written into the
+                 entry, and read-only mode switches it off whole. The photos and the quick note stand
+                 beside it, not in it: a kept photo can be looked at in a diary that takes no changes
+                 (spec 24, step E). The inner stack keeps its indent so that its lines read as before. -->
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsContentReady}">
+            <VerticalStackLayout x:Name="BlocksAnchor" behaviors:ReadOnlyAccess.DisableWhenReadOnly="True" Spacing="16" BindingContext="{Binding CurrentEntry}" x:DataType="viewmodels:DiaryEntryViewModel">
 
                 <controls:MoodSection x:Name="MoodBlock" BindingContext="{Binding}"
                                       IsVisible="{Binding BindingContext.Profile.IsMoodBlockVisible, Source={x:Reference PageRoot}}" />
@@ -66,9 +70,16 @@
 
                 <controls:ReflectionSection BindingContext="{Binding}"
                                             IsVisible="{Binding BindingContext.Profile.IsReflectionBlockVisible, Source={x:Reference PageRoot}}" />
+            </VerticalStackLayout>
+
+                <!-- Not a part of the entry: the day's photos are their own records, kept the moment
+                     they are chosen. The profile's switch is already in the view model's answer. -->
+                <controls:PhotoDaySection BindingContext="{Binding BindingContext.DayPhotos, Source={x:Reference PageRoot}}"
+                                          IsVisible="{Binding BindingContext.DayPhotos.IsVisible, Source={x:Reference PageRoot}, FallbackValue=False}" />
 
                 <!-- Not a block of the day: what is written here goes to Notes. -->
-                <controls:QuickNoteSection BindingContext="{Binding BindingContext.QuickNote, Source={x:Reference PageRoot}}" />
+                <controls:QuickNoteSection x:Name="QuickNoteBlock" behaviors:ReadOnlyAccess.DisableWhenReadOnly="True"
+                                           BindingContext="{Binding BindingContext.QuickNote, Source={x:Reference PageRoot}}" />
             </VerticalStackLayout>
         </ScrollView>
 

@@ -115,7 +115,8 @@ public class MainViewModelTests
 
     private MainViewModel CreateViewModel(
         Diarion.Services.Review.IReviewPromptService? reviewPrompt = null,
-        IDiaryHabitSyncService? habitSync = null)
+        IDiaryHabitSyncService? habitSync = null,
+        PhotoStripViewModel? dayPhotos = null)
     {
         return new MainViewModel(
             _diaryServiceMock.Object,
@@ -138,7 +139,51 @@ public class MainViewModelTests
                 _healthDaysMock.Object,
                 new Diarion.Services.Health.MeasuredSleep(_healthMock.Object, _healthDaysMock.Object),
                 TimeProvider.System),
-            reviewPrompt: reviewPrompt);
+            reviewPrompt: reviewPrompt,
+            dayPhotos: dayPhotos);
+    }
+
+    private PhotoStripViewModel DayPhotos(Mock<Diarion.Services.Photos.IPhotoService> photos)
+        => new(photos.Object, new Mock<Diarion.Services.Photos.IPhotoSource>().Object, _navigationServiceMock.Object, _dialogServiceMock.Object);
+
+    [Fact]
+    public async Task LoadEntries_ReadsThePhotosOfTheDay_ForItsBlock()
+    {
+        var day = PhotoOwner.Day(DateTime.Today);
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { IsPhotosBlockVisible = true });
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        photos.Setup(p => p.GetAsync(day)).ReturnsAsync(new List<Photo> { new() { Owner = day.ToString(), Thumbnail = [1] } });
+        var viewModel = CreateViewModel(dayPhotos: DayPhotos(photos));
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.DayPhotos!.IsVisible.Should().BeTrue();
+        viewModel.DayPhotos.Photos.Should().ContainSingle();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never, "the photos are not a part of the entry");
+    }
+
+    [Fact]
+    public async Task LoadEntries_WithThePhotoBlockOffAsItIsUntilSwitchedOn_ReadsNoPhotos()
+    {
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var viewModel = CreateViewModel(dayPhotos: DayPhotos(photos));
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.DayPhotos!.IsVisible.Should().BeFalse();
+        photos.Verify(p => p.GetAsync(It.IsAny<PhotoOwner>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AScreenBuiltWithoutPhotos_LoadsItsDayAsBefore()
+    {
+        var viewModel = CreateViewModel();
+
+        await viewModel.Invoking(v => v.LoadEntriesCommand.ExecuteAsync(null)).Should().NotThrowAsync();
+
+        viewModel.DayPhotos.Should().BeNull();
     }
 
     /// <summary>Apple Health is on and has, for every day asked, a night from 23:15 to 06:50 and 8,432 steps.</summary>

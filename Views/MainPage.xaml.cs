@@ -221,7 +221,9 @@ public partial class MainPage : ContentPage
         TourStepId.Tabs => TabsAnchor,
         // The first block that survived the module picker, not the whole stack: the stack is taller
         // than the screen, and a hole that size highlights nothing.
-        TourStepId.DiaryBlocks => BlocksAnchor.Children.OfType<VisualElement>().FirstOrDefault(child => child.IsVisible),
+        // With every block switched off, the quick note: it stood in that stack until the photos
+        // came to stand beside it (spec 24, step E), and was what the tour showed then.
+        TourStepId.DiaryBlocks => BlocksAnchor.Children.OfType<VisualElement>().FirstOrDefault(child => child.IsVisible) ?? QuickNoteBlock,
         _ => null
     };
 }

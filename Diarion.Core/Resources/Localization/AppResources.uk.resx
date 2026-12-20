@@ -1162,6 +1162,54 @@
   <data name="SettingsBodyNote" xml:space="preserve">
     <value>Вага, талія, стегна і груди з датою та графіком. Додає плитку у швидке меню головного екрана. Жодне поле не обов'язкове.</value>
   </data>
+  <data name="BlockPhotosLabel" xml:space="preserve">
+    <value>Фото</value>
+  </data>
+  <data name="SettingsBlockPhotosNote" xml:space="preserve">
+    <value>До 5 фото на день. Зберігаються в щоденнику без геомітки й даних камери.</value>
+  </data>
+  <data name="PhotosAdd" xml:space="preserve">
+    <value>Додати фото</value>
+  </data>
+  <data name="PhotosDayHint" xml:space="preserve">
+    <value>Додайте фото дня.</value>
+  </data>
+  <data name="PhotosCountFormat" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="PhotosAddFailedOne" xml:space="preserve">
+    <value>Не вдалося додати це фото. Спробуйте інше.</value>
+  </data>
+  <data name="PhotosAddFailedManyFormat" xml:space="preserve">
+    <value>Не вдалося додати фото: {0}.</value>
+  </data>
+  <data name="PhotosNoMoreRoom" xml:space="preserve">
+    <value>Додано не всі фото: більше тут не вміщається.</value>
+  </data>
+  <data name="PhotosPickFailed" xml:space="preserve">
+    <value>Не вдалося відкрити фото. Спробуйте ще раз.</value>
+  </data>
+  <data name="PhotosRemoveWaitingTitle" xml:space="preserve">
+    <value>Прибрати фото?</value>
+  </data>
+  <data name="PhotosRemoveWaitingMessage" xml:space="preserve">
+    <value>Фото не буде додано.</value>
+  </data>
+  <data name="PhotoDeleteConfirmTitle" xml:space="preserve">
+    <value>Видалити фото?</value>
+  </data>
+  <data name="PhotoDeleteConfirmMessage" xml:space="preserve">
+    <value>Фото буде видалено зі щоденника.</value>
+  </data>
+  <data name="PhotoViewerDelete" xml:space="preserve">
+    <value>Видалити фото</value>
+  </data>
+  <data name="PhotoViewerMissing" xml:space="preserve">
+    <value>Фото не знайдено.</value>
+  </data>
+  <data name="HappyMomentsPhotoLabel" xml:space="preserve">
+    <value>Фото</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>
