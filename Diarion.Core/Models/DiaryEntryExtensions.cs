@@ -33,7 +33,8 @@ public static class DiaryEntryExtensions
             || entry.SleepQuality > 0
             || entry.HealthStatus > 0
             || HasAnyMeal(entry)
-            || entry.HabitsList.Any(h => h.IsCompleted);
+            // A counted habit short of its goal is still something the person recorded that day.
+            || entry.HabitsList.Any(HabitCounting.HasRecord);
     }
 
     private static bool HasText(string? value) => !string.IsNullOrWhiteSpace(value);

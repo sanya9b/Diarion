@@ -42,6 +42,26 @@ public partial class HabitEditorViewModel : BaseViewModel
 
     public string TimesPerWeekText => string.Format(AppResources.HabitScheduleTimesPerWeekFormat, TimesPerWeek);
 
+    /// <summary>
+    /// Counted ("2000 ml a day") rather than ticked (spec 24, step C). Off for every habit that
+    /// existed before: a habit is counted only when its owner says so here.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsYesNo))]
+    private bool _isCounted;
+
+    public bool IsYesNo => !IsCounted;
+
+    /// <summary>The three fields of a counted habit, as typed: read as numbers when the habit is saved.</summary>
+    [ObservableProperty]
+    private string _dailyGoalText = string.Empty;
+
+    [ObservableProperty]
+    private string _unit = string.Empty;
+
+    [ObservableProperty]
+    private string _stepText = "1";
+
     [ObservableProperty]
     private bool _reminderEnabled;
 
@@ -112,6 +132,15 @@ public partial class HabitEditorViewModel : BaseViewModel
         IsDaily = !IsTimesPerWeek && !IsSpecificDays;
         if (def.Target?.TimesPerWeek is >= 1 and <= 7) TimesPerWeek = def.Target.TimesPerWeek;
 
+        var measure = HabitCounting.Usable(def.Measure);
+        IsCounted = measure != null;
+        if (measure != null)
+        {
+            DailyGoalText = HabitCounting.Format(measure.DailyGoal);
+            Unit = measure.Unit;
+            StepText = HabitCounting.Format(measure.Step);
+        }
+
         ReminderEnabled = def.ReminderTime.HasValue;
         if (def.ReminderTime.HasValue) ReminderTime = def.ReminderTime.Value;
 
@@ -137,6 +166,12 @@ public partial class HabitEditorViewModel : BaseViewModel
         IsSpecificDays = specific;
         IsTimesPerWeek = weekly;
     }
+
+    [RelayCommand]
+    private void SetYesNo() => IsCounted = false;
+
+    [RelayCommand]
+    private void SetCounted() => IsCounted = true;
 
     [RelayCommand]
     private void IncrementTimes()
@@ -194,6 +229,24 @@ public partial class HabitEditorViewModel : BaseViewModel
             schedule.Kind = RecurrenceKind.Daily;
         }
 
+        HabitMeasure? measure = null;
+        if (IsCounted)
+        {
+            if (!HabitCounting.TryParse(DailyGoalText, out var goal) || goal <= 0)
+            {
+                ValidationMessage = AppResources.HabitEditorGoalRequired;
+                return;
+            }
+
+            if (!HabitCounting.TryParse(StepText, out var step) || step <= 0)
+            {
+                ValidationMessage = AppResources.HabitEditorStepRequired;
+                return;
+            }
+
+            measure = new HabitMeasure { Unit = (Unit ?? string.Empty).Trim(), DailyGoal = goal, Step = step };
+        }
+
         TimeSpan? reminder = ReminderEnabled ? ReminderTime : null;
         Guid savedId;
 
@@ -210,6 +263,7 @@ public partial class HabitEditorViewModel : BaseViewModel
             def.ResourceKey = string.Empty; // an edited name overrides any built-in localization key
             def.Schedule = schedule;
             def.Target = target;
+            def.Measure = measure;
             def.ReminderTime = reminder;
             if (!await WriteGate.TryAsync(() => _habitService.UpdateHabitDefinitionAsync(def))) return;
             savedId = def.Id;
@@ -221,6 +275,7 @@ public partial class HabitEditorViewModel : BaseViewModel
                 Name = name,
                 Schedule = schedule,
                 Target = target,
+                Measure = measure,
                 ReminderTime = reminder,
                 CreatedAt = DateTime.Today
             };

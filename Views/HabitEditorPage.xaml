@@ -41,6 +41,106 @@
                            BackgroundColor="Transparent" />
                 </Border>
 
+                <!-- How the habit is counted (spec 24, step C): a tick, or an amount with a daily goal -->
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{localization:Translate Key=HabitKindLabel}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextTransform="Uppercase" TextColor="{DynamicResource Theme_Sage}" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <ContentView Grid.Column="0" behaviors:PressFeedback.IsEnabled="True">
+                            <ContentView.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SetYesNoCommand}" />
+                            </ContentView.GestureRecognizers>
+                            <Border Padding="4,10" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                    Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsYesNo}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Sage}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Sage}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="{localization:Translate Key=HabitKindYesNo}" HorizontalOptions="Center" HorizontalTextAlignment="Center" FontSize="13" FontAttributes="Bold" LineBreakMode="TailTruncation">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsYesNo}" Value="True">
+                                            <Setter Property="TextColor" Value="{DynamicResource Theme_Snow}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsYesNo}" Value="False">
+                                            <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+                        </ContentView>
+
+                        <ContentView Grid.Column="1" behaviors:PressFeedback.IsEnabled="True">
+                            <ContentView.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SetCountedCommand}" />
+                            </ContentView.GestureRecognizers>
+                            <Border Padding="4,10" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                    Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsCounted}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Sage}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Sage}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="{localization:Translate Key=HabitKindCounted}" HorizontalOptions="Center" HorizontalTextAlignment="Center" FontSize="13" FontAttributes="Bold" LineBreakMode="TailTruncation">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsCounted}" Value="True">
+                                            <Setter Property="TextColor" Value="{DynamicResource Theme_Snow}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsCounted}" Value="False">
+                                            <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+                        </ContentView>
+                    </Grid>
+
+                    <!-- The fields of a counted habit. The unit has the row to itself: its hint is three words long. -->
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding IsCounted}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{localization:Translate Key=HabitUnitLabel}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <Border StrokeThickness="1" Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                    BackgroundColor="{DynamicResource Theme_Snow_Black}"
+                                    StrokeShape="RoundRectangle 16" Padding="16,4">
+                                <Entry Text="{Binding Unit}"
+                                       MaxLength="12"
+                                       Placeholder="{localization:Translate Key=HabitUnitPlaceholder}"
+                                       PlaceholderColor="{DynamicResource Theme_Ocean_Dust}"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                       BackgroundColor="Transparent" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                            <Label Grid.Row="0" Grid.Column="0" Text="{localization:Translate Key=HabitGoalLabel}" FontSize="12" LineBreakMode="TailTruncation" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            <Label Grid.Row="0" Grid.Column="1" Text="{localization:Translate Key=HabitStepLabel}" FontSize="12" LineBreakMode="TailTruncation" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                            <Border Grid.Row="1" Grid.Column="0" StrokeThickness="1" Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                    BackgroundColor="{DynamicResource Theme_Snow_Black}"
+                                    StrokeShape="RoundRectangle 16" Padding="16,4">
+                                <Entry Text="{Binding DailyGoalText}"
+                                       Keyboard="Numeric"
+                                       MaxLength="9"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                       BackgroundColor="Transparent" />
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" StrokeThickness="1" Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                    BackgroundColor="{DynamicResource Theme_Snow_Black}"
+                                    StrokeShape="RoundRectangle 16" Padding="16,4">
+                                <Entry Text="{Binding StepText}"
+                                       Keyboard="Numeric"
+                                       MaxLength="9"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                       BackgroundColor="Transparent" />
+                            </Border>
+                        </Grid>
+
+                        <Label Text="{localization:Translate Key=HabitCountedHint}" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
                 <!-- Schedule type -->
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{localization:Translate Key=HabitScheduleLabel}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextTransform="Uppercase" TextColor="{DynamicResource Theme_Sage}" />

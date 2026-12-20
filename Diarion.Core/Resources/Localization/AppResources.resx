@@ -1057,6 +1057,42 @@
   <data name="CyclePartsHowNoteFormat" xml:space="preserve">
     <value>How a cycle is divided. Period: the marked days. Before: the last {0} days before the next period began. The days in between are split in half into “after” and “middle”. The cycle still running is not counted. A dash means fewer than {1} days counted. This is a split by the calendar, not medical phases.</value>
   </data>
+  <data name="HabitKindLabel" xml:space="preserve">
+    <value>How to count</value>
+  </data>
+  <data name="HabitKindYesNo" xml:space="preserve">
+    <value>Yes / no</value>
+  </data>
+  <data name="HabitKindCounted" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="HabitGoalLabel" xml:space="preserve">
+    <value>Daily goal</value>
+  </data>
+  <data name="HabitUnitLabel" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="HabitUnitPlaceholder" xml:space="preserve">
+    <value>ml, pages, glasses</value>
+  </data>
+  <data name="HabitStepLabel" xml:space="preserve">
+    <value>The + button adds</value>
+  </data>
+  <data name="HabitCountedHint" xml:space="preserve">
+    <value>The day counts when the amount reaches the goal.</value>
+  </data>
+  <data name="HabitEditorGoalRequired" xml:space="preserve">
+    <value>Enter the daily goal: a number greater than zero.</value>
+  </data>
+  <data name="HabitEditorStepRequired" xml:space="preserve">
+    <value>Enter how much the + button adds: a number greater than zero.</value>
+  </data>
+  <data name="HabitAmountPromptFormat" xml:space="preserve">
+    <value>How much for this day? Goal: {0}.</value>
+  </data>
+  <data name="HabitAmountInvalid" xml:space="preserve">
+    <value>Enter a number, for example 250.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

@@ -38,11 +38,49 @@
                                                        DropCommand="{Binding HabitsSection.ReorderHabitsCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}"
                                                        DropCommandParameter="{Binding .}" />
                             </ContentView.GestureRecognizers>
-                            <Grid ColumnDefinitions="Auto, *, Auto, Auto" ColumnSpacing="8" MinimumHeightRequest="32">
-                                <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsCompleted}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
-                                <Label Grid.Column="1" Text="{Binding Name}" VerticalOptions="Center" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto" ColumnSpacing="8" MinimumHeightRequest="32">
+                                <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsCompleted}" IsVisible="{Binding IsYesNo}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
 
-                                <Grid behaviors:PressFeedback.IsEnabled="True" Grid.Column="2"
+                                <!-- A counted habit (spec 24, step C): the box is not ticked by hand, it shows that the
+                                     amount reached the goal. With a Command the box stops toggling itself, so a tap
+                                     asks for the amount instead, the same as a tap on the numbers under the name. -->
+                                <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsCompleted, Mode=OneWay}" IsVisible="{Binding IsMeasured}"
+                                                          Command="{Binding HabitsSection.EnterHabitAmountCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}"
+                                                          CommandParameter="{Binding .}"
+                                                          VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
+
+                                <!-- The name carries no gesture of its own: in edit mode the row is dragged by it. -->
+                                <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    <Label behaviors:PressFeedback.IsEnabled="True"
+                                           Text="{Binding ProgressText}"
+                                           IsVisible="{Binding IsMeasured}"
+                                           FontSize="11"
+                                           Padding="0,4,16,6"
+                                           HorizontalOptions="Start"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding HabitsSection.EnterHabitAmountCommand, Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, x:DataType=viewmodels:MainViewModel}" CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </VerticalStackLayout>
+
+                                <!-- "+250". Pressable and transparent; the outline is one layer down, because
+                                     PressFeedback writes the background of the element it sits on. -->
+                                <ContentView behaviors:PressFeedback.IsEnabled="True" Grid.Column="2"
+                                             IsVisible="{Binding IsMeasured}"
+                                             VerticalOptions="Center"
+                                             BackgroundColor="Transparent">
+                                    <ContentView.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding AddStepCommand}" />
+                                    </ContentView.GestureRecognizers>
+                                    <Border Padding="10,6" MinimumWidthRequest="44" StrokeThickness="1" StrokeShape="RoundRectangle 14"
+                                            Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                        <Label Text="{Binding StepText}" FontSize="12" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    </Border>
+                                </ContentView>
+
+                                <Grid behaviors:PressFeedback.IsEnabled="True" Grid.Column="3"
                                       WidthRequest="20" HeightRequest="20"
                                       VerticalOptions="Center"
                                       BackgroundColor="Transparent"
@@ -53,7 +91,7 @@
                                     <Label Text="✎" FontSize="13" InputTransparent="True" HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                                 </Grid>
 
-                                <Grid behaviors:PressFeedback.IsEnabled="True" Grid.Column="3"
+                                <Grid behaviors:PressFeedback.IsEnabled="True" Grid.Column="4"
                                       WidthRequest="20" HeightRequest="20"
                                       VerticalOptions="Center"
                                       BackgroundColor="Transparent"

@@ -547,13 +547,36 @@ public partial class MainViewModel : BaseViewModel
     {
         using var _ = StartupTrace.Measure("MainViewModel.LoadEntriesForDateAsync");
         var entry = await _diaryService.GetEntryForDateAsync(date.Date);
-        await _diaryHabitSyncService.SyncHabitsForEntryAsync(entry);
+        if (await _diaryHabitSyncService.SyncHabitsForEntryAsync(entry))
+        {
+            await KeepTheRecountAsync(entry);
+        }
+
         var library = await EnsurePromptLibraryAsync();
         _entryDay = date.Date;
         CurrentEntry = new DiaryEntryViewModel(entry, library)
         {
             IconSet = _moodIconSets.Current
         };
+    }
+
+    /// <summary>
+    /// The goal of a counted habit was edited after this day was counted, and the tick came out
+    /// different (spec 24, step C). Stored at once: statistics and the widgets read the stored
+    /// tick, and it must be the one this screen shows. Only a day that already carries an amount
+    /// gets here, so no empty day is written by being opened. A diary that takes no changes
+    /// keeps the old tick, and says nothing: nobody asked for a write.
+    /// </summary>
+    private async Task KeepTheRecountAsync(DiaryEntry entry)
+    {
+        try
+        {
+            await _diaryService.SaveEntryAsync(entry);
+        }
+        catch (ReadOnlyAccessException)
+        {
+            // Read-only: the screen shows the recount, the stored day stays as it was.
+        }
     }
 
     private async Task ReloadAfterRestoreAsync()

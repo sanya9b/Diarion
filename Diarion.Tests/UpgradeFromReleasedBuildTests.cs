@@ -116,6 +116,8 @@ public class UpgradeFromReleasedBuildTests : IDisposable
 
         await sync.SyncHabitsForEntryAsync(entry);
         entry.HabitsList.Should().NotBeEmpty();
+        entry.HabitsList.Should().OnlyContain(h => h.Measure == null && h.Amount == null,
+            "the habits of a released build stay yes/no: nobody made them counted (spec 24, step C)");
 
         var library = await prompts.GetLibraryAsync();
         library.Should().NotBeNull();

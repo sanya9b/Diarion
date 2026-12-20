@@ -9,6 +9,13 @@ public interface IDialogService
     Task<string> ShowPromptAsync(string title, string message, string accept = "OK", string cancel = "Cancel");
 
     /// <summary>
+    /// Asks for a number: the numeric keyboard, and the present value already in the field so that a
+    /// correction is a correction and not a retyping. Returns what was typed, as text (the caller knows
+    /// what a number is for it), or null when the user backed out — an empty field accepted is not that.
+    /// </summary>
+    Task<string?> ShowNumberPromptAsync(string title, string message, string initialValue, string accept = "OK", string cancel = "Cancel");
+
+    /// <summary>
     /// Asks the user to pick one of several actions. Returns the chosen label, or null if they backed out
     /// — which a two-button confirmation cannot express, and a destructive choice needs to be able to.
     /// </summary>

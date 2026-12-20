@@ -38,6 +38,17 @@ public class MauiDialogService : IDialogService
         return page is null ? Task.FromResult(string.Empty) : page.DisplayPromptAsync(title, message, accept, cancel);
     }
 
+    public async Task<string?> ShowNumberPromptAsync(string title, string message, string initialValue, string accept = "OK", string cancel = "Cancel")
+    {
+        var page = GetActivePage();
+        if (page is null) return null;
+
+        // The system prompt gives null for the cancel button and the typed text, empty included, for accept.
+        return await page.DisplayPromptAsync(
+            title, message, accept, cancel,
+            placeholder: null, maxLength: 9, keyboard: Keyboard.Numeric, initialValue: initialValue);
+    }
+
     public async Task<string?> ShowActionSheetAsync(string title, string cancel, params string[] options)
     {
         var page = GetActivePage();

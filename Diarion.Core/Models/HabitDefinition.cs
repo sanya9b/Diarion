@@ -29,6 +29,13 @@ public class HabitDefinition
     /// </summary>
     public CompletionTarget? Target { get; set; }
 
+    /// <summary>
+    /// Optional count ("2000 ml a day"). Null — every habit made before spec 24 — means a yes/no habit.
+    /// When set, the day's tick is put by the amount reaching <see cref="HabitMeasure.DailyGoal"/>;
+    /// everything that reads habits still reads that tick and nothing else.
+    /// </summary>
+    public HabitMeasure? Measure { get; set; }
+
     /// <summary>Optional daily reminder time-of-day. Null means no reminder.</summary>
     public TimeSpan? ReminderTime { get; set; }
 

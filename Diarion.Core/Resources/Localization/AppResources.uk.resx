@@ -1045,6 +1045,42 @@
   <data name="CyclePartsHowNoteFormat" xml:space="preserve">
     <value>Як поділено цикл. Місячні: відмічені дні. Перед: останні {0} дн. до початку наступних місячних. Дні між ними поділено навпіл на «після» й «середину». Цикл, що триває, не враховано. Риска означає, що днів у рахунку менше ніж {1}. Це поділ за календарем, а не медичні фази.</value>
   </data>
+  <data name="HabitKindLabel" xml:space="preserve">
+    <value>Як рахувати</value>
+  </data>
+  <data name="HabitKindYesNo" xml:space="preserve">
+    <value>Так / ні</value>
+  </data>
+  <data name="HabitKindCounted" xml:space="preserve">
+    <value>Кількість</value>
+  </data>
+  <data name="HabitGoalLabel" xml:space="preserve">
+    <value>Мета на день</value>
+  </data>
+  <data name="HabitUnitLabel" xml:space="preserve">
+    <value>Одиниця</value>
+  </data>
+  <data name="HabitUnitPlaceholder" xml:space="preserve">
+    <value>мл, сторінок, склянок</value>
+  </data>
+  <data name="HabitStepLabel" xml:space="preserve">
+    <value>Кнопка «+» додає</value>
+  </data>
+  <data name="HabitCountedHint" xml:space="preserve">
+    <value>День зараховано, коли кількість досягла мети.</value>
+  </data>
+  <data name="HabitEditorGoalRequired" xml:space="preserve">
+    <value>Вкажіть мету на день: число, більше за нуль.</value>
+  </data>
+  <data name="HabitEditorStepRequired" xml:space="preserve">
+    <value>Вкажіть, скільки додає кнопка «+»: число, більше за нуль.</value>
+  </data>
+  <data name="HabitAmountPromptFormat" xml:space="preserve">
+    <value>Скільки за цей день? Мета: {0}.</value>
+  </data>
+  <data name="HabitAmountInvalid" xml:space="preserve">
+    <value>Введіть число, наприклад 250.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>
