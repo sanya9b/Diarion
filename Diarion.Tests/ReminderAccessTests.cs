@@ -89,6 +89,33 @@ public class ReminderAccessCoordinatorTests
     }
 
     [Fact]
+    public async Task Going_read_only_cancels_the_reminder_of_the_next_period()
+    {
+        var coordinator = Create(new FixedEntitlementService(Subscribed));
+        await coordinator.StartAsync();
+
+        await coordinator.ApplyAsync(AccessState.ReadOnly);
+
+        _notifications.Verify(n => n.CancelCycleReminder(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Access_returning_places_the_reminder_of_the_next_period_again()
+    {
+        var cycle = new Mock<ICycleReminderService>();
+        cycle.Setup(c => c.RefreshAsync()).Returns(Task.CompletedTask);
+        var coordinator = new ReminderAccessCoordinator(
+            new FixedEntitlementService(AccessState.ReadOnly), _notifications.Object, _profiles.Object, _habits.Object, _store,
+            cycleReminders: cycle.Object);
+        await coordinator.StartAsync();
+        cycle.Verify(c => c.RefreshAsync(), Times.Never);
+
+        await coordinator.ApplyAsync(Subscribed);
+
+        cycle.Verify(c => c.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task Task_reminders_are_left_alone()
     {
         var coordinator = Create(new FixedEntitlementService(Subscribed));
@@ -228,6 +255,30 @@ public class AccessAwareNotificationServiceTests
 
         _inner.Verify(n => n.ScheduleWorkoutReminders("Time to work out", "Today by the plan", moments), Times.Once);
         _inner.Verify(n => n.CancelWorkoutReminders(), Times.Never);
+    }
+
+    [Fact]
+    public void Read_only_places_no_cycle_reminder_and_takes_away_the_one_there()
+    {
+        var service = Create();
+
+        service.ScheduleCycleReminder("From the calendar", "Expected in 2 days.", DateTime.Today.AddDays(3));
+
+        _inner.Verify(n => n.ScheduleCycleReminder(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>()), Times.Never);
+        _inner.Verify(n => n.CancelCycleReminder(), Times.Once);
+    }
+
+    [Fact]
+    public void Writable_passes_the_cycle_reminder_through()
+    {
+        _entitlements.Set(AccessState.LegacyUntil(DateTime.MaxValue));
+        var service = Create();
+        var moment = DateTime.Today.AddDays(3).AddHours(9);
+
+        service.ScheduleCycleReminder("From the calendar", "Expected in 2 days.", moment);
+
+        _inner.Verify(n => n.ScheduleCycleReminder("From the calendar", "Expected in 2 days.", moment), Times.Once);
+        _inner.Verify(n => n.CancelCycleReminder(), Times.Never);
     }
 
     [Fact]

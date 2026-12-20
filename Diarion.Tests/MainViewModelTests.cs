@@ -395,6 +395,100 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task LoadEntries_OnTodayWithAPeriodDueSoon_GivesTheEntryTheWordsWithoutSavingIt()
+    {
+        // The health block shows the line from a week before the expected day (spec 24, A1). It is
+        // counted, not typed, and is no part of the entry: showing it must not write an untouched day.
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { Gender = GenderType.Female, IsMenstrualTrackingEnabled = true, BirthDate = new DateTime(1990, 1, 1) });
+        _cycleLogServiceMock
+            .Setup(s => s.GetMarkedDatesAsync())
+            .ReturnsAsync(new List<DateTime> { DateTime.Today.AddDays(-25) });
+
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        viewModel.CurrentEntry!.CycleOutlook.Should().Be(
+            string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                Diarion.Resources.Localization.AppResources.CycleOutlookInDaysFormat, 3));
+        viewModel.CurrentEntry.HasCycleOutlook.Should().BeTrue();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task LoadEntries_OnPause_GivesTheEntryNeitherTheDayNorTheWords()
+    {
+        // The pause (spec 24, A2): three days before the expected day the block would say "in ~3 days"
+        // over "cycle day 26"; on pause it says neither, and the drop button stays.
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile
+            {
+                Gender = GenderType.Female,
+                IsMenstrualTrackingEnabled = true,
+                BirthDate = new DateTime(1990, 1, 1),
+                CyclePausedSince = DateTime.Today.AddDays(-1)
+            });
+        _cycleLogServiceMock
+            .Setup(s => s.GetMarkedDatesAsync())
+            .ReturnsAsync(new List<DateTime> { DateTime.Today.AddDays(-25) });
+
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        viewModel.CycleStatusSection.IsVisible.Should().BeTrue();
+        viewModel.CurrentEntry!.HasCycleOutlook.Should().BeFalse();
+        viewModel.CurrentEntry.HasCycleDay.Should().BeFalse();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RefreshCycleDay_AfterRecordingTheExpectedPeriod_TakesTheWordsAway()
+    {
+        // "Expected today" is answered by recording it in the panel on this same screen; the line has
+        // to go at once, with no page to come back from, and still without writing the day.
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { Gender = GenderType.Female, IsMenstrualTrackingEnabled = true, BirthDate = new DateTime(1990, 1, 1) });
+        _cycleLogServiceMock
+            .Setup(s => s.GetMarkedDatesAsync())
+            .ReturnsAsync(new List<DateTime> { DateTime.Today.AddDays(-28) });
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        viewModel.CurrentEntry!.CycleOutlook.Should().Be(Diarion.Resources.Localization.AppResources.CycleOutlookToday);
+
+        _cycleLogServiceMock
+            .Setup(s => s.GetMarkedDatesAsync())
+            .ReturnsAsync(new List<DateTime> { DateTime.Today.AddDays(-28), DateTime.Today });
+        await viewModel.RefreshCycleDayAsync();
+        await viewModel.FlushAutoSaveAsync();
+
+        viewModel.CurrentEntry.HasCycleOutlook.Should().BeFalse();
+        viewModel.CurrentEntry.CycleDay.Should().Be("1");
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task LoadEntries_WithCycleTrackingOff_SaysNothingAboutTheNextPeriod()
+    {
+        // The same history, tracking off: neither the number nor the words may reach the entry.
+        _cycleLogServiceMock
+            .Setup(s => s.GetMarkedDatesAsync())
+            .ReturnsAsync(new List<DateTime> { DateTime.Today.AddDays(-25) });
+
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.CurrentEntry!.HasCycleOutlook.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task LoadEntries_DrawsTheFacesInTheSetChosenInSettings()
     {
         _moodIconSetsMock.Setup(s => s.Current).Returns(MoodIconSet.Plants);

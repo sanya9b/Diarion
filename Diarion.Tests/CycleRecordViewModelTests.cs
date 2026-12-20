@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
+using Diarion.Messages;
 using Diarion.Models;
 using Diarion.Services;
 using Diarion.ViewModels;
@@ -136,6 +138,37 @@ public class CycleRecordViewModelTests
         vm.Days.Should().Be(2);
     }
 
+    /// <summary>
+    /// The last-day field is a date picker whose minimum is the first day; like the real one, the stand-in
+    /// here moves a date that is before its minimum up to it, and keeps what it then shows.
+    /// </summary>
+    [Theory]
+    [InlineData(-25)]
+    [InlineData(-3)]
+    public async Task MovingTheFirstDay_LeavesTheLastDayFieldShowingTheLastDay(int firstDayFromToday)
+    {
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+        vm.Start = DateTime.Today.AddDays(-10);
+        var minimum = vm.Start;
+        var shown = vm.End;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.Start))
+            {
+                minimum = vm.Start;
+                if (shown < minimum) shown = minimum;
+            }
+
+            if (e.PropertyName == nameof(vm.End)) shown = vm.End < minimum ? minimum : vm.End;
+        };
+
+        vm.Start = DateTime.Today.AddDays(firstDayFromToday);
+
+        shown.Should().Be(vm.End, "the field must show the day that will be saved");
+        vm.Days.Should().BeInRange(1, 5);
+    }
+
     [Fact]
     public async Task AFirstDayAfterTheChosenLastDay_PullsTheLastDayForward()
     {
@@ -222,5 +255,120 @@ public class CycleRecordViewModelTests
 
         CycleViewModel.FormatRange(day, day).Should().Be(day.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture));
         CycleViewModel.FormatRange(day, day.AddDays(4)).Should().Contain("–");
+    }
+
+    // --- Pause (spec 24, A2) ---
+
+    private UserProfile PausedProfile(int sinceDaysAgo)
+    {
+        var profile = new UserProfile
+        {
+            Gender = GenderType.Female,
+            IsMenstrualTrackingEnabled = true,
+            PeriodLength = 5,
+            CyclePausedSince = DateTime.Today.AddDays(-sinceDaysAgo)
+        };
+        _profileService.Setup(s => s.GetUserProfileAsync()).ReturnsAsync(profile);
+        _profileService.Setup(s => s.SaveUserProfileAsync(It.IsAny<UserProfile>())).Returns(Task.CompletedTask);
+        return profile;
+    }
+
+    [Fact]
+    public async Task Save_OfANewPeriodOnTheDayOfThePause_EndsThePauseToo()
+    {
+        // Switched the pause on, and the period came the same day.
+        var profile = PausedProfile(sinceDaysAgo: 0);
+        MarkedDates(DateTime.Today.AddDays(-40));
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+        _cycleLogService.Setup(s => s.AddEpisodeAsync(It.IsAny<DateTime>(), It.IsAny<int>()))
+            .Returns(Task.CompletedTask)
+            .Callback(() => MarkedDates(DateTime.Today.AddDays(-40), DateTime.Today));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        profile.IsCyclePaused.Should().BeFalse();
+        _profileService.Verify(s => s.SaveUserProfileAsync(profile), Times.Once);
+    }
+
+    [Fact]
+    public async Task Save_OfAPeriodFromBeforeThePause_LeavesThePause()
+    {
+        // History being filled in: a period of two months ago, recorded while on pause.
+        var profile = PausedProfile(sinceDaysAgo: 10);
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+        vm.Start = DateTime.Today.AddDays(-60);
+        _cycleLogService.Setup(s => s.AddEpisodeAsync(It.IsAny<DateTime>(), It.IsAny<int>()))
+            .Returns(Task.CompletedTask)
+            .Callback(() => MarkedDates(Enumerable.Range(0, 5).Select(i => DateTime.Today.AddDays(-60 + i)).ToArray()));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        profile.IsCyclePaused.Should().BeTrue();
+        _profileService.Verify(s => s.SaveUserProfileAsync(It.IsAny<UserProfile>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Save_OfAPeriodThatBeganAfterThePause_EndsThePause_BeforeTheScreensRepaint()
+    {
+        var profile = PausedProfile(sinceDaysAgo: 90);
+        MarkedDates(DateTime.Today.AddDays(-120));
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+        vm.Start = DateTime.Today.AddDays(-1);
+        vm.End = DateTime.Today;
+
+        // What the log holds once the two days are written: an old period and the new one.
+        _cycleLogService.Setup(s => s.AddEpisodeAsync(It.IsAny<DateTime>(), It.IsAny<int>()))
+            .Returns(Task.CompletedTask)
+            .Callback(() => MarkedDates(DateTime.Today.AddDays(-120), DateTime.Today.AddDays(-1), DateTime.Today));
+
+        var recipient = new object();
+        DateTime? pausedWhenTold = DateTime.MinValue;
+        WeakReferenceMessenger.Default.Register<CycleLogChangedMessage>(
+            recipient, (_, _) => pausedWhenTold = profile.CyclePausedSince);
+        try
+        {
+            await vm.SaveCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(recipient);
+        }
+
+        profile.IsCyclePaused.Should().BeFalse();
+        _profileService.Verify(s => s.SaveUserProfileAsync(profile), Times.Once);
+        pausedWhenTold.Should().BeNull("the day screen and the calendar read the profile when they hear of the change");
+    }
+
+    [Fact]
+    public async Task Save_OfMoreDaysOfThePeriodShePausedIn_LeavesThePause()
+    {
+        // Paused two days ago, on the second day of a period; today she adds its fourth day.
+        var profile = PausedProfile(sinceDaysAgo: 2);
+        MarkedDates(DateTime.Today.AddDays(-3), DateTime.Today.AddDays(-2), DateTime.Today.AddDays(-1));
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+        _cycleLogService.Setup(s => s.AddEpisodeAsync(It.IsAny<DateTime>(), It.IsAny<int>()))
+            .Returns(Task.CompletedTask)
+            .Callback(() => MarkedDates(
+                DateTime.Today.AddDays(-3), DateTime.Today.AddDays(-2), DateTime.Today.AddDays(-1), DateTime.Today));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        profile.IsCyclePaused.Should().BeTrue();
+        _profileService.Verify(s => s.SaveUserProfileAsync(It.IsAny<UserProfile>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Save_WithoutAPause_DoesNotWriteTheProfile()
+    {
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _profileService.Verify(s => s.SaveUserProfileAsync(It.IsAny<UserProfile>()), Times.Never);
     }
 }

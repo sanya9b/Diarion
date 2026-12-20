@@ -257,7 +257,19 @@ public partial class MainViewModel : BaseViewModel
 
         // The user may have moved to another day while the count ran; that day has its own.
         if (!ReferenceEquals(CurrentEntry, entry)) return;
-        entry.CycleDay = CycleStatusSection.IsVisible ? CycleStatusSection.CycleDay : string.Empty;
+        GiveTheEntryItsCycleLines(entry);
+    }
+
+    /// <summary>
+    /// Hands the entry what the health block shows about the cycle: the day number and, on today, the
+    /// words about the next period. Cleared, not left alone, when tracking is off: a day that no longer
+    /// counts must not keep showing what it was given.
+    /// </summary>
+    private void GiveTheEntryItsCycleLines(DiaryEntryViewModel entry)
+    {
+        var tracked = CycleStatusSection.IsVisible;
+        entry.CycleDay = tracked ? CycleStatusSection.CycleDay : string.Empty;
+        entry.CycleOutlook = tracked ? CycleStatusSection.Outlook : string.Empty;
     }
 
     [RelayCommand]
@@ -364,6 +376,10 @@ public partial class MainViewModel : BaseViewModel
         // by holding IsBusy). It is written with the entry whenever the user does change something.
         nameof(DiaryEntryViewModel.CycleDay),
         nameof(DiaryEntryViewModel.HasCycleDay),
+
+        // The words about the next period (spec 24): counted the same way and not stored at all.
+        nameof(DiaryEntryViewModel.CycleOutlook),
+        nameof(DiaryEntryViewModel.HasCycleOutlook),
         nameof(HourMoodViewModel.IsSelected),
 
         // The mood row's own state (spec 18): which face is lit, what the caption says, whether a
@@ -502,9 +518,7 @@ public partial class MainViewModel : BaseViewModel
 
             if (CurrentEntry != null)
             {
-                // Cleared, not left alone, when tracking is off: the health block renders this number,
-                // and a day that no longer counts must not keep showing the one it was given.
-                CurrentEntry.CycleDay = CycleStatusSection.IsVisible ? CycleStatusSection.CycleDay : string.Empty;
+                GiveTheEntryItsCycleLines(CurrentEntry);
             }
 
             // The day's workouts are their own records, not a part of the entry; the block reads

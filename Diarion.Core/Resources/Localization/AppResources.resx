@@ -952,6 +952,63 @@
   <data name="CycleLateFormat" xml:space="preserve">
     <value>Expected {0} days ago</value>
   </data>
+  <data name="CycleOutlookInDaysFormat" xml:space="preserve">
+    <value>Period in ~{0} days</value>
+  </data>
+  <data name="CycleOutlookTomorrow" xml:space="preserve">
+    <value>Period expected tomorrow</value>
+  </data>
+  <data name="CycleOutlookToday" xml:space="preserve">
+    <value>Period expected today</value>
+  </data>
+  <data name="CycleOutlookYesterday" xml:space="preserve">
+    <value>Period was expected yesterday</value>
+  </data>
+  <data name="CycleOutlookLateFormat" xml:space="preserve">
+    <value>Period was expected {0} days ago</value>
+  </data>
+  <data name="CyclePauseLabel" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="CyclePauseNote" xml:space="preserve">
+    <value>The forecast and the cycle day are not shown, and everything you recorded stays. The pause ends by itself when you record a new period.</value>
+  </data>
+  <data name="CyclePausedSinceFormat" xml:space="preserve">
+    <value>Paused since {0}</value>
+  </data>
+  <data name="CyclePausedForecastNote" xml:space="preserve">
+    <value>There is no forecast during a pause. It comes back when you record a new period or switch the pause off in Settings.</value>
+  </data>
+  <data name="CycleReminderLabel" xml:space="preserve">
+    <value>Remind me before a period</value>
+  </data>
+  <data name="CycleReminderNote" xml:space="preserve">
+    <value>One notification at 9:00 a few days before the expected day. On the lock screen it does not mention periods.</value>
+  </data>
+  <data name="CycleReminderDaysBeforeLabel" xml:space="preserve">
+    <value>Days before</value>
+  </data>
+  <data name="CycleReminderTitle" xml:space="preserve">
+    <value>A reminder from your calendar</value>
+  </data>
+  <data name="CycleReminderBodyDaysFormat" xml:space="preserve">
+    <value>Expected in {0} days.</value>
+  </data>
+  <data name="CycleReminderBodyTomorrow" xml:space="preserve">
+    <value>Expected tomorrow.</value>
+  </data>
+  <data name="OnboardingModuleCycleTitle" xml:space="preserve">
+    <value>Cycle calendar</value>
+  </data>
+  <data name="OnboardingModuleCycleDescription" xml:space="preserve">
+    <value>Periods, the day's symptoms and a forecast of the next one</value>
+  </data>
+  <data name="OnboardingCycleBirthDateWhy" xml:space="preserve">
+    <value>The calendar is available from age 14, so it needs your date of birth. The date stays on the phone.</value>
+  </data>
+  <data name="OnboardingCycleWithoutDateNote" xml:space="preserve">
+    <value>Without a date the calendar stays off. You can switch it on in Settings.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

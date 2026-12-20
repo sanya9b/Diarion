@@ -91,6 +91,25 @@ public static class CycleForecastCalculator
         };
     }
 
+    /// <summary>
+    /// The first day of the period that a recording began, or null when the recorded days only went on
+    /// with a period that was on record already. Asked when a pause may have to end (spec 24, A2): one
+    /// more day of the period she paused in is not a new period.
+    /// </summary>
+    /// <param name="markedBefore">The period days on record before the recording.</param>
+    /// <param name="markedAfter">The period days on record after it.</param>
+    /// <param name="recordedDay">Any day of the range just recorded.</param>
+    public static DateTime? PeriodBegunBy(
+        IReadOnlyList<DateTime>? markedBefore, IReadOnlyList<DateTime>? markedAfter, DateTime recordedDay)
+    {
+        var day = recordedDay.Date;
+        var episode = BuildHistory(markedAfter).Episodes.FirstOrDefault(e => day >= e.Start && day <= e.End);
+        if (episode is null) return null;
+
+        var wasOnRecord = markedBefore?.Any(d => d.Date >= episode.Start && d.Date <= episode.End) == true;
+        return wasOnRecord ? null : episode.Start;
+    }
+
     public static CycleForecast Describe(CycleHistory? history, UserProfile? profile, DateTime date, DateTime today)
     {
         var day = date.Date;
@@ -104,8 +123,8 @@ public static class CycleForecastCalculator
         var lastStart = history.Episodes[^1].Start;
         forecast.LastEpisodeStart = lastStart;
 
-        // Counted from the last episode start and never wrapped: a cycle that has run long should say so.
-        forecast.CycleDay = day >= lastStart ? (day - lastStart).Days + 1 : 0;
+        // Never wrapped: a cycle that has run long should say so.
+        forecast.CycleDay = CycleDayOf(history, day);
 
         var (mean, uncertainty, basis, sd) = Resolve(history, profile);
         forecast.Basis = basis;
@@ -113,6 +132,18 @@ public static class CycleForecastCalculator
         forecast.UncertaintyDays = uncertainty;
         forecast.RecordedCycleCount = history.UsableIntervals.Count;
         forecast.IsHighVariability = basis == CycleForecastBasis.Averaged && sd >= HighVariabilitySdDays;
+
+        // On pause (spec 24, A2) the recorded days above still stand, and everything below — the next
+        // start, the days late, the predicted days — is left unsaid. Decided here and not by each
+        // reader, so that the day screen, the calendar, the cycle page and whatever reads the forecast
+        // next all go quiet together. The cycle day stops at the day of the pause: after it the count
+        // is of nothing, before it it is history.
+        if (profile?.CyclePausedSince is DateTime pausedSince)
+        {
+            forecast.IsPaused = true;
+            if (day >= pausedSince.Date) forecast.CycleDay = 0;
+            return forecast;
+        }
 
         var predictedStart = lastStart.AddDays((int)Math.Round(mean, MidpointRounding.AwayFromZero));
         forecast.PredictedNextStart = predictedStart;
@@ -135,6 +166,22 @@ public static class CycleForecastCalculator
             day <= ovulation.AddDays(FertileWindowAfterOvulationDays);
 
         return forecast;
+    }
+
+    /// <summary>
+    /// The cycle a day belongs to began with the last period that started on or before it. Counting every
+    /// day from the latest period instead gave zero for each day before it: record a new period, and
+    /// every earlier day of the diary read "cycle day 0".
+    /// </summary>
+    private static int CycleDayOf(CycleHistory history, DateTime day)
+    {
+        for (var i = history.Episodes.Count - 1; i >= 0; i--)
+        {
+            var start = history.Episodes[i].Start;
+            if (start <= day) return (day - start).Days + 1;
+        }
+
+        return 0;
     }
 
     private static (double Mean, int Uncertainty, CycleForecastBasis Basis, double Sd) Resolve(

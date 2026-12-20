@@ -940,6 +940,63 @@
   <data name="CycleLateFormat" xml:space="preserve">
     <value>Очікувались {0} дн. тому</value>
   </data>
+  <data name="CycleOutlookInDaysFormat" xml:space="preserve">
+    <value>Місячні через ~{0} дн.</value>
+  </data>
+  <data name="CycleOutlookTomorrow" xml:space="preserve">
+    <value>Місячні очікуються завтра</value>
+  </data>
+  <data name="CycleOutlookToday" xml:space="preserve">
+    <value>Місячні очікуються сьогодні</value>
+  </data>
+  <data name="CycleOutlookYesterday" xml:space="preserve">
+    <value>Місячні очікувались учора</value>
+  </data>
+  <data name="CycleOutlookLateFormat" xml:space="preserve">
+    <value>Місячні очікувались {0} дн. тому</value>
+  </data>
+  <data name="CyclePauseLabel" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="CyclePauseNote" xml:space="preserve">
+    <value>Прогноз і день циклу не показуються, записане лишається. Пауза зніметься сама, коли ви запишете нові місячні.</value>
+  </data>
+  <data name="CyclePausedSinceFormat" xml:space="preserve">
+    <value>На паузі з {0}</value>
+  </data>
+  <data name="CyclePausedForecastNote" xml:space="preserve">
+    <value>Під час паузи прогнозу немає. Він повернеться, коли ви запишете нові місячні або знімете паузу в налаштуваннях.</value>
+  </data>
+  <data name="CycleReminderLabel" xml:space="preserve">
+    <value>Нагадати перед місячними</value>
+  </data>
+  <data name="CycleReminderNote" xml:space="preserve">
+    <value>Одне сповіщення о 9:00 за кілька днів до очікуваного дня. На заблокованому екрані воно не називає місячних.</value>
+  </data>
+  <data name="CycleReminderDaysBeforeLabel" xml:space="preserve">
+    <value>За скільки днів</value>
+  </data>
+  <data name="CycleReminderTitle" xml:space="preserve">
+    <value>Нагадування з календаря</value>
+  </data>
+  <data name="CycleReminderBodyDaysFormat" xml:space="preserve">
+    <value>Очікується через {0} дн.</value>
+  </data>
+  <data name="CycleReminderBodyTomorrow" xml:space="preserve">
+    <value>Очікується завтра.</value>
+  </data>
+  <data name="OnboardingModuleCycleTitle" xml:space="preserve">
+    <value>Календар циклу</value>
+  </data>
+  <data name="OnboardingModuleCycleDescription" xml:space="preserve">
+    <value>Місячні, симптоми дня й прогноз наступних</value>
+  </data>
+  <data name="OnboardingCycleBirthDateWhy" xml:space="preserve">
+    <value>Календар доступний з 14 років, тому потрібна дата народження. Вона лишається на телефоні.</value>
+  </data>
+  <data name="OnboardingCycleWithoutDateNote" xml:space="preserve">
+    <value>Без дати календар лишиться вимкненим. Увімкнути його можна в налаштуваннях.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>

@@ -586,6 +586,17 @@ public partial class DiaryEntryViewModel : ObservableObject
 
     public bool HasCycleDay => !string.IsNullOrWhiteSpace(CycleDay);
 
+    /// <summary>
+    /// The next period in words ("in ~3 days", "expected today"), written by the day screen like
+    /// <see cref="CycleDay"/> but never stored: it is true of today only and goes stale by tomorrow.
+    /// Empty most of the month, which is what <see cref="HasCycleOutlook"/> hides the line by.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCycleOutlook))]
+    private string _cycleOutlook = string.Empty;
+
+    public bool HasCycleOutlook => !string.IsNullOrEmpty(CycleOutlook);
+
     [ObservableProperty]
     private int _healthStatus;
 

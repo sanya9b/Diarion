@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -34,6 +35,8 @@ public partial class CycleRecordViewModel : ObservableObject
     // The last day follows the first until the user moves it; after that it is theirs.
     private bool _endChosen;
     private bool _settingEnd;
+
+    private static readonly PropertyChangedEventArgs EndChangedArgs = new(nameof(End));
 
     public CycleRecordViewModel(ICycleLogService cycleLogService, IProfileService profileService)
     {
@@ -101,6 +104,19 @@ public partial class CycleRecordViewModel : ObservableObject
     }
 
     /// <summary>
+    /// The last day is said once more after the first. On screen it is a picker whose minimum is the first
+    /// day, and a picker keeps its date inside its range by moving it. The last day is set while the first
+    /// is changing, so the view heard it before the new first day: with the first day moved back, the
+    /// picker still held the old minimum, showed that instead and went on showing it over a range that was
+    /// right underneath ("25 Nov – 20 Dec, 5 days", saved as 25–29 Nov).
+    /// </summary>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(Start)) base.OnPropertyChanged(EndChangedArgs);
+    }
+
+    /// <summary>
     /// The drop button: opens the bubble — the dates on today, the symptoms on <paramref name="day"/>, the
     /// day the home screen shows (today when not given) — or puts it away if it is out.
     /// </summary>
@@ -163,12 +179,38 @@ public partial class CycleRecordViewModel : ObservableObject
     {
         if (!CanSave) return;
 
+        // Read before the write: whether these days begin a period or go on with one is seen only
+        // against what was on record.
+        var recordedBefore = await _cycleLogService.GetMarkedDatesAsync();
+
         if (!await WriteGate.TryAsync(() => _cycleLogService.AddEpisodeAsync(Start.Date, Days))) return;
+
+        // Before the broadcast: the screens that repaint on it read the profile for the pause.
+        await EndThePauseIfAPeriodBeganAsync(recordedBefore);
 
         // Recording one period moves every later prediction, so the calendar and the day screen repaint.
         WeakReferenceMessenger.Default.Send(new CycleLogChangedMessage(DateTime.Today));
         await RefreshLastRecordedAsync();
         IsOpen = false;
+    }
+
+    /// <summary>
+    /// A new period recorded on the day of the pause or later ends the pause (spec 24, A2): this panel is
+    /// the one place periods are recorded, so it is the one place that has to look. The rule itself is
+    /// the profile's, <see cref="UserProfile.EndCyclePauseIfPeriodBegan"/>.
+    /// </summary>
+    private async Task EndThePauseIfAPeriodBeganAsync(System.Collections.Generic.IReadOnlyList<DateTime>? recordedBefore)
+    {
+        var profile = await _profileService.GetUserProfileAsync();
+        if (profile is not { IsCyclePaused: true }) return;
+
+        var begun = CycleForecastCalculator.PeriodBegunBy(
+            recordedBefore, await _cycleLogService.GetMarkedDatesAsync(), Start);
+
+        if (begun is DateTime periodStart && profile.EndCyclePauseIfPeriodBegan(periodStart))
+        {
+            await _profileService.SaveUserProfileAsync(profile);
+        }
     }
 
     /// <summary>

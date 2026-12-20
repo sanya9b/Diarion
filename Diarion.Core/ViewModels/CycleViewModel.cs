@@ -194,6 +194,16 @@ public partial class CycleViewModel : BaseViewModel
             return;
         }
 
+        if (forecast.IsPaused && _profile.CyclePausedSince is DateTime pausedSince)
+        {
+            // On pause the card says so where the day and the date would stand; the history below stays.
+            CycleDayText = string.Format(AppResources.CyclePausedSinceFormat, FormatPauseDay(pausedSince, DateTime.Today));
+            NextPeriodText = string.Empty;
+            BasisText = AppResources.CyclePausedForecastNote;
+            VariabilityNote = string.Empty;
+            return;
+        }
+
         CycleDayText = string.Format(AppResources.CycleDayFormat, forecast.CycleDay);
 
         NextPeriodText = forecast.DaysLate > 0
@@ -212,6 +222,13 @@ public partial class CycleViewModel : BaseViewModel
 
         VariabilityNote = forecast.IsHighVariability ? AppResources.CycleHighVariabilityNote : string.Empty;
     }
+
+    /// <summary>
+    /// "20 грудня" / "20 December", with the year once the pause has run into another one. The day stands
+    /// before the month so that Ukrainian gives the month in the case "since ..." needs.
+    /// </summary>
+    public static string FormatPauseDay(DateTime since, DateTime today) =>
+        since.ToString(since.Year == today.Year ? "d MMMM" : "d MMMM yyyy", CultureInfo.CurrentCulture);
 
     private static string BuildNextPeriodText(CycleForecast forecast)
     {

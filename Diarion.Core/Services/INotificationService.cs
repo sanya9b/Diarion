@@ -49,5 +49,13 @@ public interface INotificationService
     void ScheduleWorkoutReminders(string title, string text, IReadOnlyList<DateTime> moments);
     void CancelWorkoutReminders();
 
+    /// <summary>
+    /// The one reminder that a period is expected in a few days (spec 24, A3). Placed for a single
+    /// moment and not as a repeat: the expected day moves with every period recorded. Replaces the
+    /// one placed before.
+    /// </summary>
+    void ScheduleCycleReminder(string title, string text, DateTime moment);
+    void CancelCycleReminder();
+
     Task<bool> RequestPermissionsAsync();
 }

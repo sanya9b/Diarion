@@ -11,6 +11,8 @@ public partial class UserProfile : ObservableObject
     public const int DefaultPeriodLength = 5;
     public const int DefaultStreakGraceDays = 1;
     public const int MaxStreakGraceDays = 3;
+    public const int DefaultCycleReminderDaysBefore = 2;
+    public const int MaxCycleReminderDaysBefore = 7;
 
     public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -78,6 +80,28 @@ public partial class UserProfile : ObservableObject
     [ObservableProperty] private int _cycleLength = DefaultCycleLength;
     [ObservableProperty] private int _periodLength = DefaultPeriodLength;
     [ObservableProperty] private DateTime? _lastPeriodStartDate;
+
+    /// <summary>
+    /// The day the person put the cycle on pause (spec 24, A2), date only; null is "not paused", which
+    /// is also what every profile written before the field existed reads as, so an update needs no
+    /// migration. On pause nothing is predicted and the cycle day is not counted
+    /// (<see cref="Services.CycleForecastCalculator.Describe"/>); the recorded days, the symptoms and
+    /// the statistics stay as they are. For the months without periods — a pregnancy, breastfeeding,
+    /// continuous contraception — when "expected N days ago" would otherwise grow without end and the
+    /// only way out was to switch the whole calendar off.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCyclePaused))]
+    private DateTime? _cyclePausedSince;
+
+    /// <summary>
+    /// One notification some days before the expected period (spec 24, A3). Off until asked for, which
+    /// is also what a profile written before the field existed reads as; the number of days has its
+    /// default in the initializer for the same reason. When it falls is counted by
+    /// <see cref="Services.CycleReminderPlanner"/>.
+    /// </summary>
+    [ObservableProperty] private bool _isCycleReminderEnabled;
+    [ObservableProperty] private int _cycleReminderDaysBefore = DefaultCycleReminderDaysBefore;
 
     // Безпека
     [ObservableProperty] private bool _isBiometricAuthEnabled;
@@ -210,6 +234,25 @@ public partial class UserProfile : ObservableObject
     /// <summary>The one flag every consumer should read — availability and the user's choice together.</summary>
     public bool IsCycleTrackingActive => IsCycleFeatureAvailable && IsMenstrualTrackingEnabled;
 
+    public bool IsCyclePaused => CyclePausedSince.HasValue;
+
+    /// <summary>
+    /// A newly recorded period that began on the day of the pause or later is what the pause was waiting
+    /// for, and ends it. One that began earlier does not: that is history being filled in. Whether the
+    /// recorded days began a period at all, or went on with one already on record, is the caller's to
+    /// find out (<see cref="Services.CycleForecastCalculator.PeriodBegunBy"/>): a pause that ended on
+    /// one more day of the period she paused in would bring the forecast back to someone who had just
+    /// asked it to be quiet.
+    /// </summary>
+    /// <returns>True when the pause ended, so the profile needs saving.</returns>
+    public bool EndCyclePauseIfPeriodBegan(DateTime periodStart)
+    {
+        if (CyclePausedSince is not DateTime since || periodStart.Date < since.Date) return false;
+
+        CyclePausedSince = null;
+        return true;
+    }
+
     /// <summary>The currency to display in: the chosen one, or what the device suggests.</summary>
     public string GetEffectiveCurrencyCode()
         => string.IsNullOrWhiteSpace(CurrencyCode)
@@ -238,6 +281,12 @@ public partial class UserProfile : ObservableObject
         var periodLength = PeriodLength > 0 ? PeriodLength : DefaultPeriodLength;
         return Math.Min(periodLength, cycleLength);
     }
+
+    /// <summary>How many days before the expected period the reminder comes: one to a week.</summary>
+    public int GetNormalizedCycleReminderDaysBefore()
+        => CycleReminderDaysBefore <= 0
+            ? DefaultCycleReminderDaysBefore
+            : Math.Min(CycleReminderDaysBefore, MaxCycleReminderDaysBefore);
 
     /// <summary>Missed days a streak may forgive; zero when the feature is off, so callers need no branch.</summary>
     public int GetEffectiveStreakGrace()
