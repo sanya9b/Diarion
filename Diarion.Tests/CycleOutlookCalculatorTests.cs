@@ -75,10 +75,37 @@ public class CycleOutlookCalculatorTests
     [Theory]
     [InlineData(29, 1)]
     [InlineData(40, 12)]
+    [InlineData(42, 14)]
     public void For_PastTheExpectedDay_CountsTheDaysLate(int startedDaysAgo, int expectedDaysLate)
     {
         CycleOutlookCalculator.For(ForecastWithLastPeriod(startedDaysAgo), Today)
             .Should().Be(new CycleOutlook(CycleOutlookKind.Late, expectedDaysLate));
+    }
+
+    [Theory]
+    [InlineData(43)]
+    [InlineData(120)]
+    public void For_MoreThanTwoWeeksLate_SaysNothing(int startedDaysAgo)
+    {
+        // Past two weeks it is a gap in the records or a time without periods; a count that grows on the
+        // home screen every day would be nagging. The cycle page still gives the number.
+        var forecast = ForecastWithLastPeriod(startedDaysAgo);
+
+        forecast.DaysLate.Should().BeGreaterThan(CycleOutlookCalculator.MaxLateDays);
+        CycleOutlookCalculator.For(forecast, Today).Should().Be(CycleOutlook.None);
+    }
+
+    [Fact]
+    public void For_OnPause_SaysNothing()
+    {
+        // Three days before the expected day, which without the pause is "in ~3 days".
+        var days = new List<DateTime> { Today.AddDays(-25) };
+        var history = CycleForecastCalculator.BuildHistory(days);
+        var paused = new UserProfile { CycleLength = 28, PeriodLength = 5, CyclePausedSince = Today.AddDays(-2) };
+
+        var forecast = CycleForecastCalculator.Describe(history, paused, Today, Today);
+
+        CycleOutlookCalculator.For(forecast, Today).Should().Be(CycleOutlook.None);
     }
 
     [Fact]

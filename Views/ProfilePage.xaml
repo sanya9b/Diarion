@@ -431,6 +431,15 @@
 
                                 <BoxView Style="{StaticResource RowLine}" />
 
+                                <!-- Pause (spec 24, A2): for the months without periods. Before it the only way
+                                     to stop "expected N days ago" from growing was the switch at the top, which
+                                     takes the whole calendar off the screens. -->
+                                <controls:SettingSwitchRow Title="{x:Static localization:AppResources.CyclePauseLabel}"
+                                                           Note="{x:Static localization:AppResources.CyclePauseNote}"
+                                                           IsToggled="{Binding IsCyclePaused}" />
+
+                                <BoxView Style="{StaticResource RowLine}" />
+
                                 <!-- Recording a period moved to the home screen, the "+ Місячні" chip in the health
                                      block (spec 18). What stays here is the page with the history and forecast: it
                                      is a handful of days a month, so it has no business occupying the daily screen,

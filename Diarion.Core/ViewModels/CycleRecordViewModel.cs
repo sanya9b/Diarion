@@ -179,12 +179,38 @@ public partial class CycleRecordViewModel : ObservableObject
     {
         if (!CanSave) return;
 
+        // Read before the write: whether these days begin a period or go on with one is seen only
+        // against what was on record.
+        var recordedBefore = await _cycleLogService.GetMarkedDatesAsync();
+
         if (!await WriteGate.TryAsync(() => _cycleLogService.AddEpisodeAsync(Start.Date, Days))) return;
+
+        // Before the broadcast: the screens that repaint on it read the profile for the pause.
+        await EndThePauseIfAPeriodBeganAsync(recordedBefore);
 
         // Recording one period moves every later prediction, so the calendar and the day screen repaint.
         WeakReferenceMessenger.Default.Send(new CycleLogChangedMessage(DateTime.Today));
         await RefreshLastRecordedAsync();
         IsOpen = false;
+    }
+
+    /// <summary>
+    /// A new period recorded on the day of the pause or later ends the pause (spec 24, A2): this panel is
+    /// the one place periods are recorded, so it is the one place that has to look. The rule itself is
+    /// the profile's, <see cref="UserProfile.EndCyclePauseIfPeriodBegan"/>.
+    /// </summary>
+    private async Task EndThePauseIfAPeriodBeganAsync(System.Collections.Generic.IReadOnlyList<DateTime>? recordedBefore)
+    {
+        var profile = await _profileService.GetUserProfileAsync();
+        if (profile is not { IsCyclePaused: true }) return;
+
+        var begun = CycleForecastCalculator.PeriodBegunBy(
+            recordedBefore, await _cycleLogService.GetMarkedDatesAsync(), Start);
+
+        if (begun is DateTime periodStart && profile.EndCyclePauseIfPeriodBegan(periodStart))
+        {
+            await _profileService.SaveUserProfileAsync(profile);
+        }
     }
 
     /// <summary>

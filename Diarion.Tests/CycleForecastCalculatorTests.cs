@@ -213,4 +213,117 @@ public class CycleForecastCalculatorTests
         CycleForecastCalculator.Describe(history, Profile(28), ovulation.AddDays(-8), Today)
             .IsFertileWindowEstimate.Should().BeFalse();
     }
+
+    // --- The cycle day of an earlier day ---
+
+    [Fact]
+    public void Describe_ADayBeforeTheLastPeriod_CountsFromThePeriodThatBeganItsCycle()
+    {
+        var history = CycleForecastCalculator.BuildHistory(Episodes(4, 40, 10));
+
+        CycleForecastCalculator.Describe(history, Profile(), Today.AddDays(-20), Today).CycleDay.Should().Be(21);
+        CycleForecastCalculator.Describe(history, Profile(), Today.AddDays(-11), Today).CycleDay.Should().Be(30);
+        CycleForecastCalculator.Describe(history, Profile(), Today.AddDays(-10), Today).CycleDay.Should().Be(1);
+        CycleForecastCalculator.Describe(history, Profile(), Today, Today).CycleDay.Should().Be(11);
+    }
+
+    [Fact]
+    public void Describe_ADayBeforeTheFirstPeriod_HasNoCycleDay()
+    {
+        var history = CycleForecastCalculator.BuildHistory(Episodes(4, 10));
+
+        CycleForecastCalculator.Describe(history, Profile(), Today.AddDays(-11), Today).CycleDay.Should().Be(0);
+    }
+
+    // --- Pause (spec 24, A2) ---
+
+    private static UserProfile Paused(int sinceDaysAgo, int cycleLength = 28) =>
+        new() { CycleLength = cycleLength, PeriodLength = 5, CyclePausedSince = Today.AddDays(-sinceDaysAgo) };
+
+    [Fact]
+    public void Describe_OnPause_PredictsNothing()
+    {
+        // Forty days since the last period: without the pause this is "expected 12 days ago".
+        var history = CycleForecastCalculator.BuildHistory(Episodes(4, 40));
+        CycleForecastCalculator.Describe(history, Profile(), Today, Today).DaysLate.Should().Be(12);
+
+        var forecast = CycleForecastCalculator.Describe(history, Paused(sinceDaysAgo: 5), Today, Today);
+
+        forecast.IsPaused.Should().BeTrue();
+        forecast.IsAvailable.Should().BeTrue("the history is still there");
+        forecast.PredictedNextStart.Should().BeNull();
+        forecast.DaysLate.Should().Be(0);
+    }
+
+    [Fact]
+    public void Describe_OnPause_MarksNoPredictedOrFertileDay()
+    {
+        var history = CycleForecastCalculator.BuildHistory(Episodes(4, 10));
+        var predictedStart = Today.AddDays(-10).AddDays(28);
+        var ovulation = predictedStart.AddDays(-14);
+        CycleForecastCalculator.Describe(history, Profile(), predictedStart.AddDays(1), Today).IsPredictedPeriodDay.Should().BeTrue();
+
+        CycleForecastCalculator.Describe(history, Paused(sinceDaysAgo: 1), predictedStart.AddDays(1), Today)
+            .IsPredictedPeriodDay.Should().BeFalse();
+        CycleForecastCalculator.Describe(history, Paused(sinceDaysAgo: 1), ovulation, Today)
+            .IsFertileWindowEstimate.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Describe_OnPause_TheCycleDayStopsAtTheDayOfThePause()
+    {
+        var history = CycleForecastCalculator.BuildHistory(Episodes(4, 40));
+        var paused = Paused(sinceDaysAgo: 5);
+
+        CycleForecastCalculator.Describe(history, paused, Today.AddDays(-6), Today).CycleDay.Should().Be(35, "before the pause it is history");
+        CycleForecastCalculator.Describe(history, paused, Today.AddDays(-5), Today).CycleDay.Should().Be(0);
+        CycleForecastCalculator.Describe(history, paused, Today, Today).CycleDay.Should().Be(0);
+    }
+
+    [Fact]
+    public void Describe_OnPause_ARecordedDayIsStillAPeriodDay()
+    {
+        var history = CycleForecastCalculator.BuildHistory(Episodes(4, 40));
+
+        CycleForecastCalculator.Describe(history, Paused(sinceDaysAgo: 5), Today.AddDays(-39), Today)
+            .IsPeriodDay.Should().BeTrue();
+    }
+
+    // --- Did a recording begin a period? ---
+
+    [Fact]
+    public void PeriodBegunBy_DaysWithNothingAroundThem_BeginAPeriod()
+    {
+        var before = Episodes(4, 60);
+        var after = before.Concat(new[] { Today.AddDays(-1), Today }).ToList();
+
+        CycleForecastCalculator.PeriodBegunBy(before, after, Today.AddDays(-1)).Should().Be(Today.AddDays(-1));
+    }
+
+    [Fact]
+    public void PeriodBegunBy_OneMoreDayOfAPeriodOnRecord_BeginsNothing()
+    {
+        var before = new List<DateTime> { Today.AddDays(-2), Today.AddDays(-1) };
+        var after = before.Concat(new[] { Today }).ToList();
+
+        CycleForecastCalculator.PeriodBegunBy(before, after, Today).Should().BeNull();
+    }
+
+    [Fact]
+    public void PeriodBegunBy_TheVeryFirstPeriod_BeginsOne()
+    {
+        var after = new List<DateTime> { Today };
+
+        CycleForecastCalculator.PeriodBegunBy(new List<DateTime>(), after, Today).Should().Be(Today);
+        CycleForecastCalculator.PeriodBegunBy(null, after, Today).Should().Be(Today);
+    }
+
+    [Fact]
+    public void PeriodBegunBy_ADayThatWasNotWritten_BeginsNothing()
+    {
+        // A day in the future is ignored by the log, so nothing of the range is on record afterwards.
+        var before = Episodes(4, 60);
+
+        CycleForecastCalculator.PeriodBegunBy(before, before, Today.AddDays(3)).Should().BeNull();
+    }
 }

@@ -967,6 +967,18 @@
   <data name="CycleOutlookLateFormat" xml:space="preserve">
     <value>Period was expected {0} days ago</value>
   </data>
+  <data name="CyclePauseLabel" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="CyclePauseNote" xml:space="preserve">
+    <value>The forecast and the cycle day are not shown, and everything you recorded stays. The pause ends by itself when you record a new period.</value>
+  </data>
+  <data name="CyclePausedSinceFormat" xml:space="preserve">
+    <value>Paused since {0}</value>
+  </data>
+  <data name="CyclePausedForecastNote" xml:space="preserve">
+    <value>There is no forecast during a pause. It comes back when you record a new period or switch the pause off in Settings.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

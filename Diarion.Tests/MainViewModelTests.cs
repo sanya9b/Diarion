@@ -419,6 +419,35 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task LoadEntries_OnPause_GivesTheEntryNeitherTheDayNorTheWords()
+    {
+        // The pause (spec 24, A2): three days before the expected day the block would say "in ~3 days"
+        // over "cycle day 26"; on pause it says neither, and the drop button stays.
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile
+            {
+                Gender = GenderType.Female,
+                IsMenstrualTrackingEnabled = true,
+                BirthDate = new DateTime(1990, 1, 1),
+                CyclePausedSince = DateTime.Today.AddDays(-1)
+            });
+        _cycleLogServiceMock
+            .Setup(s => s.GetMarkedDatesAsync())
+            .ReturnsAsync(new List<DateTime> { DateTime.Today.AddDays(-25) });
+
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        viewModel.CycleStatusSection.IsVisible.Should().BeTrue();
+        viewModel.CurrentEntry!.HasCycleOutlook.Should().BeFalse();
+        viewModel.CurrentEntry.HasCycleDay.Should().BeFalse();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
     public async Task RefreshCycleDay_AfterRecordingTheExpectedPeriod_TakesTheWordsAway()
     {
         // "Expected today" is answered by recording it in the panel on this same screen; the line has

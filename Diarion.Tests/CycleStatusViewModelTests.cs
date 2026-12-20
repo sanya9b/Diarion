@@ -103,6 +103,27 @@ public class CycleStatusViewModelTests
     }
 
     [Fact]
+    public async Task UpdateForDateAsync_OnADayBeforeTheLastPeriod_CountsFromThePeriodThatBeganItsCycle()
+    {
+        // Periods 40 and 10 days ago. Twenty days ago was day 21 of the cycle the older one began.
+        var viewModel = CreateViewModel(TrackingProfile(), 40, 10);
+
+        await viewModel.UpdateForDateAsync(DateTime.Today.AddDays(-20));
+
+        viewModel.CycleDay.Should().Be("21");
+    }
+
+    [Fact]
+    public async Task UpdateForDateAsync_OnADayBeforeAnythingWasRecorded_HasNoDayNumber()
+    {
+        var viewModel = CreateViewModel(TrackingProfile(), periodDaysAgo: 10);
+
+        await viewModel.UpdateForDateAsync(DateTime.Today.AddDays(-30));
+
+        viewModel.CycleDay.Should().BeEmpty("a zero is not a day of any cycle");
+    }
+
+    [Fact]
     public async Task UpdateForDateAsync_AfterTrackingIsSwitchedOff_TakesTheLineAway()
     {
         var profile = TrackingProfile();
@@ -125,6 +146,46 @@ public class CycleStatusViewModelTests
         await viewModel.UpdateForDateAsync(DateTime.Today);
 
         viewModel.IsVisible.Should().BeTrue();
+        viewModel.Outlook.Should().BeEmpty();
+    }
+
+    // --- Pause (spec 24, A2) ---
+
+    [Fact]
+    public async Task UpdateForDateAsync_OnPause_KeepsTheBlockAndSaysNeitherTheDayNorTheForecast()
+    {
+        // Three days before the expected day: without the pause the block says "in ~3 days" and "26".
+        var profile = TrackingProfile();
+        profile.CyclePausedSince = DateTime.Today.AddDays(-2);
+        var viewModel = CreateViewModel(profile, periodDaysAgo: 25);
+
+        await viewModel.UpdateForDateAsync(DateTime.Today);
+
+        viewModel.IsVisible.Should().BeTrue("the drop button stays: a period or a symptom can still be recorded");
+        viewModel.CycleDay.Should().BeEmpty();
+        viewModel.Outlook.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateForDateAsync_OnPause_ADayBeforeThePauseKeepsItsDayNumber()
+    {
+        var profile = TrackingProfile();
+        profile.CyclePausedSince = DateTime.Today.AddDays(-2);
+        var viewModel = CreateViewModel(profile, periodDaysAgo: 25);
+
+        await viewModel.UpdateForDateAsync(DateTime.Today.AddDays(-3));
+
+        viewModel.CycleDay.Should().Be("23");
+    }
+
+    [Fact]
+    public async Task UpdateForDateAsync_LateForMoreThanTwoWeeks_StopsCounting()
+    {
+        var viewModel = CreateViewModel(TrackingProfile(), periodDaysAgo: 60);
+
+        await viewModel.UpdateForDateAsync(DateTime.Today);
+
+        viewModel.CycleDay.Should().Be("61", "the cycle day never wraps");
         viewModel.Outlook.Should().BeEmpty();
     }
 }

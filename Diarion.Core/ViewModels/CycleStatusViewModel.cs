@@ -51,7 +51,10 @@ public partial class CycleStatusViewModel : BaseViewModel
         var history = CycleForecastCalculator.BuildHistory(await _cycleLogService.GetMarkedDatesAsync());
         var forecast = CycleForecastCalculator.Describe(history, profile, date.Date, today);
 
-        CycleDay = forecast.IsAvailable ? forecast.CycleDay.ToString(CultureInfo.CurrentCulture) : string.Empty;
+        // Zero is "no such day": before the first recorded period, and on pause.
+        CycleDay = forecast.IsAvailable && forecast.CycleDay > 0
+            ? forecast.CycleDay.ToString(CultureInfo.CurrentCulture)
+            : string.Empty;
 
         // The line is about now. On a past or a future day it would read as that day's news.
         Outlook = date.Date == today ? Describe(CycleOutlookCalculator.For(forecast, today)) : string.Empty;

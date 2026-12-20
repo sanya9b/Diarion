@@ -57,7 +57,10 @@ public class CycleForecast
 {
     public bool IsAvailable { get; set; }
 
-    /// <summary>Day of the current cycle, counted from the last episode start. Never wraps.</summary>
+    /// <summary>
+    /// Day of the cycle this day belongs to, counted from the period that began it. Never wraps. Zero is
+    /// "no such day": before the first recorded period, and from the day of a pause on.
+    /// </summary>
     public int CycleDay { get; set; }
 
     /// <summary>This exact day was logged by the user.</summary>
@@ -86,4 +89,10 @@ public class CycleForecast
     public int DaysLate { get; set; }
 
     public DateTime? LastEpisodeStart { get; set; }
+
+    /// <summary>
+    /// The person put the cycle on pause (spec 24, A2). Nothing here is then predicted — no next start,
+    /// no days late, no predicted days — while what was recorded is still reported as recorded.
+    /// </summary>
+    public bool IsPaused { get; set; }
 }

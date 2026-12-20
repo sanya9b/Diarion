@@ -955,6 +955,18 @@
   <data name="CycleOutlookLateFormat" xml:space="preserve">
     <value>Місячні очікувались {0} дн. тому</value>
   </data>
+  <data name="CyclePauseLabel" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="CyclePauseNote" xml:space="preserve">
+    <value>Прогноз і день циклу не показуються, записане лишається. Пауза зніметься сама, коли ви запишете нові місячні.</value>
+  </data>
+  <data name="CyclePausedSinceFormat" xml:space="preserve">
+    <value>На паузі з {0}</value>
+  </data>
+  <data name="CyclePausedForecastNote" xml:space="preserve">
+    <value>Під час паузи прогнозу немає. Він повернеться, коли ви запишете нові місячні або знімете паузу в налаштуваннях.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>

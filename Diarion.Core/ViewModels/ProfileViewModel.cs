@@ -59,6 +59,7 @@ public partial class ProfileViewModel : BaseViewModel
         [nameof(UserProfile.IsMenstrualTrackingEnabled)] = (shown, kept) => kept.IsMenstrualTrackingEnabled = shown.IsMenstrualTrackingEnabled,
         [nameof(UserProfile.CycleLength)] = (shown, kept) => kept.CycleLength = shown.CycleLength,
         [nameof(UserProfile.PeriodLength)] = (shown, kept) => kept.PeriodLength = shown.PeriodLength,
+        [nameof(UserProfile.CyclePausedSince)] = (shown, kept) => kept.CyclePausedSince = shown.CyclePausedSince,
 
         [nameof(UserProfile.IsMoodBlockVisible)] = (shown, kept) => kept.IsMoodBlockVisible = shown.IsMoodBlockVisible,
         [nameof(UserProfile.IsSleepBlockVisible)] = (shown, kept) => kept.IsSleepBlockVisible = shown.IsSleepBlockVisible,
@@ -119,10 +120,14 @@ public partial class ProfileViewModel : BaseViewModel
     {
         if (oldValue is not null) oldValue.PropertyChanged -= OnProfileFieldChanged;
         newValue.PropertyChanged += OnProfileFieldChanged;
+        OnPropertyChanged(nameof(IsCyclePaused));
     }
 
     private void OnProfileFieldChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        // Said whether or not it is a choice to write: the switch shows what the profile holds.
+        if (e.PropertyName == nameof(UserProfile.CyclePausedSince)) OnPropertyChanged(nameof(IsCyclePaused));
+
         if (_isTakingIn || e.PropertyName is null || !EditedFields.ContainsKey(e.PropertyName)) return;
 
         if (e.PropertyName == nameof(UserProfile.WidgetPrivacyLevel))
@@ -547,6 +552,21 @@ public partial class ProfileViewModel : BaseViewModel
         await _dialogService.ShowAlertAsync(AppResources.TourReplayLabel, AppResources.TourReplayMessage);
 
         await Tour.StartAsync(TourId.Settings);
+    }
+
+    /// <summary>
+    /// The pause switch of the cycle card (spec 24, A2). The switch is a yes or a no; what is kept is
+    /// the day it was switched on, since the cycle page names that day and a period that began after
+    /// it ends the pause.
+    /// </summary>
+    public bool IsCyclePaused
+    {
+        get => Profile.IsCyclePaused;
+        set
+        {
+            if (value == Profile.IsCyclePaused) return;
+            Profile.CyclePausedSince = value ? DateTime.Today : null;
+        }
     }
 
     [RelayCommand]

@@ -79,6 +79,19 @@ public partial class UserProfile : ObservableObject
     [ObservableProperty] private int _periodLength = DefaultPeriodLength;
     [ObservableProperty] private DateTime? _lastPeriodStartDate;
 
+    /// <summary>
+    /// The day the person put the cycle on pause (spec 24, A2), date only; null is "not paused", which
+    /// is also what every profile written before the field existed reads as, so an update needs no
+    /// migration. On pause nothing is predicted and the cycle day is not counted
+    /// (<see cref="Services.CycleForecastCalculator.Describe"/>); the recorded days, the symptoms and
+    /// the statistics stay as they are. For the months without periods — a pregnancy, breastfeeding,
+    /// continuous contraception — when "expected N days ago" would otherwise grow without end and the
+    /// only way out was to switch the whole calendar off.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCyclePaused))]
+    private DateTime? _cyclePausedSince;
+
     // Безпека
     [ObservableProperty] private bool _isBiometricAuthEnabled;
 
@@ -209,6 +222,25 @@ public partial class UserProfile : ObservableObject
 
     /// <summary>The one flag every consumer should read — availability and the user's choice together.</summary>
     public bool IsCycleTrackingActive => IsCycleFeatureAvailable && IsMenstrualTrackingEnabled;
+
+    public bool IsCyclePaused => CyclePausedSince.HasValue;
+
+    /// <summary>
+    /// A newly recorded period that began on the day of the pause or later is what the pause was waiting
+    /// for, and ends it. One that began earlier does not: that is history being filled in. Whether the
+    /// recorded days began a period at all, or went on with one already on record, is the caller's to
+    /// find out (<see cref="Services.CycleForecastCalculator.PeriodBegunBy"/>): a pause that ended on
+    /// one more day of the period she paused in would bring the forecast back to someone who had just
+    /// asked it to be quiet.
+    /// </summary>
+    /// <returns>True when the pause ended, so the profile needs saving.</returns>
+    public bool EndCyclePauseIfPeriodBegan(DateTime periodStart)
+    {
+        if (CyclePausedSince is not DateTime since || periodStart.Date < since.Date) return false;
+
+        CyclePausedSince = null;
+        return true;
+    }
 
     /// <summary>The currency to display in: the chosen one, or what the device suggests.</summary>
     public string GetEffectiveCurrencyCode()

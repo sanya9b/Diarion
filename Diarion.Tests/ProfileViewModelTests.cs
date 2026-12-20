@@ -134,6 +134,7 @@ public class ProfileViewModelTests
         nameof(UserProfile.Height) => 170,
         nameof(UserProfile.CycleLength) => 31,
         nameof(UserProfile.PeriodLength) => 6,
+        nameof(UserProfile.CyclePausedSince) => new DateTime(2026, 11, 3),
         nameof(UserProfile.CurrencyCode) => "EUR",
         nameof(UserProfile.DailyReminderTime) => new TimeSpan(7, 30, 0),
         nameof(UserProfile.StreakGraceDays) => 3,
@@ -142,6 +143,49 @@ public class ProfileViewModelTests
             ? !flag
             : throw new InvalidOperationException($"No test value for {name}: add one when the screen gains a field.")
     };
+
+    // ---- The pause of the cycle (spec 24, A2) ----
+
+    [Fact]
+    public async Task ThePauseSwitch_KeepsTheDayItWasSwitchedOn_AndForgetsItWhenSwitchedOff()
+    {
+        using var db = new DatabaseContext(useInMemory: true);
+        var profiles = new ProfileService(db);
+        var vm = Create(profiles);
+        await vm.LoadProfileAsync();
+        vm.IsCyclePaused.Should().BeFalse();
+
+        vm.IsCyclePaused = true;
+        await vm.WhenSavedAsync();
+
+        (await profiles.GetUserProfileAsync()).CyclePausedSince.Should().Be(DateTime.Today);
+
+        vm.IsCyclePaused = false;
+        await vm.WhenSavedAsync();
+
+        (await profiles.GetUserProfileAsync()).CyclePausedSince.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ThePauseSwitch_ShowsAPauseThatEndedElsewhere_WithoutWritingAnything()
+    {
+        // A period recorded on the home screen ended the pause; the settings screen comes back to it.
+        var profile = new UserProfile { CyclePausedSince = new DateTime(2026, 11, 3) };
+        var profiles = Holding(profile);
+        var vm = Create(profiles.Object);
+        await vm.LoadProfileAsync();
+        vm.IsCyclePaused.Should().BeTrue();
+        var told = new List<string?>();
+        vm.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        profiles.Setup(p => p.GetUserProfileAsync()).ReturnsAsync(new UserProfile());
+        await vm.LoadProfileAsync();
+        await vm.WhenSavedAsync();
+
+        vm.IsCyclePaused.Should().BeFalse();
+        told.Should().Contain(nameof(ProfileViewModel.IsCyclePaused), "the switch on screen has to move");
+        profiles.Verify(p => p.SaveUserProfileAsync(It.IsAny<UserProfile>()), Times.Never);
+    }
 
     [Fact]
     public async Task ChangesMadeWhileAWriteIsOnItsWay_GoOutTogetherInTheNext()

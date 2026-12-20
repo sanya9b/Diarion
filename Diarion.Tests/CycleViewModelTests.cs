@@ -142,4 +142,40 @@ public class CycleViewModelTests
         // The picker must not offer a start date that has not happened.
         CreateVm().MaximumDate.Should().Be(DateTime.Today);
     }
+
+    // --- Pause (spec 24, A2) ---
+
+    [Fact]
+    public async Task Load_OnPause_SaysSoInsteadOfTheForecast_AndKeepsTheHistory()
+    {
+        var since = DateTime.Today.AddDays(-3);
+        _profileService.Setup(s => s.GetUserProfileAsync()).ReturnsAsync(new UserProfile
+        {
+            Gender = GenderType.Female,
+            IsMenstrualTrackingEnabled = true,
+            BirthDate = new DateTime(1990, 1, 1),
+            CyclePausedSince = since
+        });
+        MarkedDates(Episodes(3, 68, 40));
+        var vm = CreateVm();
+
+        await vm.LoadAsync();
+
+        vm.HasData.Should().BeTrue();
+        vm.Episodes.Should().HaveCount(2, "what was recorded stays");
+        vm.CycleDayText.Should().Be(string.Format(AppResources.CyclePausedSinceFormat, CycleViewModel.FormatPauseDay(since, DateTime.Today)));
+        vm.HasForecast.Should().BeFalse("forty days in, it would otherwise say the period is late");
+        vm.BasisText.Should().Be(AppResources.CyclePausedForecastNote);
+        vm.IsFertileWindowEstimate.Should().BeFalse();
+    }
+
+    [Fact]
+    public void FormatPauseDay_NamesTheYearOnlyOnceItIsAnotherOne()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var since = new DateTime(2026, 12, 20);
+
+        CycleViewModel.FormatPauseDay(since, new DateTime(2026, 12, 31)).Should().Be(since.ToString("d MMMM", culture));
+        CycleViewModel.FormatPauseDay(since, new DateTime(2027, 3, 1)).Should().Be(since.ToString("d MMMM yyyy", culture));
+    }
 }
