@@ -16,6 +16,7 @@ public static class FactorNames
             CorrelationService.Factors.SleepQuality => AppResources.FactorSleepQuality,
             CorrelationService.Factors.CyclePeriodDay => AppResources.FactorCyclePeriodDay,
             CorrelationService.Factors.CycleSymptomLoad => AppResources.FactorCycleSymptoms,
+            CorrelationService.Factors.CyclePrePeriodDay => AppResources.FactorCyclePrePeriod,
             CorrelationService.Factors.HabitCompletion => AppResources.FactorHabitCompletion,
             CorrelationService.Factors.MealsLogged => AppResources.FactorMealsLogged,
             CorrelationService.Factors.TaskCompletion => AppResources.FactorTaskCompletion,

@@ -19,6 +19,13 @@ public class SleepBarChartItem
 {
     public string Label { get; set; } = string.Empty;
     public double Value { get; set; } // e.g. hours
+
+    /// <summary>
+    /// What to print over the bar instead of the bare number: a formatted amount, a percentage, or
+    /// a dash for "too little to say". Printed even over a bar of no height, so that a true zero
+    /// can be told from nothing recorded. Null leaves the chart to print the number as before.
+    /// </summary>
+    public string? ValueText { get; set; }
 }
 
 public class MoodCorrelationItem

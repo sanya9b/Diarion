@@ -39,6 +39,21 @@ public class SleepBarChart : ChartViewBase
         set => SetValue(BarColorProperty, value);
     }
 
+    public static readonly BindableProperty ShowAverageLineProperty =
+        BindableProperty.Create(nameof(ShowAverageLine), typeof(bool), typeof(SleepBarChart), true,
+            propertyChanged: OnVisualChanged);
+
+    /// <summary>
+    /// The dashed line at the mean of the bars. Right where the bars are days or cycles of one kind;
+    /// switched off where each bar is already a mean over a different number of days, since the mean
+    /// of such means is a number that describes nothing.
+    /// </summary>
+    public bool ShowAverageLine
+    {
+        get => (bool)GetValue(ShowAverageLineProperty);
+        set => SetValue(ShowAverageLineProperty, value);
+    }
+
     private const float MaxBarWidth = 24f;
 
     public override void Draw(ICanvas canvas, RectF dirtyRect)
@@ -72,7 +87,7 @@ public class SleepBarChart : ChartViewBase
 
         // Average reference line across the populated days.
         var populated = items.Where(i => i.Value > 0).ToList();
-        if (populated.Count > 1)
+        if (ShowAverageLine && populated.Count > 1)
         {
             double avg = populated.Average(i => i.Value);
             float avgY = baselineY - (float)(Math.Min(avg, max) / max * graphHeight);
@@ -104,15 +119,17 @@ public class SleepBarChart : ChartViewBase
                 canvas.FillRoundedRectangle(barLeft, barTop, barWidth, barHeight, 4, 4, 0, 0);
             }
 
-            // Value label above the cap.
-            if (showValues && item.Value > 0)
+            // Value label above the cap. An item that brings its own text has it printed even over
+            // a bar of no height: there a zero and "nothing to say" are told apart by the text alone.
+            var valueText = item.ValueText
+                ?? (item.Value > 0 ? item.Value.ToString("0.#", CultureInfo.CurrentCulture) : null);
+            if (showValues && valueText is not null)
             {
                 canvas.FontColor = TextColor;
                 canvas.Font = Microsoft.Maui.Graphics.Font.DefaultBold;
                 canvas.FontSize = 10;
                 var valueRect = new RectF(centerX - slot / 2f, barTop - topPad, slot, topPad);
-                canvas.DrawString(item.Value.ToString("0.#", CultureInfo.CurrentCulture), valueRect,
-                    HorizontalAlignment.Center, VerticalAlignment.Center);
+                canvas.DrawString(valueText, valueRect, HorizontalAlignment.Center, VerticalAlignment.Center);
             }
 
             // Day / group label below the baseline.

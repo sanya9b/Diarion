@@ -34,6 +34,10 @@ public class CorrelationService : ICorrelationService
         public const string SleepQuality = "SleepQuality";
         public const string CyclePeriodDay = "CyclePeriodDay";
         public const string CycleSymptomLoad = "CycleSymptomLoad";
+
+        /// <summary>Whether the day was one of the last days before a recorded period (spec 24, B).</summary>
+        public const string CyclePrePeriodDay = "CyclePrePeriodDay";
+
         public const string HabitCompletion = "HabitCompletion";
         public const string MealsLogged = "MealsLogged";
         public const string TaskCompletion = "TaskCompletion";
@@ -47,6 +51,13 @@ public class CorrelationService : ICorrelationService
 
         /// <summary>Steps of the day, as Apple Health counted them (spec 23, D7).</summary>
         public const string Steps = "Steps";
+
+        /// <summary>
+        /// Whether a factor is counted from the cycle record. Asked by what is built to leave the
+        /// device: with the cycle switched off there, a coefficient about it must stay home too.
+        /// </summary>
+        public static bool IsCycle(string? key) =>
+            key is CyclePeriodDay or CycleSymptomLoad or CyclePrePeriodDay;
     }
 
     private readonly IDiaryService _diaryService;
@@ -170,6 +181,21 @@ public class CorrelationService : ICorrelationService
         }
 
         return new CorrelationReadiness(best, MinSampleSize, bestKey);
+    }
+
+    public async Task<DailySeries> GetDailySeriesAsync(StatsRange range)
+    {
+        range = range.Normalized();
+
+        var (moodByDate, factors) = await BuildSeriesAsync(range, lagDays: 0);
+
+        var byKey = new Dictionary<string, IReadOnlyDictionary<DateTime, double>>();
+        foreach (var (key, values) in factors)
+        {
+            byKey[key] = values;
+        }
+
+        return new DailySeries(moodByDate, byKey);
     }
 
     public Task<IReadOnlyList<MoodCorrelation>> GetMoodCorrelationsAsync(StatsRange range, int lagDays = 0) =>
@@ -457,9 +483,10 @@ public class CorrelationService : ICorrelationService
     /// Cycle factors, or nothing at all when the feature is off — a correlation against a period the
     /// user is not tracking would be built from an all-zero series anyway.
     ///
-    /// Both series are keyed on every day in the window, not only on the days with a log row: a period
-    /// day is only meaningful against the days that were not one, and a dictionary of nothing but ones
-    /// has no variance for Pearson to work with.
+    /// The period-day and symptom series are keyed on every day in the window, not only on the days
+    /// with a log row: a period day is only meaningful against the days that were not one, and a
+    /// dictionary of nothing but ones has no variance for Pearson to work with. The days before a
+    /// period are a series of their own with a narrower rule, see <see cref="BuildPrePeriodSeries"/>.
     /// </summary>
     private async Task<List<(string Key, Dictionary<DateTime, double> Values)>> BuildCycleFactorsAsync(DateTime start, DateTime end)
     {
@@ -494,11 +521,52 @@ public class CorrelationService : ICorrelationService
             symptomLoad[d] = log?.Symptoms?.Count ?? 0;
         }
 
-        return new List<(string, Dictionary<DateTime, double>)>
+        var factors = new List<(string, Dictionary<DateTime, double>)>
         {
             (Factors.CyclePeriodDay, periodDay),
             (Factors.CycleSymptomLoad, symptomLoad),
         };
+
+        if (BuildPrePeriodSeries(logs, from, end) is { } prePeriod)
+        {
+            factors.Add((Factors.CyclePrePeriodDay, prePeriod));
+        }
+
+        return factors;
+    }
+
+    /// <summary>
+    /// "Was this one of the last days before a period" (spec 24, B): a yes or a no for every day of
+    /// the cycles recorded from start to start, as <see cref="CyclePartCalculator"/> cuts them.
+    ///
+    /// Read from the record and never from the forecast: a guessed period would test the app's guess
+    /// against her mood, not her cycle. So the days of the cycle still running are left out, since
+    /// which of them were the last five is known only once the next period is marked, and so is a
+    /// stretch with holes in the record. Unlike the period-day series above, an unmarked day here is
+    /// not a "no": it is a day nobody can place.
+    ///
+    /// Null when the window holds no such day of each kind. A series that is all "no" has nothing to
+    /// compare, and a hypothesis that cannot be tested should not be charged to the others in the
+    /// correction.
+    /// </summary>
+    private static Dictionary<DateTime, double>? BuildPrePeriodSeries(
+        IReadOnlyList<CycleLog> logs, DateTime from, DateTime end)
+    {
+        var marked = logs.Where(l => !l.IsSymptomOnly).Select(l => l.Date.Date).ToList();
+        var labelled = CyclePartCalculator.Label(CycleForecastCalculator.BuildHistory(marked));
+
+        var series = new Dictionary<DateTime, double>();
+        var before = 0;
+        foreach (var (day, part) in labelled.Days)
+        {
+            if (day < from.Date || day > end.Date) continue;
+
+            var isBefore = part == CyclePart.BeforePeriod;
+            series[day] = isBefore ? 1 : 0;
+            if (isBefore) before++;
+        }
+
+        return before > 0 && before < series.Count ? series : null;
     }
 
     private static double SleepHours(TimeSpan start, TimeSpan end)

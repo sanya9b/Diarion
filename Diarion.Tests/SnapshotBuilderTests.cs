@@ -180,6 +180,44 @@ public class SnapshotBuilderTests
     }
 
     [Fact]
+    public async Task What_was_counted_from_the_cycle_stays_home_with_it()
+    {
+        // Spec 24, D26: a coefficient named after her period says she keeps the calendar and how her
+        // mood goes with it. With the cycle switched off for this sending it must not go either.
+        _sameDay = new List<MoodCorrelation>
+        {
+            new() { FactorKey = CorrelationService.Factors.SleepDuration, Coefficient = 0.4, SampleSize = 20 },
+            new() { FactorKey = CorrelationService.Factors.CyclePeriodDay, Coefficient = -0.5, SampleSize = 20 },
+            new() { FactorKey = CorrelationService.Factors.CyclePrePeriodDay, Coefficient = -0.6, SampleSize = 20 }
+        };
+        _lagged = new List<MoodCorrelation>
+        {
+            new() { FactorKey = CorrelationService.Factors.CycleSymptomLoad, Coefficient = -0.3, SampleSize = 20, LagDays = 1 }
+        };
+        _energySameDay = new List<MoodCorrelation>
+        {
+            new() { FactorKey = CorrelationService.Factors.CyclePrePeriodDay, Axis = MoodAxis.Energy, Coefficient = -0.2, SampleSize = 20 },
+            new() { FactorKey = CorrelationService.Factors.Steps, Axis = MoodAxis.Energy, Coefficient = 0.2, SampleSize = 20 }
+        };
+
+        var without = await BuildAsync();
+
+        without.Correlations.Select(c => c.Factor).Should().Equal(CorrelationService.Factors.SleepDuration);
+        without.EnergyCorrelations.Select(c => c.Factor).Should().Equal(CorrelationService.Factors.Steps);
+
+        var with = await BuildAsync(new SnapshotOptions { IncludeCycle = true });
+
+        with.Correlations.Select(c => c.Factor).Should().BeEquivalentTo(new[]
+        {
+            CorrelationService.Factors.SleepDuration,
+            CorrelationService.Factors.CyclePeriodDay,
+            CorrelationService.Factors.CyclePrePeriodDay,
+            CorrelationService.Factors.CycleSymptomLoad
+        });
+        with.EnergyCorrelations.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task Cycle_days_outside_the_window_are_dropped()
     {
         _cycleLogs.Add(new CycleLog { Date = new DateTime(2026, 7, 30) });

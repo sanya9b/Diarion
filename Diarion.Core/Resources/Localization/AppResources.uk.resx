@@ -997,6 +997,54 @@
   <data name="OnboardingCycleWithoutDateNote" xml:space="preserve">
     <value>Без дати календар лишиться вимкненим. Увімкнути його можна в налаштуваннях.</value>
   </data>
+  <data name="FactorCyclePrePeriod" xml:space="preserve">
+    <value>Дні перед місячними</value>
+  </data>
+  <data name="CyclePartsTitle" xml:space="preserve">
+    <value>За частинами циклу</value>
+  </data>
+  <data name="CyclePartsMetricMood" xml:space="preserve">
+    <value>Настрій</value>
+  </data>
+  <data name="CyclePartsMetricSleep" xml:space="preserve">
+    <value>Сон</value>
+  </data>
+  <data name="CyclePartsMetricSpending" xml:space="preserve">
+    <value>Витрати</value>
+  </data>
+  <data name="CyclePartsMetricWorkouts" xml:space="preserve">
+    <value>Тренування</value>
+  </data>
+  <data name="CyclePartPeriod" xml:space="preserve">
+    <value>Місячні</value>
+  </data>
+  <data name="CyclePartAfter" xml:space="preserve">
+    <value>Після</value>
+  </data>
+  <data name="CyclePartMiddle" xml:space="preserve">
+    <value>Середина</value>
+  </data>
+  <data name="CyclePartBefore" xml:space="preserve">
+    <value>Перед</value>
+  </data>
+  <data name="CyclePartsCaptionMood" xml:space="preserve">
+    <value>Настрій у середньому, від 1 (дуже неприємно) до 5 (дуже приємно).</value>
+  </data>
+  <data name="CyclePartsCaptionSleep" xml:space="preserve">
+    <value>Сон у середньому, годин за ніч.</value>
+  </data>
+  <data name="CyclePartsCaptionSpending" xml:space="preserve">
+    <value>Витрати в середньому за день.</value>
+  </data>
+  <data name="CyclePartsCaptionWorkouts" xml:space="preserve">
+    <value>Частка днів із тренуванням.</value>
+  </data>
+  <data name="CyclePartsBasisFormat" xml:space="preserve">
+    <value>Днів у рахунку: місячні {0}, після {1}, середина {2}, перед {3}. Циклів, записаних від початку до початку: {4}.</value>
+  </data>
+  <data name="CyclePartsHowNoteFormat" xml:space="preserve">
+    <value>Як поділено цикл. Місячні: відмічені дні. Перед: останні {0} дн. до початку наступних місячних. Дні між ними поділено навпіл на «після» й «середину». Цикл, що триває, не враховано. Риска означає, що днів у рахунку менше ніж {1}. Це поділ за календарем, а не медичні фази.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>

@@ -24,8 +24,42 @@ public readonly record struct CorrelationReadiness(int PairedDays, int RequiredD
     public int DaysRemaining => Math.Max(0, RequiredDays - PairedDays);
 }
 
+/// <summary>
+/// The day-by-day numbers the correlations are counted on: the mood of every day that has one, and
+/// each factor's series under its key. Handed out so that a chart drawn from the days themselves
+/// (the parts of the cycle, spec 24 B) reads a day exactly as the hypotheses do.
+/// </summary>
+public sealed class DailySeries
+{
+    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<DateTime, double>> _factors;
+
+    public DailySeries(
+        IReadOnlyDictionary<DateTime, double> mood,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<DateTime, double>> factors)
+    {
+        Mood = mood;
+        _factors = factors;
+    }
+
+    /// <summary>How pleasant each day was, −2 to +2, for the days that have a mood.</summary>
+    public IReadOnlyDictionary<DateTime, double> Mood { get; }
+
+    /// <summary>
+    /// A factor's days by its key (<see cref="CorrelationService.Factors"/>), or null when the window
+    /// has no such series: the feature is off, or nothing was recorded.
+    /// </summary>
+    public IReadOnlyDictionary<DateTime, double>? Factor(string key) =>
+        _factors.TryGetValue(key, out var values) ? values : null;
+}
+
 public interface ICorrelationService
 {
+    /// <summary>
+    /// The days behind the correlations of <paramref name="range"/>, same day against same day (no
+    /// lag). Not for anything that leaves the device: ask <see cref="DiaryOnly"/> for that.
+    /// </summary>
+    Task<DailySeries> GetDailySeriesAsync(StatsRange range);
+
     /// <summary>
     /// Computes on-device correlations between daily factors and mood over <paramref name="range"/>.
     /// <paramref name="lagDays"/> shifts the factor earlier than the mood (e.g. 1 = yesterday's factor

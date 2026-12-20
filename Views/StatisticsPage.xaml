@@ -1235,6 +1235,74 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- By part of the cycle (spec 24, B): one number at a time, four bars. -->
+                <Border Style="{StaticResource StatCard}" IsVisible="{Binding CycleStats.HasParts}">
+                    <Border.Shadow>
+                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,6" Radius="12" Opacity="0.15" />
+                    </Border.Shadow>
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{x:Static localization:AppResources.CyclePartsTitle}" FontAttributes="Bold" FontSize="12" CharacterSpacing="1.5" TextColor="{DynamicResource Theme_Berry}" />
+
+                        <!-- The chip is transparent and the colour sits one layer down, as PressFeedback needs. -->
+                        <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center"
+                                    IsVisible="{Binding CycleStats.HasPartMetricChoice}"
+                                    BindableLayout.ItemsSource="{Binding CycleStats.PartMetrics}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="stats:CyclePartMetricItem">
+                                    <ContentView behaviors:PressFeedback.IsEnabled="True" Margin="0,0,6,6"
+                                                 SemanticProperties.Description="{Binding Name}">
+                                        <ContentView.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:StatisticsViewModel}}, Path=CycleStats.SelectPartMetricCommand}" CommandParameter="{Binding .}" />
+                                        </ContentView.GestureRecognizers>
+                                        <Border Padding="12,0" HeightRequest="32" StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 16" Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                                BackgroundColor="Transparent">
+                                            <Border.Triggers>
+                                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Berry}" />
+                                                    <Setter Property="Stroke" Value="{DynamicResource Theme_Berry}" />
+                                                </DataTrigger>
+                                            </Border.Triggers>
+                                            <Label Text="{Binding Name}" VerticalOptions="Center" HorizontalOptions="Center" FontSize="13" FontAttributes="Bold">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="{DynamicResource Theme_Snow}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="False">
+                                                        <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </Border>
+                                    </ContentView>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+
+                        <Label Text="{Binding CycleStats.PartCaption}"
+                               FontSize="13"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+                        <controls:SleepBarChart HeightRequest="150"
+                                                Items="{Binding CycleStats.PartChartData}"
+                                                MaxValue="{Binding CycleStats.PartChartMax}"
+                                                ShowAverageLine="False"
+                                                BarColor="{DynamicResource Theme_Berry}"
+                                                TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                                MutedColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                        <Label Text="{Binding CycleStats.PartBasisText}"
+                               FontSize="11"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding CycleStats.PartHowNote}"
+                               FontSize="11"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- Logged days heatmap -->
                 <Border Style="{StaticResource StatCard}" IsVisible="{Binding CycleStats.HasCalendar}">
                     <Border.Shadow>

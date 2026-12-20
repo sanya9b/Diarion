@@ -1009,6 +1009,54 @@
   <data name="OnboardingCycleWithoutDateNote" xml:space="preserve">
     <value>Without a date the calendar stays off. You can switch it on in Settings.</value>
   </data>
+  <data name="FactorCyclePrePeriod" xml:space="preserve">
+    <value>Days before a period</value>
+  </data>
+  <data name="CyclePartsTitle" xml:space="preserve">
+    <value>By part of the cycle</value>
+  </data>
+  <data name="CyclePartsMetricMood" xml:space="preserve">
+    <value>Mood</value>
+  </data>
+  <data name="CyclePartsMetricSleep" xml:space="preserve">
+    <value>Sleep</value>
+  </data>
+  <data name="CyclePartsMetricSpending" xml:space="preserve">
+    <value>Spending</value>
+  </data>
+  <data name="CyclePartsMetricWorkouts" xml:space="preserve">
+    <value>Workouts</value>
+  </data>
+  <data name="CyclePartPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="CyclePartAfter" xml:space="preserve">
+    <value>After</value>
+  </data>
+  <data name="CyclePartMiddle" xml:space="preserve">
+    <value>Middle</value>
+  </data>
+  <data name="CyclePartBefore" xml:space="preserve">
+    <value>Before</value>
+  </data>
+  <data name="CyclePartsCaptionMood" xml:space="preserve">
+    <value>Average mood, from 1 (very unpleasant) to 5 (very pleasant).</value>
+  </data>
+  <data name="CyclePartsCaptionSleep" xml:space="preserve">
+    <value>Average sleep, hours a night.</value>
+  </data>
+  <data name="CyclePartsCaptionSpending" xml:space="preserve">
+    <value>Average spending a day.</value>
+  </data>
+  <data name="CyclePartsCaptionWorkouts" xml:space="preserve">
+    <value>Share of days with a workout.</value>
+  </data>
+  <data name="CyclePartsBasisFormat" xml:space="preserve">
+    <value>Days counted: period {0}, after {1}, middle {2}, before {3}. Cycles recorded from start to start: {4}.</value>
+  </data>
+  <data name="CyclePartsHowNoteFormat" xml:space="preserve">
+    <value>How a cycle is divided. Period: the marked days. Before: the last {0} days before the next period began. The days in between are split in half into “after” and “middle”. The cycle still running is not counted. A dash means fewer than {1} days counted. This is a split by the calendar, not medical phases.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>
