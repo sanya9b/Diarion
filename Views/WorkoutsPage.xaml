@@ -646,6 +646,71 @@
                     </Border>
                 </ContentView>
 
+                <!-- The workouts by sets (spec 22, R19), a kind under its name: the bar and the dip
+                     bars. Cards like those of the circuits above, so that the leaf reads as one list
+                     of workouts; the line under the name says how these differ. A card leads to
+                     the screen of its workout. -->
+                <VerticalStackLayout Spacing="18" Margin="0,12,0,0"
+                                     IsVisible="{Binding WorkoutsBySets.HasSections, FallbackValue=False}"
+                                     BindableLayout.ItemsSource="{Binding WorkoutsBySets.Sections}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="workouts:SetWorkoutSection">
+                            <VerticalStackLayout Spacing="10">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Title}" Style="{StaticResource SectionHeader}"
+                                           SemanticProperties.HeadingLevel="Level2" />
+                                    <Label Text="{localization:Translate Key=WorkoutSetSectionNote}" FontSize="12"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                </VerticalStackLayout>
+                                <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding Cards}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="workouts:SetWorkoutCard">
+                                            <ContentView WidthRequest="{DynamicResource TileWidth}" Margin="0,0,0,12" behaviors:PressFeedback.IsEnabled="True"
+                                                         SemanticProperties.Description="{Binding Spoken}">
+                                                <ContentView.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.WorkoutsBySets.OpenCommand}" CommandParameter="{Binding .}" />
+                                                </ContentView.GestureRecognizers>
+                                                <Border Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 20"
+                                                        Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                                        BackgroundColor="{DynamicResource Theme_Snow_Black}">
+                                                    <Border.Shadow>
+                                                        <Shadow Brush="{DynamicResource Theme_Shadow}" Offset="0,4" Radius="10" Opacity="0.10" />
+                                                    </Border.Shadow>
+                                                    <VerticalStackLayout Spacing="6" InputTransparent="True">
+                                                        <Border Style="{StaticResource PictureTile}" HeightRequest="116" StrokeShape="RoundRectangle 14">
+                                                            <Grid>
+                                                                <Image Source="{Binding Picture}" Aspect="AspectFit" behaviors:PictureFade.IsEnabled="True" />
+                                                                <!-- Only Plus starts it (D14): the outlined plate of the cards above. -->
+                                                                <Border IsVisible="{Binding IsLocked}" HorizontalOptions="End" VerticalOptions="Start"
+                                                                        Margin="6" Padding="8,2" StrokeThickness="1" StrokeShape="RoundRectangle 10"
+                                                                        Stroke="{DynamicResource Theme_Midnight_Snow}"
+                                                                        BackgroundColor="{DynamicResource Theme_Snow_Black}">
+                                                                    <Label Text="{localization:Translate Key=WorkoutPlusBadge}" FontSize="10" FontAttributes="Bold"
+                                                                           TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
+                                                        <Label Text="{Binding Name}" FontSize="14" FontAttributes="Bold" MaxLines="2"
+                                                               LineBreakMode="TailTruncation" Margin="4,0"
+                                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                        <HorizontalStackLayout Spacing="5" Margin="4,0,4,2">
+                                                            <Label Text="{Binding LengthText}" FontSize="12" FontAttributes="Bold"
+                                                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                                            <Label Text="·" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                            <Label Text="{Binding ExercisesText}" FontSize="12"
+                                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                                        </HorizontalStackLayout>
+                                                    </VerticalStackLayout>
+                                                </Border>
+                                            </ContentView>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
                 <!-- The kinds of workouts still to come (owner, 2026-12-16: "скоро"): named and
                      dimmed, with nothing to press. No lock on them: the outlined plate already means
                      Plus, and these are not for sale, they are not made yet. The card is the surface

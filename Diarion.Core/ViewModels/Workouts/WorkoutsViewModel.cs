@@ -276,9 +276,11 @@ public partial class WorkoutsViewModel : BaseViewModel
         IExercisePictureStore pictures,
         TimeProvider time,
         WatchPoses? watchPoses = null,
-        ProgressionsViewModel? progressions = null)
+        ProgressionsViewModel? progressions = null,
+        SetWorkoutsViewModel? workoutsBySets = null)
     {
         Progressions = progressions;
+        WorkoutsBySets = workoutsBySets;
         _catalog = catalog;
         _builder = builder;
         _workouts = workouts;
@@ -302,10 +304,12 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         // What the workouts on offer need, and the kinds whose workouts are still to come: those
         // the catalogue names so, and one that has its exercises and its programs to a result
-        // already but no workout of this leaf yet.
+        // already but no workout of this leaf yet, neither a circuit nor one by sets.
         ProgramsKindName = WorkoutText.EquipmentName(catalog.Kinds.First(k => k.Available).Equipment);
         UpcomingKinds = catalog.Kinds
-            .Where(k => !k.Available || !catalog.FeaturedWorkouts.Any(workout => workout.Equipment == k.Equipment))
+            .Where(k => !k.Available
+                || (!catalog.FeaturedWorkouts.Any(workout => workout.Equipment == k.Equipment)
+                    && !(workoutsBySets?.Has(k.Equipment) ?? false)))
             .Select(k => new WorkoutUpcomingKind(WorkoutText.EquipmentName(k.Equipment), WorkoutText.EquipmentAbout(k.Equipment)))
             .ToList();
 
@@ -367,6 +371,12 @@ public partial class WorkoutsViewModel : BaseViewModel
 
     /// <summary>The fourth leaf: the programs to a result (R18). Null where nobody gave one (older tests).</summary>
     public ProgressionsViewModel? Progressions { get; }
+
+    /// <summary>
+    /// The workouts by sets (R19), under the workouts without equipment on the leaf of programs:
+    /// a section for every kind that has some. Null where nobody gave the screen any.
+    /// </summary>
+    public SetWorkoutsViewModel? WorkoutsBySets { get; }
 
     public bool IsProgressionsTab => Tab == WorkoutsTab.Progressions;
 
@@ -1332,6 +1342,7 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         IsBuilderLocked = _gate.IsPlusNeeded;
         Progressions?.ShowLocks();
+        WorkoutsBySets?.ShowLocks();
         BeginText = StartWords(OnList);
         TodayStartText = StartWords(_todayProgram);
     }
@@ -1432,6 +1443,9 @@ public partial class WorkoutsViewModel : BaseViewModel
         IsStretchOn = options.Stretch;
         StretchText = WorkoutText.ExerciseCount(rules.BlockMoves) + " · " + WorkoutText.Clock(rules.BlockSeconds);
 
+        // The workouts by sets follow the same answers, and their own level.
+        WorkoutsBySets?.Show(profile);
+
         ShowOnList();
         ShowToday();
         ShowLocks();
@@ -1517,6 +1531,7 @@ public partial class WorkoutsViewModel : BaseViewModel
     private void ShowPictures()
     {
         Progressions?.ShowPictures(id => _files.GetValueOrDefault(id));
+        WorkoutsBySets?.ShowPictures(id => _files.GetValueOrDefault(id));
 
         // A row whose picture is of another look loses it: the file is gone with that look.
         foreach (var row in Preview)

@@ -148,6 +148,7 @@ public class WorkoutDataTests : IDisposable
         var profile = new UserProfile();
 
         profile.WorkoutLevel.Should().Be(WorkoutLevel.Beginner);
+        profile.WorkoutBarLevel.Should().Be(WorkoutLevel.Beginner, "its forms need no pull-up yet");
         profile.WorkoutId.Should().BeNull("the screen shows its first workout until one is chosen");
         profile.IsWorkoutWarmupEnabled.Should().BeFalse();
         profile.IsWorkoutStretchEnabled.Should().BeFalse();
@@ -182,6 +183,7 @@ public class WorkoutDataTests : IDisposable
         profile.Name.Should().Be("Оля");
         profile.Should().BeEquivalentTo(new UserProfile(), options => options
             .Including(p => p.WorkoutLevel)
+            .Including(p => p.WorkoutBarLevel)
             .Including(p => p.IsWorkoutWarmupEnabled)
             .Including(p => p.IsWorkoutStretchEnabled)
             .Including(p => p.IsWorkoutVoiceEnabled)

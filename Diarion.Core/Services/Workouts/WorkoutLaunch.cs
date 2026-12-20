@@ -41,6 +41,15 @@ public static class WorkoutRoutes
     /// <summary>The id of the program (<see cref="ProgressionProgram.Id"/>) those two screens are of.</summary>
     public const string ProgramParameter = "ProgramId";
 
+    /// <summary>The screen of one workout by sets, before its start (R19).</summary>
+    public const string SetWorkout = "WorkoutSetWorkout";
+
+    /// <summary>A workout by sets under way: its sets one after another.</summary>
+    public const string SetWorkoutSession = "WorkoutSetWorkoutSession";
+
+    /// <summary>The id of the workout by sets (<see cref="Models.Workouts.SetWorkout.Id"/>) those two screens are of.</summary>
+    public const string SetWorkoutParameter = "SetWorkoutId";
+
     /// <summary>
     /// The <see cref="ProgressionDayResult"/> of a day just done, for the screen that asks how it
     /// went: handed over beside <see cref="SessionParameter"/>.

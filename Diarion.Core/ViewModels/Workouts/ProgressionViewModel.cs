@@ -338,6 +338,9 @@ public partial class ProgressionViewModel : BaseViewModel
             return;
         }
 
+        // Before anything is begun: someone who declines the notice has begun no program.
+        if (!await AgreedToTheHealthNoticeAsync()) return;
+
         if (!status.IsActive)
         {
             status = await _progressions.StartAsync(status.Program.Id, _time.GetLocalNow().Date);
@@ -347,6 +350,27 @@ public partial class ProgressionViewModel : BaseViewModel
         await _navigation.NavigateToAsync(
             WorkoutRoutes.ProgressionSession,
             new Dictionary<string, object> { [WorkoutRoutes.ProgramParameter] = status.Program.Id });
+    }
+
+    /// <summary>
+    /// The health notice of the module (D16), read once before the very first session, whichever
+    /// kind of workout that is: a day of a program can be the first as well as a circuit.
+    /// </summary>
+    private async Task<bool> AgreedToTheHealthNoticeAsync()
+    {
+        var profile = await _profiles.GetUserProfileAsync();
+        if (profile.WorkoutDisclaimerAcceptedAt is not null) return true;
+
+        var agreed = await _dialogs.ShowConfirmationAsync(
+            AppResources.WorkoutDisclaimerTitle,
+            AppResources.WorkoutDisclaimerText,
+            AppResources.WorkoutDisclaimerAccept,
+            AppResources.WorkoutDisclaimerCancel);
+        if (!agreed) return false;
+
+        profile.WorkoutDisclaimerAcceptedAt = _time.GetUtcNow().UtcDateTime;
+        await _profiles.SaveUserProfileAsync(profile);
+        return true;
     }
 
     /// <summary>Begins the program anew, from its test, when the person says so.</summary>

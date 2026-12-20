@@ -494,6 +494,41 @@ public class ProgressionViewModelsTests : IDisposable
     }
 
     [Fact]
+    public async Task TheVeryFirstSession_BeginsAfterTheHealthNotice_AskedOnce()
+    {
+        var page = await Page(ProgressionPrograms.PullUps);
+
+        await page.StartCommand.ExecuteAsync(null);
+
+        _dialogs.Verify(d => d.ShowConfirmationAsync(
+            AppResources.WorkoutDisclaimerTitle, AppResources.WorkoutDisclaimerText,
+            AppResources.WorkoutDisclaimerAccept, AppResources.WorkoutDisclaimerCancel), Times.Once);
+        (await _profiles.GetUserProfileAsync()).WorkoutDisclaimerAcceptedAt.Should().NotBeNull();
+        _navigation.Verify(n => n.NavigateToAsync(WorkoutRoutes.ProgressionSession, It.IsAny<IDictionary<string, object>>()), Times.Once);
+
+        // The second time nobody is asked, in this program or in another.
+        await page.StartCommand.ExecuteAsync(null);
+        await (await Page(ProgressionPrograms.Squats)).StartCommand.ExecuteAsync(null);
+        _dialogs.Verify(d => d.ShowConfirmationAsync(
+            AppResources.WorkoutDisclaimerTitle, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TheHealthNoticeDeclined_BeginsNoProgram()
+    {
+        _dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(false);
+        var page = await Page(ProgressionPrograms.PullUps);
+
+        await page.StartCommand.ExecuteAsync(null);
+
+        (await _profiles.GetUserProfileAsync()).WorkoutDisclaimerAcceptedAt.Should().BeNull();
+        (await _progressions.GetStatusAsync(ProgressionPrograms.PullUps))!.Run.Should().BeNull("declining leaves nothing begun");
+        page.IsActive.Should().BeFalse();
+        _navigation.Verify(n => n.NavigateToAsync(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>()), Times.Never);
+    }
+
+    [Fact]
     public async Task LeavingAndBeginningAnew_AskFirst()
     {
         await Tested(ProgressionPrograms.Abs, 25);
@@ -938,7 +973,7 @@ public class ProgressionViewModelsTests : IDisposable
         var day = await Day(ProgressionPrograms.Abs);
 
         await day.Closed;
-        day.Phase.Should().Be(ProgressionSessionPhase.Loading);
+        day.Phase.Should().Be(SetSessionPhase.Loading);
         _navigation.Verify(n => n.NavigateBackAsync(), Times.Once);
         _screen.Verify(s => s.KeepAwake(It.IsAny<bool>()), Times.Never);
         _timer.IsRunning.Should().BeFalse();

@@ -258,10 +258,11 @@ public class WorkoutService : IWorkoutService
                 LevelAdvice = WorkoutLevelAdvisor.Advise(
                     sessions,
                     level,
-                    // A day of a program to a result has its own numbers too: how it felt says
-                    // nothing about the pace of the circuits.
+                    // A day of a program to a result has its own numbers too, and a workout by
+                    // sets its own level: how either felt says nothing about the pace of the circuits.
                     session => _catalog.FindWorkout(session.WorkoutId) is { HasOwnDurations: true }
-                        || ProgressionSessions.ProgramIdOf(session.WorkoutId) is not null),
+                        || ProgressionSessions.ProgramIdOf(session.WorkoutId) is not null
+                        || SetWorkoutSessions.IsOne(session)),
                 ActivePlan = ActivePlan(standing.Plans)
             };
         });

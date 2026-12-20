@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  A day of a program to a result (spec 22, R18): its sets one after another.
+  A session of sets: a day of a program to a result (spec 22, R18) and a workout by sets (R19),
+  their sets one after another.
 
   The person keeps the pace, not the screen (the owner's choice, 2026-12-20): a set of repetitions
   shows its number and waits for "Done"; a rest counts down in a ring and can be skipped; the last
   set is "as many as you can", and the person says how many it was. A hold is kept by the clock:
   "Start", a few seconds to get into position, and the ring counts the hold. When the person asked
   for a warm-up, the day begins with the program's own: its moves one after another by the clock,
-  and a way past them.
+  and a way past them. A workout by sets that has a stretch ends with it the same way.
 
   Laid out like the session of a circuit, so that the two read as one module: the figure small on
   top, the name of the exercise, and one large thing in the middle. The ring is Sage for a rest
@@ -20,7 +21,7 @@
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
              xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
              x:Class="Diarion.Views.WorkoutProgressionSessionPage"
-             x:DataType="workouts:ProgressionSessionViewModel"
+             x:DataType="workouts:SetSessionViewModel"
              Shell.PresentationMode="ModalAnimated"
              HideSoftInputOnTapped="True"
              Title="{Binding Title}"
@@ -167,6 +168,9 @@
             <Button Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsWarmup}"
                     Text="{localization:Translate Key=WorkoutProgressionSkipWarmup}"
                     Command="{Binding SkipWarmupCommand}" />
+            <Button Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsStretch}"
+                    Text="{localization:Translate Key=WorkoutSetSkipStretch}"
+                    Command="{Binding SkipStretchCommand}" />
             <Button Style="{StaticResource PrimaryButton}" IsVisible="{Binding IsEnter}"
                     Text="{localization:Translate Key=WorkoutProgressionSave}"
                     Command="{Binding SaveEnteredCommand}" />

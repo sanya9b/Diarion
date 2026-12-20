@@ -1347,6 +1347,28 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task WithWorkoutsBySetsOfTheBar_TheBarIsNoLongerAmongTheKindsStillToCome()
+    {
+        var bySets = new SetWorkoutsViewModel(Catalog, WorkoutGuards.Open(), _navigation.Object);
+        var screen = new WorkoutsViewModel(
+            Catalog, new WorkoutTimelineBuilder(Catalog), _workouts, _profiles, _access.Object, WorkoutGuards.Open(),
+            _navigation.Object, _dialogs.Object, _pictures, _clock, workoutsBySets: bySets) { PictureStyle = "#E9E7E1/168" };
+
+        screen.WorkoutsBySets.Should().BeSameAs(bySets);
+        screen.UpcomingKinds.Select(k => k.Name).Should().Equal("Гантелі та штанга");
+        bySets.Sections.Single().Title.Should().Be("Турнік і бруси");
+
+        // The cards follow the profile with the screen: the level of the bar is read as the screen is.
+        var profile = await _profiles.GetUserProfileAsync();
+        profile.WorkoutBarLevel = WorkoutLevel.Intermediate;
+        await _profiles.SaveUserProfileAsync(profile);
+        await screen.LoadAsync();
+
+        bySets.Sections.Single().Cards[0].ExerciseId.Should().Be("pull-up");
+        bySets.Sections.Single().Cards[0].LengthText.Should().NotBeEmpty();
+    }
+
+    [Fact]
     public void ACatalogueWithNoKindsStillToCome_ShowsNoneOfThem()
     {
         var screen = Screen(WorkoutCatalogs.Parse(root =>

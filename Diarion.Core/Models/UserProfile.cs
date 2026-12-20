@@ -137,6 +137,14 @@ public partial class UserProfile : ObservableObject
     [ObservableProperty] private Workouts.WorkoutLevel _workoutLevel = Workouts.WorkoutLevel.Beginner;
 
     /// <summary>
+    /// The level of the workouts by sets on the bar and the dip bars (spec 22, R19; the owner,
+    /// 2026-12-20: a level of their own, which leaves the pace of the circuits alone). It gives
+    /// the numbers of a set and, for the beginner, the easier forms. Beginner until the person
+    /// says otherwise: its forms need no pull-up yet.
+    /// </summary>
+    [ObservableProperty] private Workouts.WorkoutLevel _workoutBarLevel = Workouts.WorkoutLevel.Beginner;
+
+    /// <summary>
     /// The workout last chosen on the module's screen (owner, 2026-12-08: more programs than the
     /// classic circuit). Null until the person picks one: the screen then shows its first.
     /// </summary>

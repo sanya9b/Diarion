@@ -4,14 +4,21 @@ using Diarion.ViewModels.Workouts;
 namespace Diarion.Views;
 
 /// <summary>
-/// A day of a program to a result (spec 22, R18). The page reads the day when it first appears
-/// and hands every way out to the view model, which knows whether there is anything to ask about.
+/// A session of sets: here a day of a program to a result (spec 22, R18). The page reads the
+/// session when it first appears and hands every way out to the view model, which knows whether
+/// there is anything to ask about.
 /// </summary>
 public partial class WorkoutProgressionSessionPage : ContentPage
 {
-    private readonly ProgressionSessionViewModel _viewModel;
+    private readonly SetSessionViewModel _viewModel;
 
     public WorkoutProgressionSessionPage(ProgressionSessionViewModel viewModel)
+        : this((SetSessionViewModel)viewModel)
+    {
+    }
+
+    /// <summary>The same page over any session of sets: what the sets are of is the view model's.</summary>
+    protected WorkoutProgressionSessionPage(SetSessionViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;

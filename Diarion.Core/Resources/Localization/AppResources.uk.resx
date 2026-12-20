@@ -4198,6 +4198,51 @@
   <data name="WorkoutProgressionSkipWarmup" xml:space="preserve">
     <value>Пропустити розминку</value>
   </data>
+  <data name="WorkoutSetStretchOf" xml:space="preserve">
+    <value>Розтяжка · {0} із {1}</value>
+  </data>
+  <data name="WorkoutSetSkipStretch" xml:space="preserve">
+    <value>Пропустити розтяжку</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarBasics" xml:space="preserve">
+    <value>Турнік і бруси: основа</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarPullCore" xml:space="preserve">
+    <value>Турнік: тяга і кор</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarPushCore" xml:space="preserve">
+    <value>Бруси: жим і кор</value>
+  </data>
+  <data name="WorkoutAboutBarBasics" xml:space="preserve">
+    <value>Тяга, жим, прес і хват: усього потроху</value>
+  </data>
+  <data name="WorkoutAboutBarPullCore" xml:space="preserve">
+    <value>Тяга двома способами, потім прес і вис</value>
+  </data>
+  <data name="WorkoutAboutBarPushCore" xml:space="preserve">
+    <value>Відтискання на брусах і від підлоги, потім прес і планка</value>
+  </data>
+  <data name="WorkoutSetStage" xml:space="preserve">
+    <value>Вправа {0} із {1} · підхід {2} із {3}</value>
+  </data>
+  <data name="WorkoutSetLength" xml:space="preserve">
+    <value>≈ {0} хв</value>
+  </data>
+  <data name="WorkoutSetRest" xml:space="preserve">
+    <value>Відпочинок: {0} с між підходами, {1} с між вправами</value>
+  </data>
+  <data name="WorkoutSetHow" xml:space="preserve">
+    <value>Кожна вправа у {0} підходи. Після підходу «Готово» і відлік відпочинку</value>
+  </data>
+  <data name="WorkoutSetLevelTitle" xml:space="preserve">
+    <value>Рівень для турніка й брусів</value>
+  </data>
+  <data name="WorkoutSetLevelNote" xml:space="preserve">
+    <value>Задає вправи й числа в цих комплексах. Темп кругових тренувань не змінює</value>
+  </data>
+  <data name="WorkoutSetSectionNote" xml:space="preserve">
+    <value>Підходи з відпочинком між ними: темп задаєте ви</value>
+  </data>
   <data name="WorkoutProgressionTestAfterShortfalls" xml:space="preserve">
     <value>Два дні поспіль вийшло менше, ніж у плані. Тест покаже, від чого рахувати підходи далі.</value>
   </data>

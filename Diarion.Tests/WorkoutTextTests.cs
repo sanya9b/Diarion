@@ -40,8 +40,13 @@ public class WorkoutTextTests : IDisposable
     private static IEnumerable<string> ExerciseKeys =>
         Catalog.Exercises.Select(e => WorkoutText.ResourceKey(WorkoutText.ExerciseKeyPrefix, e.Id));
 
+    /// <summary>
+    /// The circuits of the catalogue and the workouts by sets, which are written in code (R19) and
+    /// take their names from the same prefix: a card of either kind shows a name of this list.
+    /// </summary>
     private static IEnumerable<string> WorkoutKeys =>
-        Catalog.Workouts.Select(w => WorkoutText.ResourceKey(WorkoutText.WorkoutKeyPrefix, w.Id));
+        Catalog.Workouts.Select(w => w.Id).Concat(SetWorkouts.All.Select(w => w.Id))
+            .Select(id => WorkoutText.ResourceKey(WorkoutText.WorkoutKeyPrefix, id));
 
     private static IEnumerable<string> PlanKeys =>
         Catalog.Plans.Select(p => WorkoutText.ResourceKey(WorkoutText.PlanKeyPrefix, p.Id));
@@ -126,8 +131,9 @@ public class WorkoutTextTests : IDisposable
     [InlineData("uk")]
     public void NoNameIsLeftBehind_ByAnIdTheCatalogueDropped(string culture)
     {
-        // "WorkoutCatalog…" keys are names of catalogue ids and nothing else; a label of a screen
-        // takes another prefix. A name whose exercise is gone would otherwise stay for ever.
+        // "WorkoutCatalog…" keys are names of catalogue ids and of the workouts by sets, and nothing
+        // else; a label of a screen takes another prefix. A name whose exercise is gone would
+        // otherwise stay for ever.
         var expected = ExerciseKeys.Concat(WorkoutKeys).Concat(PlanKeys).ToHashSet();
 
         Strings(culture).Keys.Where(key => key.StartsWith("WorkoutCatalog", StringComparison.Ordinal))

@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The screen of one workout by sets (spec 22, R19), before its start: the figure doing an exercise
+  of it, the exercises with their sets at the person's level of the bar, that level, the warm-up
+  and the stretch as the person wants them. The one button at the foot leads into the workout.
+
+  Laid out like the screen of a program to a result, so that the two read as one module.
+  Monochrome: ink for what is chosen, an outline for the rest. The figure's own colours are the
+  person's and come from the profile through the view model.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:converters="clr-namespace:Diarion.Converters"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutSetWorkoutPage"
+             x:DataType="workouts:SetWorkoutViewModel"
+             x:Name="RootPage"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <converters:HexColorConverter x:Key="HexColor" />
+
+        <!-- A level in the row of three. The surface is one layer under the element that takes the
+             press: press feedback writes the background of the element it sits on. The chosen one
+             is ink, the others an outline. -->
+        <Style x:Key="ChoiceSurface" TargetType="Border">
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="HeightRequest" Value="40" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+        </Style>
+
+        <Style x:Key="ChoiceText" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="LineBreakMode" Value="TailTruncation" />
+        </Style>
+
+        <!-- The track and the knob of a switch that only shows an answer: its row takes the press. -->
+        <Style x:Key="SwitchTrack" TargetType="Border">
+            <Setter Property="WidthRequest" Value="46" />
+            <Setter Property="HeightRequest" Value="28" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="InputTransparent" Value="True" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Dust_Ocean}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+        </Style>
+
+        <Style x:Key="SwitchKnob" TargetType="Border">
+            <Setter Property="WidthRequest" Value="20" />
+            <Setter Property="HeightRequest" Value="20" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="Ellipse" />
+            <Setter Property="HorizontalOptions" Value="Start" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <Grid Grid.Row="0" Padding="24,18,24,6" ColumnDefinitions="44,*,44">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+            <Label Grid.Column="1" Text="{Binding Title}"
+                   FontSize="20" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="24,4,24,24" Spacing="18">
+
+                <!-- An exercise of the workout, as the figure does it: the first one, or the one
+                     whose row was pressed. -->
+                <controls:ExerciseFigureView HeightRequest="190"
+                                             Exercise="{Binding ExerciseId}"
+                                             Figure="{Binding Figure}"
+                                             IsPlaying="True"
+                                             SkinColor="{Binding SkinColor, Converter={StaticResource HexColor}}"
+                                             HairColor="{Binding HairColor, Converter={StaticResource HexColor}}"
+                                             ShirtColor="{Binding ShirtColor, Converter={StaticResource HexColor}}"
+                                             ShortsColor="{Binding ShortsColor, Converter={StaticResource HexColor}}"
+                                             SurfaceColor="{DynamicResource Theme_Earth_Midnight}">
+                    <controls:ExerciseFigureView.Fallback>
+                        <Label Text="{x:Static localization:AppResources.WorkoutSessionFigureUnavailable}"
+                               FontSize="12" Margin="32,0"
+                               HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </controls:ExerciseFigureView.Fallback>
+                </controls:ExerciseFigureView>
+
+                <Label Text="{Binding About}" FontSize="14" LineBreakMode="WordWrap"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                <!-- The exercises of the person's level, each with its sets. A row takes the press
+                     and puts its exercise on the figure; the one shown is marked by an inked bar. -->
+                <Border Style="{StaticResource Card}" Padding="16,14,16,10">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label Grid.Column="0" Text="{localization:Translate Key=WorkoutsTabExercises}"
+                                   Style="{StaticResource SectionHeader}" VerticalTextAlignment="Center"
+                                   SemanticProperties.HeadingLevel="Level2" />
+                            <Label Grid.Column="1" Text="{Binding LengthText}" FontSize="13" FontAttributes="Bold"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        </Grid>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="workouts:SetWorkoutRow">
+                                    <Grid behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                                          ColumnDefinitions="3,*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"
+                                          SemanticProperties.Description="{Binding Spoken}">
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ShowExerciseCommand}" CommandParameter="{Binding .}" />
+                                        </Grid.GestureRecognizers>
+                                        <Border Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 2"
+                                                HeightRequest="24" VerticalOptions="Center" InputTransparent="True"
+                                                BackgroundColor="{DynamicResource Theme_Midnight_Snow}"
+                                                IsVisible="{Binding IsShown}" />
+                                        <Label Grid.Column="1" Text="{Binding Name}" FontSize="15" LineBreakMode="WordWrap"
+                                               VerticalTextAlignment="Center" InputTransparent="True"
+                                               TextColor="{DynamicResource Theme_Midnight_Snow}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsShown}" Value="True">
+                                                    <Setter Property="FontAttributes" Value="Bold" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label Grid.Column="2" Text="{Binding SetsText}" FontSize="15" FontAttributes="Bold"
+                                               VerticalTextAlignment="Center" InputTransparent="True"
+                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Label Text="{Binding HowText}" FontSize="12" LineBreakMode="WordWrap" Margin="0,4,0,0"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding RestText}" FontSize="12" LineBreakMode="WordWrap" Margin="0,0,0,4"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The level of the bar (the owner, 2026-12-20): the person's own for this kind of
+                     workouts, chosen here and kept. The line under it says what it does and what it
+                     leaves alone. -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{localization:Translate Key=WorkoutSetLevelTitle}" Style="{StaticResource SectionHeader}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <ContentView Grid.Column="0" behaviors:PressFeedback.IsEnabled="True"
+                                         SemanticProperties.Description="{Binding Levels[0].Name}">
+                                <ContentView.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectLevelCommand}" CommandParameter="{Binding Levels[0]}" />
+                                </ContentView.GestureRecognizers>
+                                <Border Style="{StaticResource ChoiceSurface}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Levels[0].IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{Binding Levels[0].Name}" Style="{StaticResource ChoiceText}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Levels[0].IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Levels[0].IsSelected}" Value="False">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </ContentView>
+                            <ContentView Grid.Column="1" behaviors:PressFeedback.IsEnabled="True"
+                                         SemanticProperties.Description="{Binding Levels[1].Name}">
+                                <ContentView.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectLevelCommand}" CommandParameter="{Binding Levels[1]}" />
+                                </ContentView.GestureRecognizers>
+                                <Border Style="{StaticResource ChoiceSurface}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Levels[1].IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{Binding Levels[1].Name}" Style="{StaticResource ChoiceText}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Levels[1].IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Levels[1].IsSelected}" Value="False">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </ContentView>
+                            <ContentView Grid.Column="2" behaviors:PressFeedback.IsEnabled="True"
+                                         SemanticProperties.Description="{Binding Levels[2].Name}">
+                                <ContentView.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectLevelCommand}" CommandParameter="{Binding Levels[2]}" />
+                                </ContentView.GestureRecognizers>
+                                <Border Style="{StaticResource ChoiceSurface}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Levels[2].IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="{Binding Levels[2].Name}" Style="{StaticResource ChoiceText}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Levels[2].IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Levels[2].IsSelected}" Value="False">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Border>
+                            </ContentView>
+                        </Grid>
+                        <Label Text="{localization:Translate Key=WorkoutSetLevelNote}" FontSize="12" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The warm-up before and the stretch after: the answers the person gives for every
+                     workout of the module, shown and changed here as in the list before a circuit.
+                     The row takes the press; the switch in it only shows the answer. -->
+                <Border Style="{StaticResource Card}" Padding="16,8">
+                    <VerticalStackLayout Spacing="0">
+                        <Grid IsVisible="{Binding IsWarmupOffered}"
+                              behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="52"
+                              SemanticProperties.Description="{localization:Translate Key=WorkoutWarmupOffer}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleWarmupCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{localization:Translate Key=WorkoutWarmupOffer}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{Binding WarmupText}" FontSize="12"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" Style="{StaticResource SwitchTrack}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border x:Name="WarmupKnob" Style="{StaticResource SwitchKnob}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsWarmupOn}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
+                            </Border>
+                        </Grid>
+                        <Grid IsVisible="{Binding IsStretchOffered}"
+                              behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="52"
+                              SemanticProperties.Description="{localization:Translate Key=WorkoutStretchOffer}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleStretchCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{localization:Translate Key=WorkoutStretchOffer}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{Binding StretchText}" FontSize="12"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" Style="{StaticResource SwitchTrack}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsStretchOn}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border x:Name="StretchKnob" Style="{StaticResource SwitchKnob}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsStretchOn}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Snow_Midnight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Into the workout: "Start", or "Open with Plus" for someone without it. -->
+        <Grid Grid.Row="2" Padding="24,12,24,24">
+            <Button Style="{StaticResource PrimaryButton}"
+                    Text="{Binding StartText}"
+                    Command="{Binding StartCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>
