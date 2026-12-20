@@ -476,6 +476,37 @@ public class ProfileViewModelTests
     }
 
     [Fact]
+    public async Task DeletingAllData_TakesTheWorkoutRemindersAway()
+    {
+        // They named a workout of a plan that is deleted with everything else.
+        var notif = AllowingNotifications();
+        var dialogs = new Mock<IDialogService>();
+        dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(true);
+        var vm = Create(Holding(new UserProfile { IsWorkoutReminderEnabled = true }).Object, notif, dialogs: dialogs);
+        await vm.LoadProfileAsync();
+
+        await vm.ClearAllDataCommand.ExecuteAsync(null);
+
+        notif.Verify(n => n.CancelWorkoutReminders(), Times.Once);
+    }
+
+    [Fact]
+    public async Task SomeoneWhoKeepsTheirData_KeepsTheWorkoutReminders()
+    {
+        var notif = AllowingNotifications();
+        var dialogs = new Mock<IDialogService>();
+        dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(false);
+        var vm = Create(Holding(new UserProfile { IsWorkoutReminderEnabled = true }).Object, notif, dialogs: dialogs);
+        await vm.LoadProfileAsync();
+
+        await vm.ClearAllDataCommand.ExecuteAsync(null);
+
+        notif.Verify(n => n.CancelWorkoutReminders(), Times.Never);
+    }
+
+    [Fact]
     public async Task ShowingTheGuidesAgain_KeepsWhatAnotherScreenKeptMeanwhile()
     {
         using var db = new DatabaseContext(useInMemory: true);

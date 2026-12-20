@@ -831,6 +831,11 @@ public partial class ProfileViewModel : BaseViewModel
         // from are gone with the rest.
         _notificationService.CancelCycleReminder();
 
+        // And for the reminders of training days (spec 22, D8): the plan they named is gone, and
+        // they were placed anew only at the next start of the app, so until then they went on
+        // arriving.
+        _notificationService.CancelWorkoutReminders();
+
         // Reload empty profile
         await LoadProfileAsync();
         IsBusy = false;
