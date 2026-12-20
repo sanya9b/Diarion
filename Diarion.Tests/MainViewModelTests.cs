@@ -775,9 +775,9 @@ public class MainViewModelTests
         .ReturnsAsync((DateTime day) => ADayWithTheActivityHabit(day));
 
     /// <summary>What a workout that counts asks of whoever holds the day open.</summary>
-    private static HabitTickRequestedMessage AskForTheTick(DateTime day)
+    private static HabitTickRequestedMessage AskForTheTick(DateTime day, double minutes = 0)
     {
-        var request = new HabitTickRequestedMessage(day, Activity);
+        var request = new HabitTickRequestedMessage(day, Activity, minutes);
         WeakReferenceMessenger.Default.Send(request);
         return request;
     }
@@ -801,6 +801,40 @@ public class MainViewModelTests
         _diaryServiceMock.Verify(
             s => s.SaveEntryAsync(It.Is<DiaryEntry>(e => ReferenceEquals(e, held.Model) && e.HabitsList.Single().IsCompleted)),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task MinutesAskedForAHabitCountedInMinutes_GoIntoTheDayOnScreen_AndTheTickFollowsTheGoal()
+    {
+        _diaryServiceMock
+            .Setup(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime day) => new DiaryEntry
+            {
+                Date = day,
+                HabitsList =
+                {
+                    new HabitItem
+                    {
+                        HabitId = Activity, Name = "Physical activity",
+                        Measure = new HabitMeasure { Unit = "хв", DailyGoal = 30, Step = 5 },
+                    },
+                },
+            });
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        var day = _calendarSection.GetSelectedDate();
+
+        (await AskForTheTick(day, minutes: 12).Taken!).Should().BeTrue();
+
+        var habit = viewModel.CurrentEntry!.Habits.Single();
+        habit.Amount.Should().Be(12);
+        habit.IsCompleted.Should().BeFalse("twelve minutes of thirty: the goal decides");
+
+        (await AskForTheTick(day, minutes: 20).Taken!).Should().BeTrue();
+
+        habit.Amount.Should().Be(32);
+        habit.IsCompleted.Should().BeTrue();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Exactly(2));
     }
 
     [Fact]

@@ -114,6 +114,62 @@ public class WorkoutHabitMarkerTests : IDisposable
         EntriesOfTheDay().Should().ContainSingle().Which.HabitsList[0].IsCompleted.Should().BeTrue();
     }
 
+    // ---- A habit counted in minutes (the owner's word, 2026-12-20) --------------------
+
+    private void TheActivityIsCounted(string unit, double goal)
+    {
+        _activity.Measure = new HabitMeasure { Unit = unit, DailyGoal = goal, Step = 5 };
+        _db.GetCollection<HabitDefinition>(DatabaseConstants.HabitDefinitionsCollection).Update(_activity);
+    }
+
+    private static WorkoutSessionRecord SessionOf(int minutes)
+    {
+        var session = Session();
+        session.ActiveSeconds = minutes * 60;
+        return session;
+    }
+
+    [Fact]
+    public async Task OnAHabitCountedInMinutes_AWorkoutAddsItsMinutes_AndTheTickFollowsTheGoal()
+    {
+        TheActivityIsCounted("хв", goal: 30);
+
+        (await _marker.MarkAsync(SessionOf(12))).Should().BeTrue();
+
+        var row = EntriesOfTheDay().Should().ContainSingle().Subject.HabitsList[0];
+        row.Amount.Should().Be(12);
+        row.IsCompleted.Should().BeFalse("twelve minutes of thirty: the goal decides, as when the person counts by hand");
+
+        (await _marker.MarkAsync(SessionOf(20))).Should().BeTrue();
+
+        row = EntriesOfTheDay().Should().ContainSingle().Subject.HabitsList[0];
+        row.Amount.Should().Be(32);
+        row.IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task OnAHabitCountedInSomethingElse_AWorkoutPutsTheTickAlone()
+    {
+        TheActivityIsCounted("км", goal: 5);
+
+        (await _marker.MarkAsync(SessionOf(12))).Should().BeTrue();
+
+        var row = EntriesOfTheDay().Should().ContainSingle().Subject.HabitsList[0];
+        row.IsCompleted.Should().BeTrue();
+        row.Amount.Should().BeNull("minutes are not kilometres");
+    }
+
+    [Fact]
+    public async Task TheScreenThatHoldsTheDay_IsAskedWithTheMinutesOfTheWorkout()
+    {
+        var screen = new HomeScreen(_messenger, Task.FromResult(true));
+
+        (await _marker.MarkAsync(SessionOf(7))).Should().BeTrue();
+
+        screen.Asked.Should().ContainSingle().Which.Minutes.Should().Be(7);
+        EntriesOfTheDay().Should().BeEmpty("the screen writes the day it holds");
+    }
+
     [Theory]
     [InlineData(5, WorkoutOutcome.EndedEarly)]
     [InlineData(12, WorkoutOutcome.Aborted)]

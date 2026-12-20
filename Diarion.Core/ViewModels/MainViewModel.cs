@@ -236,7 +236,7 @@ public partial class MainViewModel : BaseViewModel
             var self = (MainViewModel)r;
             if (self._screenNumber == Volatile.Read(ref _screensMade))
             {
-                m.Take(self.TickHabitOfTheOpenDayAsync(m.Day, m.HabitId));
+                m.Take(self.TickHabitOfTheOpenDayAsync(m.Day, m.HabitId, m.Minutes));
             }
         });
 
@@ -451,18 +451,18 @@ public partial class MainViewModel : BaseViewModel
 
     /// <summary>
     /// Ticks a habit in the entry on screen when it is the entry of the day asked about, and has
-    /// it saved. False when another day is open here: the one who asked writes the stored entry.
+    /// it saved. A habit counted in minutes takes the minutes of the activity instead of a bare
+    /// tick. False when another day is open here: the one who asked writes the stored entry.
     /// </summary>
-    private async Task<bool> TickHabitOfTheOpenDayAsync(DateTime day, Guid habitId)
+    private async Task<bool> TickHabitOfTheOpenDayAsync(DateTime day, Guid habitId, double minutes)
     {
         // A day being opened is waited for: until it is read the entry here is the one before
         // it, and autosave is held, so a tick put in now would be lost with the old entry.
         await WhenIdleAsync();
         if (CurrentEntry is not { } entry || _entryDay != day.Date) return false;
 
-        if (entry.Habits.FirstOrDefault(h => h.HabitId == habitId) is { IsCompleted: false } habit)
+        if (entry.Habits.FirstOrDefault(h => h.HabitId == habitId) is { } habit && habit.TakeActivity(minutes))
         {
-            habit.IsCompleted = true;
             // Saved now, not a second later: the screen of the workout reads the day next. And
             // without the question about a rating, which is for what the person saved by hand.
             ScheduleAutoSave(asksForRating: false);

@@ -85,6 +85,25 @@ public partial class HabitItemViewModel : ObservableObject
         Amount = counted > 0 ? counted : null;
     }
 
+    /// <summary>
+    /// A workout of that many minutes was done this day (spec 22): a habit counted in minutes
+    /// takes them and its tick follows the goal, any other habit is ticked. True when the row
+    /// changed.
+    /// </summary>
+    public bool TakeActivity(double minutes)
+    {
+        if (minutes > 0 && HabitMinutes.Counts(Model.Measure))
+        {
+            SetAmount((Amount ?? 0) + minutes);
+            return true;
+        }
+
+        if (IsCompleted) return false;
+
+        IsCompleted = true;
+        return true;
+    }
+
     public void SyncToModel()
     {
         Model.HabitId = HabitId;

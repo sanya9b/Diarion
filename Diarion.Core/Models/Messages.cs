@@ -173,15 +173,22 @@ public sealed class HabitTickRequestedMessage
     public Guid HabitId { get; }
 
     /// <summary>
+    /// How many minutes the activity lasted: a habit counted in minutes takes them instead of a
+    /// bare tick (<see cref="HabitMinutes"/>). Zero: a tick is all that is asked.
+    /// </summary>
+    public double Minutes { get; }
+
+    /// <summary>
     /// What the screen that holds days open said: true once its entry carries the tick and is
     /// saved, false when another day is open there. Null when nobody answered.
     /// </summary>
     public Task<bool>? Taken { get; private set; }
 
-    public HabitTickRequestedMessage(DateTime day, Guid habitId)
+    public HabitTickRequestedMessage(DateTime day, Guid habitId, double minutes = 0)
     {
         Day = day.Date;
         HabitId = habitId;
+        Minutes = minutes;
     }
 
     /// <summary>Called by the screen that holds days open, with the work it has begun.</summary>
