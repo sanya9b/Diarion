@@ -137,6 +137,16 @@
 	<PropertyGroup Condition="'$(DiarionFigureCheck)' == 'true'">
 		<DefineConstants>$(DefineConstants);FIGURE_CHECK</DefineConstants>
 	</PropertyGroup>
+	<!--
+	  Spec 22, R10: -p:DiarionTesterPlus=true makes a tester's build, in which the tier rule of the
+	  workouts is off and nothing of them says "Plus is needed" (the owner, 2026-12-20: in test
+	  builds it must not be locked). build-ios.yml passes it from its input tester_plus.
+	  A build for the store is made WITHOUT the flag and compiles none of it: a tester's build
+	  must never be the one that is submitted for review.
+	-->
+	<PropertyGroup Condition="'$(DiarionTesterPlus)' == 'true'">
+		<DefineConstants>$(DefineConstants);TESTER_PLUS</DefineConstants>
+	</PropertyGroup>
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(DiarionWidgets)' == 'true'">
 		<CodesignEntitlements>Platforms\iOS\Entitlements.Widgets.plist</CodesignEntitlements>
 	</PropertyGroup>

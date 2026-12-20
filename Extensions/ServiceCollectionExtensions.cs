@@ -187,6 +187,13 @@ public static class ServiceCollectionExtensions
         // DIARION_FAKE_PLUS=1: the tier rule on, for working on the showcase and the Plus screen.
         DebugStoreOverrides.ApplyWorkoutPolicy(services);
 #endif
+#if TESTER_PLUS
+        // A tester's build (-p:DiarionTesterPlus=true; the owner, 2026-12-20: in test builds
+        // nothing of the workouts may say "Plus is needed"): the tier is not asked about. The
+        // later registration is the one that is resolved. A build for the store is made without
+        // the flag and compiles none of this.
+        services.AddSingleton(new WorkoutAccessPolicy(PlusRequired: false));
+#endif
         services.AddSingleton<IWorkoutAccess, WorkoutAccess>();
         services.AddSingleton<IWorkoutReminderService, WorkoutReminderService>();
         // A workout that counts ticks the diary's habit "Physical activity" on its day.

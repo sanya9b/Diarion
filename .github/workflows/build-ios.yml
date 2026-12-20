@@ -33,6 +33,10 @@ on:
         description: 'Вбудувати застосунок годинника DiarionWatch (спека 22, фаза G). У режимі appstore потрібні ще два профілі: для org.diarion.app.watchkitapp і для його розширення з функцією циферблата, org.diarion.app.watchkitapp.widgets'
         type: boolean
         default: false
+      tester_plus:
+        description: 'Збірка для тестувальників: правило Plus у тренуваннях вимкнене, нічого не під замком. НЕ для крамниці: збірку, яку подають на перевірку, збирати з false'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -49,6 +53,10 @@ jobs:
       # Spec 22, phase G. Off is the build without the watch app: nothing in Diarion.app/Watch
       # and no third profile — the way back if the watch app ever blocks a release.
       WATCH: ${{ inputs.watch }}
+      # Spec 22, R10. On is a tester's build: the tier rule of the workouts is off, so that the
+      # owner can walk everything in TestFlight without buying Plus (his word, 2026-12-20).
+      # The build that is submitted for review is made with this off, as is the default.
+      TESTER_PLUS: ${{ inputs.tester_plus }}
 
     steps:
     - name: Checkout repository
@@ -318,7 +326,7 @@ jobs:
     # Непідписаний шлях — рівно те, що тут було: перевірка, що воно збирається.
     - name: Publish unsigned app
       if: env.SIGNED != 'true'
-      run: dotnet publish Diarion.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:DiarionWidgets=$WIDGETS -p:DiarionCloud=$CLOUD -p:DiarionWatch=$WATCH -p:CodesignKey="-" -p:CodesignProvision="-"
+      run: dotnet publish Diarion.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=ios-arm64 -p:DiarionWidgets=$WIDGETS -p:DiarionCloud=$CLOUD -p:DiarionWatch=$WATCH -p:DiarionTesterPlus=$TESTER_PLUS -p:CodesignKey="-" -p:CodesignProvision="-"
 
     - name: Package the unsigned app into an IPA
       # zip з текою Payload. Для встановлення це не годиться і для магазину теж — тільки артефакт.
@@ -344,6 +352,7 @@ jobs:
           -p:DiarionWidgets=$WIDGETS \
           -p:DiarionCloud=$CLOUD \
           -p:DiarionWatch=$WATCH \
+          -p:DiarionTesterPlus=$TESTER_PLUS \
           -p:CodesignKey="$IOS_CODESIGN_IDENTITY" \
           -p:CodesignProvision="$IOS_PROVISIONING_PROFILE_NAME"
 
