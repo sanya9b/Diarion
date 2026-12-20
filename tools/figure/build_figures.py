@@ -5241,10 +5241,25 @@ def hanging(rig, lean, shoulder_yz, knees=0.0):
     return {"rot": rot, "plant": ("shoulder_l", joint, (centred.x, y, z))}
 
 
+def round_a_bar(rig, fingers, palm, radius=BAR_RADIUS):
+    """From the wrist joint of a hand that holds a bar to the middle line of that bar, for a hand
+    whose fingers start out the way `fingers` says and whose palm faces `palm`. The bar crosses
+    the palm where the handle of a dumbbell does (`grip`), a thicker one that much further off
+    the palm; the fingers close round it (`fists`)."""
+    centre, along, inward = grip(rig, 1.0)
+    held = centre - rig.head["hand_l"]
+    f = Vector(fingers).normalized()
+    p = Vector(palm)
+    p = (p - f * p.dot(f)).normalized()
+    return f * held.dot(along) + p * (held.dot(inward) + radius - HANDLE_RADIUS)
+
+
 def pull_up_bar(rig):
-    """Where the pull-up bar is for this figure: {wrists, bar (centre y, centre z), half its
-    width, the shoulders of the hang (y, z)}. The hands lie on it a little wider than the
-    shoulders; hanging on straight arms the figure has its feet clear of the floor."""
+    """Where the pull-up bar is for this figure: {wrists, hands (by side: the way the fingers
+    start out, what the palm faces), bar (centre y, centre z), half its width, the shoulders of
+    the hang (y, z)}. The hands hold it from behind, a little wider than the shoulders, the
+    fingers over the top of it; hanging on straight arms the figure has its feet clear of the
+    floor."""
     lift = 0.20                                    # how far the hang lifts the standing figure
     at_rest = rig.at({"rot": {f"shoulder_{s}": L(ry(-sx * 24.0)) for s, sx in SIDES}},
                      "shoulder_l", rig.head["upper_arm_l"])
@@ -5252,17 +5267,20 @@ def pull_up_bar(rig):
     reach = math.sqrt((0.985 * rig.arm_len) ** 2 - (grip - at_rest.x) ** 2)
     wrist_z = at_rest.z + lift + reach
     wrists = {side: Vector((sx * grip, at_rest.y, wrist_z)) for side, sx in SIDES}
-    return {"wrists": wrists, "bar": (at_rest.y - 0.045, wrist_z - PALM - BAR_RADIUS + 0.012),
+    to_bar = round_a_bar(rig, UP, FORWARD)
+    return {"wrists": wrists, "hands": {side: (UP, FORWARD) for side, _ in SIDES},
+            "bar": (at_rest.y + to_bar.y, wrist_z + to_bar.z),
             "half": grip + 0.26, "hang": (at_rest.y, at_rest.z + lift)}
 
 
 def on_the_bar(rig, pose, bar, elbows):
-    """Gives a hanging body its arms: the hands over the bar, the elbows the way `elbows` says."""
+    """Gives a hanging body its arms: the hands closed round the bar, the elbows the way
+    `elbows` says."""
     rot, arms = dict(pose["rot"]), {}
     for side, sx in SIDES:
         arms[side] = (bar["wrists"][side], Vector((sx * elbows[0], elbows[1], elbows[2])))
-        rot[f"hand_{side}"] = W(hand_flat(rig.fig, sx, FORWARD, DOWN))
-    return {**pose, "rot": rot, "arms": arms}
+        rot[f"hand_{side}"] = W(hand_flat(rig.fig, sx, *bar["hands"][side]))
+    return {**pose, "rot": fists(rig, rot, radius=BAR_RADIUS), "arms": arms}
 
 
 def dead_hang(rig):
@@ -5326,17 +5344,27 @@ def hanging_knee_raise(rig):
     return 66, pose
 
 
+ON_A_BAR = 55.0       # a hand that presses down on a bar: its fingers go out and this far down round it
+
+
 def dip_bars(rig):
-    """Where the dip bars are for this figure: {wrists, bar top z, half the distance between
-    the bars, the shoulders at the top (y, z)}. On straight arms between the bars the figure
-    stands off the floor with its shins folded back."""
+    """Where the dip bars are for this figure: {wrists, hands (by side: the way the fingers
+    start out, what the palm faces), bars (how far each is from the middle, centre z), the
+    shoulders at the top (y, z)}. The heel of each hand is on its bar, the fingers go down the
+    outside of it and close under it. On straight arms between the bars the figure stands off
+    the floor with its shins folded back."""
     lift = 0.30
     at_rest = Vector(rig.head["upper_arm_l"])
     half = at_rest.x + 0.055
     reach = math.sqrt((0.985 * rig.arm_len) ** 2 - (half - at_rest.x) ** 2)
     wrist_z = at_rest.z + lift - reach
     wrists = {side: Vector((sx * half, at_rest.y, wrist_z)) for side, sx in SIDES}
-    return {"wrists": wrists, "top": wrist_z - PALM, "half": half, "up": (at_rest.y, at_rest.z + lift)}
+    a = math.radians(ON_A_BAR)
+    hands = {side: (Vector((sx * math.cos(a), 0.0, -math.sin(a))), Vector((-sx * math.sin(a), 0.0, -math.cos(a))))
+             for side, sx in SIDES}
+    to_bar = round_a_bar(rig, *hands["l"])
+    return {"wrists": wrists, "hands": hands, "bars": (half + to_bar.x, wrist_z + to_bar.z),
+            "up": (at_rest.y, at_rest.z + lift)}
 
 
 def bar_dip(rig):
@@ -5359,14 +5387,15 @@ def bar_dip(rig):
 
 
 def inverted_row(rig):
-    """Row under the bars: face up under the dip bars, a hand over each, the heels on the floor
-    and the body in one line. From straight arms the elbows go down past the ribs and the chest
-    comes up to the bars; then down under control to straight arms."""
+    """Row under the bars: face up under the dip bars, a hand round each from outside, the heels
+    on the floor and the body in one line. From straight arms the elbows go down past the ribs
+    and the chest comes up to the bars; then down under control to straight arms."""
     fig = rig.fig
     bars = dip_bars(rig)
-    out = 0.045                                    # the wrists this far outside the bars: the hands hook over them
+    hands = {side: (UP, Vector((-sx, 0.0, 0.0))) for side, sx in SIDES}   # the palms face each other
+    to_bar = round_a_bar(rig, *hands["l"])
     y0 = bars["wrists"]["l"].y
-    grip_z = bars["top"] + PALM - 0.012
+    grip_z = bars["bars"][1] - to_bar.z            # the wrists hang under the bars
     heel = Vector((fig["hip_x"], 0.045, 0.004))    # the back of the heel, at rest
 
     def body(recline, heel_y=0.0):
@@ -5378,7 +5407,7 @@ def inverted_row(rig):
     def shoulder(recline, heel_y=0.0):
         return rig.at(body(recline, heel_y), "shoulder_l", rig.head["upper_arm_l"])
 
-    wrist_x = bars["half"] + out
+    wrist_x = bars["bars"][0] - to_bar.x           # ... and a little outside them
     across = wrist_x - shoulder(60.0).x
     low_z = grip_z - math.sqrt((0.985 * rig.arm_len) ** 2 - across ** 2)
     top_z = grip_z - 0.125                         # the chest at the bars
@@ -5393,7 +5422,8 @@ def inverted_row(rig):
         made["arms"] = {}
         for side, sx in SIDES:
             made["arms"][side] = (wrists[side], Vector((sx * 0.35, 0.1, -1.0)))
-            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, Vector((-sx, 0.0, 0.0)), DOWN))
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, *hands[side]))
+        fists(rig, made["rot"], radius=BAR_RADIUS)
         return made
 
     return 66, pose
@@ -5412,11 +5442,11 @@ def bar_rods(rig):
 def dip_rods(rig):
     """The two dip bars, each on two posts, as (start, end, radius) rows."""
     bars = dip_bars(rig)
-    z = bars["top"] - BAR_RADIUS
+    z = bars["bars"][1]
     y0 = bars["wrists"]["l"].y
     rows = []
     for _, sx in SIDES:
-        x = sx * bars["half"]
+        x = sx * bars["bars"][0]
         rows.append(((x, y0 - 0.32, z), (x, y0 + 0.34, z), BAR_RADIUS))
         rows.append(((x, y0 - 0.26, 0.0), (x, y0 - 0.26, z), POST_RADIUS))
         rows.append(((x, y0 + 0.28, 0.0), (x, y0 + 0.28, z), POST_RADIUS))
@@ -5495,12 +5525,14 @@ def mirrored(m):
     return flip @ m @ flip
 
 
-def fists(rig, rot, closed=1.0):
+def fists(rig, rot, closed=1.0, radius=HANDLE_RADIUS):
     """Closes both hands of `rot` round a handle that lies where `grip` puts it: the fingers bend
     at the knuckles and again in the middle, the thumb comes over the handle beside the index
-    finger. `closed` below 1 closes them a part of the way: a hand that cups something."""
+    finger. `closed` below 1 closes them a part of the way: a hand that cups something. A bar
+    thicker than a handle (`radius`) lies that much further off the palm (`round_a_bar`)."""
     fig = rig.fig
     centre, along, inward = grip(rig, 1.0)
+    centre = centre + inward * (radius - HANDLE_RADIUS)
     across = along.cross(inward)                      # towards the little finger
 
     def hinge(axis, degrees):
@@ -5510,7 +5542,7 @@ def fists(rig, rot, closed=1.0):
         return about(axis, degrees)
 
     root, tip = Vector(fig["thumb"]), Vector(fig["thumb_tip"])
-    over = centre + inward * (HANDLE_RADIUS + 0.010) - across * (HANDLE_HALF - 0.0095)
+    over = centre + inward * (radius + 0.010) - across * (HANDLE_HALF - 0.0095)
     thumb = (tip - root).rotation_difference(over - root).to_matrix()
     left = {"fingers": hinge(fig["knuckle_axis"], CLOSED[0] * closed),
             "fingertips": hinge(fig["bend_axis"], CLOSED[1] * closed),
@@ -6078,7 +6110,10 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
 # the hand on what it holds, from near: (exercise, t, camera yaw)
 GRIPS = [("dumbbell-curl", 0.0, 20), ("dumbbell-curl", 0.0, 110), ("dumbbell-curl", 0.45, 70),
          ("dumbbell-lunge", 0.0, 60), ("dumbbell-lunge", 0.0, 150),
-         ("dumbbell-shoulder-press", 0.0, 40), ("goblet-squat", 0.0, 50), ("dumbbell-russian-twist", 0.0, 30)]
+         ("dumbbell-shoulder-press", 0.0, 40), ("goblet-squat", 0.0, 50), ("dumbbell-russian-twist", 0.0, 30),
+         ("pull-up", 0.0, 10), ("pull-up", 0.0, 100), ("pull-up", 0.0, 190), ("pull-up", 0.46, 70),
+         ("bar-dip", 0.0, 10), ("bar-dip", 0.0, 100), ("bar-dip", 0.0, 200), ("bar-dip", 0.45, 70),
+         ("inverted-row", 0.0, 10), ("inverted-row", 0.0, 110), ("inverted-row", 0.44, 70)]
 
 
 # --------------------------------------------------------------------------------------------
