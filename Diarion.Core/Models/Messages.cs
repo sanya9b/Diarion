@@ -258,3 +258,17 @@ public sealed class DatabaseRestoredMessage
 {
 }
 
+/// <summary>
+/// The photos of an owner changed — one was deleted in the full-screen view, one was added in a
+/// row (spec 24, step E). Whoever else shows that owner's photos reads them again.
+/// </summary>
+public sealed class PhotosChangedMessage
+{
+    /// <summary>The owner as the photos name it: <see cref="PhotoOwner.ToString"/>.</summary>
+    public string Owner { get; }
+
+    public PhotosChangedMessage(string owner)
+    {
+        Owner = owner;
+    }
+}

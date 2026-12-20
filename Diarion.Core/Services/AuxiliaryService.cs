@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Diarion.Models;
 using Diarion.Services.Database;
+using Diarion.Services.Photos;
 using Diarion.Services.Store;
 using LiteDB;
 
@@ -85,6 +86,13 @@ public class AuxiliaryService : IAuxiliaryService
         _accessGuard.EnsureWritable();
         return Task.Run(() =>
         {
+            // A moment and its photo go together (spec 24, step E): a photo of nothing is litter
+            // that every copy of the diary would carry.
+            foreach (var moment in HappyMomentsCollection.Find(x => x.SlotNumber == slotNumber).ToList())
+            {
+                PhotoService.DeleteOfOwner(_dbContext, PhotoOwner.HappyMoment(moment.Id));
+            }
+
             HappyMomentsCollection.DeleteMany(x => x.SlotNumber == slotNumber);
         });
     }

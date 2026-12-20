@@ -28,6 +28,13 @@ public class MainActivity : MauiAppCompatActivity
         Diarion.Services.AndroidBackupFolderService.Launcher = RegisterForActivityResult(
             new AndroidX.Activity.Result.Contract.ActivityResultContracts.OpenDocumentTree(),
             new FolderPickedCallback());
+
+        // The camera of the meal photos (spec 24, step F). The phone's own camera app takes the
+        // picture and writes it into a file of ours: the app declares no camera permission and
+        // the person is asked for none.
+        Diarion.Services.AndroidCameraCapture.Launcher = RegisterForActivityResult(
+            new AndroidX.Activity.Result.Contract.ActivityResultContracts.TakePicture(),
+            new PictureTakenCallback());
     }
 
     /// <summary>SingleTop: a tap while the app is alive comes here instead of a second OnCreate.</summary>
@@ -50,5 +57,11 @@ public class MainActivity : MauiAppCompatActivity
     {
         public void OnActivityResult(Java.Lang.Object? result) =>
             Diarion.Services.AndroidBackupFolderService.OnFolderPicked(result as Android.Net.Uri);
+    }
+
+    private sealed class PictureTakenCallback : Java.Lang.Object, AndroidX.Activity.Result.IActivityResultCallback
+    {
+        public void OnActivityResult(Java.Lang.Object? result) =>
+            Diarion.Services.AndroidCameraCapture.OnResult(result is Java.Lang.Boolean taken && taken.BooleanValue());
     }
 }

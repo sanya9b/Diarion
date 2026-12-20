@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Diarion.Services;
 using Diarion.Services.Database;
 using Diarion.Services.Ai.Reports;
+using Diarion.Services.Photos;
 using Diarion.Services.Backup;
 using Diarion.Services.Store;
 using Diarion.Services.Widgets;
@@ -72,6 +73,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMoodIconSetService, MoodIconSetService>();
         services.AddSingleton<ITodoService, TodoService>();
         services.AddSingleton<IHabitService, HabitService>();
+        services.AddSingleton<IBodyMeasurementService, BodyMeasurementService>();
+        // The photos of the diary, one store for every kind of owner (spec 24, step E).
+        services.AddSingleton<IPhotoService, PhotoService>();
         services.AddSingleton<IGuidedPromptService, GuidedPromptService>();
         services.AddSingleton<IDiaryHabitSyncService, DiaryHabitSyncService>();
         services.AddSingleton<IFinanceService, FinanceService>();
@@ -151,6 +155,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Diarion.Services.Review.IReviewPrompter, NullReviewPrompter>();
 #endif
         services.AddSingleton<IFilePickerService, MauiFilePickerService>();
+        services.AddSingleton<IPhotoSource, MauiPhotoSource>();
         services.AddSingleton<IDispatcherService, MauiDispatcherService>();
         // How much of the window the keyboard covers, for a formatting bar laid out under the note.
         // Android moves the window instead and answers zero, which is measured rather than assumed.
@@ -323,6 +328,12 @@ public static class ServiceCollectionExtensions
         services.AddTransient<AccessBannerViewModel>();
         services.AddTransient<HabitTrackerViewModel>();
         services.AddTransient<GoodDeedsViewModel>();
+        services.AddTransient<BodyMeasurementsViewModel>();
+        // A row of photos for each place that shows them (the day, a happy moment's form), and the
+        // one screen that shows a photo whole.
+        services.AddTransient<PhotoStripViewModel>();
+        services.AddTransient<MealPhotosViewModel>();
+        services.AddTransient<PhotoViewerViewModel>();
         services.AddTransient<ReadingTrackerViewModel>();
         services.AddTransient<HappyMomentsViewModel>();
         
@@ -383,6 +394,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ProfilePage>();
         services.AddTransient<HabitTrackerPage>();
         services.AddTransient<GoodDeedsPage>();
+        services.AddTransient<BodyMeasurementsPage>();
+        services.AddTransient<PhotoViewerPage>();
         services.AddTransient<ReadingTrackerPage>();
         services.AddTransient<HappyMomentsPage>();
         services.AddTransient<StatisticsPage>();

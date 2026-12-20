@@ -192,6 +192,34 @@ public class ReadOnlyWriteGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task Body_measurement_service_refuses_every_write()
+    {
+        // Spec 24, step D.
+        var service = new BodyMeasurementService(_db, new ProfileService(_db), ReadOnly);
+
+        await ShouldRefuse(
+            ("SaveAsync", () => service.SaveAsync(null!)),
+            ("DeleteAsync", () => service.DeleteAsync(DateTime.Today)));
+
+        (await service.GetAllAsync()).Should().BeEmpty("reading stays open");
+    }
+
+    [Fact]
+    public async Task Photo_service_refuses_every_write()
+    {
+        // Spec 24, steps E and F.
+        var service = new Diarion.Services.Photos.PhotoService(_db, ReadOnly);
+
+        await ShouldRefuse(
+            ("AddAsync", () => service.AddAsync(Diarion.Models.PhotoOwner.Day(DateTime.Today), null!)),
+            ("ReplaceAsync", () => service.ReplaceAsync(Guid.NewGuid(), null!)),
+            ("DeleteAsync", () => service.DeleteAsync(Guid.NewGuid())),
+            ("DeleteOfOwnerAsync", () => service.DeleteOfOwnerAsync(Diarion.Models.PhotoOwner.Day(DateTime.Today))));
+
+        (await service.GetAsync(Diarion.Models.PhotoOwner.Day(DateTime.Today))).Should().BeEmpty("reading stays open");
+    }
+
+    [Fact]
     public async Task Workout_service_refuses_every_write()
     {
         var service = new WorkoutService(_db, WorkoutCatalog.LoadEmbedded(), new ProfileService(_db), ReadOnly);

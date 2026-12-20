@@ -115,7 +115,9 @@ public class MainViewModelTests
 
     private MainViewModel CreateViewModel(
         Diarion.Services.Review.IReviewPromptService? reviewPrompt = null,
-        IDiaryHabitSyncService? habitSync = null)
+        IDiaryHabitSyncService? habitSync = null,
+        PhotoStripViewModel? dayPhotos = null,
+        MealPhotosViewModel? mealPhotos = null)
     {
         return new MainViewModel(
             _diaryServiceMock.Object,
@@ -138,7 +140,148 @@ public class MainViewModelTests
                 _healthDaysMock.Object,
                 new Diarion.Services.Health.MeasuredSleep(_healthMock.Object, _healthDaysMock.Object),
                 TimeProvider.System),
-            reviewPrompt: reviewPrompt);
+            reviewPrompt: reviewPrompt,
+            dayPhotos: dayPhotos,
+            mealPhotos: mealPhotos);
+    }
+
+    private PhotoStripViewModel DayPhotos(Mock<Diarion.Services.Photos.IPhotoService> photos)
+        => new(photos.Object, new Mock<Diarion.Services.Photos.IPhotoSource>().Object, _navigationServiceMock.Object, _dialogServiceMock.Object);
+
+    [Fact]
+    public async Task LoadEntries_ReadsThePhotosOfTheDay_ForItsBlock()
+    {
+        var day = PhotoOwner.Day(DateTime.Today);
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { IsPhotosBlockVisible = true });
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        photos.Setup(p => p.GetAsync(day)).ReturnsAsync(new List<Photo> { new() { Owner = day.ToString(), Thumbnail = [1] } });
+        var viewModel = CreateViewModel(dayPhotos: DayPhotos(photos));
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.DayPhotos!.IsVisible.Should().BeTrue();
+        viewModel.DayPhotos.Photos.Should().ContainSingle();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never, "the photos are not a part of the entry");
+    }
+
+    [Fact]
+    public async Task LoadEntries_WithThePhotoBlockOffAsItIsUntilSwitchedOn_ReadsNoPhotos()
+    {
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var viewModel = CreateViewModel(dayPhotos: DayPhotos(photos));
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.DayPhotos!.IsVisible.Should().BeFalse();
+        photos.Verify(p => p.GetAsync(It.IsAny<PhotoOwner>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AScreenBuiltWithoutPhotos_LoadsItsDayAsBefore()
+    {
+        var viewModel = CreateViewModel();
+
+        await viewModel.Invoking(v => v.LoadEntriesCommand.ExecuteAsync(null)).Should().NotThrowAsync();
+
+        viewModel.DayPhotos.Should().BeNull();
+        viewModel.MealPhotos.Should().BeNull();
+    }
+
+    /// <summary>The meals' photos over a photo service that keeps whatever the camera gives.</summary>
+    private MealPhotosViewModel MealPhotos(Mock<Diarion.Services.Photos.IPhotoService> photos, FakePhotoSource? camera = null)
+    {
+        photos.Setup(p => p.GetManyAsync(It.IsAny<IReadOnlyCollection<PhotoOwner>>()))
+            .ReturnsAsync(new Dictionary<string, IReadOnlyList<Photo>>());
+        photos.Setup(p => p.AddAsync(It.IsAny<PhotoOwner>(), It.IsAny<PreparedPhoto>()))
+            .ReturnsAsync((PhotoOwner owner, PreparedPhoto picture) => new Diarion.Services.Photos.PhotoAddResult(
+                Diarion.Services.Photos.PhotoAddOutcome.Added,
+                new Photo { Owner = owner.ToString(), Thumbnail = picture.Thumbnail }));
+        return new MealPhotosViewModel(
+            photos.Object, camera ?? new FakePhotoSource(), _navigationServiceMock.Object, PhotoQuestion.Camera().Object);
+    }
+
+    [Fact]
+    public async Task LoadEntries_ReadsThePhotosOfTheDaysMeals_ForTheFoodBlock()
+    {
+        var lunch = PhotoOwner.Meal(DateTime.Today, DayMeal.Lunch).ToString();
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var mealPhotos = MealPhotos(photos);
+        photos.Setup(p => p.GetManyAsync(It.IsAny<IReadOnlyCollection<PhotoOwner>>()))
+            .ReturnsAsync(new Dictionary<string, IReadOnlyList<Photo>>
+            {
+                [lunch] = new List<Photo> { new() { Owner = lunch, Thumbnail = [1] } },
+            });
+        var viewModel = CreateViewModel(mealPhotos: mealPhotos);
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.MealPhotos!.Lunch.HasPhoto.Should().BeTrue();
+        viewModel.MealPhotos.Dinner.HasPhoto.Should().BeFalse();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never, "reading the photos writes nothing into the day");
+    }
+
+    [Fact]
+    public async Task LoadEntries_WithTheFoodBlockOff_ReadsNoMealPhotos()
+    {
+        _profileServiceMock
+            .Setup(s => s.GetUserProfileAsync())
+            .ReturnsAsync(new UserProfile { IsFoodBlockVisible = false });
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var viewModel = CreateViewModel(mealPhotos: MealPhotos(photos));
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        photos.Verify(p => p.GetManyAsync(It.IsAny<IReadOnlyCollection<PhotoOwner>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task APhotographedMeal_IsTickedAndTheDaySavedAtOnce()
+    {
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var viewModel = CreateViewModel(mealPhotos: MealPhotos(photos));
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        viewModel.CurrentEntry!.IsLunchDone.Should().BeFalse();
+
+        await viewModel.MealPhotos!.Lunch.TapCommand.ExecuteAsync(null);
+
+        viewModel.CurrentEntry.IsLunchDone.Should().BeTrue("a photographed meal is a meal that happened");
+        viewModel.CurrentEntry.IsDinnerDone.Should().BeFalse();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.Is<DiaryEntry>(e => e.IsLunchDone && !e.IsDinnerDone)), Times.Once,
+            "saved now, not a second later");
+    }
+
+    [Fact]
+    public async Task AMealNobodyPhotographed_IsNotTickedAndNothingIsSaved()
+    {
+        var camera = new FakePhotoSource { Shot = () => Task.FromResult(Diarion.Services.Photos.PhotoPickResult.Nothing) };
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var viewModel = CreateViewModel(mealPhotos: MealPhotos(photos, camera));
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        await viewModel.MealPhotos!.Lunch.TapCommand.ExecuteAsync(null);
+
+        camera.Taken.Should().Be(1);
+        viewModel.CurrentEntry!.IsLunchDone.Should().BeFalse();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task APhotoOfAMealAlreadyTicked_SavesNothingMore()
+    {
+        _diaryServiceMock
+            .Setup(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()))
+            .ReturnsAsync(new DiaryEntry { IsLunchDone = true });
+        var photos = new Mock<Diarion.Services.Photos.IPhotoService>();
+        var viewModel = CreateViewModel(mealPhotos: MealPhotos(photos));
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        await viewModel.MealPhotos!.Lunch.TapCommand.ExecuteAsync(null);
+
+        viewModel.MealPhotos.Lunch.HasPhoto.Should().BeTrue();
+        viewModel.CurrentEntry!.IsLunchDone.Should().BeTrue();
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never, "the tick was the person's own");
     }
 
     /// <summary>Apple Health is on and has, for every day asked, a night from 23:15 to 06:50 and 8,432 steps.</summary>

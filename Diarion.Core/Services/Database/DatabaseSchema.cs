@@ -43,5 +43,8 @@ public static class DatabaseSchema
         new Collection(DatabaseConstants.ProgressionDaysCollection, typeof(ProgressionDayRecord)),
         new Collection(DatabaseConstants.WorkoutLoadsCollection, typeof(WorkoutLoadRecord)),
         new Collection(DatabaseConstants.HealthDaysCollection, typeof(HealthDay)),
+        new Collection(DatabaseConstants.BodyMeasurementsCollection, typeof(BodyMeasurement)),
+        new Collection(DatabaseConstants.PhotosCollection, typeof(Photo)),
+        new Collection(DatabaseConstants.PhotoFilesCollection, typeof(PhotoFile)),
     };
 }

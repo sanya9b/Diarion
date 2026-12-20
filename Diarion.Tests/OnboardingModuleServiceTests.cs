@@ -246,9 +246,25 @@ public class OnboardingModuleServiceTests
 
         // Habits sits in the daily-entry group and so is listed before the tile-only modules; the
         // rest follow the menu catalogue. Search is not a module anyone picks — it is a utility —
-        // so it lands after everything that was chosen.
+        // so it lands after everything that was chosen. The body measurements tile (spec 24, step D)
+        // is not offered in onboarding either: the order names it last, and the strip shows it only
+        // once the module is switched on in the settings.
         profile.QuickMenuOrder!.Should().Equal(
             "Habits", "Notes", "Reading", "Moments", "Deeds", "Wishlist", "Finance",
-            MenuConfigurationService.WorkoutsId, MenuConfigurationService.SearchId);
+            MenuConfigurationService.WorkoutsId, MenuConfigurationService.SearchId, MenuConfigurationService.BodyId);
+    }
+
+    [Fact]
+    public void Apply_WithEverythingSelected_LeavesThePhotoBlockOfTheHomeScreenOff()
+    {
+        // The owner's word, 2026-12-20: photos on the home screen are off while there is no value
+        // in them there. Nothing a person picks in onboarding switches the block on; only its own
+        // switch in the settings does (spec 24, step E).
+        var service = CreateService();
+        var profile = new UserProfile();
+
+        service.Apply(profile, service.GetModules());
+
+        profile.IsPhotosBlockVisible.Should().BeFalse();
     }
 }

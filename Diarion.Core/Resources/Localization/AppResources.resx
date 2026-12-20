@@ -1093,6 +1093,153 @@
   <data name="HabitAmountInvalid" xml:space="preserve">
     <value>Enter a number, for example 250.</value>
   </data>
+  <data name="BodyTitle" xml:space="preserve">
+    <value>Body measurements</value>
+  </data>
+  <data name="BodySubtitle" xml:space="preserve">
+    <value>Weight and girths by date</value>
+  </data>
+  <data name="BodyWeight" xml:space="preserve">
+    <value>Weight</value>
+  </data>
+  <data name="BodyWaist" xml:space="preserve">
+    <value>Waist</value>
+  </data>
+  <data name="BodyHips" xml:space="preserve">
+    <value>Hips</value>
+  </data>
+  <data name="BodyChest" xml:space="preserve">
+    <value>Chest</value>
+  </data>
+  <data name="BodyUnitKg" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="BodyUnitCm" xml:space="preserve">
+    <value>cm</value>
+  </data>
+  <data name="BodyDateLabel" xml:space="preserve">
+    <value>Date of measurement</value>
+  </data>
+  <data name="BodyFormHint" xml:space="preserve">
+    <value>Fill in only what you measured: no field is required. The latest measured weight becomes the weight in your profile.</value>
+  </data>
+  <data name="BodyDayMeasuredNote" xml:space="preserve">
+    <value>This day already has a measurement. Saving replaces it.</value>
+  </data>
+  <data name="BodySave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="BodyDelete" xml:space="preserve">
+    <value>Delete measurement</value>
+  </data>
+  <data name="BodyDeleteConfirmTitle" xml:space="preserve">
+    <value>Delete the measurement?</value>
+  </data>
+  <data name="BodyDeleteConfirmMessageFormat" xml:space="preserve">
+    <value>The measurement of {0} will be deleted.</value>
+  </data>
+  <data name="BodyNothingTyped" xml:space="preserve">
+    <value>Enter at least one value.</value>
+  </data>
+  <data name="BodyInvalidFormat" xml:space="preserve">
+    <value>{0}: enter a number from {1} to {2}.</value>
+  </data>
+  <data name="BodyChartTitle" xml:space="preserve">
+    <value>Trend</value>
+  </data>
+  <data name="BodyChartLatestFormat" xml:space="preserve">
+    <value>Latest: {0}, {1}</value>
+  </data>
+  <data name="BodyChartChangeFormat" xml:space="preserve">
+    <value>Since {0}: {1}</value>
+  </data>
+  <data name="BodyChartNoChangeFormat" xml:space="preserve">
+    <value>Since {0}: no change</value>
+  </data>
+  <data name="BodyChartNote" xml:space="preserve">
+    <value>Each point is one measurement. The points are evenly spaced, however many days lie between measurements.</value>
+  </data>
+  <data name="BodyHistoryTitle" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="BodyHistoryEmpty" xml:space="preserve">
+    <value>No measurements yet.</value>
+  </data>
+  <data name="BodyHistoryHint" xml:space="preserve">
+    <value>Tap a measurement to change or delete it.</value>
+  </data>
+  <data name="SettingsBodyToggle" xml:space="preserve">
+    <value>Body measurements</value>
+  </data>
+  <data name="SettingsBodyNote" xml:space="preserve">
+    <value>Weight, waist, hips and chest by date, with a chart. Adds a tile to the quick menu of the home screen. No field is required.</value>
+  </data>
+  <data name="BlockPhotosLabel" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="SettingsBlockPhotosNote" xml:space="preserve">
+    <value>Up to 5 photos a day, kept in the diary without location or camera data.</value>
+  </data>
+  <data name="PhotosAdd" xml:space="preserve">
+    <value>Add a photo</value>
+  </data>
+  <data name="PhotosDayHint" xml:space="preserve">
+    <value>Add photos of the day.</value>
+  </data>
+  <data name="PhotosCountFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="PhotosAddFailedOne" xml:space="preserve">
+    <value>This photo could not be added. Try another one.</value>
+  </data>
+  <data name="PhotosAddFailedManyFormat" xml:space="preserve">
+    <value>Photos that could not be added: {0}.</value>
+  </data>
+  <data name="PhotosNoMoreRoom" xml:space="preserve">
+    <value>Not all photos were added: no more fit here.</value>
+  </data>
+  <data name="PhotosPickFailed" xml:space="preserve">
+    <value>Could not open your photos. Please try again.</value>
+  </data>
+  <data name="PhotosRemoveWaitingTitle" xml:space="preserve">
+    <value>Remove the photo?</value>
+  </data>
+  <data name="PhotosRemoveWaitingMessage" xml:space="preserve">
+    <value>The photo will not be added.</value>
+  </data>
+  <data name="PhotoDeleteConfirmTitle" xml:space="preserve">
+    <value>Delete the photo?</value>
+  </data>
+  <data name="PhotoDeleteConfirmMessage" xml:space="preserve">
+    <value>The photo will be removed from the diary.</value>
+  </data>
+  <data name="PhotoViewerDelete" xml:space="preserve">
+    <value>Delete photo</value>
+  </data>
+  <data name="PhotoViewerMissing" xml:space="preserve">
+    <value>The photo was not found.</value>
+  </data>
+  <data name="HappyMomentsPhotoLabel" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="PhotosSourceCamera" xml:space="preserve">
+    <value>Take a photo</value>
+  </data>
+  <data name="PhotosSourceGallery" xml:space="preserve">
+    <value>Choose from the gallery</value>
+  </data>
+  <data name="PhotoViewerReplace" xml:space="preserve">
+    <value>Replace the photo</value>
+  </data>
+  <data name="MealPhotoOpen" xml:space="preserve">
+    <value>Open the photo</value>
+  </data>
+  <data name="PhotosCameraFailed" xml:space="preserve">
+    <value>Could not open the camera. Please try again.</value>
+  </data>
+  <data name="PhotosCameraRefused" xml:space="preserve">
+    <value>Diarion has no access to the camera. Allow it in the phone's settings.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

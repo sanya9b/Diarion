@@ -72,7 +72,20 @@ public class DiaryService : IDiaryService
     public async Task DeleteEntryAsync(Guid id)
     {
         _accessGuard.EnsureWritable();
-        await Task.Run(() => EntriesCollection.Delete(id));
+        await Task.Run(() =>
+        {
+            // The photos of the day's meals go with the entry that held the meals (spec 24, step F):
+            // a deleted day does not leave its breakfast behind. The photos of the day itself are
+            // the day's, not the entry's, and stay.
+            var entry = EntriesCollection.FindById(id);
+            EntriesCollection.Delete(id);
+            if (entry is null) return;
+
+            foreach (var meal in Enum.GetValues<DayMeal>())
+            {
+                Photos.PhotoService.DeleteOfOwner(_dbContext, PhotoOwner.Meal(entry.Date, meal));
+            }
+        });
         await _todoService.DeleteTodosByDiaryEntryAsync(id);
         Announce(id);
     }

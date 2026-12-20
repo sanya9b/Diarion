@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The photo of one meal in the food block (spec 24, step F): a small camera while the meal has no
+  photo, the small picture once it has one. Its BindingContext is a MealPhotoSlot; a tap takes the
+  photo or opens the one there is.
+  As tall as the tick box of the row (32), so a row with it is no taller than a row without.
+  The pressed element is transparent and what is drawn is one layer down: the press feedback writes
+  the background of the element it is attached to.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:viewModels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             x:Class="Diarion.Controls.MealPhotoButton"
+             x:DataType="viewModels:MealPhotoSlot">
+
+    <ContentView.Resources>
+        <toolkit:ByteArrayToImageSourceConverter x:Key="Picture" />
+    </ContentView.Resources>
+
+    <Grid WidthRequest="40" HeightRequest="32" BackgroundColor="Transparent"
+          behaviors:PressFeedback.IsEnabled="True"
+          SemanticProperties.Description="{Binding Description}">
+        <Grid.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding TapCommand}" />
+        </Grid.GestureRecognizers>
+
+        <!-- A camera: the body with its hump, and the lens. -->
+        <Path Data="M 4.5 8 H 8 L 9.5 6 H 14.5 L 16 8 H 19.5 V 18 H 4.5 Z M 15 13 A 3 3 0 1 1 9 13 A 3 3 0 1 1 15 13 Z"
+              Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.6"
+              StrokeLineJoin="Round" StrokeLineCap="Round" Aspect="Uniform"
+              WidthRequest="20" HeightRequest="20"
+              HorizontalOptions="Center" VerticalOptions="Center"
+              InputTransparent="True"
+              IsVisible="{Binding ShowsCamera}" />
+
+        <ActivityIndicator WidthRequest="20" HeightRequest="20"
+                           IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                           Color="{DynamicResource Theme_Ocean_Dust}"
+                           HorizontalOptions="Center" VerticalOptions="Center"
+                           InputTransparent="True" />
+
+        <Border WidthRequest="32" HeightRequest="32"
+                StrokeShape="RoundRectangle 8" StrokeThickness="0"
+                BackgroundColor="{DynamicResource Theme_Dust_Ocean}"
+                HorizontalOptions="Center" VerticalOptions="Center"
+                InputTransparent="True"
+                IsVisible="{Binding HasPhoto}">
+            <Image Source="{Binding Thumbnail, Converter={StaticResource Picture}}"
+                   Aspect="AspectFill" />
+        </Border>
+    </Grid>
+</ContentView>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The "Photos" block of the day (spec 24, step E): up to five photos that belong to the day itself,
+  entry or no entry. Off until switched on in the settings (the page binds its visibility).
+  Not a part of the entry and not inside the stack that read-only mode switches off: a photo that
+  is kept can always be looked at, and the tile to add one says itself why it adds nothing then.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:viewModels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             x:Class="Diarion.Controls.PhotoDaySection"
+             x:DataType="viewModels:PhotoStripViewModel">
+
+    <Border Style="{StaticResource Card}">
+        <VerticalStackLayout Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Label Grid.Column="0" Text="{localization:Translate Key=BlockPhotosLabel}"
+                       Style="{StaticResource SectionHeader}" VerticalOptions="Center" />
+                <Label Grid.Column="1" Text="{Binding CountText}" FontSize="12" VerticalOptions="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </Grid>
+
+            <controls:PhotoStrip />
+
+            <Label Text="{localization:Translate Key=PhotosDayHint}"
+                   IsVisible="{Binding HasPhotos, Converter={toolkit:InvertedBoolConverter}}"
+                   FontSize="12" LineBreakMode="WordWrap"
+                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

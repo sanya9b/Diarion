@@ -219,10 +219,11 @@ public class OnboardingModuleService : IOnboardingModuleService
     /// Chosen tiles first, everything else after, in catalogue order.
     /// </summary>
     /// <remarks>
-    /// Unchecking a tile moves it to the end of the strip rather than removing it: the quick menu has
-    /// no hidden state, only an order (<see cref="QuickMenuViewModel"/> appends whatever the saved
-    /// order never mentioned). Writing the full list rather than just the chosen ids says that out
-    /// loud instead of leaning on that append.
+    /// Unchecking a tile moves it to the end of the strip rather than removing it: the tiles offered
+    /// here have no hidden state, only an order (<see cref="QuickMenuViewModel"/> appends whatever the
+    /// saved order never mentioned). Writing the full list rather than just the chosen ids says that out
+    /// loud instead of leaning on that append. The list names the body measurements tile too (spec 24,
+    /// step D); that one the strip shows only while its module is switched on in the settings.
     /// </remarks>
     private List<string> BuildQuickMenuOrder(IReadOnlyList<OnboardingModule> modules)
     {

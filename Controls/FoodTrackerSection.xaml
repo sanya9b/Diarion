@@ -4,17 +4,22 @@
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
              xmlns:controls="clr-namespace:Diarion.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
-             x:Class="Diarion.Controls.FoodTrackerSection">
+             x:Class="Diarion.Controls.FoodTrackerSection"
+             x:Name="Root">
     
     <Border Style="{StaticResource Card}">
         <!-- Five empty note fields on every day, most of them for meals that never happened, made the
              block the longest and emptiest card on the screen. A field now opens when its meal is ticked,
              and stays while it holds text, so nothing written is ever hidden. Unticked, a row is just the
-             box and the name. -->
+             box and the name.
+             At the right of every row stands the meal's photo (spec 24, step F): a small camera,
+             or the small picture once the meal was photographed. It is the tick box's height, so
+             the rows are no taller for it. The photos are not a part of the entry: they come from
+             MealPhotos, which the page hands in. -->
         <VerticalStackLayout Spacing="7">
             <Label Text="{x:Static localization:AppResources.FoodLabel}" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
 
-            <Grid ColumnDefinitions="Auto, 100, *" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto, 100, *, Auto" ColumnSpacing="12">
                 <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsBreakfastDone}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
                 <Label Grid.Column="1" Text="{x:Static localization:AppResources.BreakfastLabel}" VerticalOptions="Center" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                 <Border Grid.Column="2" Style="{StaticResource Field}" MinimumHeightRequest="36" Padding="12,4">
@@ -26,9 +31,12 @@
                     </Border.IsVisible>
                     <Editor Text="{Binding BreakfastFood}" Placeholder="{x:Static localization:AppResources.FoodPlaceholder}" BackgroundColor="Transparent" TextColor="{DynamicResource Theme_Midnight_Snow}" PlaceholderColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" VerticalOptions="Center" AutoSize="TextChanges" MinimumHeightRequest="0" />
                 </Border>
+                <controls:MealPhotoButton Grid.Column="3" VerticalOptions="Center"
+                                          BindingContext="{Binding Source={x:Reference Root}, Path=MealPhotos.Breakfast}"
+                                          IsVisible="{Binding Source={x:Reference Root}, Path=MealPhotos, Converter={toolkit:IsNotNullConverter}}" />
             </Grid>
 
-            <Grid ColumnDefinitions="Auto, 100, *" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto, 100, *, Auto" ColumnSpacing="12">
                 <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsSecondBreakfastDone}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
                 <Label Grid.Column="1" Text="{x:Static localization:AppResources.SecondBreakfastLabel}" VerticalOptions="Center" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                 <Border Grid.Column="2" Style="{StaticResource Field}" MinimumHeightRequest="36" Padding="12,4">
@@ -40,9 +48,12 @@
                     </Border.IsVisible>
                     <Editor Text="{Binding SecondBreakfastFood}" Placeholder="{x:Static localization:AppResources.FoodPlaceholder}" BackgroundColor="Transparent" TextColor="{DynamicResource Theme_Midnight_Snow}" PlaceholderColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" VerticalOptions="Center" AutoSize="TextChanges" MinimumHeightRequest="0" />
                 </Border>
+                <controls:MealPhotoButton Grid.Column="3" VerticalOptions="Center"
+                                          BindingContext="{Binding Source={x:Reference Root}, Path=MealPhotos.SecondBreakfast}"
+                                          IsVisible="{Binding Source={x:Reference Root}, Path=MealPhotos, Converter={toolkit:IsNotNullConverter}}" />
             </Grid>
 
-            <Grid ColumnDefinitions="Auto, 100, *" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto, 100, *, Auto" ColumnSpacing="12">
                 <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsLunchDone}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
                 <Label Grid.Column="1" Text="{x:Static localization:AppResources.LunchLabel}" VerticalOptions="Center" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                 <Border Grid.Column="2" Style="{StaticResource Field}" MinimumHeightRequest="36" Padding="12,4">
@@ -54,9 +65,12 @@
                     </Border.IsVisible>
                     <Editor Text="{Binding LunchFood}" Placeholder="{x:Static localization:AppResources.FoodPlaceholder}" BackgroundColor="Transparent" TextColor="{DynamicResource Theme_Midnight_Snow}" PlaceholderColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" VerticalOptions="Center" AutoSize="TextChanges" MinimumHeightRequest="0" />
                 </Border>
+                <controls:MealPhotoButton Grid.Column="3" VerticalOptions="Center"
+                                          BindingContext="{Binding Source={x:Reference Root}, Path=MealPhotos.Lunch}"
+                                          IsVisible="{Binding Source={x:Reference Root}, Path=MealPhotos, Converter={toolkit:IsNotNullConverter}}" />
             </Grid>
 
-            <Grid ColumnDefinitions="Auto, 100, *" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto, 100, *, Auto" ColumnSpacing="12">
                 <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsSnackDone}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
                 <Label Grid.Column="1" Text="{x:Static localization:AppResources.SnackLabel}" VerticalOptions="Center" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                 <Border Grid.Column="2" Style="{StaticResource Field}" MinimumHeightRequest="36" Padding="12,4">
@@ -68,9 +82,12 @@
                     </Border.IsVisible>
                     <Editor Text="{Binding SnackFood}" Placeholder="{x:Static localization:AppResources.FoodPlaceholder}" BackgroundColor="Transparent" TextColor="{DynamicResource Theme_Midnight_Snow}" PlaceholderColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" VerticalOptions="Center" AutoSize="TextChanges" MinimumHeightRequest="0" />
                 </Border>
+                <controls:MealPhotoButton Grid.Column="3" VerticalOptions="Center"
+                                          BindingContext="{Binding Source={x:Reference Root}, Path=MealPhotos.Snack}"
+                                          IsVisible="{Binding Source={x:Reference Root}, Path=MealPhotos, Converter={toolkit:IsNotNullConverter}}" />
             </Grid>
 
-            <Grid ColumnDefinitions="Auto, 100, *" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto, 100, *, Auto" ColumnSpacing="12">
                 <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsDinnerDone}" VerticalOptions="Center" Color="{DynamicResource Theme_Coral}" />
                 <Label Grid.Column="1" Text="{x:Static localization:AppResources.DinnerLabel}" VerticalOptions="Center" FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
                 <Border Grid.Column="2" Style="{StaticResource Field}" MinimumHeightRequest="36" Padding="12,4">
@@ -82,7 +99,16 @@
                     </Border.IsVisible>
                     <Editor Text="{Binding DinnerFood}" Placeholder="{x:Static localization:AppResources.FoodPlaceholder}" BackgroundColor="Transparent" TextColor="{DynamicResource Theme_Midnight_Snow}" PlaceholderColor="{DynamicResource Theme_Ocean_Dust}" FontSize="12" VerticalOptions="Center" AutoSize="TextChanges" MinimumHeightRequest="0" />
                 </Border>
+                <controls:MealPhotoButton Grid.Column="3" VerticalOptions="Center"
+                                          BindingContext="{Binding Source={x:Reference Root}, Path=MealPhotos.Dinner}"
+                                          IsVisible="{Binding Source={x:Reference Root}, Path=MealPhotos, Converter={toolkit:IsNotNullConverter}}" />
             </Grid>
+
+            <!-- What went wrong with the last photo taken; nothing when nothing did. -->
+            <Label Text="{Binding Source={x:Reference Root}, Path=MealPhotos.Message}"
+                   IsVisible="{Binding Source={x:Reference Root}, Path=MealPhotos.HasMessage, FallbackValue=False}"
+                   FontSize="12" LineBreakMode="WordWrap"
+                   TextColor="{DynamicResource Theme_Coral}" />
         </VerticalStackLayout>
     </Border>
 

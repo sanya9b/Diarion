@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Body measurements (spec 24, step D): a form for one day, a chart of one measured thing at a time,
+  the history by dates. Nothing here is mandatory (the owner's word, 2026-12-20): any one field makes
+  a measurement, and the screen has no goals, no "ideal" and no verdicts. The line of the chart is
+  Sage whichever way it goes: a number that went up is not an error.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:viewModels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             x:Class="Diarion.Views.BodyMeasurementsPage"
+             x:Name="RootPage"
+             x:DataType="viewModels:BodyMeasurementsViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{localization:Translate Key=BodyTitle}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid Padding="24,18,24,6" ColumnDefinitions="Auto,*,Auto">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+
+            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                <Label Text="{localization:Translate Key=BodyTitle}" FontSize="24" FontAttributes="Bold" HorizontalTextAlignment="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                <Label Text="{localization:Translate Key=BodySubtitle}" FontSize="12" HorizontalTextAlignment="Center" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </VerticalStackLayout>
+
+            <!-- As wide as the ✕ whether it turns or not, so the title stays in the middle. -->
+            <Grid Grid.Column="2" WidthRequest="44">
+                <ActivityIndicator WidthRequest="28"
+                                   HeightRequest="28"
+                                   IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{DynamicResource Theme_Sage}"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center" />
+            </Grid>
+        </Grid>
+
+        <ScrollView Grid.Row="1" x:Name="PageScroll">
+            <VerticalStackLayout Padding="24,10,24,32" Spacing="16">
+
+                <!-- The form of one day -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
+                            <Label Grid.Column="0" Text="{localization:Translate Key=BodyDateLabel}" FontSize="15" VerticalOptions="Center" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <DatePicker Grid.Column="1" Date="{Binding Date}" MaximumDate="{Binding MaxDate}"
+                                        HorizontalOptions="End" VerticalOptions="Center" BackgroundColor="Transparent"
+                                        FontSize="15" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        </Grid>
+
+                        <!-- A field to a row: side by side the captions wrap on a small phone. -->
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Fields}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="viewModels:BodyMeasurementField">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <Label Grid.Column="0" Text="{Binding Label}" FontSize="15" VerticalOptions="Center" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Border Grid.Column="1" Style="{StaticResource Field}" Padding="12,0" WidthRequest="120" MinimumHeightRequest="44">
+                                            <Entry Text="{Binding Text}"
+                                                   Keyboard="Numeric"
+                                                   MaxLength="6"
+                                                   Placeholder="—"
+                                                   PlaceholderColor="{DynamicResource Theme_Ocean_Dust}"
+                                                   HorizontalTextAlignment="End"
+                                                   VerticalOptions="Center"
+                                                   FontSize="15"
+                                                   TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                                   BackgroundColor="Transparent"
+                                                   SemanticProperties.Description="{Binding Label}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Label Text="{localization:Translate Key=BodyFormHint}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                        <Label Text="{localization:Translate Key=BodyDayMeasuredNote}" IsVisible="{Binding IsDayMeasured}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                        <Label Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" FontSize="13" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Coral}" />
+
+                        <Button Style="{StaticResource PrimaryButton}" Text="{localization:Translate Key=BodySave}" Command="{Binding SaveCommand}" />
+                        <Button Style="{StaticResource DangerButton}" Text="{localization:Translate Key=BodyDelete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDayMeasured}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The chart: there once something has been measured twice -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasChart}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{localization:Translate Key=BodyChartTitle}" Style="{StaticResource SectionHeader}" />
+
+                        <FlexLayout BindableLayout.ItemsSource="{Binding ChartMetrics}" Wrap="Wrap" Direction="Row">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="viewModels:BodyMetricChip">
+                                    <ContentView behaviors:PressFeedback.IsEnabled="True" Margin="0,0,8,8">
+                                        <ContentView.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ChooseMetricCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </ContentView.GestureRecognizers>
+                                        <Border Padding="14,10" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                                Stroke="{DynamicResource Theme_Dust_Ocean}" BackgroundColor="Transparent">
+                                            <Border.Triggers>
+                                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Sage}" />
+                                                    <Setter Property="Stroke" Value="{DynamicResource Theme_Sage}" />
+                                                </DataTrigger>
+                                            </Border.Triggers>
+                                            <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold" InputTransparent="True">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="{DynamicResource Theme_Snow}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="False">
+                                                        <Setter Property="TextColor" Value="{DynamicResource Theme_Ocean_Dust}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </Border>
+                                    </ContentView>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+
+                        <controls:LineChart HeightRequest="140"
+                                            Items="{Binding ChartPoints}"
+                                            MinValue="{Binding ChartMin}" MaxValue="{Binding ChartMax}"
+                                            LineColor="{DynamicResource Theme_Sage}"
+                                            SurfaceColor="{DynamicResource Theme_Snow_Black}"
+                                            TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                            MutedColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="{Binding ChartLatestText}" FontSize="14" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Label Text="{Binding ChartChangeText}" FontSize="13" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        </VerticalStackLayout>
+
+                        <Label Text="{localization:Translate Key=BodyChartNote}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The history, the latest day first -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{localization:Translate Key=BodyHistoryTitle}" Style="{StaticResource SectionHeader}" />
+                    <Label Text="{localization:Translate Key=BodyHistoryEmpty}" IsVisible="{Binding IsHistoryEmpty}" FontSize="13" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    <Label Text="{localization:Translate Key=BodyHistoryHint}" IsVisible="{Binding HasHistory}" FontSize="12" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding History}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="viewModels:BodyMeasurementRow">
+                                <ContentView behaviors:PressFeedback.IsEnabled="True">
+                                    <ContentView.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnHistoryRowTapped" />
+                                    </ContentView.GestureRecognizers>
+                                    <Border Padding="14,10"
+                                            StrokeThickness="1"
+                                            Stroke="{DynamicResource Theme_Dust_Ocean}"
+                                            BackgroundColor="{DynamicResource Theme_Snow_Black}"
+                                            StrokeShape="RoundRectangle 14">
+                                        <VerticalStackLayout Spacing="2" InputTransparent="True">
+                                            <Label Text="{Binding DateText}" FontSize="14" FontAttributes="Bold" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Label Text="{Binding ValuesText}" FontSize="13" LineBreakMode="WordWrap" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </ContentView>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

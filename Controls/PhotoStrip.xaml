@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The photos of one owner (spec 24, step E): a tile to add one, then the small pictures in the order
+  they were added. One control for every place photos appear; its BindingContext is a
+  PhotoStripViewModel, and the place decides whose photos that shows.
+  The tile to add stands first, so it is on the screen however many pictures follow it; the row
+  scrolls sideways when they do not fit. A tap on a picture opens it on the whole screen.
+  The pressed elements are transparent and the colour is one layer down: the press feedback writes
+  the background of the element it is attached to.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:viewModels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
+             x:Class="Diarion.Controls.PhotoStrip"
+             x:Name="Root"
+             x:DataType="viewModels:PhotoStripViewModel">
+
+    <ContentView.Resources>
+        <toolkit:ByteArrayToImageSourceConverter x:Key="Picture" />
+    </ContentView.Resources>
+
+    <VerticalStackLayout Spacing="8">
+        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout Spacing="8">
+
+                <Grid WidthRequest="76" HeightRequest="76" BackgroundColor="Transparent"
+                      IsVisible="{Binding CanAdd}"
+                      behaviors:PressFeedback.IsEnabled="True"
+                      SemanticProperties.Description="{localization:Translate Key=PhotosAdd}">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding AddCommand}" />
+                    </Grid.GestureRecognizers>
+                    <Border StrokeShape="RoundRectangle 14" StrokeThickness="1" StrokeDashArray="4,3"
+                            Stroke="{DynamicResource Theme_Ocean_Dust}" BackgroundColor="Transparent"
+                            InputTransparent="True">
+                        <Grid>
+                            <Path Data="M 12 5 V 19 M 5 12 H 19"
+                                  Stroke="{DynamicResource Theme_Ocean_Dust}" StrokeThickness="1.8"
+                                  StrokeLineCap="Round" Aspect="Uniform"
+                                  WidthRequest="20" HeightRequest="20"
+                                  HorizontalOptions="Center" VerticalOptions="Center"
+                                  IsVisible="{Binding IsBusy, Converter={toolkit:InvertedBoolConverter}}" />
+                            <ActivityIndicator WidthRequest="24" HeightRequest="24"
+                                               IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                                               Color="{DynamicResource Theme_Ocean_Dust}"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <HorizontalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Photos}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:PhotoTile">
+                            <Grid WidthRequest="76" HeightRequest="76" BackgroundColor="Transparent"
+                                  behaviors:PressFeedback.IsEnabled="True"
+                                  SemanticProperties.Description="{localization:Translate Key=BlockPhotosLabel}">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Grid.GestureRecognizers>
+                                <Border StrokeShape="RoundRectangle 14" StrokeThickness="0"
+                                        BackgroundColor="{DynamicResource Theme_Dust_Ocean}"
+                                        InputTransparent="True">
+                                    <Image Source="{Binding Thumbnail, Converter={StaticResource Picture}}"
+                                           Aspect="AspectFill" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <Label Text="{Binding Message}" IsVisible="{Binding HasMessage}"
+               FontSize="12" LineBreakMode="WordWrap"
+               TextColor="{DynamicResource Theme_Coral}" />
+    </VerticalStackLayout>
+</ContentView>

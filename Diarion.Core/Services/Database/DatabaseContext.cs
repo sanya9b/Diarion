@@ -135,8 +135,15 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         // What Apple Health measured, a row per day (spec 23). The day itself is the key, so there
         // is nothing more to index.
         db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection);
+        // Body measurements (spec 24, step D): the day is the key here as well.
+        db.GetCollection<BodyMeasurement>(DatabaseConstants.BodyMeasurementsCollection);
+        // Photos (spec 24, step E) are read by their owner: a day, a happy moment. The pictures
+        // themselves are read by id only.
+        var photosCollection = db.GetCollection<Photo>(DatabaseConstants.PhotosCollection);
+        db.GetCollection<PhotoFile>(DatabaseConstants.PhotoFilesCollection);
 
         entriesCollection.EnsureIndex(x => x.Date);
+        photosCollection.EnsureIndex(x => x.Owner);
         workoutSessionsCollection.EnsureIndex(x => x.Date);
         progressionDaysCollection.EnsureIndex(x => x.RunId);
         wishlistCollection.EnsureIndex(x => x.Date);

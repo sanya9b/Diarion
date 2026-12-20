@@ -22,6 +22,9 @@ public partial class QuickMenuViewModel : ObservableObject
 
     private List<string> _savedOrder = new();
 
+    /// <summary>Whether the body measurements tile is offered: the module's switch in the profile (spec 24, step D).</summary>
+    private bool _isBodyOffered;
+
     private QuickMenuItem? _draggedMenuItem;
 
     public QuickMenuViewModel(
@@ -56,6 +59,7 @@ public partial class QuickMenuViewModel : ObservableObject
                 case "Wishlist": item.Command = OpenWishlistCommand; break;
                 case "Finance": item.Command = OpenFinanceCommand; break;
                 case MenuConfigurationService.WorkoutsId: item.Command = OpenWorkoutsCommand; break;
+                case MenuConfigurationService.BodyId: item.Command = OpenBodyMeasurementsCommand; break;
             }
 
             _catalogue.Add(item);
@@ -68,6 +72,7 @@ public partial class QuickMenuViewModel : ObservableObject
     {
         var profile = await _profileService.GetUserProfileAsync();
         _savedOrder = profile.QuickMenuOrder ?? new List<string>();
+        _isBodyOffered = profile.IsBodyMeasurementsEnabled;
 
         Rebuild();
     }
@@ -78,7 +83,9 @@ public partial class QuickMenuViewModel : ObservableObject
     /// </summary>
     /// <remarks>
     /// The saved order is written by two screens the user leaves to reach: the
-    /// onboarding module picker, and a drag on the strip itself. The comparison guards against
+    /// onboarding module picker, and a drag on the strip itself. The switch of the body measurements
+    /// (spec 24, step D) is flipped on the settings tab, which is left the same way, so it is read
+    /// here as well. The comparison guards against
     /// a needless <see cref="Rebuild"/> clears and refills the collection, which is a visible flicker if
     /// it runs on every return to the home screen for no reason.
     /// </remarks>
@@ -86,18 +93,23 @@ public partial class QuickMenuViewModel : ObservableObject
     {
         var profile = await _profileService.GetUserProfileAsync();
         var order = profile.QuickMenuOrder ?? new List<string>();
-        if (order.SequenceEqual(_savedOrder))
+        if (order.SequenceEqual(_savedOrder) && profile.IsBodyMeasurementsEnabled == _isBodyOffered)
         {
             return;
         }
 
         _savedOrder = order;
+        _isBodyOffered = profile.IsBodyMeasurementsEnabled;
         Rebuild();
     }
 
     private void Rebuild()
     {
-        var pending = _catalogue.ToList();
+        // The strip has an order and no hidden tiles, with one exception: a module that is off until
+        // switched on in the settings has no tile until then.
+        var pending = _catalogue
+            .Where(item => item.Id != MenuConfigurationService.BodyId || _isBodyOffered)
+            .ToList();
 
         var ordered = new List<QuickMenuItem>();
         foreach (var id in _savedOrder)
@@ -173,6 +185,9 @@ public partial class QuickMenuViewModel : ObservableObject
 
     [RelayCommand]
     private async Task OpenWorkoutsAsync() => await _navigationService.NavigateToAsync(Services.Workouts.WorkoutRoutes.Module);
+
+    [RelayCommand]
+    private async Task OpenBodyMeasurementsAsync() => await _navigationService.NavigateToAsync(MenuConfigurationService.BodyRoute);
 
     [RelayCommand]
     private async Task OpenNotesAsync() => await _navigationService.NavigateToAsync("Notes");

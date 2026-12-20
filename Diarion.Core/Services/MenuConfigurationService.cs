@@ -13,6 +13,15 @@ public class MenuConfigurationService : IMenuConfigurationService
     public const string WorkoutsId = "Workouts";
 
     /// <summary>
+    /// Body measurements (spec 24, step D). The one tile with a hidden state: it is in the strip only
+    /// while <see cref="UserProfile.IsBodyMeasurementsEnabled"/> is on (<see cref="QuickMenuViewModel"/>).
+    /// </summary>
+    public const string BodyId = "Body";
+
+    /// <summary>The route of the body measurements page.</summary>
+    public const string BodyRoute = "BodyMeasurements";
+
+    /// <summary>
     /// Whether the search screen is reachable. Retired on 2026-08-16 together with the generative
     /// model, on the grounds that the notes and reading screens each had a keyword box of their own.
     /// Brought back on 2026-10-14: the diary itself had no keyword box anywhere, so a sentence
@@ -101,6 +110,15 @@ public class MenuConfigurationService : IMenuConfigurationService
                 StrokeColorKey = "Theme_Coral",
                 UsesUniformAspect = true,
                 PathData = Diarion.Resources.Icons.AppIcons.DumbbellPath
+            },
+            new QuickMenuItem
+            {
+                // Body measurements (spec 24, step D): a ruler with its marks. After the workouts,
+                // and shown only when the module is switched on in the settings.
+                Id = BodyId,
+                StrokeColorKey = "Theme_Sage",
+                UsesUniformAspect = true,
+                PathData = "M 3 8 H 21 V 16 H 3 Z M 7 8 V 12 M 11 8 V 11 M 15 8 V 12 M 19 8 V 11"
             }
         };
 
