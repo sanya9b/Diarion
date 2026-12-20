@@ -89,9 +89,10 @@ public partial class ProgressionCard : ObservableObject
         IsCompleted = status.IsCompleted;
         IsDue = status.IsActive && status.IsDueOn(today);
 
-        if (status.IsActive && status.Step is { } step)
+        // Followed, and the first test is done: before it nobody knows which step is the person's.
+        if (status.IsActive && status.Days.Count > 0 && status.Step is { } step)
         {
-            GoalText = string.Format(AppResources.WorkoutProgressionGoalLabel, ProgressionText.Step(program, step));
+            GoalText = string.Format(AppResources.WorkoutProgressionGoalLabel, ProgressionText.StepInHand(program, step));
             LevelText = status.Level is { } level
                 ? string.Format(AppResources.WorkoutProgressionLevelNow, ProgressionText.Amount(program.Unit, level))
                 : string.Empty;
@@ -103,7 +104,7 @@ public partial class ProgressionCard : ObservableObject
             return;
         }
 
-        // Not begun, left or climbed to the top: the card speaks of the program as a whole.
+        // Not begun, not tested yet, left or climbed to the top: the card speaks of the program as a whole.
         GoalText = string.Format(AppResources.WorkoutProgressionGoalLabel, ProgressionText.Goal(program, program.Steps[^1]));
         LevelText = string.Empty;
         Share = status.IsCompleted ? 1 : 0;

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  A day of a program to a result (spec 22, R18): its sets one after another.
+
+  The person keeps the pace, not the screen (the owner's choice, 2026-12-20): a set of repetitions
+  shows its number and waits for "Done"; a rest counts down in a ring and can be skipped; the last
+  set is "as many as you can", and the person says how many it was. A hold is kept by the clock:
+  "Start", a few seconds to get into position, and the ring counts the hold.
+
+  Laid out like the session of a circuit, so that the two read as one module: the figure small on
+  top, the name of the exercise, and one large thing in the middle. The ring is Sage for a rest
+  and for "get ready", Coral while a hold is held, as there.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:converters="clr-namespace:Diarion.Converters"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutProgressionSessionPage"
+             x:DataType="workouts:ProgressionSessionViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             HideSoftInputOnTapped="True"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <converters:HexColorConverter x:Key="HexColor" />
+
+        <!-- One more, one fewer: round, large enough for a thumb after a set. -->
+        <Style x:Key="StepButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="WidthRequest" Value="56" />
+            <Setter Property="HeightRequest" Value="56" />
+            <Setter Property="CornerRadius" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,2*,Auto">
+
+        <!-- The way out and the program's name. -->
+        <Grid Grid.Row="0" Padding="24,18,24,6" ColumnDefinitions="44,*,44">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+            <Label Grid.Column="1" Text="{Binding Title}" FontSize="16" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+        </Grid>
+
+        <!-- The figure: it moves while the person works, and stands still through a rest and while
+             the number of a set that is over is given. -->
+        <controls:ExerciseFigureView Grid.Row="1" Margin="0,6,0,0"
+                                     Exercise="{Binding ExerciseId}"
+                                     Figure="{Binding Figure}"
+                                     IsPlaying="{Binding IsFigurePlaying}"
+                                     SkinColor="{Binding SkinColor, Converter={StaticResource HexColor}}"
+                                     HairColor="{Binding HairColor, Converter={StaticResource HexColor}}"
+                                     ShirtColor="{Binding ShirtColor, Converter={StaticResource HexColor}}"
+                                     ShortsColor="{Binding ShortsColor, Converter={StaticResource HexColor}}"
+                                     SurfaceColor="{DynamicResource Theme_Earth_Midnight}">
+            <controls:ExerciseFigureView.Fallback>
+                <Label Text="{x:Static localization:AppResources.WorkoutSessionFigureUnavailable}"
+                       FontSize="12" Margin="32,0"
+                       HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+            </controls:ExerciseFigureView.Fallback>
+        </controls:ExerciseFigureView>
+
+        <!-- What is being done. The word above the name and the line at the foot keep their height
+             when empty, so nothing jumps as a set turns into a rest. -->
+        <Grid Grid.Row="2" Padding="24,6,24,0" RowDefinitions="18,Auto,*,20" RowSpacing="4">
+            <Label Grid.Row="0" Text="{Binding StageText}" Style="{StaticResource SectionHeader}"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+
+            <Label Grid.Row="1" Text="{Binding ExerciseName}" FontSize="26" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" LineBreakMode="WordWrap" MaxLines="2"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+            <!-- A set that waits: its number, large, and for an open one the words under it. -->
+            <VerticalStackLayout Grid.Row="2" IsVisible="{Binding IsSet}" VerticalOptions="Center" Spacing="6">
+                <Label Text="{Binding AmountText}" IsVisible="{Binding HasAmountText}"
+                       FontSize="88" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                <Label Text="{Binding HintText}" IsVisible="{Binding HasHintText}"
+                       FontSize="17" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}">
+                    <!-- A first test has no number to aim at: the words stand in its place. -->
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding HasAmountText}" Value="False">
+                            <Setter Property="FontSize" Value="30" />
+                            <Setter Property="FontAttributes" Value="Bold" />
+                            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </VerticalStackLayout>
+
+            <!-- A clock: the rest, the "get ready", the hold. The ring's track is the colour of a
+                 card: the charts' own faint track is made for a card and vanishes on the page. -->
+            <Grid Grid.Row="2" IsVisible="{Binding IsClockShown}">
+                <controls:ProgressDonutChart Progress="{Binding Progress}"
+                                             ProgressColor="{DynamicResource Theme_Sage}"
+                                             TrackColor="{DynamicResource Theme_Snow_Black}"
+                                             MaximumWidthRequest="260" MaximumHeightRequest="260">
+                    <controls:ProgressDonutChart.Triggers>
+                        <DataTrigger TargetType="controls:ProgressDonutChart" Binding="{Binding IsHold}" Value="True">
+                            <Setter Property="ProgressColor" Value="{DynamicResource Theme_Coral}" />
+                        </DataTrigger>
+                    </controls:ProgressDonutChart.Triggers>
+                </controls:ProgressDonutChart>
+                <Label Text="{Binding ClockText}" FontSize="64" FontAttributes="Bold"
+                       HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+            </Grid>
+
+            <!-- The open set is done: how many was it. One more, one fewer, or the number typed.
+                 On a card, as everything typed in the app is: the outline of a field and of a quiet
+                 button is made for a card and vanishes on the page.
+                 A touch of the field selects the whole number, so that typing replaces it. A phone's
+                 number pad has no key that puts it away: a touch anywhere else does (the page's
+                 HideSoftInputOnTapped), and a keyboard that has a "done" saves with it. -->
+            <Border Grid.Row="2" Style="{StaticResource Card}" IsVisible="{Binding IsEnter}"
+                    VerticalOptions="Center" Padding="16,20">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="{localization:Translate Key=WorkoutProgressionHowMany}" FontSize="17"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    <Grid ColumnDefinitions="*,Auto,120,Auto,*" ColumnSpacing="10">
+                        <Button Grid.Column="1" Style="{StaticResource StepButton}" Text="−"
+                                SemanticProperties.Description="−1"
+                                Command="{Binding DecreaseCommand}" />
+                        <Border Grid.Column="2" Style="{StaticResource Field}" HeightRequest="72">
+                            <Entry Text="{Binding EnteredText}" Keyboard="Numeric" MaxLength="4"
+                                   Focused="OnNumberFocused"
+                                   ReturnType="Done" ReturnCommand="{Binding SaveEnteredCommand}"
+                                   FontSize="40" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                   BackgroundColor="Transparent"
+                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        </Border>
+                        <Button Grid.Column="3" Style="{StaticResource StepButton}" Text="+"
+                                SemanticProperties.Description="+1"
+                                Command="{Binding IncreaseCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Grid.Row="3" Text="{Binding NextText}" IsVisible="{Binding IsRest}" FontSize="13"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+        </Grid>
+
+        <!-- One button at a time: "Done" (or "Start", "Stop") for a set, the way past a rest, and
+             "Save" for the number of the open set. -->
+        <Grid Grid.Row="3" Padding="24,12,24,24">
+            <Button Style="{StaticResource PrimaryButton}" IsVisible="{Binding IsButtonShown}"
+                    Text="{Binding ButtonText}"
+                    Command="{Binding PrimaryCommand}" />
+            <Button Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsRest}"
+                    Text="{localization:Translate Key=WorkoutProgressionSkipRest}"
+                    Command="{Binding SkipRestCommand}" />
+            <Button Style="{StaticResource PrimaryButton}" IsVisible="{Binding IsEnter}"
+                    Text="{localization:Translate Key=WorkoutProgressionSave}"
+                    Command="{Binding SaveEnteredCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>

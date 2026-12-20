@@ -183,7 +183,7 @@ public class ProgressionViewModelsTests : IDisposable
 
         var card = leaf.Cards[0];
         card.IsActive.Should().BeTrue();
-        card.GoalText.Should().Be("Ціль: Відтискання · 20 за один раз");
+        card.GoalText.Should().Be("Ціль: 20 за один раз", "the card's own name says the exercise");
         card.LevelText.Should().Be("Зараз: 12");
         card.Share.Should().BeApproximately(0.6, 1e-9);
         card.StepText.Should().Be("Сходинка 4 з 6");
@@ -200,6 +200,31 @@ public class ProgressionViewModelsTests : IDisposable
         leaf.DueCount.Should().Be(1);
         leaf.HasDue.Should().BeTrue();
         leaf.Cards[1].IsActive.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ACard_NamesTheEasierForm_AndKnowsNoStepBeforeTheFirstTest()
+    {
+        var leaf = Leaf();
+
+        // Begun, the test not done: nobody knows the step yet, the card speaks of the program.
+        await _progressions.StartAsync(ProgressionPrograms.Abs, Today);
+        await leaf.LoadAsync(Today);
+
+        var abs = leaf.Cards[1];
+        abs.IsActive.Should().BeTrue();
+        abs.GoalText.Should().Be("Ціль: 100 за один раз");
+        abs.HasStepText.Should().BeFalse();
+        abs.NextText.Should().Be("Починається з тесту");
+
+        // A first test of next to none leads to the easier form: the card names it.
+        await Tested(ProgressionPrograms.PushUps, 2);
+        await leaf.LoadAsync(Today);
+
+        var pushUps = leaf.Cards[0];
+        pushUps.GoalText.Should().Be("Ціль: Відтискання з колін · 10 за один раз");
+        pushUps.StepText.Should().Be("Сходинка 1 з 6");
+        pushUps.HasLevelText.Should().BeFalse();
     }
 
     [Fact]
@@ -234,6 +259,7 @@ public class ProgressionViewModelsTests : IDisposable
         page.Title.Should().Be("Відтискання");
         page.About.Should().NotBeEmpty();
         page.ExerciseId.Should().Be("push-up");
+        page.GoalText.Should().Be("Ціль: 50 за один раз", "no step is the person's before the test");
         page.IsActive.Should().BeFalse();
         page.HasDay.Should().BeTrue();
         page.DayTitle.Should().Be("Тест");
@@ -409,13 +435,24 @@ public class ProgressionViewModelsTests : IDisposable
         await day.PrimaryCommand.ExecuteAsync(null);
 
         day.IsEnter.Should().BeTrue();
+        day.IsFigurePlaying.Should().BeFalse("the set is over");
         day.Entered.Should().Be(6);
         day.IncreaseCommand.Execute(null);
         day.IncreaseCommand.Execute(null);
         day.IncreaseCommand.Execute(null);
         day.DecreaseCommand.Execute(null);
         day.EnteredText.Should().Be("8");
-        day.EnteredText = "10";
+
+        // What is typed stays as typed, and is read as the number it begins with.
+        day.EnteredText = "";
+        day.EnteredText.Should().BeEmpty("a field rewritten under the fingers misplaces the next digit");
+        day.Entered.Should().Be(0);
+        day.DecreaseCommand.Execute(null);
+        day.EnteredText.Should().Be("0", "never below nothing");
+        day.EnteredText = "12.5";
+        day.Entered.Should().Be(12);
+        day.EnteredText = "010";
+        day.EnteredText.Should().Be("010");
         day.Entered.Should().Be(10);
 
         _clock.Advance(TimeSpan.FromMinutes(1));
@@ -688,7 +725,7 @@ public class ProgressionViewModelsTests : IDisposable
 
         reached.IsProgressionStepReached.Should().BeTrue();
         reached.ProgressionTitle.Should().Be("Сходинку взято: 40 за один раз");
-        reached.HasProgressionDetail.Should().BeFalse();
+        reached.ProgressionDetail.Should().Be("Тест: 45", "the line above names the step, not what the test gave");
         reached.HasProgressionNext.Should().BeTrue();
         reached.ExercisesText.Should().Be("45");
 

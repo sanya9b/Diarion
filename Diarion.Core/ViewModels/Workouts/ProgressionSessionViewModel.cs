@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -125,7 +126,7 @@ public partial class ProgressionSessionViewModel : BaseViewModel
     public string? ProgramId { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSet), nameof(IsGetReady), nameof(IsHold), nameof(IsEnter), nameof(IsRest), nameof(IsClockShown), nameof(IsFigurePlaying))]
+    [NotifyPropertyChangedFor(nameof(IsSet), nameof(IsGetReady), nameof(IsHold), nameof(IsEnter), nameof(IsRest), nameof(IsClockShown), nameof(IsButtonShown), nameof(IsFigurePlaying))]
     private ProgressionSessionPhase _phase = ProgressionSessionPhase.Loading;
 
     public bool IsSet => Phase == ProgressionSessionPhase.Set;
@@ -141,8 +142,14 @@ public partial class ProgressionSessionViewModel : BaseViewModel
     /// <summary>A clock runs on the screen: a rest, a "get ready" or a hold.</summary>
     public bool IsClockShown => IsRest || IsGetReady || IsHold;
 
-    /// <summary>The figure moves while the person works, and stands still through a rest.</summary>
-    public bool IsFigurePlaying => !IsRest;
+    /// <summary>The one button of a set is up: "Done", "Start" or "Stop".</summary>
+    public bool IsButtonShown => IsSet || IsGetReady || IsHold;
+
+    /// <summary>
+    /// The figure moves while the person works, and stands still through a rest and while the
+    /// number of a set that is over is given.
+    /// </summary>
+    public bool IsFigurePlaying => !IsRest && !IsEnter;
 
     // ---- The figure, as the person chose it -----------------------------------
 
@@ -203,18 +210,26 @@ public partial class ProgressionSessionViewModel : BaseViewModel
     [ObservableProperty]
     private string _nextText = string.Empty;
 
-    /// <summary>What the person gives for the open set.</summary>
+    /// <summary>
+    /// What the person gives for the open set, as the field shows it. What is typed stays as it
+    /// was typed: a field rewritten under the fingers puts the next digit in the wrong place.
+    /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EnteredText))]
-    private int _entered;
+    [NotifyPropertyChangedFor(nameof(Entered))]
+    private string _enteredText = "0";
 
-    /// <summary>The same as the field shows it; what is not a number is read as nothing typed.</summary>
-    public string EnteredText
+    /// <summary>
+    /// The same as a number: the digits the text begins with, so that "12.5" is twelve and a
+    /// field left empty is nothing done.
+    /// </summary>
+    public int Entered
     {
-        get => Entered.ToString(CultureInfo.InvariantCulture);
-        set => Entered = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var typed)
-            ? Math.Min(typed, 9999)
-            : 0;
+        get
+        {
+            var digits = (EnteredText ?? string.Empty).Trim().TakeWhile(char.IsAsciiDigit).Take(4).ToArray();
+            return digits.Length > 0 ? int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture) : 0;
+        }
+        private set => EnteredText = Math.Clamp(value, 0, 9999).ToString(CultureInfo.InvariantCulture);
     }
 
     private ProgressionProgram Program => _status!.Program;

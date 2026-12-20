@@ -410,6 +410,7 @@ public partial class WorkoutsPage : ContentPage
         {
             WorkoutsTab.Programs => ProgramsLeaf,
             WorkoutsTab.Exercises => ExercisesLeaf,
+            WorkoutsTab.Progressions => ProgressionsLeaf,
             _ => TodayLeaf
         };
 

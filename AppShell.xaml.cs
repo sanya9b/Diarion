@@ -37,5 +37,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Summary, typeof(Views.WorkoutSummaryPage));
         Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Settings, typeof(Views.WorkoutSettingsPage));
         Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Plan, typeof(Views.WorkoutPlanPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.Progression, typeof(Views.WorkoutProgressionPage));
+        Routing.RegisterRoute(Services.Workouts.WorkoutRoutes.ProgressionSession, typeof(Views.WorkoutProgressionSessionPage));
     }
 }

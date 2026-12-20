@@ -104,7 +104,10 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
 
     public bool HasProgression => ProgressionTitle.Length > 0;
 
-    /// <summary>"In one go: 10 → 12", or the word about the easier form; empty when there is nothing to add.</summary>
+    /// <summary>
+    /// "In one go: 10 → 12", the word about the easier form, or what a test gave when the line
+    /// above speaks of the step it reached; empty when there is nothing to add.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProgressionDetail))]
     private string _progressionDetail = string.Empty;
@@ -157,7 +160,9 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
                     AppResources.WorkoutProgressionLevelChange,
                     ProgressionText.Amount(program.Unit, before),
                     ProgressionText.Amount(program.Unit, after))
-                : string.Empty;
+                : day.Kind == ProgressionDayKind.Test && (day.StepReached || status.IsCompleted)
+                    ? string.Format(AppResources.WorkoutProgressionDayTest, done)
+                    : string.Empty;
 
         var today = _time.GetLocalNow().Date;
         ProgressionNext = status.IsActive && status.NextDate(today) is { } next

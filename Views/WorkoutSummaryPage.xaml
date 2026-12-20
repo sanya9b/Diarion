@@ -68,6 +68,29 @@
                     </Grid>
                 </Border>
 
+                <!-- A day of a program to a result (spec 22, R18): what the day gave. Sage when a
+                     step is reached, the one festive line of the block; then how the number moved,
+                     and when the next day is. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasProgression}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding ProgressionTitle}" FontSize="17" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsProgressionStepReached}" Value="True">
+                                    <Setter Property="TextColor" Value="{DynamicResource Theme_Sage}" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Label Text="{Binding ProgressionDetail}" IsVisible="{Binding HasProgressionDetail}" FontSize="14"
+                               HorizontalTextAlignment="Center" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding ProgressionNext}" IsVisible="{Binding HasProgressionNext}" FontSize="13"
+                               HorizontalTextAlignment="Center" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- Health (spec 22, R16): a session done on the phone goes there by itself once the
                      person has said so. A quiet line under what was done says what was written, an
                      amber one where to allow it when the system says no; and the first time, when

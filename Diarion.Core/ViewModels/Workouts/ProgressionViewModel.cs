@@ -192,16 +192,19 @@ public partial class ProgressionViewModel : BaseViewModel
             ? string.Format(AppResources.WorkoutProgressionCompletedOn, completed.ToString("d MMMM", culture))
             : string.Empty;
 
+        // Before a first test nobody knows where the person begins: no step is marked as theirs,
+        // and the goal named is the program's own, as on its card.
+        var known = followed && status.Days.Count > 0;
         GoalText = string.Format(
             AppResources.WorkoutProgressionGoalLabel,
-            ProgressionText.Goal(program, step ?? program.Steps[^1]));
+            known && step is not null
+                ? ProgressionText.StepInHand(program, step)
+                : ProgressionText.Goal(program, program.Steps[^1]));
         LevelText = followed && status.Level is { } level
             ? string.Format(AppResources.WorkoutProgressionLevelNow, ProgressionText.Amount(program.Unit, level))
             : string.Empty;
         Share = status.IsCompleted ? 1 : status.IsActive ? status.ShareOfStep : 0;
 
-        // Before a first test nobody knows where the person begins: no step is marked as theirs.
-        var known = followed && status.Days.Count > 0;
         Steps.Clear();
         for (var i = 0; i < program.Steps.Count; i++)
         {

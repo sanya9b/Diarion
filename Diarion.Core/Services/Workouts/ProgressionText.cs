@@ -54,6 +54,19 @@ public static class ProgressionText
         return program.EntryStepIndex == 0 ? goal : WorkoutText.ExerciseName(step.ExerciseId) + " · " + goal;
     }
 
+    /// <summary>
+    /// The step in hand, as it is named under the program's own name: the goal alone while the
+    /// exercise is the program's, and with the exercise's name while it is an easier form.
+    /// </summary>
+    public static string StepInHand(ProgressionProgram program, ProgressionStep step)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+        ArgumentNullException.ThrowIfNull(step);
+
+        var goal = Goal(program, step);
+        return step.ExerciseId == program.MainExerciseId ? goal : WorkoutText.ExerciseName(step.ExerciseId) + " · " + goal;
+    }
+
     /// <summary>The sets of a day in a row, an open one with a plus: "6 · 7 · 6 · 5 · 6+".</summary>
     public static string Sets(ProgressionUnit unit, IEnumerable<ProgressionSetPlan> sets) =>
         string.Join(" · ", (sets ?? []).Select(set => Amount(unit, set.Planned) + (set.Open ? "+" : string.Empty)));

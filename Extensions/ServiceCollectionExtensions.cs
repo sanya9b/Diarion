@@ -383,6 +383,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<WorkoutSummaryPage>();
         services.AddTransient<WorkoutSettingsPage>();
         services.AddTransient<WorkoutPlanPage>();
+        services.AddTransient<WorkoutProgressionPage>();
+        services.AddTransient<WorkoutProgressionSessionPage>();
 
         return services;
     }

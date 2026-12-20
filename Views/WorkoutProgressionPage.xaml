@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The screen of one program to a result (spec 22, R18): the figure doing the program's exercise,
+  where the person stands on the way to the step in hand, what the next day asks for, the ladder
+  of steps and the days done. The one button at the foot leads into the day.
+
+  Monochrome, as the module is: ink for what is in hand, an outline for what is ahead. Sage says
+  that a step is reached, Amber advises a day of rest; nothing else has a colour. The figure's own
+  colours are the person's and come from the profile through the view model.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:converters="clr-namespace:Diarion.Converters"
+             xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
+             xmlns:workouts="clr-namespace:Diarion.ViewModels.Workouts;assembly=Diarion.Core"
+             x:Class="Diarion.Views.WorkoutProgressionPage"
+             x:DataType="workouts:ProgressionViewModel"
+             Shell.PresentationMode="ModalAnimated"
+             Title="{Binding Title}"
+             BackgroundColor="{DynamicResource Theme_Earth_Midnight}">
+
+    <ContentPage.Resources>
+        <converters:HexColorConverter x:Key="HexColor" />
+
+        <!-- The mark of a step on the ladder: a quiet ring for one ahead, in the grey of the words
+             beside it. The outline of a card is made for a card and vanishes on the page. -->
+        <Style x:Key="StepMark" TargetType="Border">
+            <Setter Property="WidthRequest" Value="18" />
+            <Setter Property="HeightRequest" Value="18" />
+            <Setter Property="StrokeShape" Value="Ellipse" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="Stroke" Value="{DynamicResource Theme_Ocean_Dust}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <Grid Grid.Row="0" Padding="24,18,24,6" ColumnDefinitions="44,*,44">
+            <controls:CloseButton Grid.Column="0" Tapped="OnCloseTapped" />
+            <Label Grid.Column="1" Text="{Binding Title}"
+                   FontSize="22" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="24,4,24,24" Spacing="18">
+
+                <!-- The exercise of the step in hand, as the figure does it. -->
+                <controls:ExerciseFigureView HeightRequest="190"
+                                             Exercise="{Binding ExerciseId}"
+                                             Figure="{Binding Figure}"
+                                             IsPlaying="True"
+                                             SkinColor="{Binding SkinColor, Converter={StaticResource HexColor}}"
+                                             HairColor="{Binding HairColor, Converter={StaticResource HexColor}}"
+                                             ShirtColor="{Binding ShirtColor, Converter={StaticResource HexColor}}"
+                                             ShortsColor="{Binding ShortsColor, Converter={StaticResource HexColor}}"
+                                             SurfaceColor="{DynamicResource Theme_Earth_Midnight}">
+                    <controls:ExerciseFigureView.Fallback>
+                        <Label Text="{x:Static localization:AppResources.WorkoutSessionFigureUnavailable}"
+                               FontSize="12" Margin="32,0"
+                               HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </controls:ExerciseFigureView.Fallback>
+                </controls:ExerciseFigureView>
+
+                <Label Text="{Binding About}" FontSize="14" LineBreakMode="WordWrap"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                <!-- Where the person stands: the step in hand, and how far towards it. -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding GoalText}" FontSize="17" FontAttributes="Bold" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <ProgressBar Progress="{Binding Share}"
+                                     ProgressColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding LevelText}" IsVisible="{Binding HasLevelText}" FontSize="13"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding CompletedText}" IsVisible="{Binding IsCompleted}" FontSize="13" FontAttributes="Bold"
+                               TextColor="{DynamicResource Theme_Sage}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The next day: a test or five sets, and the rest between them. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasDay}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding DayTitle}" Style="{StaticResource SectionHeader}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="{Binding DayText}" FontSize="17" FontAttributes="Bold" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding RestText}" IsVisible="{Binding HasRestText}" FontSize="13"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding RestAdvice}" IsVisible="{Binding HasRestAdvice}" FontSize="13"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Amber}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The ladder: Sage for a step reached, ink for the one in hand, a quiet ring ahead. -->
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{localization:Translate Key=WorkoutProgressionStepsTitle}" Style="{StaticResource SectionHeader}"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Steps}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="workouts:ProgressionStepRow">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Grid.Column="0" Style="{StaticResource StepMark}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsReached}" Value="True">
+                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Sage}" />
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Theme_Sage}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter Property="Stroke" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                <Setter Property="StrokeThickness" Value="2.5" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                    </Border>
+                                    <Label Grid.Column="1" Text="{Binding Text}" FontSize="15" LineBreakMode="WordWrap"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{DynamicResource Theme_Ocean_Dust}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                                <Setter Property="FontAttributes" Value="Bold" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsReached}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- The days done, the latest first: the day, and every set as it was done. -->
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding HasDays}">
+                    <Label Text="{localization:Translate Key=WorkoutProgressionDaysTitle}" Style="{StaticResource SectionHeader}"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Border Style="{StaticResource Card}" Padding="16,6">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Days}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="workouts:ProgressionDayRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="0,8">
+                                        <Label Grid.Column="0" Text="{Binding DateText}" FontSize="13"
+                                               VerticalTextAlignment="Center"
+                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        <Label Grid.Column="1" Text="{Binding Text}" FontSize="15" FontAttributes="Bold"
+                                               HorizontalTextAlignment="End" VerticalTextAlignment="Center"
+                                               LineBreakMode="TailTruncation"
+                                               TextColor="{DynamicResource Theme_Midnight_Snow}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsStepReached}" Value="True">
+                                                    <Setter Property="TextColor" Value="{DynamicResource Theme_Sage}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Beginning anew and leaving: rare, so they are quiet and at the very end. Both ask first. -->
+                <VerticalStackLayout Spacing="4" IsVisible="{Binding IsActive}">
+                    <Button Style="{StaticResource GhostButton}"
+                            Text="{localization:Translate Key=WorkoutProgressionRestart}"
+                            Command="{Binding RestartCommand}" />
+                    <Button Style="{StaticResource GhostButton}"
+                            Text="{localization:Translate Key=WorkoutProgressionLeave}"
+                            Command="{Binding LeaveCommand}" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Into the day: "Take the test", "Start training"; "Start over" once the top is reached. -->
+        <Grid Grid.Row="2" Padding="24,12,24,24">
+            <Button Style="{StaticResource PrimaryButton}"
+                    Text="{Binding StartText}"
+                    Command="{Binding StartCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>

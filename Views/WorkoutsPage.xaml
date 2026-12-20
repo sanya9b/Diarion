@@ -147,8 +147,10 @@
             </Grid>
         </Grid>
 
-        <!-- The three leaves. Each name sits in a cell that takes the press: a word alone is a small target. -->
-        <Grid Grid.Row="1" Padding="16,0,16,6" ColumnDefinitions="*,*,*">
+        <!-- The four leaves. Each name sits in a cell that takes the press: a word alone is a small
+             target. The cells are as wide as their words and the room between them is shared, so
+             four names stand in one row on a narrow phone. -->
+        <Grid Grid.Row="1" Padding="20,0,20,6" ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto">
             <Grid Grid.Column="0" MinimumHeightRequest="44" BackgroundColor="Transparent">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="{x:Static workouts:WorkoutsTab.Today}" />
@@ -163,7 +165,7 @@
                     </Label.Triggers>
                 </Label>
             </Grid>
-            <Grid Grid.Column="1" MinimumHeightRequest="44" BackgroundColor="Transparent">
+            <Grid Grid.Column="2" MinimumHeightRequest="44" BackgroundColor="Transparent">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="{x:Static workouts:WorkoutsTab.Programs}" />
                 </Grid.GestureRecognizers>
@@ -177,7 +179,21 @@
                     </Label.Triggers>
                 </Label>
             </Grid>
-            <Grid Grid.Column="2" MinimumHeightRequest="44" BackgroundColor="Transparent">
+            <Grid Grid.Column="4" MinimumHeightRequest="44" BackgroundColor="Transparent">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="{x:Static workouts:WorkoutsTab.Progressions}" />
+                </Grid.GestureRecognizers>
+                <Label Text="{localization:Translate Key=WorkoutsTabProgressions}" Style="{StaticResource LeafName}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding IsProgressionsTab}" Value="True">
+                            <Setter Property="TextColor" Value="{DynamicResource Theme_Midnight_Snow}" />
+                            <Setter Property="FontSize" Value="20" />
+                            <Setter Property="FontAttributes" Value="Bold" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Grid>
+            <Grid Grid.Column="6" MinimumHeightRequest="44" BackgroundColor="Transparent">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="{x:Static workouts:WorkoutsTab.Exercises}" />
                 </Grid.GestureRecognizers>
@@ -192,6 +208,60 @@
                 </Label>
             </Grid>
         </Grid>
+
+        <!-- ================= PROGRESSIONS ================= -->
+        <!-- The programs to a result (spec 22, R18; the owner chose cards of "goal, bar of
+             progress, next day"): one exercise each, climbed step by step. A card leads to the
+             screen of its program; nothing is begun from here. -->
+        <ScrollView x:Name="ProgressionsLeaf" Grid.Row="2" IsVisible="{Binding IsProgressionsTab}">
+            <VerticalStackLayout Padding="24,8,24,32" Spacing="14" BindableLayout.ItemsSource="{Binding Progressions.Cards}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="workouts:ProgressionCard">
+                        <ContentView behaviors:PressFeedback.IsEnabled="True"
+                                     SemanticProperties.Description="{Binding Name}">
+                            <ContentView.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.Progressions.OpenCommand}" CommandParameter="{Binding .}" />
+                            </ContentView.GestureRecognizers>
+                            <Border Style="{StaticResource Card}" Padding="14">
+                                <Grid ColumnDefinitions="72,*" ColumnSpacing="14" InputTransparent="True">
+                                    <Border Grid.Column="0" Style="{StaticResource PictureTile}" WidthRequest="72" HeightRequest="72"
+                                            VerticalOptions="Start">
+                                        <Image Source="{Binding Picture}" Aspect="AspectFit" behaviors:PictureFade.IsEnabled="True" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="5">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Label Grid.Column="0" Text="{Binding Name}" FontSize="17" FontAttributes="Bold"
+                                                   LineBreakMode="TailTruncation"
+                                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            <!-- Only Plus opens it (D14): the same outlined plate as on a workout's card. -->
+                                            <Border Grid.Column="1" IsVisible="{Binding IsLocked}" VerticalOptions="Center"
+                                                    Padding="8,2" StrokeThickness="1" StrokeShape="RoundRectangle 10"
+                                                    Stroke="{DynamicResource Theme_Midnight_Snow}" BackgroundColor="Transparent">
+                                                <Label Text="{localization:Translate Key=WorkoutPlusBadge}" FontSize="10" FontAttributes="Bold"
+                                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            </Border>
+                                        </Grid>
+                                        <Label Text="{Binding GoalText}" FontSize="13" LineBreakMode="WordWrap"
+                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        <ProgressBar Progress="{Binding Share}" Margin="0,3,0,1"
+                                                     ProgressColor="{DynamicResource Theme_Midnight_Snow}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Label Grid.Column="0" Text="{Binding StepText}" IsVisible="{Binding HasStepText}" FontSize="12"
+                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                            <Label Grid.Column="1" Text="{Binding LevelText}" IsVisible="{Binding HasLevelText}" FontSize="12"
+                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        </Grid>
+                                        <Label Text="{Binding NextText}" FontSize="13" FontAttributes="Bold"
+                                               LineBreakMode="TailTruncation"
+                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                        </ContentView>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </ScrollView>
 
         <!-- ================= TODAY ================= -->
         <ScrollView x:Name="TodayLeaf" Grid.Row="2" IsVisible="{Binding IsTodayTab}">
