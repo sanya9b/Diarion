@@ -302,6 +302,72 @@ public class ProgressionPlannerTests
         After(status, 0).Level.Should().Be(1);
     }
 
+    // ---- A stall -------------------------------------------------------------
+
+    [Fact]
+    public void TwoDaysInARowBelowTheLeast_BringATest_AndTheSetsAreLaidAnewFromIt()
+    {
+        ProgressionPlanner.Plan(Begun(ProgressionPrograms.PushUps))!.AfterShortfalls.Should().BeFalse();
+
+        var status = After(Begun(ProgressionPrograms.PushUps), 10);
+        status = After(status, 5);
+
+        status.ShortfallsInARow.Should().Be(1);
+        ProgressionPlanner.Plan(status)!.Kind.Should().Be(ProgressionDayKind.Training, "one hard day is a hard day");
+
+        status = After(status, 4);
+
+        status.Level.Should().Be(8, "each of the two days took one off");
+        status.ShortfallsInARow.Should().Be(ProgressionPlanner.ShortfallsBeforeATest);
+        var test = ProgressionPlanner.Plan(status)!;
+        test.Kind.Should().Be(ProgressionDayKind.Test);
+        test.AfterShortfalls.Should().BeTrue();
+        test.Sets.Should().ContainSingle().Which.Should().Be(
+            new ProgressionSetPlan { Planned = 0, Open = true }, "after two hard days the test names no least");
+
+        status = After(status, 7);
+
+        status.Level.Should().Be(7, "the test says where the person stands");
+        status.ShortfallsInARow.Should().Be(0);
+        status.TrainingDaysSinceTest.Should().Be(0);
+        var next = ProgressionPlanner.Plan(status)!;
+        next.Kind.Should().Be(ProgressionDayKind.Training);
+        next.AfterShortfalls.Should().BeFalse();
+        Planned(status).Should().Equal(4, 5, 4, 4, 4);
+    }
+
+    [Fact]
+    public void AHardDay_ThenADayThatMetItsLeast_IsNoStall()
+    {
+        var status = After(Begun(ProgressionPrograms.Squats), 30);
+        status = After(status, 0);
+        status = AfterTheLeast(status);
+        status = After(status, 0);
+
+        status.ShortfallsInARow.Should().Be(1);
+        ProgressionPlanner.Plan(status)!.Kind.Should().Be(ProgressionDayKind.Training);
+    }
+
+    [Fact]
+    public void ADayLeftBeforeItsEnd_NeitherCountsNorEndsTheCount()
+    {
+        var status = After(Begun(ProgressionPrograms.Squats), 30);
+        status = After(status, 0);
+
+        var plan = ProgressionPlanner.Plan(status)!;
+        var at = Evening(status.NextDate(Monday)!.Value);
+        var left = ProgressionPlanner.Day(status, plan, [plan.Sets[0].Planned, plan.Sets[1].Planned], at, at.AddMinutes(3))!;
+        status = status with { Days = [.. status.Days, left] };
+
+        status.ShortfallsInARow.Should().Be(1, "a day left early says nothing either way");
+        ProgressionPlanner.Plan(status)!.Kind.Should().Be(ProgressionDayKind.Training);
+
+        status = After(status, 0);
+
+        status.ShortfallsInARow.Should().Be(2);
+        ProgressionPlanner.Plan(status)!.AfterShortfalls.Should().BeTrue();
+    }
+
     [Fact]
     public void ADayLeftBeforeItsLastSet_IsKept_AndMovesNothing()
     {

@@ -107,6 +107,9 @@
                                SemanticProperties.HeadingLevel="Level2" />
                         <Label Text="{Binding DayText}" FontSize="17" FontAttributes="Bold" LineBreakMode="WordWrap"
                                TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding DayNote}" IsVisible="{Binding HasDayNote}" FontSize="13"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
                         <Label Text="{Binding RestText}" IsVisible="{Binding HasRestText}" FontSize="13"
                                TextColor="{DynamicResource Theme_Ocean_Dust}" />
                         <Label Text="{Binding RestAdvice}" IsVisible="{Binding HasRestAdvice}" FontSize="13"

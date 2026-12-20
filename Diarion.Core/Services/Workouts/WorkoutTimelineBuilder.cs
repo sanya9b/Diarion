@@ -84,7 +84,7 @@ public sealed class WorkoutTimelineBuilder
 
         foreach (var id in warmup)
         {
-            AddWork(WorkoutSessionPart.Warmup, id, rules.BlockSegmentSeconds);
+            AddWork(WorkoutSessionPart.Warmup, id, rules.WarmupMoveSeconds);
         }
 
         for (var i = 0; i < circuit.Count; i++)
@@ -172,7 +172,6 @@ public sealed class WorkoutTimelineBuilder
     /// <summary>A warm-up or a stretch: the block's exercises in order, round again if the block is longer than the list.</summary>
     private static List<string> Block(IReadOnlyList<string> exercises, WorkoutTimingRules rules)
     {
-        var count = Math.Max(1, rules.BlockSeconds / rules.BlockSegmentSeconds);
-        return Enumerable.Range(0, count).Select(i => exercises[i % exercises.Count]).ToList();
+        return Enumerable.Range(0, rules.BlockMoves).Select(i => exercises[i % exercises.Count]).ToList();
     }
 }

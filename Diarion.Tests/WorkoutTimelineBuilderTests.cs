@@ -238,7 +238,7 @@ public class WorkoutTimelineBuilderTests
     }
 
     [Fact]
-    public void WarmupAndStretch_AreTwoMinutesEach_OnTopOfTheWorkout()
+    public void AWarmupOfTwentySecondMoves_AndATwoMinuteStretch_ComeOnTopOfTheWorkout()
     {
         var plain = Build("classic-circuit", WorkoutLevel.Intermediate);
         var full = Builder.Build(Catalog.FindWorkout("classic-circuit")!, WorkoutLevel.Intermediate,
@@ -247,12 +247,14 @@ public class WorkoutTimelineBuilderTests
         var warmup = full.Segments.Where(s => s.Part == WorkoutSessionPart.Warmup && s.Kind == WorkoutSegmentKind.Work).ToList();
         var stretch = full.Segments.Where(s => s.Part == WorkoutSessionPart.Stretch && s.Kind == WorkoutSegmentKind.Work).ToList();
 
-        warmup.Sum(s => s.DurationSeconds).Should().Be(120);
+        warmup.Should().OnlyContain(s => s.DurationSeconds == 20);
+        warmup.Sum(s => s.DurationSeconds).Should().Be(80);
+        stretch.Should().OnlyContain(s => s.DurationSeconds == 30);
         stretch.Sum(s => s.DurationSeconds).Should().Be(120);
         warmup.Select(s => s.ExerciseId).Should().Equal(Catalog.WarmupExercises);
         stretch.Select(s => s.ExerciseId).Should().Equal(Catalog.StretchExercises);
         // One rest leads from the warm-up into the circuit and one from the circuit into the stretch.
-        full.TotalSeconds.Should().Be(plain.TotalSeconds + 120 + 10 + 10 + 120);
+        full.TotalSeconds.Should().Be(plain.TotalSeconds + 80 + 10 + 10 + 120);
         full.CircuitExercises.Should().Be(plain.CircuitExercises);
         full.Segments[0].ExerciseId.Should().Be(Catalog.WarmupExercises[0]);
     }

@@ -158,11 +158,32 @@ public sealed record WorkoutTimingRules
     /// <summary>The "get ready" countdown before the first exercise.</summary>
     public required int PrepareSeconds { get; init; }
 
-    /// <summary>The length of the optional warm-up and of the optional stretch (spec 22, D3).</summary>
+    /// <summary>
+    /// The length of the optional stretch; with <see cref="BlockSegmentSeconds"/> it gives the
+    /// number of moves of either block (spec 22, D3).
+    /// </summary>
     public required int BlockSeconds { get; init; }
 
-    /// <summary>How long one exercise of a warm-up or a stretch lasts; they follow each other without rest.</summary>
+    /// <summary>How long one exercise of a stretch lasts; the exercises of a block follow each other without rest.</summary>
     public required int BlockSegmentSeconds { get; init; }
+
+    /// <summary>
+    /// How long one move of a warm-up lasts (owner, 2026-12-20: twenty seconds everywhere). A
+    /// catalogue that names none warms up by the measure of the stretch.
+    /// </summary>
+    public int? WarmupSegmentSeconds { get; init; }
+
+    /// <summary>How many moves a warm-up or a stretch has.</summary>
+    [JsonIgnore]
+    public int BlockMoves => Math.Max(1, BlockSeconds / BlockSegmentSeconds);
+
+    /// <summary>One move of a warm-up, in seconds.</summary>
+    [JsonIgnore]
+    public int WarmupMoveSeconds => WarmupSegmentSeconds ?? BlockSegmentSeconds;
+
+    /// <summary>The whole warm-up, in seconds.</summary>
+    [JsonIgnore]
+    public int WarmupSeconds => BlockMoves * WarmupMoveSeconds;
 }
 
 /// <summary>The exercises of the two optional blocks, in the order they are done.</summary>

@@ -5076,5 +5076,9 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutProgressionSkipWarmup {
             get { return ResourceManager.GetString("WorkoutProgressionSkipWarmup", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutProgressionTestAfterShortfalls {
+            get { return ResourceManager.GetString("WorkoutProgressionTestAfterShortfalls", resourceCulture) ?? string.Empty; }
+        }
     }
 }

@@ -309,7 +309,10 @@ public class ProgressionDayRecord
 /// <summary>One set of a day as the rule asks for it.</summary>
 public sealed record ProgressionSetPlan
 {
-    /// <summary>Repetitions or seconds; for an open set, the least to do. 0 only in a first test: there is nothing to aim at yet.</summary>
+    /// <summary>
+    /// Repetitions or seconds; for an open set, the least to do. 0 in a first test (there is nothing
+    /// to aim at yet) and in a test that follows days that fell short (there is nothing to beat).
+    /// </summary>
     public required int Planned { get; init; }
 
     /// <summary>True for "as many as you can": the person says how many it was.</summary>
@@ -332,6 +335,9 @@ public sealed record ProgressionDayPlan
     public required int Target { get; init; }
 
     public required IReadOnlyList<ProgressionSetPlan> Sets { get; init; }
+
+    /// <summary>True for a test that comes because the training days before it fell short of the plan.</summary>
+    public bool AfterShortfalls { get; init; }
 
     /// <summary>Everything asked for in the day, open sets by their least.</summary>
     public int Total => Sets.Sum(set => set.Planned);
@@ -407,6 +413,28 @@ public sealed record ProgressionStatus
             var count = 0;
             for (var i = Days.Count - 1; i >= 0 && Days[i].Kind == ProgressionDayKind.Training; i--)
             {
+                count++;
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// How many training days in a row, counted back from the latest day, ended with the open set
+    /// below its least. A day left before its last set says nothing and is passed over; a test, or
+    /// a day whose open set met its least, ends the count.
+    /// </summary>
+    public int ShortfallsInARow
+    {
+        get
+        {
+            var count = 0;
+            for (var i = Days.Count - 1; i >= 0 && Days[i].Kind == ProgressionDayKind.Training; i--)
+            {
+                var sets = Days[i].Sets;
+                if (sets.Count == 0 || !sets[^1].Open) continue;
+                if (sets[^1].Done >= sets[^1].Planned) break;
                 count++;
             }
 

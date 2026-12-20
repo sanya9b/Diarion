@@ -1416,12 +1416,11 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         IsWarmupOn = options.Warmup;
         var rules = _catalog.Timing;
-        WarmupText = WorkoutText.ExerciseCount(Math.Max(1, rules.BlockSeconds / rules.BlockSegmentSeconds)) + " · " +
-                     WorkoutText.Clock(rules.BlockSeconds);
+        WarmupText = WorkoutText.ExerciseCount(rules.BlockMoves) + " · " + WorkoutText.Clock(rules.WarmupSeconds);
 
-        // The two blocks are of one measure: as many moves, as long.
+        // As many moves as the warm-up has, each of them longer: a stretch is held.
         IsStretchOn = options.Stretch;
-        StretchText = WarmupText;
+        StretchText = WorkoutText.ExerciseCount(rules.BlockMoves) + " · " + WorkoutText.Clock(rules.BlockSeconds);
 
         ShowOnList();
         ShowToday();

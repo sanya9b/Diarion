@@ -437,6 +437,36 @@ public class ProgressionViewModelsTests : IDisposable
     }
 
     [Fact]
+    public async Task ATestThatComesAfterTwoDaysBelowThePlan_SaysWhy()
+    {
+        var status = await Tested(ProgressionPrograms.PushUps, 10);
+        for (var i = 0; i < ProgressionPlanner.ShortfallsBeforeATest; i++)
+        {
+            _clock.Advance(TimeSpan.FromDays(2));
+            var plan = ProgressionPlanner.Plan(status)!;
+            var done = plan.Sets.Select(set => set.Open ? set.Planned - 1 : set.Planned).ToList();
+            status = (await _progressions.RecordDayAsync(
+                status.Run!.Id, plan, done, _clock.GetUtcNow(), _clock.GetUtcNow().AddMinutes(8))).Status;
+        }
+
+        var page = await Page(ProgressionPrograms.PushUps);
+
+        page.DayTitle.Should().Be("Тест");
+        page.DayText.Should().Be("Один підхід: скільки зможете за один раз. Рахуйте лише чисті повторення.");
+        page.HasDayNote.Should().BeTrue();
+        page.DayNote.Should().Be("Два дні поспіль вийшло менше, ніж у плані. Тест покаже, від чого рахувати підходи далі.");
+        page.StartText.Should().Be("Пройти тест");
+
+        // The test done, the note goes with it.
+        var test = ProgressionPlanner.Plan(status)!;
+        await _progressions.RecordDayAsync(status.Run!.Id, test, [9], _clock.GetUtcNow(), _clock.GetUtcNow().AddMinutes(2));
+        await page.LoadAsync();
+
+        page.DayTitle.Should().Be("Тренування");
+        page.HasDayNote.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task LeavingAndBeginningAnew_AskFirst()
     {
         await Tested(ProgressionPrograms.Abs, 25);

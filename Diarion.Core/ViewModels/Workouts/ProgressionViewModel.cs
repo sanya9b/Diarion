@@ -136,6 +136,13 @@ public partial class ProgressionViewModel : BaseViewModel
     [ObservableProperty]
     private string _dayText = string.Empty;
 
+    /// <summary>Why the day is what it is, when the person would not expect it: a test that came early.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDayNote))]
+    private string _dayNote = string.Empty;
+
+    public bool HasDayNote => DayNote.Length > 0;
+
     /// <summary>"Rest between sets: 60 s"; empty for a test.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRestText))]
@@ -271,6 +278,7 @@ public partial class ProgressionViewModel : BaseViewModel
         var program = status.Program;
         var plan = ProgressionPlanner.Plan(status);
         RestAdvice = string.Empty;
+        DayNote = string.Empty;
 
         if (status.IsCompleted)
         {
@@ -288,6 +296,13 @@ public partial class ProgressionViewModel : BaseViewModel
             DayText = program.Unit == ProgressionUnit.Seconds
                 ? AppResources.WorkoutProgressionTestHoldText
                 : AppResources.WorkoutProgressionTestText;
+
+            // A test that came early says why: the person did not ask for it.
+            if (plan is { AfterShortfalls: true })
+            {
+                DayNote = AppResources.WorkoutProgressionTestAfterShortfalls;
+            }
+
             RestText = string.Empty;
             StartText = AppResources.WorkoutProgressionStartTest;
         }

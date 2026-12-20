@@ -8,7 +8,8 @@
   "timing": {
     "prepareSeconds": 10,
     "blockSeconds": 120,
-    "blockSegmentSeconds": 30
+    "blockSegmentSeconds": 30,
+    "warmupSegmentSeconds": 20
   },
   "exercises": [
     { "id": "jumping-jacks", "number": 1, "group": "Cardio", "difficulty": "Easy", "sides": "None", "clip": "jumping-jacks", "camera": { "yaw": 20, "pitch": 10 }, "quiet": false, "animated": true },

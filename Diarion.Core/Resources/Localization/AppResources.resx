@@ -4141,4 +4141,7 @@
   <data name="WorkoutProgressionSkipWarmup" xml:space="preserve">
     <value>Skip the warm-up</value>
   </data>
+  <data name="WorkoutProgressionTestAfterShortfalls" xml:space="preserve">
+    <value>Two days in a row came out below the plan. The test will show where to count your sets from.</value>
+  </data>
 </root>

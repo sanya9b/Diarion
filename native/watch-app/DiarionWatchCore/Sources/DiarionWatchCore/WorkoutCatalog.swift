@@ -79,10 +79,15 @@ public struct WorkoutLevelTiming: Decodable, Equatable, Sendable {
 public struct WorkoutTimingRules: Decodable, Equatable, Sendable {
     /// The "get ready" countdown before the first exercise.
     public let prepareSeconds: Int
-    /// The length of the optional warm-up and of the optional stretch.
+    /// The length of the optional stretch; with `blockSegmentSeconds` the number of moves of either block.
     public let blockSeconds: Int
-    /// How long one exercise of a warm-up or a stretch lasts.
+    /// How long one exercise of a stretch lasts.
     public let blockSegmentSeconds: Int
+    /// How long one move of a warm-up lasts; a catalogue that names none warms up by the measure of the stretch.
+    public let warmupSegmentSeconds: Int?
+
+    /// One move of a warm-up, in seconds.
+    public var warmupMoveSeconds: Int { warmupSegmentSeconds ?? blockSegmentSeconds }
 }
 
 /// A workout: exercises in the order they are done, each of them once. One with its own durations
@@ -203,7 +208,8 @@ public struct WorkoutCatalog: Sendable {
         }
 
         // The builder divides by the length of a block's exercise and takes a block's list round.
-        guard file.timing.prepareSeconds >= 0, file.timing.blockSeconds >= 0, file.timing.blockSegmentSeconds > 0 else {
+        guard file.timing.prepareSeconds >= 0, file.timing.blockSeconds >= 0, file.timing.blockSegmentSeconds > 0,
+              (file.timing.warmupSegmentSeconds ?? 1) > 0 else {
             throw WorkoutCatalogError.inconsistent("the timing rules hold a negative or a zero length")
         }
         for (name, list) in [("warm-up", file.blocks.warmup), ("stretch", file.blocks.stretch)] {

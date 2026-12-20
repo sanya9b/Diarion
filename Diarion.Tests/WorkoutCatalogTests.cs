@@ -529,10 +529,15 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Timing_HasTenSecondsToGetReady_AndTwoMinuteBlocks()
+    public void Timing_HasTenSecondsToGetReady_AWarmUpOfTwentySecondMoves_AndATwoMinuteStretch()
     {
         Catalog.Timing.PrepareSeconds.Should().Be(10);
         Catalog.Timing.BlockSeconds.Should().Be(120);
+        Catalog.Timing.BlockMoves.Should().Be(4);
+        Catalog.Timing.WarmupMoveSeconds.Should().Be(20, "the owner, 2026-12-20: a warm-up move is twenty seconds everywhere");
+        Catalog.Timing.WarmupMoveSeconds.Should().Be(
+            ProgressionProgram.WarmupMoveSeconds, "one measure before a circuit and before a day of a program");
+        Catalog.Timing.WarmupSeconds.Should().Be(80);
         Catalog.WarmupExercises.Should().OnlyContain(id => Catalog.Exercise(id).Group == ExerciseGroup.Warmup);
         Catalog.StretchExercises.Should().OnlyContain(id => Catalog.Exercise(id).Group == ExerciseGroup.Stretch);
     }

@@ -361,7 +361,7 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.IsWarmupOffered.Should().BeTrue();
         screen.IsWarmupOn.Should().BeFalse();
-        screen.WarmupText.Should().Be("4 вправи · 2:00");
+        screen.WarmupText.Should().Be("4 вправи · 1:20", "four moves of twenty seconds");
         screen.LengthText.Should().Be("7:50");
         screen.Preview.Should().HaveCount(12);
         screen.Preview.Should().OnlyContain(r => !r.HasHeader, "a session of one part needs no headings");
@@ -376,7 +376,7 @@ public class WorkoutsLeavesTests : IDisposable
         await screen.ToggleWarmupCommand.ExecuteAsync(null);
 
         screen.IsWarmupOn.Should().BeTrue();
-        screen.LengthText.Should().Be("10:10", "ten seconds to get ready, two minutes of warm-up, a rest, and the circuit");
+        screen.LengthText.Should().Be("9:30", "ten seconds to get ready, four warm-up moves of twenty seconds, a rest, and the circuit");
         screen.ExercisesText.Should().Be("16 вправ", "the count is of what the list holds, as the session's own '1 of 16'");
         screen.PaceText.Should().Be(pace, "the pace is the workout's, not the warm-up's");
         screen.Preview.Should().HaveCount(16);
@@ -387,7 +387,7 @@ public class WorkoutsLeavesTests : IDisposable
         screen.Preview.Where((_, i) => i != 0 && i != 4).Should().OnlyContain(r => !r.HasHeader);
         screen.Preview[0].Note.Should().BeEmpty();
         screen.Programs.Select(p => p.LengthText).Should().OnlyContain(text => text.Length > 0);
-        screen.Programs[0].LengthText.Should().Be("10:10", "a card says what the session takes as things are chosen");
+        screen.Programs[0].LengthText.Should().Be("9:30", "a card says what the session takes as things are chosen");
         screen.Programs[0].ExercisesText.Should().Be("16 вправ");
 
         (await _profiles.GetUserProfileAsync()).IsWorkoutWarmupEnabled.Should().BeTrue();
@@ -481,7 +481,7 @@ public class WorkoutsLeavesTests : IDisposable
 
         screen.IsWarmupOn.Should().BeTrue();
         screen.IsStretchOn.Should().BeTrue();
-        screen.LengthText.Should().Be("12:30");
+        screen.LengthText.Should().Be("11:50", "a warm-up of 1:20 before and a stretch of two minutes after");
         screen.ExercisesText.Should().Be("20 вправ");
         screen.Preview.Take(4).Select(r => r.ExerciseId).Should().Equal(catalog.WarmupExercises);
         screen.Preview.Skip(16).Select(r => r.ExerciseId).Should().Equal(catalog.StretchExercises);

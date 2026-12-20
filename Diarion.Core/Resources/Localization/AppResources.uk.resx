@@ -4141,4 +4141,7 @@
   <data name="WorkoutProgressionSkipWarmup" xml:space="preserve">
     <value>Пропустити розминку</value>
   </data>
+  <data name="WorkoutProgressionTestAfterShortfalls" xml:space="preserve">
+    <value>Два дні поспіль вийшло менше, ніж у плані. Тест покаже, від чого рахувати підходи далі.</value>
+  </data>
 </root>

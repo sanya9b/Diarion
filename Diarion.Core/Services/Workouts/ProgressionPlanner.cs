@@ -29,7 +29,9 @@ public sealed record ProgressionOutcome
 /// with a rest between, and the last set is "as many as you can". What the last set gives over
 /// its least moves the level up, what it falls short moves it down. Three turns follow one
 /// another, each a little heavier and with a longer rest; a test comes when the level has reached
-/// the target, and at least after every six training days.
+/// the target, at least after every six training days, and at once after two training days in a
+/// row whose open set fell short of its least: the plan is too heavy then, and the test says from
+/// where to count anew (owner, 2026-12-20).
 /// </remarks>
 public static class ProgressionPlanner
 {
@@ -38,6 +40,9 @@ public static class ProgressionPlanner
 
     /// <summary>A test comes after this many training days at the latest.</summary>
     public const int TrainingDaysBetweenTests = 6;
+
+    /// <summary>A test comes after this many training days in a row that fell short of the plan.</summary>
+    public const int ShortfallsBeforeATest = 2;
 
     /// <summary>
     /// A first test below this in the main exercise sends the person to its easier form, where
@@ -67,7 +72,10 @@ public static class ProgressionPlanner
         var grain = status.Program.Grain;
         var level = status.Level;
 
-        if (level is null || level >= step.Target || status.TrainingDaysSinceTest >= TrainingDaysBetweenTests)
+        var stalled = level is not null && status.ShortfallsInARow >= ShortfallsBeforeATest;
+
+        if (level is null || level >= step.Target || stalled
+            || status.TrainingDaysSinceTest >= TrainingDaysBetweenTests)
         {
             return new ProgressionDayPlan
             {
@@ -75,7 +83,9 @@ public static class ProgressionPlanner
                 StepIndex = status.StepIndex,
                 ExerciseId = step.ExerciseId,
                 Target = step.Target,
-                Sets = [new ProgressionSetPlan { Planned = level ?? 0, Open = true }]
+                // After two hard days there is nothing to beat: the test only says where the person stands.
+                Sets = [new ProgressionSetPlan { Planned = stalled ? 0 : level ?? 0, Open = true }],
+                AfterShortfalls = stalled
             };
         }
 

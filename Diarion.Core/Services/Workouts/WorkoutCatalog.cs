@@ -164,7 +164,8 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
         }
 
         var timing = data.Timing;
-        if (timing.PrepareSeconds <= 0 || timing.BlockSeconds <= 0 || timing.BlockSegmentSeconds <= 0)
+        if (timing.PrepareSeconds <= 0 || timing.BlockSeconds <= 0 || timing.BlockSegmentSeconds <= 0
+            || timing.WarmupSegmentSeconds is <= 0)
         {
             faults.Add("timing has a duration that is not positive");
         }

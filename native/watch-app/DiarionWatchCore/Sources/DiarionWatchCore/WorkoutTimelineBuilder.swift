@@ -80,7 +80,7 @@ public struct WorkoutTimelineBuilder: Sendable {
         add(.prepare, warmup.isEmpty ? .circuit : .warmup, warmup.first ?? circuit[0], rules.prepareSeconds)
 
         for id in warmup {
-            addWork(.warmup, id, rules.blockSegmentSeconds)
+            addWork(.warmup, id, rules.warmupMoveSeconds)
         }
 
         for (position, id) in circuit.enumerated() {

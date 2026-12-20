@@ -73,7 +73,7 @@ def build(workout, level, warmup, stretch):
 
     add("Prepare", "Warmup" if warm else "Circuit", warm[0] if warm else circuit[0], T["prepareSeconds"])
     for e in warm:
-        add("Work", "Warmup", e, T["blockSegmentSeconds"])
+        add("Work", "Warmup", e, T.get("warmupSegmentSeconds", T["blockSegmentSeconds"]))
     for i, e in enumerate(circuit):
         if (i > 0 or warm) and rest > 0:
             add("Rest", "Circuit", e, rest)
