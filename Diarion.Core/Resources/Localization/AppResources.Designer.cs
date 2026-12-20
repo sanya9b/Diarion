@@ -174,6 +174,10 @@ namespace Diarion.Resources.Localization {
         public static string CycleReminderTitle => ResourceManager.GetString("CycleReminderTitle", resourceCulture);
         public static string CycleReminderBodyDaysFormat => ResourceManager.GetString("CycleReminderBodyDaysFormat", resourceCulture);
         public static string CycleReminderBodyTomorrow => ResourceManager.GetString("CycleReminderBodyTomorrow", resourceCulture);
+        public static string OnboardingModuleCycleTitle => ResourceManager.GetString("OnboardingModuleCycleTitle", resourceCulture);
+        public static string OnboardingModuleCycleDescription => ResourceManager.GetString("OnboardingModuleCycleDescription", resourceCulture);
+        public static string OnboardingCycleBirthDateWhy => ResourceManager.GetString("OnboardingCycleBirthDateWhy", resourceCulture);
+        public static string OnboardingCycleWithoutDateNote => ResourceManager.GetString("OnboardingCycleWithoutDateNote", resourceCulture);
         public static string CycleHighVariabilityNote => ResourceManager.GetString("CycleHighVariabilityNote", resourceCulture);
         public static string CycleDisclaimer => ResourceManager.GetString("CycleDisclaimer", resourceCulture);
         public static string DeleteButton => ResourceManager.GetString("DeleteButton", resourceCulture) ?? string.Empty;

@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:Diarion.Controls"
+             xmlns:selectors="clr-namespace:Diarion.Selectors"
              xmlns:viewmodels="clr-namespace:Diarion.ViewModels;assembly=Diarion.Core"
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
              x:Class="Diarion.Views.OnboardingPage"
@@ -53,6 +54,58 @@
                 </VerticalStackLayout>
             </Grid>
         </DataTemplate>
+
+        <!-- The one row that asks something once it is ticked (spec 24, A4): the cycle calendar is shown
+             by age, so it asks the date of birth here, with the same button, picker and cross as the
+             settings screen, where the date can be changed later. The question stands under the row's
+             own text, in the text column, so it reads as belonging to this row and not to the next. -->
+        <DataTemplate x:Key="ModuleWithBirthDateRow" x:DataType="viewmodels:OnboardingModule">
+            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="12">
+                <controls:RoundedCheckBox Grid.Column="0" IsChecked="{Binding IsSelected}"
+                                          Color="{DynamicResource Theme_Coral}" VerticalOptions="Start" />
+                <VerticalStackLayout Grid.Column="1" Spacing="2">
+                    <Label Text="{Binding Title}"
+                           FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                    <Label Text="{Binding Description}" LineBreakMode="WordWrap"
+                           FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+
+                    <VerticalStackLayout Spacing="4" Margin="0,6,0,6" IsVisible="{Binding AsksBirthDate}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MinimumHeightRequest="48">
+                            <Label Grid.Column="0" Text="{x:Static localization:AppResources.BirthDateLabel}"
+                                   VerticalOptions="Center" FontSize="14" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+
+                            <Button Style="{StaticResource SecondaryButton}" FontSize="13" HeightRequest="44" Padding="14,0"
+                                    Grid.Column="1" Grid.ColumnSpan="2" HorizontalOptions="End" VerticalOptions="Center"
+                                    Text="{x:Static localization:AppResources.BirthDateSetAction}"
+                                    Command="{Binding BirthDate.SetCommand}"
+                                    IsVisible="{Binding BirthDate.IsNotSet}" />
+
+                            <DatePicker Grid.Column="1" Date="{Binding BirthDate.Date}"
+                                        MinimumDate="{Binding BirthDate.Minimum}" MaximumDate="{Binding BirthDate.Maximum}"
+                                        IsVisible="{Binding BirthDate.HasDate}"
+                                        HorizontalOptions="End" VerticalOptions="Center" BackgroundColor="Transparent"
+                                        FontSize="15" TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                            <Button Style="{StaticResource GhostButton}" FontSize="18" HeightRequest="44" WidthRequest="44" Padding="0"
+                                    Grid.Column="2" VerticalOptions="Center" Text="×"
+                                    Command="{Binding BirthDate.ClearCommand}"
+                                    IsVisible="{Binding BirthDate.HasDate}"
+                                    SemanticProperties.Description="{x:Static localization:AppResources.BirthDateClearAction}" />
+                        </Grid>
+
+                        <Label Text="{x:Static localization:AppResources.OnboardingCycleBirthDateWhy}" LineBreakMode="WordWrap"
+                               FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <!-- Said only while it is true: ticked, and no date yet. -->
+                        <Label Text="{x:Static localization:AppResources.OnboardingCycleWithoutDateNote}" LineBreakMode="WordWrap"
+                               IsVisible="{Binding BirthDate.IsNotSet}"
+                               FontSize="12" TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Grid>
+        </DataTemplate>
+
+        <selectors:OnboardingModuleTemplateSelector x:Key="ModuleRowSelector"
+                                                    PlainTemplate="{StaticResource ModuleRow}"
+                                                    BirthDateTemplate="{StaticResource ModuleWithBirthDateRow}" />
     </ContentPage.Resources>
 
     <Grid RowDefinitions="Auto, *, Auto" Padding="24,20,24,24" RowSpacing="20">
@@ -131,7 +184,7 @@
                                    Style="{StaticResource GroupHeader}" />
                             <VerticalStackLayout Spacing="10"
                                                  BindableLayout.ItemsSource="{Binding DailyEntryModules}"
-                                                 BindableLayout.ItemTemplate="{StaticResource ModuleRow}" />
+                                                 BindableLayout.ItemTemplateSelector="{StaticResource ModuleRowSelector}" />
                         </VerticalStackLayout>
                     </Border>
 

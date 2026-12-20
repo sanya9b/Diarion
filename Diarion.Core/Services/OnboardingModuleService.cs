@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Diarion.Models;
@@ -9,6 +10,9 @@ namespace Diarion.Services;
 /// <inheritdoc />
 public class OnboardingModuleService : IOnboardingModuleService
 {
+    public const string HealthId = "Health";
+    public const string CycleId = "Cycle";
+
     private readonly IMenuConfigurationService _menuConfigurationService;
 
     public OnboardingModuleService(IMenuConfigurationService menuConfigurationService)
@@ -25,9 +29,11 @@ public class OnboardingModuleService : IOnboardingModuleService
     /// "Food" here and goes looking for it a month later needs to recognise the row when they find it.
     /// </para>
     /// <para>
-    /// The cycle tracker is not offered, because it is gated on a gender this screen never asks for
-    /// and its default is off — putting it here would switch on a reproductive-health feature for
-    /// someone who only tapped Next.
+    /// The cycle calendar was left out of this list until 2026-12-20, because it is shown by age and
+    /// this screen asked no date of birth, and because its default is off: a row checked like the
+    /// others would switch on a reproductive-health feature for someone who only tapped Next. It is
+    /// offered now (owner, spec 24, A4) as the one row that starts unchecked and asks the date itself:
+    /// see <see cref="CycleModule"/>.
     /// </para>
     /// </remarks>
     public IReadOnlyList<OnboardingModule> GetModules() => new List<OnboardingModule>
@@ -50,12 +56,13 @@ public class OnboardingModuleService : IOnboardingModuleService
         },
         new()
         {
-            Id = "Health",
+            Id = HealthId,
             Title = AppResources.BlockHealthLabel,
             Description = AppResources.OnboardingModuleHealthDescription,
             Group = OnboardingModuleGroup.DailyEntry,
             SetEnabled = (profile, enabled) => profile.IsHealthBlockVisible = enabled
         },
+        CycleModule(),
         new()
         {
             Id = "Food",
@@ -151,16 +158,62 @@ public class OnboardingModuleService : IOnboardingModuleService
         }
     };
 
+    /// <summary>
+    /// The cycle calendar (spec 24, A4). Right under Health, where it lives on the home screen; the
+    /// only row that starts unchecked; ticked, it asks the date of birth the calendar is shown by.
+    /// </summary>
+    private static OnboardingModule CycleModule()
+    {
+        var birthDate = new OnboardingBirthDate();
+
+        return new OnboardingModule
+        {
+            Id = CycleId,
+            Title = AppResources.OnboardingModuleCycleTitle,
+            Description = AppResources.OnboardingModuleCycleDescription,
+            Group = OnboardingModuleGroup.DailyEntry,
+            IsSelected = false,
+            RequiresId = HealthId,
+            BirthDate = birthDate,
+            SetEnabled = (profile, enabled) => ApplyCycle(profile, enabled, birthDate.Value)
+        };
+    }
+
+    /// <summary>
+    /// Switches the calendar on for a row that was ticked with a date of birth told, when that date
+    /// opens the feature (<see cref="UserProfile.IsCycleFeatureAvailable"/>: 14 and over). Everything
+    /// else writes nothing. A row left unchecked must not switch off a calendar the profile already
+    /// keeps, and a row ticked without a date leaves the calendar as it was: it would otherwise
+    /// appear by itself on the day the date is told for some other reason. The date itself is kept
+    /// whenever it was told, as the settings screen keeps it.
+    /// </summary>
+    private static void ApplyCycle(UserProfile profile, bool enabled, DateTime? birthDate)
+    {
+        if (!enabled || birthDate is not DateTime date) return;
+
+        profile.BirthDate = date;
+        if (profile.IsCycleFeatureAvailable) profile.IsMenstrualTrackingEnabled = true;
+    }
+
     /// <inheritdoc />
     public void Apply(UserProfile profile, IReadOnlyList<OnboardingModule> modules)
     {
         foreach (var module in modules)
         {
-            module.SetEnabled?.Invoke(profile, module.IsSelected);
+            module.SetEnabled?.Invoke(profile, IsOn(module, modules));
         }
 
         profile.QuickMenuOrder = BuildQuickMenuOrder(modules);
     }
+
+    /// <summary>
+    /// A module that lives inside another is on only while that other one is. The screen keeps the two
+    /// ticks in step; this is the same rule at the moment of writing, for a list that came some other way.
+    /// </summary>
+    private static bool IsOn(OnboardingModule module, IReadOnlyList<OnboardingModule> modules)
+        => module.IsSelected
+           && (module.RequiresId is not { } neededId
+               || modules.FirstOrDefault(other => other.Id == neededId) is not { IsSelected: false });
 
     /// <summary>
     /// Chosen tiles first, everything else after, in catalogue order.

@@ -72,10 +72,44 @@ public partial class OnboardingViewModel : ObservableObject
         _notificationService = notificationService;
         _onboardingModuleService = onboardingModuleService;
 
-        foreach (var module in _onboardingModuleService.GetModules())
+        var modules = _onboardingModuleService.GetModules();
+        foreach (var module in modules)
         {
             var target = module.Group == OnboardingModuleGroup.DailyEntry ? DailyEntryModules : SectionModules;
             target.Add(module);
+        }
+
+        KeepModulesWithWhatTheyNeed(modules);
+    }
+
+    /// <summary>
+    /// A row that lives inside another (<see cref="OnboardingModule.RequiresId"/>: the cycle calendar
+    /// inside the health block) cannot be ticked without it. Ticking it ticks the one it needs, and
+    /// unticking that one unticks it, on screen, where the person sees both moves.
+    /// </summary>
+    private static void KeepModulesWithWhatTheyNeed(IReadOnlyList<OnboardingModule> modules)
+    {
+        foreach (var module in modules)
+        {
+            module.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(OnboardingModule.IsSelected)) return;
+
+                if (module.IsSelected)
+                {
+                    if (module.RequiresId is { } neededId && modules.FirstOrDefault(m => m.Id == neededId) is { } needed)
+                    {
+                        needed.IsSelected = true;
+                    }
+                }
+                else
+                {
+                    foreach (var dependent in modules.Where(m => m.RequiresId == module.Id))
+                    {
+                        dependent.IsSelected = false;
+                    }
+                }
+            };
         }
     }
 

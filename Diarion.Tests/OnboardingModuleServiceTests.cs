@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Diarion.Models;
 using Diarion.Services;
@@ -17,25 +19,148 @@ public class OnboardingModuleServiceTests
     private static OnboardingModuleService CreateService() => new(new MenuConfigurationService());
 
     [Fact]
-    public void GetModules_StartsWithEverythingSelected()
+    public void GetModules_StartsWithEverythingSelected_ExceptTheCycleCalendar()
     {
         var modules = CreateService().GetModules();
 
         modules.Should().NotBeEmpty();
-        modules.Should().OnlyContain(m => m.IsSelected);
+        modules.Where(m => m.Id != OnboardingModuleService.CycleId).Should().OnlyContain(m => m.IsSelected);
         modules.Should().OnlyContain(m => !string.IsNullOrWhiteSpace(m.Title));
         modules.Should().OnlyContain(m => !string.IsNullOrWhiteSpace(m.Description));
         modules.Select(m => m.Id).Should().OnlyHaveUniqueItems();
     }
 
-    [Fact]
-    public void GetModules_DoesNotOfferCycle()
-    {
-        // A deliberate omission, not an oversight - see the remarks on GetModules. If it is ever
-        // added, that is a product decision and this test is the place it gets noticed.
-        var ids = CreateService().GetModules().Select(m => m.Id);
+    // ---- The cycle calendar (spec 24, A4) ----
+    // Until 2026-12-20 a test here said the calendar is not offered at all, as the place where adding
+    // it would get noticed. The owner decided to offer it: unchecked, right under Health, asking the
+    // date of birth itself. What that decision guards is in the tests below.
 
-        ids.Should().NotContain("Cycle");
+    private static OnboardingModule Cycle(IReadOnlyList<OnboardingModule> modules)
+        => modules.Single(m => m.Id == OnboardingModuleService.CycleId);
+
+    private static readonly DateTime AnAdult = DateTime.Today.AddYears(-30);
+
+    [Fact]
+    public void GetModules_OffersTheCycleCalendar_Unchecked_RightUnderHealth()
+    {
+        var modules = CreateService().GetModules();
+        var ids = modules.Select(m => m.Id).ToList();
+        var cycle = Cycle(modules);
+
+        cycle.IsSelected.Should().BeFalse("somebody who only taps Next must not get a reproductive-health feature switched on");
+        ids.IndexOf(OnboardingModuleService.CycleId).Should().Be(ids.IndexOf(OnboardingModuleService.HealthId) + 1);
+        cycle.Group.Should().Be(OnboardingModuleGroup.DailyEntry);
+        cycle.RequiresId.Should().Be(OnboardingModuleService.HealthId);
+        cycle.BirthDate.Should().NotBeNull();
+        cycle.BirthDate!.HasDate.Should().BeFalse();
+        modules.Where(m => m.Id != OnboardingModuleService.CycleId)
+            .Should().OnlyContain(m => m.BirthDate == null && m.RequiresId == null, "no other row asks anything");
+    }
+
+    [Fact]
+    public void Apply_WithTheCycleRowLeftUnchecked_WritesNothingAboutIt()
+    {
+        var service = CreateService();
+        var fresh = new UserProfile();
+        var keeping = new UserProfile { IsMenstrualTrackingEnabled = true, BirthDate = new DateTime(1994, 5, 2) };
+
+        service.Apply(fresh, service.GetModules());
+        service.Apply(keeping, service.GetModules());
+
+        fresh.IsMenstrualTrackingEnabled.Should().BeFalse();
+        fresh.BirthDate.Should().BeNull();
+        keeping.IsMenstrualTrackingEnabled.Should().BeTrue("a row nobody touched must not switch off a calendar that is kept");
+        keeping.BirthDate.Should().Be(new DateTime(1994, 5, 2));
+    }
+
+    [Fact]
+    public void Apply_WithTheCycleRowTickedAndTheDateTold_SwitchesTheCalendarOn()
+    {
+        var service = CreateService();
+        var modules = service.GetModules();
+        var profile = new UserProfile();
+        var cycle = Cycle(modules);
+        cycle.IsSelected = true;
+        cycle.BirthDate!.SetCommand.Execute(null);
+        cycle.BirthDate.Date = AnAdult;
+
+        service.Apply(profile, modules);
+
+        profile.BirthDate.Should().Be(AnAdult);
+        profile.IsMenstrualTrackingEnabled.Should().BeTrue();
+        profile.IsCycleTrackingActive.Should().BeTrue("this is the flag every screen reads");
+        profile.IsHealthBlockVisible.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Apply_WithTheCycleRowTickedButNoDate_LeavesTheCalendarOff()
+    {
+        var service = CreateService();
+        var modules = service.GetModules();
+        var profile = new UserProfile();
+        Cycle(modules).IsSelected = true;
+
+        service.Apply(profile, modules);
+
+        profile.IsMenstrualTrackingEnabled.Should().BeFalse("it would otherwise appear by itself the day the date is told");
+        profile.BirthDate.Should().BeNull();
+    }
+
+    [Fact]
+    public void Apply_WithADateToldAndThenTakenBack_LeavesTheCalendarOff()
+    {
+        var service = CreateService();
+        var modules = service.GetModules();
+        var profile = new UserProfile();
+        var cycle = Cycle(modules);
+        cycle.IsSelected = true;
+        cycle.BirthDate!.SetCommand.Execute(null);
+        cycle.BirthDate.ClearCommand.Execute(null);
+
+        service.Apply(profile, modules);
+
+        profile.IsMenstrualTrackingEnabled.Should().BeFalse();
+        profile.BirthDate.Should().BeNull("the default the picker opened on is nobody's date of birth");
+    }
+
+    [Theory]
+    [InlineData(14, true)]
+    [InlineData(13, false)]
+    public void Apply_SwitchesTheCalendarOn_OnlyFromTheAgeItIsShownAt(int years, bool expected)
+    {
+        var service = CreateService();
+        var modules = service.GetModules();
+        var profile = new UserProfile();
+        var cycle = Cycle(modules);
+        var birthDate = DateTime.Today.AddYears(-years);
+        cycle.IsSelected = true;
+        cycle.BirthDate!.SetCommand.Execute(null);
+        cycle.BirthDate.Date = birthDate;
+
+        service.Apply(profile, modules);
+
+        profile.IsMenstrualTrackingEnabled.Should().Be(expected);
+        profile.BirthDate.Should().Be(birthDate, "the date was told either way");
+    }
+
+    [Fact]
+    public void Apply_WithTheCycleRowTickedAndHealthUnchecked_LeavesTheCalendarOff()
+    {
+        // The screen never lets the two ticks disagree; this is the same rule for a list that did.
+        var service = CreateService();
+        var modules = service.GetModules();
+        var profile = new UserProfile();
+        var cycle = Cycle(modules);
+        cycle.IsSelected = true;
+        cycle.BirthDate!.SetCommand.Execute(null);
+        cycle.BirthDate.Date = AnAdult;
+        modules.Single(m => m.Id == OnboardingModuleService.HealthId).IsSelected = false;
+
+        service.Apply(profile, modules);
+
+        profile.IsHealthBlockVisible.Should().BeFalse();
+        profile.IsMenstrualTrackingEnabled.Should().BeFalse("the calendar is recorded in the health block, which is off");
+        profile.BirthDate.Should().BeNull();
     }
 
     [Fact]

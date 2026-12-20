@@ -129,7 +129,7 @@ public class OnboardingViewModelTests
     }
 
     [Fact]
-    public void Modules_AreSplitIntoTheTwoGroups_AndAllStartOn()
+    public void Modules_AreSplitIntoTheTwoGroups_AndAllStartOn_ExceptTheCycleCalendar()
     {
         var vm = CreateViewModel();
 
@@ -137,7 +137,162 @@ public class OnboardingViewModelTests
         vm.SectionModules.Should().NotBeEmpty();
         vm.DailyEntryModules.Should().OnlyContain(m => m.Group == OnboardingModuleGroup.DailyEntry);
         vm.SectionModules.Should().OnlyContain(m => m.Group == OnboardingModuleGroup.Section);
-        vm.DailyEntryModules.Concat(vm.SectionModules).Should().OnlyContain(m => m.IsSelected);
+        vm.DailyEntryModules.Concat(vm.SectionModules)
+            .Where(m => m.Id != OnboardingModuleService.CycleId)
+            .Should().OnlyContain(m => m.IsSelected);
+        Cycle(vm).IsSelected.Should().BeFalse();
+    }
+
+    // ---- The cycle calendar (spec 24, A4) ----
+
+    private static OnboardingModule Cycle(OnboardingViewModel vm)
+        => vm.DailyEntryModules.Single(m => m.Id == OnboardingModuleService.CycleId);
+
+    private static OnboardingModule Health(OnboardingViewModel vm)
+        => vm.DailyEntryModules.Single(m => m.Id == OnboardingModuleService.HealthId);
+
+    [Fact]
+    public async Task JustTappingThrough_LeavesTheCycleCalendarOff_AndAsksNoDate()
+    {
+        var vm = CreateViewModel();
+        Cycle(vm).AsksBirthDate.Should().BeFalse("an unchecked row asks nothing");
+
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
+        await vm.CompleteCommand.ExecuteAsync(null);
+
+        _saved.IsMenstrualTrackingEnabled.Should().BeFalse();
+        _saved.BirthDate.Should().BeNull();
+    }
+
+    [Fact]
+    public void TickingTheCycleRow_ShowsTheDateQuestion_AndUntickingHidesIt()
+    {
+        var vm = CreateViewModel();
+        var cycle = Cycle(vm);
+        var told = new System.Collections.Generic.List<string?>();
+        cycle.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        cycle.IsSelected = true;
+
+        cycle.AsksBirthDate.Should().BeTrue();
+        told.Should().Contain(nameof(OnboardingModule.AsksBirthDate), "the question's visibility on screen is bound to it");
+
+        cycle.IsSelected = false;
+
+        cycle.AsksBirthDate.Should().BeFalse();
+    }
+
+    [Fact]
+    public void TheDateQuestion_StartsNotTold_AndTheButtonOpensItOnAnAdultsDate()
+    {
+        var date = Cycle(CreateViewModel()).BirthDate!;
+        var told = new System.Collections.Generic.List<string?>();
+        date.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        date.HasDate.Should().BeFalse();
+        date.IsNotSet.Should().BeTrue();
+        date.Value.Should().BeNull();
+
+        date.SetCommand.Execute(null);
+
+        date.HasDate.Should().BeTrue();
+        date.IsNotSet.Should().BeFalse();
+        told.Should().Contain(nameof(OnboardingBirthDate.IsNotSet), "the button and the note give way to the picker");
+        date.Value.Should().Be(DateTime.Today.AddYears(-25));
+        date.Date.Should().BeOnOrAfter(date.Minimum).And.BeOnOrBefore(date.Maximum);
+
+        date.ClearCommand.Execute(null);
+
+        date.Value.Should().BeNull();
+        date.IsNotSet.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TickingTheCycleRow_TicksHealthToo()
+    {
+        var vm = CreateViewModel();
+        Health(vm).IsSelected = false;
+
+        Cycle(vm).IsSelected = true;
+
+        Health(vm).IsSelected.Should().BeTrue("the calendar is recorded and read in the health block");
+    }
+
+    [Fact]
+    public void UntickingHealth_UnticksTheCycleRow()
+    {
+        var vm = CreateViewModel();
+        Cycle(vm).IsSelected = true;
+
+        Health(vm).IsSelected = false;
+
+        Cycle(vm).IsSelected.Should().BeFalse();
+    }
+
+    [Fact]
+    public void UntickingTheCycleRow_LeavesHealthAsItWas()
+    {
+        var vm = CreateViewModel();
+        Cycle(vm).IsSelected = true;
+
+        Cycle(vm).IsSelected = false;
+
+        Health(vm).IsSelected.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ARowThatNeedsNothing_MovesNoOtherTick()
+    {
+        var vm = CreateViewModel();
+        var before = vm.DailyEntryModules.Concat(vm.SectionModules).ToDictionary(m => m.Id, m => m.IsSelected);
+
+        vm.DailyEntryModules.Single(m => m.Id == "Food").IsSelected = false;
+
+        var after = vm.DailyEntryModules.Concat(vm.SectionModules).ToDictionary(m => m.Id, m => m.IsSelected);
+        after.Where(pair => pair.Key != "Food").Should().BeEquivalentTo(before.Where(pair => pair.Key != "Food"));
+    }
+
+    [Fact]
+    public async Task Complete_WithTheCycleRowTickedAndADateTold_SavesTheCalendarSwitchedOn()
+    {
+        var vm = CreateViewModel();
+        var cycle = Cycle(vm);
+        var birthDate = new DateTime(1996, 8, 17);
+        cycle.IsSelected = true;
+        cycle.BirthDate!.SetCommand.Execute(null);
+        cycle.BirthDate.Date = birthDate;
+
+        await vm.CompleteCommand.ExecuteAsync(null);
+
+        _profile.Verify(s => s.SaveUserProfileAsync(
+            It.Is<UserProfile>(p => p.IsMenstrualTrackingEnabled && p.BirthDate == birthDate && p.IsHealthBlockVisible)), Times.Once);
+        _saved.IsCycleTrackingActive.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Complete_WithTheCycleRowTickedAndNoDate_SavesTheCalendarOff()
+    {
+        var vm = CreateViewModel();
+        Cycle(vm).IsSelected = true;
+
+        await vm.CompleteCommand.ExecuteAsync(null);
+
+        _saved.IsMenstrualTrackingEnabled.Should().BeFalse();
+        _saved.BirthDate.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Skip_KeepsTheCycleCalendarThatWasTickedWithItsDate()
+    {
+        var vm = CreateViewModel();
+        var cycle = Cycle(vm);
+        cycle.IsSelected = true;
+        cycle.BirthDate!.SetCommand.Execute(null);
+        cycle.BirthDate.Date = new DateTime(1996, 8, 17);
+
+        await vm.SkipCommand.ExecuteAsync(null);
+
+        _saved.IsMenstrualTrackingEnabled.Should().BeTrue("skip keeps whatever was already ticked");
     }
 
     [Fact]

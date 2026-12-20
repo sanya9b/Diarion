@@ -997,6 +997,18 @@
   <data name="CycleReminderBodyTomorrow" xml:space="preserve">
     <value>Expected tomorrow.</value>
   </data>
+  <data name="OnboardingModuleCycleTitle" xml:space="preserve">
+    <value>Cycle calendar</value>
+  </data>
+  <data name="OnboardingModuleCycleDescription" xml:space="preserve">
+    <value>Periods, the day's symptoms and a forecast of the next one</value>
+  </data>
+  <data name="OnboardingCycleBirthDateWhy" xml:space="preserve">
+    <value>The calendar is available from age 14, so it needs your date of birth. The date stays on the phone.</value>
+  </data>
+  <data name="OnboardingCycleWithoutDateNote" xml:space="preserve">
+    <value>Without a date the calendar stays off. You can switch it on in Settings.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

@@ -985,6 +985,18 @@
   <data name="CycleReminderBodyTomorrow" xml:space="preserve">
     <value>Очікується завтра.</value>
   </data>
+  <data name="OnboardingModuleCycleTitle" xml:space="preserve">
+    <value>Календар циклу</value>
+  </data>
+  <data name="OnboardingModuleCycleDescription" xml:space="preserve">
+    <value>Місячні, симптоми дня й прогноз наступних</value>
+  </data>
+  <data name="OnboardingCycleBirthDateWhy" xml:space="preserve">
+    <value>Календар доступний з 14 років, тому потрібна дата народження. Вона лишається на телефоні.</value>
+  </data>
+  <data name="OnboardingCycleWithoutDateNote" xml:space="preserve">
+    <value>Без дати календар лишиться вимкненим. Увімкнути його можна в налаштуваннях.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>
