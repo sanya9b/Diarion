@@ -205,8 +205,10 @@ public class WorkoutsLeavesTests : IDisposable
         weights.Title.Should().Be("Гантелі та штанга");
         weights.Rows.Select(r => r.ExerciseId).Should().Equal(
             "goblet-squat", "dumbbell-row", "dumbbell-floor-press", "dumbbell-shoulder-press", "dumbbell-deadlift",
-            "dumbbell-curl", "dumbbell-triceps-extension", "dumbbell-lunge", "dumbbell-russian-twist");
-        weights.CountText.Should().Be("9 вправ");
+            "dumbbell-curl", "dumbbell-triceps-extension", "dumbbell-lunge", "dumbbell-russian-twist",
+            "barbell-squat", "barbell-row", "barbell-floor-press", "barbell-overhead-press", "barbell-deadlift",
+            "barbell-curl", "barbell-triceps-extension", "barbell-lunge", "barbell-glute-bridge");
+        weights.CountText.Should().Be("18 вправ");
         screen.Library.Where(s => s.IsByDifficulty).SelectMany(s => s.Rows)
             .Should().NotContain(r => r.ExerciseId == "goblet-squat");
         screen.LibraryFilters[^1].Name.Should().Be("Гантелі та штанга");

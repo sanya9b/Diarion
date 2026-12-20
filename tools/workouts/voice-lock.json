@@ -27,6 +27,87 @@
       "voice": "Sulafat",
       "words": "Bar dips"
     },
+    "exercise-barbell-curl": {
+      "fingerprint": "27ddf6e1f1f907c4",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Barbell curls",
+      "seconds": 1.3,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Barbell curls"
+    },
+    "exercise-barbell-deadlift": {
+      "fingerprint": "bd5230805ac27bc4",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Romanian deadlifts with a barbell",
+      "seconds": 2.25,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Romanian deadlifts with a barbell"
+    },
+    "exercise-barbell-floor-press": {
+      "fingerprint": "ab69b135aeaf5a0d",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Barbell floor press",
+      "seconds": 1.9,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Barbell floor press"
+    },
+    "exercise-barbell-glute-bridge": {
+      "fingerprint": "76a9961bd36fbfab",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Glute bridge with a barbell",
+      "seconds": 2.0,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Glute bridge with a barbell"
+    },
+    "exercise-barbell-lunge": {
+      "fingerprint": "8795af5c2d619d02",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Reverse lunges with a barbell",
+      "seconds": 2.24,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Reverse lunges with a barbell"
+    },
+    "exercise-barbell-overhead-press": {
+      "fingerprint": "e7ee3b505a2376dd",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Standing barbell press",
+      "seconds": 1.76,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Standing barbell press"
+    },
+    "exercise-barbell-row": {
+      "fingerprint": "8d4006ea545e6ba5",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Bent-over barbell rows",
+      "seconds": 1.85,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Bent-over barbell rows"
+    },
+    "exercise-barbell-squat": {
+      "fingerprint": "58c3078e48f05131",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Barbell squats",
+      "seconds": 1.42,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Barbell squats"
+    },
+    "exercise-barbell-triceps-extension": {
+      "fingerprint": "5e1d48f0d32e58be",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Lying triceps extensions with a barbell",
+      "seconds": 2.5,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Lying triceps extensions with a barbell"
+    },
     "exercise-bicycle-crunches": {
       "fingerprint": "370f45db619ca571",
       "model": "gemini-3.8-flash-tts",
@@ -1036,6 +1117,87 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Відтискання на брусах"
+    },
+    "exercise-barbell-curl": {
+      "fingerprint": "e4cf0594c76ec037",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Згина́ння рук зі шта́нгою",
+      "seconds": 1.84,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Згинання рук зі штангою"
+    },
+    "exercise-barbell-deadlift": {
+      "fingerprint": "fec18ba525766f70",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Руму́нська тя́га зі шта́нгою",
+      "seconds": 2.23,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Румунська тяга зі штангою"
+    },
+    "exercise-barbell-floor-press": {
+      "fingerprint": "a48e292a95f7ed01",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Жим шта́нги ле́жачи на підло́зі",
+      "seconds": 2.6,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Жим штанги лежачи на підлозі"
+    },
+    "exercise-barbell-glute-bridge": {
+      "fingerprint": "127049dfe97e450f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Сідни́чний місто́к зі шта́нгою",
+      "seconds": 2.03,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Сідничний місток зі штангою"
+    },
+    "exercise-barbell-lunge": {
+      "fingerprint": "80f32dab2f02cd75",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Ви́пади наза́д зі шта́нгою",
+      "seconds": 1.92,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Випади назад зі штангою"
+    },
+    "exercise-barbell-overhead-press": {
+      "fingerprint": "7d1861f0dd480b02",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Жим шта́нги сто́ячи",
+      "seconds": 1.78,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Жим штанги стоячи"
+    },
+    "exercise-barbell-row": {
+      "fingerprint": "af25aca218fbd9de",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Тя́га шта́нги в на́хилі",
+      "seconds": 1.61,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Тяга штанги в нахилі"
+    },
+    "exercise-barbell-squat": {
+      "fingerprint": "4e4b8c28ec62bd34",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Присіда́ння зі шта́нгою",
+      "seconds": 1.46,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Присідання зі штангою"
+    },
+    "exercise-barbell-triceps-extension": {
+      "fingerprint": "0b2f07da965a53a7",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Францу́зький жим зі шта́нгою ле́жачи",
+      "seconds": 2.58,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Французький жим зі штангою лежачи"
     },
     "exercise-bicycle-crunches": {
       "fingerprint": "5423ea3c73921da5",

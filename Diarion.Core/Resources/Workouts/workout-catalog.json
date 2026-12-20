@@ -115,7 +115,16 @@
     { "id": "dumbbell-curl", "number": 100, "group": "Upper", "difficulty": "Easy", "sides": "None", "equipment": "Weights", "clip": "dumbbell-curl", "camera": { "yaw": 40, "pitch": 8 }, "quiet": true, "animated": true },
     { "id": "dumbbell-triceps-extension", "number": 101, "group": "Upper", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "clip": "dumbbell-triceps-extension", "camera": { "yaw": 58, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "dumbbell-lunge", "number": 102, "group": "Legs", "difficulty": "Medium", "sides": "Alternating", "equipment": "Weights", "clip": "dumbbell-lunge", "camera": { "yaw": 58, "pitch": 10 }, "quiet": true, "animated": true },
-    { "id": "dumbbell-russian-twist", "number": 103, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "equipment": "Weights", "clip": "dumbbell-russian-twist", "camera": { "yaw": 30, "pitch": 13 }, "quiet": true, "animated": true }
+    { "id": "dumbbell-russian-twist", "number": 103, "group": "Core", "difficulty": "Medium", "sides": "Alternating", "equipment": "Weights", "clip": "dumbbell-russian-twist", "camera": { "yaw": 30, "pitch": 13 }, "quiet": true, "animated": true },
+    { "id": "barbell-squat", "number": 104, "group": "Legs", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-squat", "camera": { "yaw": 30, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "barbell-row", "number": 105, "group": "Upper", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-row", "camera": { "yaw": 48, "pitch": 12 }, "quiet": true, "animated": true },
+    { "id": "barbell-floor-press", "number": 106, "group": "Upper", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-floor-press", "camera": { "yaw": 48, "pitch": 18 }, "quiet": true, "animated": true },
+    { "id": "barbell-overhead-press", "number": 107, "group": "Upper", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-overhead-press", "camera": { "yaw": 15, "pitch": 8 }, "quiet": true, "animated": true },
+    { "id": "barbell-deadlift", "number": 108, "group": "Legs", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-deadlift", "camera": { "yaw": 48, "pitch": 12 }, "quiet": true, "animated": true },
+    { "id": "barbell-curl", "number": 109, "group": "Upper", "difficulty": "Easy", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-curl", "camera": { "yaw": 40, "pitch": 8 }, "quiet": true, "animated": true },
+    { "id": "barbell-triceps-extension", "number": 110, "group": "Upper", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-triceps-extension", "camera": { "yaw": 48, "pitch": 18 }, "quiet": true, "animated": true },
+    { "id": "barbell-lunge", "number": 111, "group": "Legs", "difficulty": "Medium", "sides": "Alternating", "equipment": "Weights", "barbell": true, "clip": "barbell-lunge", "camera": { "yaw": 42, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "barbell-glute-bridge", "number": 112, "group": "Legs", "difficulty": "Medium", "sides": "None", "equipment": "Weights", "barbell": true, "clip": "barbell-glute-bridge", "camera": { "yaw": 48, "pitch": 18 }, "quiet": true, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],

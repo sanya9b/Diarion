@@ -131,6 +131,18 @@ public class WorkoutLoadTests : IDisposable
         WorkoutLoads.Stepped(WorkoutLoads.MaxKg, 1).Should().Be(WorkoutLoads.MaxKg);
     }
 
+    [Fact]
+    public void AStepOfABarbell_IsAPairOfTheLightestPlates()
+    {
+        WorkoutLoads.StepOf(barbell: true).Should().Be(2.5);
+        WorkoutLoads.StepOf(barbell: false).Should().Be(WorkoutLoads.StepKg);
+
+        WorkoutLoads.Stepped(40, 1, WorkoutLoads.BarbellStepKg).Should().Be(42.5);
+        WorkoutLoads.Stepped(40, -1, WorkoutLoads.BarbellStepKg).Should().Be(37.5);
+        WorkoutLoads.Stepped(2.5, -1, WorkoutLoads.BarbellStepKg).Should().BeNull();
+        WorkoutLoads.Stepped(1, -1, WorkoutLoads.BarbellStepKg).Should().BeNull("below the lightest there is no weight");
+    }
+
     // ---- What is read out of the rows ----------------------------------------------
 
     [Fact]

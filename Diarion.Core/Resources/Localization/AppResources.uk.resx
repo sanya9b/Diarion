@@ -4453,6 +4453,15 @@
   <data name="WorkoutCatalogWorkoutDumbbellLowerCore" xml:space="preserve">
     <value>Гантелі: низ і кор</value>
   </data>
+  <data name="WorkoutCatalogWorkoutBarbellFullBody" xml:space="preserve">
+    <value>Штанга: усе тіло</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarbellUpper" xml:space="preserve">
+    <value>Штанга: верх</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarbellLowerCore" xml:space="preserve">
+    <value>Штанга: низ і кор</value>
+  </data>
   <data name="WorkoutAboutBarBasics" xml:space="preserve">
     <value>Тяга, жим, прес і хват: усього потроху</value>
   </data>
@@ -4471,6 +4480,15 @@
   <data name="WorkoutAboutDumbbellLowerCore" xml:space="preserve">
     <value>Ноги й сідниці, потім прес і планка</value>
   </data>
+  <data name="WorkoutAboutBarbellFullBody" xml:space="preserve">
+    <value>Присідання, тяга, жим і плечі: основні рухи зі штангою</value>
+  </data>
+  <data name="WorkoutAboutBarbellUpper" xml:space="preserve">
+    <value>Жим, тяга й плечі, потім руки</value>
+  </data>
+  <data name="WorkoutAboutBarbellLowerCore" xml:space="preserve">
+    <value>Ноги й сідниці, потім планка</value>
+  </data>
   <data name="WorkoutSetWeightHint" xml:space="preserve">
     <value>Вагу беріть таку, щоб останні повторення підходу були важкі, а рух лишався чистим</value>
   </data>
@@ -4485,6 +4503,12 @@
   </data>
   <data name="WorkoutLoadPrompt" xml:space="preserve">
     <value>Вага однієї гантелі в кілограмах. Порожнє поле прибирає вагу</value>
+  </data>
+  <data name="WorkoutLoadCaptionBarbell" xml:space="preserve">
+    <value>вага штанги з грифом</value>
+  </data>
+  <data name="WorkoutLoadPromptBarbell" xml:space="preserve">
+    <value>Вага штанги разом із грифом у кілограмах. Порожнє поле прибирає вагу</value>
   </data>
   <data name="WorkoutLoadLighter" xml:space="preserve">
     <value>Зменшити вагу</value>
@@ -4569,6 +4593,33 @@
   </data>
   <data name="WorkoutCatalogExerciseDumbbellRussianTwist" xml:space="preserve">
     <value>Повороти тулуба сидячи з вагою</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellSquat" xml:space="preserve">
+    <value>Присідання зі штангою</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellRow" xml:space="preserve">
+    <value>Тяга штанги в нахилі</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellFloorPress" xml:space="preserve">
+    <value>Жим штанги лежачи на підлозі</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellOverheadPress" xml:space="preserve">
+    <value>Жим штанги стоячи</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellDeadlift" xml:space="preserve">
+    <value>Румунська тяга зі штангою</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellCurl" xml:space="preserve">
+    <value>Згинання рук зі штангою</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellTricepsExtension" xml:space="preserve">
+    <value>Французький жим зі штангою лежачи</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellLunge" xml:space="preserve">
+    <value>Випади назад зі штангою</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellGluteBridge" xml:space="preserve">
+    <value>Сідничний місток зі штангою</value>
   </data>
   <data name="WorkoutProgressionPullUps" xml:space="preserve">
     <value>Підтягування</value>

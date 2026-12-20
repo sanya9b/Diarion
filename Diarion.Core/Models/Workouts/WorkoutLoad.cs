@@ -15,7 +15,10 @@ public class WorkoutLoadSet
     /// <summary>Repetitions done, or seconds held.</summary>
     public int Amount { get; set; }
 
-    /// <summary>The weight in kilograms: of one dumbbell, whether the exercise takes one or a pair.</summary>
+    /// <summary>
+    /// The weight in kilograms: of one dumbbell, whether the exercise takes one or a pair; of the
+    /// whole barbell, the bar counted in, where the exercise is done with one.
+    /// </summary>
     public double WeightKg { get; set; }
 }
 

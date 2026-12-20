@@ -230,6 +230,11 @@ public sealed class WorkoutCatalog : IWorkoutCatalog
                 faults.Add($"exercise '{exercise.Id}' needs {exercise.Equipment}, a kind that is not available");
             }
 
+            if (exercise.Barbell && exercise.Equipment != WorkoutEquipment.Weights)
+            {
+                faults.Add($"exercise '{exercise.Id}' is done with a barbell and is not of the kind {WorkoutEquipment.Weights}");
+            }
+
             if (!Enum.IsDefined(exercise.Difficulty))
             {
                 faults.Add($"exercise '{exercise.Id}' has the difficulty {(int)exercise.Difficulty}, which is not one of the four");

@@ -209,7 +209,8 @@ public class SetWorkoutTests : IDisposable
         var weights = SetWorkouts.Of(WorkoutEquipment.Weights);
 
         weights.Select(w => w.Id).Should().Equal(
-            SetWorkouts.DumbbellFullBody, SetWorkouts.DumbbellUpper, SetWorkouts.DumbbellLowerCore);
+            SetWorkouts.DumbbellFullBody, SetWorkouts.DumbbellUpper, SetWorkouts.DumbbellLowerCore,
+            SetWorkouts.BarbellFullBody, SetWorkouts.BarbellUpper, SetWorkouts.BarbellLowerCore);
         weights.Should().OnlyContain(w => !w.HasLevels, "with a weight in the hands the weight is the level");
         SetWorkouts.Of(WorkoutEquipment.BarAndDips).Should().OnlyContain(w => w.HasLevels);
 
@@ -234,6 +235,84 @@ public class SetWorkoutTests : IDisposable
         // The same plan whatever the level of the bar says.
         SetWorkoutPlanner.Plan(weights[1], WorkoutLevel.Advanced).Sets.Select(s => (s.ExerciseId, s.Planned))
             .Should().Equal(SetWorkoutPlanner.Plan(weights[1], WorkoutLevel.Beginner).Sets.Select(s => (s.ExerciseId, s.Planned)));
+    }
+
+    // ---- With a barbell (the owner, 2026-12-20: "complexes with a barbell", the same section) ----
+
+    [Fact]
+    public void TheWorkoutsWithABarbell_AreThree_OfExercisesWithABarbellAndAPlank()
+    {
+        var barbell = SetWorkouts.Of(WorkoutEquipment.Weights).Skip(3).ToList();
+
+        barbell.Select(w => w.Id).Should().Equal(
+            SetWorkouts.BarbellFullBody, SetWorkouts.BarbellUpper, SetWorkouts.BarbellLowerCore);
+        barbell.SelectMany(w => w.Exercises).Where(e => e.ExerciseId != "plank")
+            .Should().OnlyContain(e => _catalog.Exercise(e.ExerciseId).Barbell);
+        // ...and a workout with dumbbells holds none of them: nobody is sent for a second kind of weight.
+        SetWorkouts.Of(WorkoutEquipment.Weights).Take(3).SelectMany(w => w.Exercises)
+            .Should().OnlyContain(e => !_catalog.Exercise(e.ExerciseId).Barbell);
+
+        barbell[0].Exercises.Select(e => (e.ExerciseId, e.Beginner)).Should().Equal(
+            ("barbell-squat", 10), ("barbell-row", 10), ("barbell-floor-press", 10),
+            ("barbell-deadlift", 10), ("barbell-overhead-press", 8));
+        barbell[1].Exercises.Select(e => (e.ExerciseId, e.Beginner)).Should().Equal(
+            ("barbell-floor-press", 10), ("barbell-row", 10), ("barbell-overhead-press", 8),
+            ("barbell-curl", 12), ("barbell-triceps-extension", 12));
+        barbell[2].Exercises.Select(e => (e.ExerciseId, e.Beginner)).Should().Equal(
+            ("barbell-squat", 10), ("barbell-lunge", 16), ("barbell-deadlift", 10),
+            ("barbell-glute-bridge", 12), ("plank", 30));
+
+        // The three cards differ at a glance: each pictures another exercise.
+        barbell.Select(w => w.CoverAt(WorkoutLevel.Beginner))
+            .Should().Equal("barbell-squat", "barbell-floor-press", "barbell-lunge");
+    }
+
+    [Fact]
+    public async Task TheScreenOfAWorkoutWithABarbell_NamesItsExercises_AndOffersNoLevel()
+    {
+        var page = await Page(SetWorkouts.BarbellLowerCore);
+
+        page.Title.Should().Be("Штанга: низ і кор");
+        page.About.Should().Be("Ноги й сідниці, потім планка");
+        page.IsLevelOffered.Should().BeFalse();
+        page.IsWeightHinted.Should().BeTrue();
+        page.Rows.Select(r => r.Name).Should().Equal(
+            "Присідання зі штангою", "Випади назад зі штангою", "Румунська тяга зі штангою",
+            "Сідничний місток зі штангою", "Планка на передпліччях");
+        page.Rows.Take(4).Select(r => r.SetsText).Should().Equal("3 × 10", "3 × 16", "3 × 10", "3 × 12");
+        // The screen shows the first exercise; the card on the leaf pictures the lunge, its own.
+        page.ExerciseId.Should().Be("barbell-squat");
+        page.IsWarmupOffered.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TheWeightOfABarbell_GoesByAPairOfPlates_AndTheScreenSaysWhoseWeightItIs()
+    {
+        var session = await Session(SetWorkouts.BarbellFullBody);
+
+        session.IsWeightShown.Should().BeTrue();
+        session.WeightCaption.Should().Be("вага штанги з грифом");
+
+        TheUserTypes("40");
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.IncreaseWeightCommand.Execute(null);
+        session.Weight.Should().Be(42.5);
+        session.DecreaseWeightCommand.Execute(null);
+        session.DecreaseWeightCommand.Execute(null);
+        session.Weight.Should().Be(37.5);
+        _dialogs.Verify(
+            d => d.ShowNumberPromptAsync(
+                "Присідання зі штангою", AppResources.WorkoutLoadPromptBarbell,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), 6),
+            Times.Once);
+
+        // A dumbbell's weight is asked for and stepped as it was.
+        var dumbbells = await Session(SetWorkouts.DumbbellFullBody);
+        dumbbells.WeightCaption.Should().Be("вага однієї гантелі");
+        TheUserTypes("8");
+        await dumbbells.EnterWeightCommand.ExecuteAsync(null);
+        dumbbells.IncreaseWeightCommand.Execute(null);
+        dumbbells.Weight.Should().Be(8.5);
     }
 
     [Fact]
@@ -1049,11 +1128,15 @@ public class SetWorkoutTests : IDisposable
         // The owner, 2026-12-20: one section "Dumbbells and barbell", open with three workouts with dumbbells.
         var weights = leaf.Sections[1];
         weights.Title.Should().Be("Гантелі та штанга");
-        weights.Cards.Select(c => c.Name).Should().Equal("Гантелі: усе тіло", "Гантелі: верх", "Гантелі: низ і кор");
+        weights.Cards.Select(c => c.Name).Should().Equal(
+            "Гантелі: усе тіло", "Гантелі: верх", "Гантелі: низ і кор",
+            "Штанга: усе тіло", "Штанга: верх", "Штанга: низ і кор");
 
         leaf.Show(await _profiles.GetUserProfileAsync(), id => id + ".png");
 
-        weights.Cards.Select(c => c.ExerciseId).Should().Equal("goblet-squat", "dumbbell-floor-press", "dumbbell-lunge");
+        weights.Cards.Select(c => c.ExerciseId).Should().Equal(
+            "goblet-squat", "dumbbell-floor-press", "dumbbell-lunge",
+            "barbell-squat", "barbell-floor-press", "barbell-lunge");
         weights.Cards.Should().OnlyContain(c => c.ExercisesText == "5 вправ");
         weights.Cards.Select(c => c.LengthText).Should().OnlyContain(text => text.StartsWith("≈ "));
 

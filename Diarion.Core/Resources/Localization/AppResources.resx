@@ -4453,6 +4453,15 @@
   <data name="WorkoutCatalogWorkoutDumbbellLowerCore" xml:space="preserve">
     <value>Dumbbells: lower body and core</value>
   </data>
+  <data name="WorkoutCatalogWorkoutBarbellFullBody" xml:space="preserve">
+    <value>Barbell: full body</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarbellUpper" xml:space="preserve">
+    <value>Barbell: upper body</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutBarbellLowerCore" xml:space="preserve">
+    <value>Barbell: lower body and core</value>
+  </data>
   <data name="WorkoutAboutBarBasics" xml:space="preserve">
     <value>A pull, a push, the abs and the grip: a little of each</value>
   </data>
@@ -4471,6 +4480,15 @@
   <data name="WorkoutAboutDumbbellLowerCore" xml:space="preserve">
     <value>Legs and glutes, then the abs and a plank</value>
   </data>
+  <data name="WorkoutAboutBarbellFullBody" xml:space="preserve">
+    <value>Squat, row, press and shoulders: the main barbell lifts</value>
+  </data>
+  <data name="WorkoutAboutBarbellUpper" xml:space="preserve">
+    <value>Press, row and shoulders, then the arms</value>
+  </data>
+  <data name="WorkoutAboutBarbellLowerCore" xml:space="preserve">
+    <value>Legs and glutes, then a plank</value>
+  </data>
   <data name="WorkoutSetWeightHint" xml:space="preserve">
     <value>Take a weight that makes the last repetitions of a set hard while the movement stays clean</value>
   </data>
@@ -4485,6 +4503,12 @@
   </data>
   <data name="WorkoutLoadPrompt" xml:space="preserve">
     <value>The weight of one dumbbell in kilograms. An empty field removes the weight</value>
+  </data>
+  <data name="WorkoutLoadCaptionBarbell" xml:space="preserve">
+    <value>weight of the barbell with its bar</value>
+  </data>
+  <data name="WorkoutLoadPromptBarbell" xml:space="preserve">
+    <value>The weight of the barbell with its bar, in kilograms. An empty field removes the weight</value>
   </data>
   <data name="WorkoutLoadLighter" xml:space="preserve">
     <value>Less weight</value>
@@ -4569,6 +4593,33 @@
   </data>
   <data name="WorkoutCatalogExerciseDumbbellRussianTwist" xml:space="preserve">
     <value>Russian twists with a dumbbell</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellSquat" xml:space="preserve">
+    <value>Barbell squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellRow" xml:space="preserve">
+    <value>Bent-over barbell rows</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellFloorPress" xml:space="preserve">
+    <value>Barbell floor press</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellOverheadPress" xml:space="preserve">
+    <value>Standing barbell press</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellDeadlift" xml:space="preserve">
+    <value>Romanian deadlifts with a barbell</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellCurl" xml:space="preserve">
+    <value>Barbell curls</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellTricepsExtension" xml:space="preserve">
+    <value>Lying triceps extensions with a barbell</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellLunge" xml:space="preserve">
+    <value>Reverse lunges with a barbell</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarbellGluteBridge" xml:space="preserve">
+    <value>Glute bridge with a barbell</value>
   </data>
   <data name="WorkoutProgressionPullUps" xml:space="preserve">
     <value>Pull-ups</value>

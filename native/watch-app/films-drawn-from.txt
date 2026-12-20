@@ -4,4 +4,4 @@
 # the page draws a figure (Resources/Raw/figure/figure.js) calls for the same, though nothing
 # checks that. After drawing, put the new number here:
 #   sha256sum Resources/Raw/figure/figure-b.glb
-figure-b.glb ed9a1a10ef5732246819f553058ff9c34074e2658232a0786bc3e87ce3882850
+figure-b.glb 7789ee89f0df7f784727f67bc3fa0593fb2ceb4cd329262779f7a72bcda25a74

@@ -5869,6 +5869,415 @@ def dumbbell_russian_twist(rig):
     return russian_twists(rig, HALF_APART, raised=0.10, closed=0.7)
 
 
+# -- with a barbell --------------------------------------------------------------------------------
+#
+# The other half of the third kind (spec 22): what a person does with a barbell. One bar goes
+# through both hands, so the two wrists stand where the bar is: at one height, at one depth and
+# at one distance from the middle of the body all the way through a movement (a hand does not
+# slide along a bar). A bone carries the bar: the left hand, or the chest or the hips when the
+# bar lies on the body and the hands only steady it.
+
+BAR_HALF = 0.80         # half the bar
+PLATE_AT = 0.56         # a plate begins this far from the middle of the bar: outside the widest grip
+PLATE_WIDTH = 0.045
+PLATE_RADIUS = 0.20
+BACK_GRIP = 0.20        # the hands on a bar that lies on the back: this far outside the shoulder joints
+
+
+def bar_rests(fig, body):
+    """Where a bar lies against the standing body, read off the dressed mesh: the (y, z) of its
+    axis across the upper back under the neck, against the collarbones and across the fold of
+    the hips; and how far in front of the body's middle the face ends, which a bar on its way
+    up from the collarbones has to pass."""
+    points = [v.co for v in body.data.vertices]
+    r = HANDLE_RADIUS
+
+    def against(height, half_width, sign):
+        # the axis of a bar pushed against the body at this height: from behind (+1) or from in front (-1)
+        reach = max(sign * p.y + math.sqrt(max(0.0, r * r - (p.z - height) ** 2))
+                    for p in points if abs(p.z - height) < r + 0.008 and abs(p.x) < half_width)
+        return (sign * reach, height)
+
+    neck = fig["spine"]["neck"][1]
+    return {
+        "yoke": against(neck - 0.030, 0.12, 1.0),
+        "collar": against(neck - 0.045, 0.12, -1.0),
+        "lap": against(fig["hip_z"] + 0.030, 0.16, -1.0),
+        "face": max(-p.y for p in points if p.z > neck + 0.04 and abs(p.x) < 0.08),
+    }
+
+
+def barbell(middle, axis):
+    """A barbell as (start, end, radius) rows: the bar and a plate towards each end of it."""
+    middle, axis = Vector(middle), Vector(axis).normalized()
+    rows = [(middle - axis * BAR_HALF, middle + axis * BAR_HALF, HANDLE_RADIUS)]
+    for way in (1.0, -1.0):
+        rows.append((middle + axis * way * PLATE_AT, middle + axis * way * (PLATE_AT + PLATE_WIDTH), PLATE_RADIUS))
+    return rows
+
+
+def bar_in_hands(rig, wide, under=False):
+    """A barbell in both hands, the left one carrying it: (bone, rows) pairs. The left wrist is
+    `wide` from the middle of the body. Over the bar (the thumbs towards each other) the middle
+    of the bar lies on the thumb's side of the left hand; `under` it (the palms up, the little
+    fingers towards each other), on the other side."""
+    centre, along, inward = grip(rig, 1.0)
+    across = along.cross(inward)                      # towards the little finger
+    level = centre - across * (centre - rig.head["hand_l"]).dot(across)   # the bar's axis beside the wrist joint
+    return [("hand_l", barbell(level + across * (wide if under else -wide), across))]
+
+
+def beside_shoulders(rig, out):
+    """A wrist this far outside the shoulder joint, measured from the middle of the body."""
+    return rig.head["upper_arm_l"].x + out
+
+
+def bar_on_the_back(rig):
+    """A barbell across the upper back, as the chest carries it at rest: (its middle, the wrists
+    by side, the way the fingers start out, what the palms face). The hands hold it from below
+    and behind, outside the shoulders."""
+    fig = rig.fig
+    middle = Vector((0.0, fig["bar"]["yoke"][0] - 0.004, fig["bar"]["yoke"][1]))
+    fingers, palm = Vector((0.0, -0.22, 1.0)), FORWARD
+    to_bar = round_a_bar(rig, fingers, palm, HANDLE_RADIUS)
+    wrists = {side: middle + Vector((sx * beside_shoulders(rig, BACK_GRIP), 0.0, 0.0)) - to_bar for side, sx in SIDES}
+    return middle, wrists, fingers, palm
+
+
+def shouldered(rig, pose):
+    """Gives a pose that says nothing about the arms a barbell on the upper back: the hands on
+    it outside the shoulders, the elbows down and back."""
+    fig = rig.fig
+    _, wrists, fingers, palm = bar_on_the_back(rig)
+    _, delta = rig.solve(pose)
+    chest = delta["chest"].to_3x3()
+    rot, arms = dict(pose.get("rot", {})), {}
+    for side, sx in SIDES:
+        arms[side] = (delta["chest"] @ wrists[side], chest @ Vector((sx * 0.30, 0.75, -1.0)))
+        rot[f"hand_{side}"] = W(chest @ hand_flat(fig, sx, fingers, palm))
+    return {**pose, "rot": fists(rig, rot), "arms": arms}
+
+
+def on_the_upper_back(rig):
+    """The barbell of a squat or a lunge; the chest carries it."""
+    return [("chest", barbell(bar_on_the_back(rig)[0], (1.0, 0.0, 0.0)))]
+
+
+def bar_on_the_hips(rig):
+    """A barbell across the fold of the hips, as the hips carry it at rest: (its middle, the
+    wrists by side, the way the fingers start out, what the palms face). The hands lie on it
+    from in front, as on a bar that hangs before the thighs."""
+    fig = rig.fig
+    middle = Vector((0.0, fig["bar"]["lap"][0], fig["bar"]["lap"][1]))
+    fingers, palm = Vector((0.0, -0.30, -1.0)), BACK
+    to_bar = round_a_bar(rig, fingers, palm, HANDLE_RADIUS)
+    wrists = {side: middle + Vector((sx * beside_shoulders(rig, 0.07), 0.0, 0.0)) - to_bar for side, sx in SIDES}
+    return middle, wrists, fingers, palm
+
+
+def across_the_hips(rig):
+    """The barbell of a bridge; the hips carry it."""
+    return [("hips", barbell(bar_on_the_hips(rig)[0], (1.0, 0.0, 0.0)))]
+
+
+def barbell_squat(rig):
+    """Squat with a barbell on the upper back: the app's squat with the hands on the bar and the
+    trunk a little more upright, the bar staying over the middle of the feet."""
+    fig = rig.fig
+    leg = fig["hip_z"]
+    stance, toes_out = 0.19 * leg, 14.0
+
+    def pose(t):
+        d = there_and_back(t, 0.0, 0.40, 0.48, 0.86)
+        lean = 40.0 * d
+        rot = {"hips": W(rx(0.36 * lean)), "spine": L(rx(0.32 * lean)), "chest": L(rx(0.32 * lean)),
+               "neck": L(rx(-0.26 * lean)), "head": L(rx(-0.30 * lean))}
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * toes_out))
+            hint = Vector((math.sin(math.radians(toes_out + 6.0)) * sx, -1.0, 0.0))
+            legs[side] = (rig.ankle(sx, x=stance), hint)
+        return shouldered(rig, {"rot": rot, "legs": legs,
+                                "root_loc": Vector((0.0, 0.263 * leg * d, -0.006 - 0.473 * leg * d))})
+
+    return 75, pose
+
+
+def barbell_lunge(rig):
+    """Reverse lunges with a barbell on the upper back: the app's reverse lunge, the hands on
+    the bar."""
+    return reverse_lunges(rig, shouldered)
+
+
+def barbell_deadlift(rig):
+    """Romanian deadlift with a barbell held over the bar in front of the thighs: the hips go
+    back and the trunk folds forward with the back flat, the knees only soft, and the bar goes
+    down close to the legs to below the knees; then the hips come forward and the body stands up."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    hinge, back = 66.0, 0.26 * leg
+    feet = {side: rig.ankle(sx, x=fig["hip_x"] + 0.04 * leg) for side, sx in SIDES}
+    wide = beside_shoulders(rig, 0.03)
+    out = 0.03
+    # the bar stays against the legs: standing, its axis is this far in front of the hip joints,
+    # against the thighs; at the bottom the legs lean back and it is this far in front of the ankles
+    near_top = fig["lie"]["front"] + HANDLE_RADIUS + 0.004
+    near_low = 0.060
+
+    def trunk(fold):
+        return {"hips": W(rx(0.84 * fold)), "spine": L(rx(0.09 * fold)), "chest": L(rx(0.07 * fold)),
+                "neck": L(rx(-0.22 * fold)), "head": L(rx(-0.18 * fold))}
+
+    def pose(t):
+        down = there_and_back(t, 0.04, 0.42, 0.50, 0.92)
+        rot = trunk(hinge * down)
+        y = back * down
+        height = hips_height(rig, rot, 0.0, y, feet) - (0.014 + 0.045 * leg * down)
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * 8.0))
+            legs[side] = (feet[side], Vector((sx * 0.15, -1.0, 0.0)))
+        made = {"rot": rot, "legs": legs, "root_loc": Vector((0.0, y, height))}
+        joints, _ = shoulder_joints(rig, made)
+        # as the trunk folds the shoulders come forward of the legs; the arms keep the bar by the legs
+        wrist_y = -lerp(near_top, near_low, down) - GRIP_OFF
+        made["arms"] = {}
+        for side, sx in SIDES:
+            joint = joints[side]
+            ahead = joint.y - wrist_y
+            drop = math.sqrt((0.975 * rig.arm_len) ** 2 - ahead * ahead - out * out)
+            made["arms"][side] = (Vector((sx * wide, wrist_y, joint.z - drop)), Vector((sx * 0.4, 1.0, 0.0)))
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, (0.0, -ahead, -drop), BACK))
+        fists(rig, rot)
+        return made
+
+    return 90, pose
+
+
+def barbell_row(rig):
+    """Bent-over row with a barbell held over the bar: the trunk folded forward from the hips
+    with the back flat and the knees soft, the arms hanging. The elbows go back and up, a little
+    out, until the bar is at the lower ribs; then down under control to straight arms."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    hinge, back = 58.0, 0.20 * leg
+    feet = {side: rig.ankle(sx, x=fig["hip_x"] + 0.05 * leg) for side, sx in SIDES}
+    trunk = {"hips": W(rx(0.86 * hinge)), "spine": L(rx(0.08 * hinge)), "chest": L(rx(0.06 * hinge)),
+             "neck": L(rx(-0.24 * hinge)), "head": L(rx(-0.22 * hinge))}
+    height = hips_height(rig, trunk, 0.0, back, feet) - 0.06 * leg      # the knees stay bent
+    out = 0.08
+    wide = beside_shoulders(rig, out)
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.38, 0.50, 0.90)
+        rot = dict(trunk)
+        rot["chest"] = L(rx(0.06 * hinge - 4.0 * up))                   # the chest opens as the elbows go back
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * 8.0))
+            legs[side] = (feet[side], Vector((sx * 0.15, -1.0, 0.0)))
+        made = {"rot": rot, "legs": legs, "root_loc": Vector((0.0, back, height))}
+        joints, _ = shoulder_joints(rig, made)
+        hang = Vector((0.0, -0.02, -math.sqrt((0.975 * rig.arm_len) ** 2 - out * out - 0.02 * 0.02)))
+        pulled = Vector((0.0, 0.50 * upper, -0.50 * upper - 0.52 * fore))
+        reach = hang.lerp(pulled, up)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            joint = joints[side]
+            made["arms"][side] = (Vector((sx * wide, joint.y + reach.y, joint.z + reach.z)), Vector((sx * 0.8, 1.0, 0.3)))
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, (0.0, -0.20 * up, -1.0), BACK))
+        fists(rig, rot)
+        return made
+
+    return 75, pose
+
+
+def barbell_floor_press(rig):
+    """Floor press with a barbell: on the back with the knees bent, the hands over the bar wider
+    than the shoulders. From the upper arms on the floor, out from the body, and the forearms
+    upright, the arms press the bar up until it is over the shoulders; then down until the upper
+    arms lie on the floor again."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    elbow_up = 0.045               # the elbow joint above the floor when the upper arm lies on it
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.50, 0.92)
+        made = on_the_back(rig)
+        joints, _ = shoulder_joints(rig, made)
+        joint = joints["l"]
+        dip = math.asin(max(-1.0, min(1.0, (joint.z - elbow_up) / upper)))
+        flat = math.cos(dip)
+        out = 0.72 * flat * upper                        # the elbows this far outside the shoulders: the hands stay over them
+        low = Vector((0.0, 0.69 * flat * upper, elbow_up + fore - joint.z))
+        top = Vector((0.0, 0.02, math.sqrt((0.985 * rig.arm_len) ** 2 - out * out)))
+        reach = low.lerp(top, up)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            joint = joints[side]
+            # the figure lies turned round: its left is on the world's -X side
+            made["arms"][side] = (Vector((joint.x - sx * out, joint.y + reach.y, joint.z + reach.z)),
+                                  Vector((-sx, 0.9, -0.5)))
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, UP, BACK))
+        fists(rig, made["rot"])
+        return made
+
+    return 75, pose
+
+
+def floor_press_wide(rig):
+    """How far from the middle of the body the wrists of the floor press are."""
+    fig = rig.fig
+    made = on_the_back(rig)
+    joints, _ = shoulder_joints(rig, made)
+    joint = joints["l"]
+    dip = math.asin(max(-1.0, min(1.0, (joint.z - 0.045) / fig["upper_arm"])))
+    return abs(joint.x) + 0.72 * math.cos(dip) * fig["upper_arm"]
+
+
+def barbell_overhead_press(rig):
+    """Overhead press, standing: from the bar against the collarbones, the hands over it just
+    outside the shoulders and the elbows under the wrists, the bar goes out round the chin, up
+    past the face and then back over the head until the arms are straight; then down the same way."""
+    fig = rig.fig
+    out = 0.10
+    wide = beside_shoulders(rig, out)
+    to_bar = round_a_bar(rig, UP, FORWARD, HANDLE_RADIUS)          # from a wrist to the bar's axis
+    collar_y, collar_z = fig["bar"]["collar"]
+    past_face = -(fig["bar"]["face"] + HANDLE_RADIUS + 0.015)      # the bar's axis clear of the nose
+    neck, crown = fig["spine"]["neck"][1], fig["height"]
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.50, 0.92)
+        made = stood(rig)
+        rot = made["rot"]
+        rot["chest"] = L(rx(-3.0 * up))
+        for side, sx in SIDES:
+            rot[f"shoulder_{side}"] = L(ry(-sx * 24.0 * lerp(0.1, 0.85, up)))
+        joints, _ = shoulder_joints(rig, made)
+        joint = joints["l"]
+        sunk = made["root_loc"].z                                      # the soft knees lower the whole body
+        top = joint.z + math.sqrt((0.985 * rig.arm_len) ** 2 - out * out - 0.02 * 0.02) + to_bar.z
+        z = lerp(collar_z + sunk, top, up)
+        y = lerp(collar_y - 0.004, past_face, sstep(collar_z + sunk, neck + sunk + 0.05, z))
+        y = lerp(y, joint.y + 0.02 + to_bar.y, sstep(crown + sunk - 0.06, crown + sunk + 0.08, z))
+        made["arms"] = {}
+        for side, sx in SIDES:
+            made["arms"][side] = (Vector((sx * wide, y - to_bar.y, z - to_bar.z)), Vector((sx * 0.5, -1.0, -0.6)))
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, UP, FORWARD))
+        fists(rig, rot)
+        return made
+
+    return 75, pose
+
+
+def curl_wide(rig):
+    """How far from the middle of the body the wrists of the curl are: the upper arms hang a
+    little out of the vertical."""
+    return rig.head["upper_arm_l"].x + rig.fig["upper_arm"] * math.sin(math.radians(8.0))
+
+
+def barbell_curl(rig):
+    """Biceps curl with a barbell held from under it, the palms forward: the elbows stay at the
+    sides and bend until the bar is in front of the shoulders; then down under control."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    out = math.radians(8.0)            # the upper arms hang this far out of the vertical
+    low, high = 20.0, 130.0            # the bend of the elbow, degrees
+    wide = curl_wide(rig)
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.50, 0.92)
+        made = stood(rig)
+        joints, _ = shoulder_joints(rig, made)
+        ahead = math.radians(lerp(4.0, 12.0, up))           # the elbows come a little forward as the bar rises
+        a = ahead + math.radians(lerp(low, high, up))       # the forearm from straight down round to the front
+        fingers = Vector((0.0, -math.sin(a), -math.cos(a)))
+        palm = Vector((0.0, -math.cos(a), math.sin(a)))
+        made["arms"] = {}
+        for side, sx in SIDES:
+            joint = joints[side]
+            elbow = upper * Vector((sx * math.sin(out), -math.sin(ahead) * math.cos(out),
+                                    -math.cos(ahead) * math.cos(out)))
+            reach = elbow + fore * fingers
+            made["arms"][side] = (Vector((sx * wide, joint.y + reach.y, joint.z + reach.z)), elbow)
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, fingers, palm))
+        fists(rig, made["rot"])
+        return made
+
+    return 75, pose
+
+
+def barbell_triceps_extension(rig):
+    """Lying triceps extension with a barbell: on the back with the knees bent, the hands over
+    the bar at the width of the shoulders, the arms straight up. The elbows stay where they are
+    and bend until the bar is over the top of the head; then the arms straighten again."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    tilt = math.radians(14.0)          # the upper arms lean this far from upright towards the head
+    straight, folded = 8.0, 94.0       # the bend of the elbow, degrees
+
+    def pose(t):
+        down = there_and_back(t, 0.04, 0.40, 0.48, 0.90)
+        made = on_the_back(rig)
+        joints, _ = shoulder_joints(rig, made)
+        a = tilt + math.radians(lerp(straight, folded, down))
+        fingers = Vector((0.0, -math.sin(a), math.cos(a)))
+        palm = Vector((0.0, math.cos(a), math.sin(a)))      # towards the feet while the arms are up
+        made["arms"] = {}
+        for side, sx in SIDES:
+            elbow = joints[side] + upper * Vector((0.0, -math.sin(tilt), math.cos(tilt)))
+            made["arms"][side] = (elbow + fore * fingers, Vector((0.0, 0.5, 1.0)))
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, fingers, palm))
+        fists(rig, made["rot"])
+        return made
+
+    return 75, pose
+
+
+def triceps_wide(rig):
+    """How far from the middle of the body the wrists of the lying extension are: over the
+    shoulder joints of the body that lies."""
+    joints, _ = shoulder_joints(rig, on_the_back(rig))
+    return abs(joints["l"].x)
+
+
+def barbell_glute_bridge(rig):
+    """Glute bridge with a barbell across the hips: the app's bridge, the hands on the bar
+    beside the hips to keep it where it lies."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    blades, _, tilt = lying(rig)
+    lift = 26.0
+    rests = Vector((0.0, blades.y, fig["spine"]["neck"][1] - 0.02))
+    floor_at = Vector((0.0, -0.40, 0.0))
+    hips_y = floor_at.y + rests.z - fig["hip_z"]
+    feet_y = hips_y + 0.52 * leg
+    _, wrists, fingers, palm = bar_on_the_hips(rig)
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.36, 0.56, 0.88)
+        angle = tilt + lift * up
+        rot = {"hips": W(rx(angle) @ SUPINE), "neck": W(rx(0.5 * angle) @ SUPINE), "head": W(SUPINE)}
+        legs = {}
+        for side, sx in SIDES:
+            # the figure lies turned round: its left is on the world's -X side
+            rot[f"foot_{side}"] = W(rz(180.0))
+            legs[side] = (Vector((-sx * 1.2 * fig["hip_x"], feet_y, fig["ankle_z"])), Vector((-sx * 0.12, 0.0, 1.0)))
+        made = {"rot": rot, "legs": legs, "plant": ("chest", rests, floor_at)}
+        _, delta = rig.solve(made)
+        hips = delta["hips"].to_3x3()
+        made["arms"] = {}
+        for side, sx in SIDES:
+            made["arms"][side] = (delta["hips"] @ wrists[side], Vector((-sx, 0.0, -0.25)))
+            rot[f"hand_{side}"] = W(hips @ hand_flat(fig, sx, fingers, palm))
+        fists(rig, rot)
+        return made
+
+    return 90, pose
+
+
 # What an exercise is done with, in the hands: by clip, what gives the (bone, rows) pairs.
 HELD = {
     "goblet-squat": at_the_chest,
@@ -5880,6 +6289,15 @@ HELD = {
     "dumbbell-triceps-extension": in_each_hand,
     "dumbbell-lunge": in_each_hand,
     "dumbbell-russian-twist": between_the_palms,
+    "barbell-squat": on_the_upper_back,
+    "barbell-row": lambda rig: bar_in_hands(rig, beside_shoulders(rig, 0.08)),
+    "barbell-floor-press": lambda rig: bar_in_hands(rig, floor_press_wide(rig)),
+    "barbell-overhead-press": lambda rig: bar_in_hands(rig, beside_shoulders(rig, 0.10)),
+    "barbell-deadlift": lambda rig: bar_in_hands(rig, beside_shoulders(rig, 0.03)),
+    "barbell-curl": lambda rig: bar_in_hands(rig, curl_wide(rig), under=True),
+    "barbell-triceps-extension": lambda rig: bar_in_hands(rig, triceps_wide(rig)),
+    "barbell-lunge": on_the_upper_back,
+    "barbell-glute-bridge": across_the_hips,
 }
 
 
@@ -5989,6 +6407,15 @@ EXERCISES = {
     "dumbbell-triceps-extension": dumbbell_triceps_extension,
     "dumbbell-lunge": dumbbell_lunge,
     "dumbbell-russian-twist": dumbbell_russian_twist,
+    "barbell-squat": barbell_squat,
+    "barbell-row": barbell_row,
+    "barbell-floor-press": barbell_floor_press,
+    "barbell-overhead-press": barbell_overhead_press,
+    "barbell-deadlift": barbell_deadlift,
+    "barbell-curl": barbell_curl,
+    "barbell-triceps-extension": barbell_triceps_extension,
+    "barbell-lunge": barbell_lunge,
+    "barbell-glute-bridge": barbell_glute_bridge,
 }
 
 # what the preview renders show: (exercise, t, camera yaw in degrees; 0 is the front, 90 the figure's left side)
@@ -6105,7 +6532,21 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
             ("dumbbell-lunge", 0.75, 60),
             ("dumbbell-russian-twist", 0.0, 0), ("dumbbell-russian-twist", 0.25, 0),
             ("dumbbell-russian-twist", 0.25, 60), ("dumbbell-russian-twist", 0.75, 60),
-            ("dumbbell-russian-twist", 0.0, 90), ("dumbbell-russian-twist", 0.12, 40)]
+            ("dumbbell-russian-twist", 0.0, 90), ("dumbbell-russian-twist", 0.12, 40),
+            ("barbell-squat", 0.0, 30), ("barbell-squat", 0.44, 30), ("barbell-squat", 0.44, 90), ("barbell-squat", 0.44, 160),
+            ("barbell-row", 0.0, 62), ("barbell-row", 0.44, 62), ("barbell-row", 0.44, 20), ("barbell-row", 0.2, 90),
+            ("barbell-floor-press", 0.0, 58), ("barbell-floor-press", 0.45, 58), ("barbell-floor-press", 0.2, 0),
+            ("barbell-floor-press", 0.45, 100),
+            ("barbell-overhead-press", 0.0, 15), ("barbell-overhead-press", 0.0, 90), ("barbell-overhead-press", 0.22, 90),
+            ("barbell-overhead-press", 0.45, 15), ("barbell-overhead-press", 0.45, 90),
+            ("barbell-deadlift", 0.0, 65), ("barbell-deadlift", 0.46, 65), ("barbell-deadlift", 0.46, 20),
+            ("barbell-deadlift", 0.25, 90),
+            ("barbell-curl", 0.0, 40), ("barbell-curl", 0.25, 40), ("barbell-curl", 0.45, 40), ("barbell-curl", 0.45, 90),
+            ("barbell-triceps-extension", 0.0, 58), ("barbell-triceps-extension", 0.44, 58),
+            ("barbell-triceps-extension", 0.44, 100), ("barbell-triceps-extension", 0.22, 20),
+            ("barbell-lunge", 0.0, 58), ("barbell-lunge", 0.25, 58), ("barbell-lunge", 0.25, 100), ("barbell-lunge", 0.75, 58),
+            ("barbell-glute-bridge", 0.0, 58), ("barbell-glute-bridge", 0.45, 58), ("barbell-glute-bridge", 0.45, 100),
+            ("barbell-glute-bridge", 0.45, 10)]
 
 # the hand on what it holds, from near: (exercise, t, camera yaw)
 GRIPS = [("dumbbell-curl", 0.0, 20), ("dumbbell-curl", 0.0, 110), ("dumbbell-curl", 0.45, 70),
@@ -6113,7 +6554,10 @@ GRIPS = [("dumbbell-curl", 0.0, 20), ("dumbbell-curl", 0.0, 110), ("dumbbell-cur
          ("dumbbell-shoulder-press", 0.0, 40), ("goblet-squat", 0.0, 50), ("dumbbell-russian-twist", 0.0, 30),
          ("pull-up", 0.0, 10), ("pull-up", 0.0, 100), ("pull-up", 0.0, 190), ("pull-up", 0.46, 70),
          ("bar-dip", 0.0, 10), ("bar-dip", 0.0, 100), ("bar-dip", 0.0, 200), ("bar-dip", 0.45, 70),
-         ("inverted-row", 0.0, 10), ("inverted-row", 0.0, 110), ("inverted-row", 0.44, 70)]
+         ("inverted-row", 0.0, 10), ("inverted-row", 0.0, 110), ("inverted-row", 0.44, 70),
+         ("barbell-squat", 0.0, 150), ("barbell-squat", 0.0, 60), ("barbell-deadlift", 0.0, 20),
+         ("barbell-curl", 0.45, 60), ("barbell-overhead-press", 0.0, 50), ("barbell-floor-press", 0.45, 30),
+         ("barbell-glute-bridge", 0.45, 50)]
 
 
 # --------------------------------------------------------------------------------------------
@@ -6344,6 +6788,10 @@ def build(recipe, args):
           f"upper arm {fig['upper_arm']:.3f}, forearm {fig['forearm']:.3f}")
     arm_obj, body, bones, order = build_objects(fig, person)
     fig["lie"] = lying_depths(fig, body)
+    fig["bar"] = bar_rests(fig, body)
+    print(f"figure {fig['id']} under a bar: on the upper back {fig['bar']['yoke']}, at the collarbones {fig['bar']['collar']}, "
+          f"in the fold of the hips {fig['bar']['lap']}, the face {fig['bar']['face']:.3f} m in front; "
+          f"neck {fig['spine']['neck']}, front of the pelvis {fig['lie']['front']:.3f}")
     print(f"figure {fig['id']} lying: seat {fig['lie']['seat']:.3f} and shoulder blades {fig['lie']['back']:.3f} m "
           f"behind the joints, chest {fig['lie']['chest']:.3f} m in front of the shoulders; "
           f"shoulder joint at {tuple(round(v, 3) for v in fig['shoulder'])}, ball of the foot {fig['ball']}, "

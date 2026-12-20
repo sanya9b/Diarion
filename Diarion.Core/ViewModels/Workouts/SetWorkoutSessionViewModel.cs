@@ -94,6 +94,7 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
                     RestSeconds = set.RestSeconds,
                     Stage = SetWorkoutText.Stage(set, plan.ExerciseCount),
                     Weighted = IsWeighted(set.ExerciseId),
+                    Barbell = _catalog.FindExercise(set.ExerciseId)?.Barbell == true,
                     WeightKg = last.TryGetValue(set.ExerciseId, out var kg) ? kg : null
                 })
                 .ToList()

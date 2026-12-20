@@ -13,8 +13,11 @@ namespace Diarion.Services.Workouts;
 /// </summary>
 public static class WorkoutLoads
 {
-    /// <summary>What one press of plus or minus changes the weight by, in kilograms.</summary>
+    /// <summary>What one press of plus or minus changes the weight of a dumbbell by, in kilograms.</summary>
     public const double StepKg = 0.5;
+
+    /// <summary>The same for a barbell: the lightest pair of plates a bar usually takes, 1.25 kg a side.</summary>
+    public const double BarbellStepKg = 2.5;
 
     /// <summary>A weight is kept to a quarter of a kilogram: the lightest plate there is doubles to that.</summary>
     public const double GrainKg = 0.25;
@@ -55,7 +58,11 @@ public static class WorkoutLoads
     }
 
     /// <summary>The weight a step heavier or lighter; a step down from the lightest leaves no weight.</summary>
-    public static double? Stepped(double? kg, int steps) => Normalize((kg ?? 0) + steps * StepKg);
+    public static double? Stepped(double? kg, int steps, double stepKg = StepKg) =>
+        Normalize((kg ?? 0) + steps * stepKg);
+
+    /// <summary>What one press of plus or minus changes the weight of an exercise by: a barbell's step or a dumbbell's.</summary>
+    public static double StepOf(bool barbell) => barbell ? BarbellStepKg : StepKg;
 
     /// <summary>The weight every exercise was last done with: the last set of its latest session.</summary>
     public static IReadOnlyDictionary<string, double> LastWeights(IEnumerable<WorkoutLoadRecord> records)
@@ -175,4 +182,12 @@ public static class WorkoutLoadText
 
     /// <summary>The bare number, as the field of the prompt takes it.</summary>
     public static string Number(double kg) => kg.ToString("0.##", Culture);
+
+    /// <summary>What stands under the weight and says whose it is: one dumbbell's, or the barbell's with its bar.</summary>
+    public static string Caption(bool barbell) =>
+        barbell ? AppResources.WorkoutLoadCaptionBarbell : AppResources.WorkoutLoadCaption;
+
+    /// <summary>What the prompt for the number says: the same, at length.</summary>
+    public static string Prompt(bool barbell) =>
+        barbell ? AppResources.WorkoutLoadPromptBarbell : AppResources.WorkoutLoadPrompt;
 }

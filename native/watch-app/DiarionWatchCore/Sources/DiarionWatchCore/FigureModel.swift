@@ -283,6 +283,8 @@ public struct FigureModel: @unchecked Sendable {
     /// and down to the floor: what the camera frames, so that it shows the whole movement from
     /// one place and does not chase the figure. `measure()` of the phone's page, number for number:
     /// the joints of the fingers are left out there too, so a hand is measured by its wrist.
+    /// One thing the page adds: room for a barbell in the hands. The watch draws nothing that is
+    /// held, so it measures without it.
     public func swept(by clip: FigureClip) -> FigureBox {
         var low = SIMD3<Float>(repeating: .infinity)
         var high = SIMD3<Float>(repeating: -.infinity)

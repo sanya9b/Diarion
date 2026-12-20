@@ -5205,6 +5205,18 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutCatalogWorkoutDumbbellLowerCore", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutCatalogWorkoutBarbellFullBody {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutBarbellFullBody", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutBarbellUpper {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutBarbellUpper", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogWorkoutBarbellLowerCore {
+            get { return ResourceManager.GetString("WorkoutCatalogWorkoutBarbellLowerCore", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutAboutBarBasics {
             get { return ResourceManager.GetString("WorkoutAboutBarBasics", resourceCulture) ?? string.Empty; }
         }
@@ -5229,6 +5241,18 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutAboutDumbbellLowerCore", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutAboutBarbellFullBody {
+            get { return ResourceManager.GetString("WorkoutAboutBarbellFullBody", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutBarbellUpper {
+            get { return ResourceManager.GetString("WorkoutAboutBarbellUpper", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutAboutBarbellLowerCore {
+            get { return ResourceManager.GetString("WorkoutAboutBarbellLowerCore", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutSetWeightHint {
             get { return ResourceManager.GetString("WorkoutSetWeightHint", resourceCulture) ?? string.Empty; }
         }
@@ -5247,6 +5271,14 @@ public static string ClearAllDataSuccessMsg {
 
         public static string WorkoutLoadPrompt {
             get { return ResourceManager.GetString("WorkoutLoadPrompt", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadCaptionBarbell {
+            get { return ResourceManager.GetString("WorkoutLoadCaptionBarbell", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadPromptBarbell {
+            get { return ResourceManager.GetString("WorkoutLoadPromptBarbell", resourceCulture) ?? string.Empty; }
         }
 
         public static string WorkoutLoadLighter {
@@ -5359,6 +5391,42 @@ public static string ClearAllDataSuccessMsg {
 
         public static string WorkoutCatalogExerciseDumbbellRussianTwist {
             get { return ResourceManager.GetString("WorkoutCatalogExerciseDumbbellRussianTwist", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellSquat {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellSquat", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellRow {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellRow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellFloorPress {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellFloorPress", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellOverheadPress {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellOverheadPress", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellDeadlift {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellDeadlift", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellCurl {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellCurl", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellTricepsExtension {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellTricepsExtension", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellLunge {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellLunge", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarbellGluteBridge {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarbellGluteBridge", resourceCulture) ?? string.Empty; }
         }
 
         public static string WorkoutProgressionPullUps {

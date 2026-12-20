@@ -31,6 +31,7 @@ import {
   HemisphereLight,
   LoopRepeat,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PCFSoftShadowMap,
@@ -163,6 +164,16 @@ const VIEWS = {
   'dumbbell-triceps-extension': { yaw: 58, pitch: 13 }, // as the other exercises on the back
   'dumbbell-lunge': { yaw: 58, pitch: 10 },         // as the reverse lunge
   'dumbbell-russian-twist': { yaw: 30, pitch: 13 }, // as the Russian twist
+  // With a barbell nothing is seen from the side: the near plate stands in front of the body.
+  'barbell-squat': { yaw: 30, pitch: 10 },          // as the squat
+  'barbell-row': { yaw: 48, pitch: 12 },            // half from the side: the folded trunk, the bar coming up to it
+  'barbell-floor-press': { yaw: 48, pitch: 18 },    // over the near plate
+  'barbell-overhead-press': { yaw: 15, pitch: 8 },  // nearly from the front: the whole bar over the head
+  'barbell-deadlift': { yaw: 48, pitch: 12 },       // half from the side: the hips going back, the bar by the legs
+  'barbell-curl': { yaw: 40, pitch: 8 },            // as with the dumbbells
+  'barbell-triceps-extension': { yaw: 48, pitch: 18 }, // over the near plate
+  'barbell-lunge': { yaw: 42, pitch: 10 },          // the bar across the back, the knee by the floor
+  'barbell-glute-bridge': { yaw: 48, pitch: 18 },   // over the near plate
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -276,6 +287,15 @@ const POSTERS = {
   'dumbbell-triceps-extension': 0.44, // the bottom: the elbows up, the weights beside the head
   'dumbbell-lunge': 0.25,             // the bottom of the first lunge
   'dumbbell-russian-twist': 0.25,     // turned to one side, the dumbbell by the hip
+  'barbell-squat': 0.44,              // the bottom of the squat, the bar on the back
+  'barbell-row': 0.44,                // the top: the bar at the lower ribs
+  'barbell-floor-press': 0.14,        // near the bottom: the elbows out by the floor, the bar over the chest
+  'barbell-overhead-press': 0.3,      // on the way up: the bar over the forehead, the elbows still bent
+  'barbell-deadlift': 0.46,           // the bottom: the trunk folded, the bar below the knees
+  'barbell-curl': 0.3,                // on the way up: the forearms level
+  'barbell-triceps-extension': 0.44,  // the bottom: the elbows up, the bar over the top of the head
+  'barbell-lunge': 0.25,              // the bottom of the first lunge
+  'barbell-glute-bridge': 0.46,       // up: the hips high under the bar
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of
@@ -291,6 +311,13 @@ const STANDING = 'squat';
 // the background.
 const STEEL = { onLight: '#7A8288', onDark: '#A4ACB2' };
 const ROD_SIDES = 14;
+const PLATE_SIDES = 28;   // a rod as thick as a plate shows its corners with fewer
+const THICK_ROD = 0.1;    // metres of radius from which a rod is drawn with the sides of a plate
+// What is held in the hands and still reaches far from them: the bar of a barbell and its
+// plates. A dumbbell is within a hand of the joints a movement is measured by; these are not,
+// so the space of the movement is measured with them (measure()).
+const LONG_ROD = 0.6;     // metres from end to end
+const SWEEP_MARGIN = 0.14; // limbs have thickness; the head is wider than its bone
 const UP = new Vector3(0, 1, 0);
 // The joints of the fingers, by the names the model gives them (tools/figure/human.py).
 const FINGER_JOINT = /^(fingers|fingertips|thumb)_/;
@@ -445,11 +472,11 @@ async function loadFigure(id) {
       const action = mixer.clipAction(clip);
       action.setLoop(LoopRepeat, Infinity);
       actions[clip.name] = action;
-      bounds[clip.name] = measure(root, measured, mixer, action, clip.duration);
-      const rods = clip.userData?.rods;
-      if (Array.isArray(rods) && rods.length) props[clip.name] = raise(rods, bounds[clip.name]);
       const carried = clip.userData?.held;
       if (skin && Array.isArray(carried) && carried.length) held[clip.name] = carry(carried, skin);
+      bounds[clip.name] = measure(root, measured, mixer, action, clip.duration, held[clip.name]);
+      const rods = clip.userData?.rods;
+      if (Array.isArray(rods) && rods.length) props[clip.name] = raise(rods, bounds[clip.name]);
     }
     // after the measuring, and after the figure's surfaces got their materials: these keep their own
     for (const group of Object.values(props)) root.add(group);
@@ -496,22 +523,51 @@ function reveal() {
 }
 
 // The space a clip sweeps through, from the joints, so the camera can frame the whole movement
-// instead of chasing the figure.
-function measure(root, bones, mixer, action, duration) {
+// instead of chasing the figure. What the hands carry far out of their reach - a barbell - is
+// in it too, wherever the movement takes it.
+function measure(root, bones, mixer, action, duration, carried = []) {
   const box = new Box3();
   const point = new Vector3();
+  const place = new Matrix4();
   action.reset().play();
   const samples = 12;
   for (let i = 0; i < samples; i++) {
     mixer.setTime((duration * i) / samples);
     root.updateMatrixWorld(true);
     for (const bone of bones) box.expandByPoint(bone.getWorldPosition(point));
+    for (const { bone, group, far } of carried) {
+      if (!far.length) continue;
+      place.multiplyMatrices(bone.matrixWorld, group.matrix);
+      for (const { start, end, radius } of far) reach(box, start, end, radius, place);
+    }
   }
   action.stop();
   mixer.setTime(0);
-  box.expandByScalar(0.14);   // limbs have thickness; the head is wider than its bone
+  box.expandByScalar(SWEEP_MARGIN);
   box.min.y = 0;
   return box;
+}
+
+// Makes a box hold a rod that stands where `place` puts it: both ends, and around each as much
+// of its thickness as the margin of the space does not cover already.
+function reach(box, start, end, radius, place) {
+  const a = start.clone().applyMatrix4(place);
+  const b = end.clone().applyMatrix4(place);
+  const along = b.clone().sub(a).normalize();
+  const out = Math.max(0, radius - SWEEP_MARGIN);
+  // a disc across the rod reaches this far along each axis of the world
+  const wide = new Vector3(
+    out * Math.sqrt(Math.max(0, 1 - along.x * along.x)),
+    out * Math.sqrt(Math.max(0, 1 - along.y * along.y)),
+    out * Math.sqrt(Math.max(0, 1 - along.z * along.z)),
+  );
+  for (const tip of [a, b]) {
+    box.expandByPoint(point3(tip, wide, 1)).expandByPoint(point3(tip, wide, -1));
+  }
+}
+
+function point3(from, by, sign) {
+  return new Vector3(from.x + sign * by.x, from.y + sign * by.y, from.z + sign * by.z);
 }
 
 // The rods of one clip as a group that goes with the figure, hidden until that clip is on
@@ -530,7 +586,8 @@ function raise(rods, box) {
 
 // One rod, from one point to another.
 function rod(start, end, radius) {
-  const made = new Mesh(new CylinderGeometry(radius, radius, start.distanceTo(end), ROD_SIDES), steel);
+  const sides = radius >= THICK_ROD ? PLATE_SIDES : ROD_SIDES;
+  const made = new Mesh(new CylinderGeometry(radius, radius, start.distanceTo(end), sides), steel);
   made.position.copy(start).add(end).multiplyScalar(0.5);
   made.quaternion.setFromUnitVectors(UP, end.clone().sub(start).normalize());
   made.castShadow = true;
@@ -541,8 +598,9 @@ function rod(start, end, radius) {
 // it along, hidden until that clip is on screen. The ends of a rod are points of the rest pose,
 // and a bone moves them the way it moves the skin: from where the rest pose has them. So each
 // group begins by undoing where its bone stands at rest, which is what the model's skin keeps
-// for every bone. The space of the clip needs no room for them: they are within a hand of the
-// joints that it is measured by.
+// for every bone. The space of the clip needs no room for a dumbbell: it is within a hand of the
+// joints that the space is measured by. A rod that is long or thick is kept apart (`far`), for
+// measure() to make room for.
 function carry(held, skin) {
   const groups = [];
   const { bones, boneInverses } = skin.skeleton;
@@ -551,13 +609,16 @@ function carry(held, skin) {
     if (index < 0) continue;
     let mine = groups.find((made) => made.bone === bones[index]);
     if (!mine) {
-      mine = { bone: bones[index], group: new Group() };
+      mine = { bone: bones[index], group: new Group(), far: [] };
       mine.group.visible = false;
       mine.group.matrixAutoUpdate = false;
       mine.group.matrix.multiplyMatrices(boneInverses[index], skin.bindMatrix);
       groups.push(mine);
     }
-    mine.group.add(rod(new Vector3(ax, ay, az), new Vector3(bx, by, bz), radius));
+    const start = new Vector3(ax, ay, az);
+    const end = new Vector3(bx, by, bz);
+    mine.group.add(rod(start, end, radius));
+    if (start.distanceTo(end) > LONG_ROD || radius > SWEEP_MARGIN) mine.far.push({ start, end, radius });
   }
   return groups;
 }

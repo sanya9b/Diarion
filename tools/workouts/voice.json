@@ -115,7 +115,16 @@
         "exercise-dumbbell-curl": "Згина́ння рук із ганте́лями",
         "exercise-dumbbell-triceps-extension": "Францу́зький жим із ганте́лями ле́жачи",
         "exercise-dumbbell-lunge": "Ви́пади наза́д із ганте́лями",
-        "exercise-dumbbell-russian-twist": "Поворо́ти ту́луба си́дячи з ваго́ю"
+        "exercise-dumbbell-russian-twist": "Поворо́ти ту́луба си́дячи з ваго́ю",
+        "exercise-barbell-squat": "Присіда́ння зі шта́нгою",
+        "exercise-barbell-row": "Тя́га шта́нги в на́хилі",
+        "exercise-barbell-floor-press": "Жим шта́нги ле́жачи на підло́зі",
+        "exercise-barbell-overhead-press": "Жим шта́нги сто́ячи",
+        "exercise-barbell-deadlift": "Руму́нська тя́га зі шта́нгою",
+        "exercise-barbell-curl": "Згина́ння рук зі шта́нгою",
+        "exercise-barbell-triceps-extension": "Францу́зький жим зі шта́нгою ле́жачи",
+        "exercise-barbell-lunge": "Ви́пади наза́д зі шта́нгою",
+        "exercise-barbell-glute-bridge": "Сідни́чний місто́к зі шта́нгою"
       }
     },
     "en": {

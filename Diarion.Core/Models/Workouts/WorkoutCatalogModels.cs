@@ -112,6 +112,13 @@ public sealed record ExerciseDefinition
     /// <summary>What the exercise needs besides the body and the floor. A file that does not say means nothing.</summary>
     public WorkoutEquipment Equipment { get; init; }
 
+    /// <summary>
+    /// The weight of the exercise is a barbell: one weight for both hands, the bar counted in,
+    /// and it grows by a pair of plates. False for a dumbbell or a pair of them, and for an
+    /// exercise without a weight.
+    /// </summary>
+    public bool Barbell { get; init; }
+
     /// <summary>The exercise a beginner does instead of this one, if there is one.</summary>
     public string? Easier { get; init; }
 

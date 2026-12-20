@@ -38,6 +38,11 @@ SWEEP_SAMPLES = 12
 SWEEP_MARGIN = 0.14
 # ...and without the joints of the fingers: a hand is measured by its wrist.
 FINGER_JOINTS = ("fingers_", "fingertips_", "thumb_")
+# ...and with what is held far out of the hands' reach, a barbell's bar and its plates: a rod
+# this long from end to end, or thicker than the margin. The page makes room for them. The watch
+# draws nothing that is held and measures without it (FigureModel.swept), so the examples below
+# are clips that hold nothing of the kind.
+LONG_ROD = 0.6
 
 # The clips the examples are taken from: standing, lying, one done on each side, a quick one,
 # a slow one, and one whose hips travel.
@@ -106,6 +111,10 @@ def multiply(a, b):
     return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
 
 
+def apply(m, point):
+    return tuple(m[i][0] * point[0] + m[i][1] * point[1] + m[i][2] * point[2] + m[i][3] for i in range(3))
+
+
 def slerp(a, b, t):
     dot = sum(x * y for x, y in zip(a, b))
     if dot < 0:
@@ -136,7 +145,13 @@ class Figure:
         for index, node in enumerate(self.nodes):
             for child in node.get("children", []):
                 self.parents[child] = index
-        self.joints = doc["skins"][0]["joints"]
+        skin = doc["skins"][0]
+        self.joints = skin["joints"]
+        # where each joint stands at rest, undone: a rest point times this, times where the joint
+        # stands now, is where the joint has taken the point (a glTF matrix is written by columns)
+        self.inverse_binds = [[[flat[column * 4 + line] for column in range(4)] for line in range(4)]
+                              for flat in glb.accessor(skin["inverseBindMatrices"])]
+        names = [self.nodes[joint].get("name", "") for joint in self.joints]
         self.rest = []
         for node in self.nodes:
             if "matrix" in node:
@@ -147,7 +162,14 @@ class Figure:
                 tuple(node.get("scale", (1.0, 1.0, 1.0))),
             ))
         self.clips = {}
+        self.far = {}   # by clip: (place of the bone among the joints, start, end, radius) of what is held far out
         for animation in doc.get("animations", []):
+            rods = []
+            for name, ax, ay, az, bx, by, bz, radius in (animation.get("extras") or {}).get("held", []):
+                long = math.dist((ax, ay, az), (bx, by, bz)) > LONG_ROD
+                if (long or radius > SWEEP_MARGIN) and name in names:
+                    rods.append((names.index(name), (ax, ay, az), (bx, by, bz), radius))
+            self.far[animation["name"]] = rods
             tracks = []
             for channel in animation["channels"]:
                 sampler = animation["samplers"][channel["sampler"]]
@@ -203,18 +225,30 @@ class Figure:
         return [(world[j][0][3], world[j][1][3], world[j][2][3]) for j in self.joints]
 
     def swept(self, clip):
-        """measure() of viewer.js: the box the joints sweep through, with a margin, down to the floor."""
+        """measure() of viewer.js: the box the joints sweep through, with a margin, down to the floor,
+        and what is held far out of the hands' reach with it."""
         duration = self.duration(clip)
         low = [math.inf] * 3
         high = [-math.inf] * 3
         measured = [place for place, joint in enumerate(self.joints)
                     if not self.nodes[joint].get("name", "").startswith(FINGER_JOINTS)]
         for i in range(SWEEP_SAMPLES):
-            points = self.joint_positions(clip, duration * i / SWEEP_SAMPLES)
+            world = self.world(self.pose(clip, duration * i / SWEEP_SAMPLES))
+            points = [(world[j][0][3], world[j][1][3], world[j][2][3]) for j in self.joints]
             for point in (points[place] for place in measured):
                 for axis in range(3):
                     low[axis] = min(low[axis], point[axis])
                     high[axis] = max(high[axis], point[axis])
+            for place, start, end, radius in self.far[clip]:
+                carried = multiply(world[self.joints[place]], self.inverse_binds[place])
+                a, b = apply(carried, start), apply(carried, end)
+                length = math.dist(a, b)
+                out = max(0.0, radius - SWEEP_MARGIN)   # the margin covers a thin rod already
+                for axis in range(3):
+                    # a disc across the rod reaches this far along the axis
+                    wide = out * math.sqrt(max(0.0, 1.0 - ((b[axis] - a[axis]) / length) ** 2))
+                    low[axis] = min(low[axis], a[axis] - wide, b[axis] - wide)
+                    high[axis] = max(high[axis], a[axis] + wide, b[axis] + wide)
         low = [value - SWEEP_MARGIN for value in low]
         high = [value + SWEEP_MARGIN for value in high]
         low[1] = 0.0

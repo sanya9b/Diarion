@@ -25,12 +25,13 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Library_HasTheHundredAndThreeExercisesOfTheSpec_NumberedInOrder()
+    public void Library_HasTheHundredAndTwelveExercisesOfTheSpec_NumberedInOrder()
     {
         var library = Catalog.Exercises.Where(e => !e.VariantOnly).ToList();
 
-        // Eighty-nine that need nothing, the five of the bar and the dip bars, the nine with dumbbells.
-        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 103));
+        // Eighty-nine that need nothing, the five of the bar and the dip bars, the nine with
+        // dumbbells, the nine with a barbell.
+        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 112));
         library.Select(e => e.Id).Should().OnlyHaveUniqueItems();
         Catalog.Exercises.Where(e => e.VariantOnly).Select(e => e.Id).Should().Equal("burpee-no-jump");
         Catalog.Exercises.Where(e => e.VariantOnly).Should().OnlyContain(e => e.Number == 0);
@@ -38,8 +39,8 @@ public class WorkoutCatalogTests
 
     [Theory]
     [InlineData(ExerciseGroup.Cardio, 15)]
-    [InlineData(ExerciseGroup.Legs, 22)]
-    [InlineData(ExerciseGroup.Upper, 20)]
+    [InlineData(ExerciseGroup.Legs, 26)]
+    [InlineData(ExerciseGroup.Upper, 25)]
     [InlineData(ExerciseGroup.Core, 25)]
     [InlineData(ExerciseGroup.Warmup, 11)]
     [InlineData(ExerciseGroup.Stretch, 10)]
@@ -632,7 +633,8 @@ public class WorkoutCatalogTests
                 "squat-calf-raise",
                 "high-jumper",
                 "dead-hang",
-                "dumbbell-curl"
+                "dumbbell-curl",
+                "barbell-curl"
             ]),
             (ExerciseDifficulty.Medium,
             [
@@ -646,7 +648,9 @@ public class WorkoutCatalogTests
                 "squat-toe-touch",
                 "inverted-row", "hanging-knee-raise",
                 "goblet-squat", "dumbbell-row", "dumbbell-floor-press", "dumbbell-shoulder-press",
-                "dumbbell-deadlift", "dumbbell-triceps-extension", "dumbbell-lunge", "dumbbell-russian-twist"
+                "dumbbell-deadlift", "dumbbell-triceps-extension", "dumbbell-lunge", "dumbbell-russian-twist",
+                "barbell-squat", "barbell-row", "barbell-floor-press", "barbell-overhead-press",
+                "barbell-deadlift", "barbell-triceps-extension", "barbell-lunge", "barbell-glute-bridge"
             ]),
             (ExerciseDifficulty.Hard,
             [
@@ -974,7 +978,16 @@ public class WorkoutCatalogTests
             ("dumbbell-curl", WorkoutEquipment.Weights),
             ("dumbbell-triceps-extension", WorkoutEquipment.Weights),
             ("dumbbell-lunge", WorkoutEquipment.Weights),
-            ("dumbbell-russian-twist", WorkoutEquipment.Weights));
+            ("dumbbell-russian-twist", WorkoutEquipment.Weights),
+            ("barbell-squat", WorkoutEquipment.Weights),
+            ("barbell-row", WorkoutEquipment.Weights),
+            ("barbell-floor-press", WorkoutEquipment.Weights),
+            ("barbell-overhead-press", WorkoutEquipment.Weights),
+            ("barbell-deadlift", WorkoutEquipment.Weights),
+            ("barbell-curl", WorkoutEquipment.Weights),
+            ("barbell-triceps-extension", WorkoutEquipment.Weights),
+            ("barbell-lunge", WorkoutEquipment.Weights),
+            ("barbell-glute-bridge", WorkoutEquipment.Weights));
 
         // Nothing sends a person from the floor to a bar or a weight they may not have, or back;
         // and none of them is done one side after the other: a set is one count, both sides in it.
@@ -985,6 +998,24 @@ public class WorkoutCatalogTests
             .Should().OnlyContain(id => Catalog.Exercise(id!).Equipment == WorkoutEquipment.None);
         Catalog.WarmupExercises.Concat(Catalog.StretchExercises)
             .Should().OnlyContain(id => Catalog.Exercise(id).Equipment == WorkoutEquipment.None);
+    }
+
+    /// <summary>
+    /// The owner, 2026-12-20: "complexes with a barbell". An exercise says itself that its weight
+    /// is a barbell: the screen of sets then asks for the weight of the whole bar and steps it by
+    /// a pair of plates.
+    /// </summary>
+    [Fact]
+    public void TheExercisesWithABarbell_SayItThemselves_AndOnlyAnExerciseWithWeightsMay()
+    {
+        Catalog.Exercises.Where(e => e.Barbell).Select(e => e.Id).Should().Equal(
+            "barbell-squat", "barbell-row", "barbell-floor-press", "barbell-overhead-press", "barbell-deadlift",
+            "barbell-curl", "barbell-triceps-extension", "barbell-lunge", "barbell-glute-bridge");
+        Catalog.Exercises.Where(e => e.Barbell).Should().OnlyContain(e => e.Equipment == WorkoutEquipment.Weights);
+        Catalog.Exercise("goblet-squat").Barbell.Should().BeFalse("an exercise that does not say is done with dumbbells");
+
+        Refused(Mutate(root => Exercise(root, "plank")["barbell"] = true))
+            .Should().Contain("'plank' is done with a barbell");
     }
 
     [Fact]

@@ -115,7 +115,9 @@ public sealed record SetWorkout
 /// took them on 2026-12-20: one of everything, one that pulls, one that pushes, each with the
 /// trunk at its end. With dumbbells three as well (the owner, the same day: "three at once"):
 /// the whole body, the upper body, the legs with the trunk. Their numbers are the same at every
-/// level, and a number that counts both sides (a lunge, a twist) is even.
+/// level, and a number that counts both sides (a lunge, a twist) is even. With a barbell the
+/// same three (the owner, 2026-12-20: "complexes with a barbell", in the same section): a
+/// barbell is heavier than a pair of dumbbells, so a set is a little shorter.
 /// </summary>
 public static class SetWorkouts
 {
@@ -125,6 +127,9 @@ public static class SetWorkouts
     public const string DumbbellFullBody = "dumbbell-full-body";
     public const string DumbbellUpper = "dumbbell-upper";
     public const string DumbbellLowerCore = "dumbbell-lower-core";
+    public const string BarbellFullBody = "barbell-full-body";
+    public const string BarbellUpper = "barbell-upper";
+    public const string BarbellLowerCore = "barbell-lower-core";
 
     public static IReadOnlyList<SetWorkout> All { get; } =
     [
@@ -228,6 +233,57 @@ public static class SetWorkouts
             ],
             // It begins like the whole body's; the lunge is its own.
             Cover = "dumbbell-lunge",
+            // Hips and knees, and the bend from the hips a deadlift is.
+            Warmup = ["march-high-knees", "hip-circles", "forward-back-bends", "half-squat"]
+        },
+        new()
+        {
+            Id = BarbellFullBody,
+            Equipment = WorkoutEquipment.Weights,
+            Exercises =
+            [
+                // The order of the dumbbells' whole body: legs, a pull, a push, the back of the
+                // legs, the shoulders last.
+                new("barbell-squat", 10),
+                new("barbell-row", 10),
+                new("barbell-floor-press", 10),
+                new("barbell-deadlift", 10),
+                new("barbell-overhead-press", 8)
+            ],
+            // Shoulders, hips, and the squat itself without a weight.
+            Warmup = ["march-arm-swings", "shoulder-circles", "hip-circles", "half-squat"]
+        },
+        new()
+        {
+            Id = BarbellUpper,
+            Equipment = WorkoutEquipment.Weights,
+            Exercises =
+            [
+                // The large movements first, the arms alone at the end.
+                new("barbell-floor-press", 10),
+                new("barbell-row", 10),
+                new("barbell-overhead-press", 8),
+                new("barbell-curl", 12),
+                new("barbell-triceps-extension", 12)
+            ],
+            // Elbows and shoulders, small circles before large ones.
+            Warmup = ["arm-circles", "shoulder-circles", "big-arm-circles", "torso-twists"]
+        },
+        new()
+        {
+            Id = BarbellLowerCore,
+            Equipment = WorkoutEquipment.Weights,
+            Exercises =
+            [
+                new("barbell-squat", 10),
+                // Eight with each leg.
+                new("barbell-lunge", 16),
+                new("barbell-deadlift", 10),
+                new("barbell-glute-bridge", 12),
+                new("plank", 30) { Unit = ProgressionUnit.Seconds }
+            ],
+            // It begins like the whole body's; the lunge is its own.
+            Cover = "barbell-lunge",
             // Hips and knees, and the bend from the hips a deadlift is.
             Warmup = ["march-high-knees", "hip-circles", "forward-back-bends", "half-squat"]
         }

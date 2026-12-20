@@ -793,3 +793,63 @@ than not, which is why only one name keeps it.
 - **ukrainian:** Повороти тулуба сидячи з вагою
 - **alternatives:** «Повороти тулуба сидячи з гантеллю» (what was written first: the recorded voice said «з гантелею» in five recordings out of five, so the word was changed); «Російські скручування з гантеллю».
 - **confidence:** not researched. The app's «Повороти тулуба сидячи» with a weight. The English name says "a dumbbell", the Ukrainian one "a weight".
+
+## Added 2026-12-20: the nine exercises with a barbell of the kind «Гантелі та штанга»
+
+Numbers 104 to 112. Nothing was searched for these nine either: the names are the ones in common
+use, written down without a source checked, each the dumbbell name of the same movement with
+«штанга» in it. English names are ours. All nine are for the owner to confirm or replace. The
+listening model wrote down all eighteen recorded lines as they are written (one English line,
+"triceps extensions", was recorded twice); nobody has checked the stresses by ear.
+
+### barbell-squat
+- **english:** Barbell squats.
+- **ukrainian:** Присідання зі штангою
+- **alternatives:** «Присідання зі штангою на плечах».
+- **confidence:** not researched. The bar lies on the upper back, under the neck.
+
+### barbell-row
+- **english:** Bent-over barbell rows.
+- **ukrainian:** Тяга штанги в нахилі
+- **alternatives:** «Тяга штанги до пояса в нахилі».
+- **confidence:** not researched.
+
+### barbell-floor-press
+- **english:** Barbell floor press.
+- **ukrainian:** Жим штанги лежачи на підлозі
+- **alternatives:** «Жим штанги з підлоги».
+- **confidence:** not researched. From the floor, as with the dumbbells: the app asks for no bench.
+
+### barbell-overhead-press
+- **english:** Standing barbell press.
+- **ukrainian:** Жим штанги стоячи
+- **alternatives:** «Армійський жим»; «Жим штанги над головою».
+- **confidence:** not researched. The clip's id says "overhead press"; the name follows the dumbbell one, «Жим гантелей стоячи».
+
+### barbell-deadlift
+- **english:** Romanian deadlifts with a barbell.
+- **ukrainian:** Румунська тяга зі штангою
+- **confidence:** not researched. The Romanian form, as with the dumbbells: the bar does not go down to the floor, so no room is needed for plates of a full size.
+
+### barbell-curl
+- **english:** Barbell curls.
+- **ukrainian:** Згинання рук зі штангою
+- **alternatives:** «Підйом штанги на біцепс».
+- **confidence:** not researched.
+
+### barbell-triceps-extension
+- **english:** Lying triceps extensions with a barbell.
+- **ukrainian:** Французький жим зі штангою лежачи
+- **alternatives:** «Розгинання рук зі штангою лежачи».
+- **confidence:** not researched. On the floor, the bar going down to over the top of the head.
+
+### barbell-lunge
+- **english:** Reverse lunges with a barbell.
+- **ukrainian:** Випади назад зі штангою
+- **confidence:** not researched. The app's «Випади назад» with the bar on the upper back.
+
+### barbell-glute-bridge
+- **english:** Glute bridge with a barbell.
+- **ukrainian:** Сідничний місток зі штангою
+- **alternatives:** «Сідничний міст зі штангою».
+- **confidence:** not researched. The app's «Сідничний місток» with the bar across the fold of the hips; from the floor, not from a bench.

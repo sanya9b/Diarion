@@ -66,6 +66,9 @@ public sealed record SetSessionStep
     /// <summary>The set is done with a weight in the hands: the screen shows how heavy and lets the person say.</summary>
     public bool Weighted { get; init; }
 
+    /// <summary>The weight is a barbell's: the whole of it, growing by a pair of plates. Otherwise it is one dumbbell's.</summary>
+    public bool Barbell { get; init; }
+
     /// <summary>The weight the exercise was last done with, in kilograms; null when it never was.</summary>
     public double? WeightKg { get; init; }
 }
@@ -328,6 +331,12 @@ public abstract partial class SetSessionViewModel : BaseViewModel
     /// <summary>"8 kg", or the words that ask for the weight while none is given.</summary>
     public string WeightText => Weight is { } kg ? WorkoutLoadText.Weight(kg) : AppResources.WorkoutLoadAsk;
 
+    /// <summary>Whose weight the number is: "weight of one dumbbell", or the barbell's with its bar.</summary>
+    public string WeightCaption => WorkoutLoadText.Caption(IsBarbell);
+
+    /// <summary>The set in hand is done with a barbell.</summary>
+    private bool IsBarbell => IsWeightShown && Current.Barbell;
+
     /// <summary>
     /// The weight of every set that was closed, in step with what <see cref="RecordAsync"/> is
     /// given; null where the person gave none or the set has none.
@@ -492,6 +501,7 @@ public abstract partial class SetSessionViewModel : BaseViewModel
         ButtonText = CountsSeconds ? AppResources.WorkoutProgressionHoldStart : AppResources.WorkoutProgressionDone;
         Phase = SetSessionPhase.Set;
         OnPropertyChanged(nameof(IsWeightShown));
+        OnPropertyChanged(nameof(WeightCaption));
     }
 
     private void PutWeight(double? kg)
@@ -504,11 +514,11 @@ public abstract partial class SetSessionViewModel : BaseViewModel
 
     /// <summary>A step heavier.</summary>
     [RelayCommand]
-    private void IncreaseWeight() => PutWeight(WorkoutLoads.Stepped(Weight, 1));
+    private void IncreaseWeight() => PutWeight(WorkoutLoads.Stepped(Weight, 1, WorkoutLoads.StepOf(IsBarbell)));
 
     /// <summary>A step lighter; below the lightest there is no weight.</summary>
     [RelayCommand]
-    private void DecreaseWeight() => PutWeight(WorkoutLoads.Stepped(Weight, -1));
+    private void DecreaseWeight() => PutWeight(WorkoutLoads.Stepped(Weight, -1, WorkoutLoads.StepOf(IsBarbell)));
 
     /// <summary>
     /// The weight as a number typed. An empty field or a zero takes the weight away; what is not a
@@ -525,7 +535,7 @@ public abstract partial class SetSessionViewModel : BaseViewModel
             var set = _set;
             var typed = await _dialogs.ShowNumberPromptAsync(
                 ExerciseName,
-                AppResources.WorkoutLoadPrompt,
+                WorkoutLoadText.Prompt(IsBarbell),
                 AppResources.WorkoutProgressionSave,
                 AppResources.WorkoutProgressionCancel,
                 Weight is { } kg ? WorkoutLoadText.Number(kg) : string.Empty,
