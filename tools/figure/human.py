@@ -8,7 +8,8 @@ Nothing here needs Blender; it is numpy over three kinds of MakeHuman data files
     which covers the body from the neck to the wrists and the toes;
   * `targets/**.target.gz`: shapes, as offsets per vertex. A figure is the base plus a few of them;
   * `rigs/standard/weights.game_engine.json`: hand-painted weights for a 53-bone rig, folded here
-    onto the figure's 21 bones (fingers into the hand, and so on).
+    onto the figure's 27 bones (the four fingers of a hand into two pieces, one that bends at the
+    knuckles and one that bends in the middle of the fingers; the thumb into one; and so on).
 
 All of it is CC0 ("All core assets are shared under Creative Commons, CC0",
 https://static.makehumancommunity.org/about/license.html). The files are not copied into this
@@ -32,10 +33,11 @@ import numpy as np
 
 BONES = ["hips", "spine", "chest", "neck", "head"] + [
     f"{name}_{side}" for side in ("l", "r")
-    for name in ("shoulder", "upper_arm", "forearm", "hand", "thigh", "shin", "foot", "toe")
+    for name in ("shoulder", "upper_arm", "forearm", "hand", "fingers", "fingertips", "thumb",
+                 "thigh", "shin", "foot", "toe")
 ]
 
-# MakeHuman's "game engine" rig -> the figure's bones. Anything not listed (fingers) goes to the hand.
+# MakeHuman's "game engine" rig -> the figure's bones. What is not listed is a finger: see _fold().
 _FOLD = {
     "Root": "hips", "pelvis": "hips", "spine_01": "spine", "spine_02": "spine", "spine_03": "chest",
     "neck_01": "neck", "head": "head",
@@ -77,7 +79,11 @@ def _fold(name):
     stem = name[:-2] if side else name
     if stem in _FOLD:
         return _FOLD[stem] + side
-    return "hand" + side     # thumb_01_l, index_02_r, ...
+    finger, _, segment = stem.partition("_")     # thumb_01_l, index_02_r, ...
+    if finger == "thumb":
+        return "thumb" + side
+    # the four fingers bend together: the segments next to the palm, and the rest of each finger
+    return ("fingers" if segment == "01" else "fingertips") + side
 
 
 class Human:
@@ -181,14 +187,29 @@ def _stand(points, weights, joint, figure):
         wrist_to = elbow_to + along * np.linalg.norm(wrist - elbow)
         moves[f"upper_arm_{side}"] = (upper, shoulder, shoulder)
         moves[f"forearm_{side}"] = (fore, elbow, elbow_to)
-        moves[f"hand_{side}"] = (hand, wrist, wrist_to)
+        for name in ("hand", "fingers", "fingertips", "thumb"):     # the fingers come along as they are
+            moves[f"{name}_{side}"] = (hand, wrist, wrist_to)
 
         if sx > 0:
+            def carried(name):
+                """A joint of the hand, where the rest pose has it."""
+                return hand @ (joint(f"{side}-{name}") - wrist) + wrist_to
+
+            # MakeHuman numbers the fingers from the thumb (1) to the little finger (5), and the
+            # joints of each from its root (1) to its tip (4). The four fingers bend together about
+            # the line of their knuckles and again about the line of their middle joints.
+            knuckles = [carried(f"finger-{n}-1") for n in (2, 3, 4, 5)]
+            bends = [carried(f"finger-{n}-2") for n in (2, 3, 4, 5)]
+            tips = [carried(f"finger-{n}-4") for n in (2, 3, 4, 5)]
             rest.update(hip=hip, knee=knee_to, ankle=ankle_to, ball=ball_to,
                         toe_tip=ankle_to + foot @ (tip - ankle),
                         clavicle=joint(f"{side}-clavicle"), shoulder=shoulder,
                         upper_arm=np.linalg.norm(elbow - shoulder), forearm=np.linalg.norm(wrist - elbow),
-                        hand=np.linalg.norm(fingertip - wrist))
+                        hand=np.linalg.norm(fingertip - wrist),
+                        knuckles=np.mean(knuckles, axis=0), knuckle_axis=_unit(knuckles[0] - knuckles[3]),
+                        bends=np.mean(bends, axis=0), bend_axis=_unit(bends[0] - bends[3]),
+                        fingertips=np.mean(tips, axis=0),
+                        thumb=carried("finger-1-1"), thumb_tip=carried("finger-1-4"))
 
     stood = np.zeros_like(points)
     for column, name in enumerate(BONES):
@@ -214,6 +235,15 @@ def _stand(points, weights, joint, figure):
         "knee_z": float(at(rest["knee"])[2]), "ankle_z": float(at(rest["ankle"])[2]),
         "shoulder": tuple(float(v) for v in shoulder), "clavicle": tuple(float(v) for v in clavicle),
         "upper_arm": float(rest["upper_arm"]), "forearm": float(rest["forearm"]), "hand": float(rest["hand"]),
+        # the left hand's: where the fingers bend (a point of each line and the way it runs, from the
+        # little finger to the index), where they end, and the thumb from its root to its tip
+        "knuckles": tuple(float(v) for v in at(rest["knuckles"])),
+        "knuckle_axis": tuple(float(v) for v in rest["knuckle_axis"]),
+        "bends": tuple(float(v) for v in at(rest["bends"])),
+        "bend_axis": tuple(float(v) for v in rest["bend_axis"]),
+        "fingertips": tuple(float(v) for v in at(rest["fingertips"])),
+        "thumb": tuple(float(v) for v in at(rest["thumb"])),
+        "thumb_tip": tuple(float(v) for v in at(rest["thumb_tip"])),
         "ball": (float(ball[1]), float(ball[2])), "toe_tip": (float(toe_tip[1]), float(toe_tip[2])),
         "eyes": [tuple(float(v) for v in at(joint(f"{side}-eye"))) for side in ("l", "r")],
         "height": float(stood[:BODY, 2].max()),
@@ -370,7 +400,8 @@ def dress(human, figure):
     cloth = _Cloth(human.points, human.weights)
     points, weights = human.points, human.weights
     count = len(points)
-    arm_columns = [BONES.index(f"{bone}_{side}") for side in "lr" for bone in ("upper_arm", "forearm", "hand")]
+    arm_columns = [BONES.index(f"{bone}_{side}") for side in "lr"
+                   for bone in ("upper_arm", "forearm", "hand", "fingers", "fingertips", "thumb")]
     arms = weights[:, arm_columns].sum(axis=1)
     trunk = _weight_of(weights, ["hips", "spine", "thigh_l", "thigh_r"]) > 0.5
     torso = _weight_of(weights, ["hips", "spine", "chest", "neck", "shoulder_l", "shoulder_r"]) + arms > 0.5

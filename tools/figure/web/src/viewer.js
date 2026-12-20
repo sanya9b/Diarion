@@ -154,6 +154,15 @@ const VIEWS = {
   'hanging-knee-raise': { yaw: 50, pitch: 6 },      // more from the side: the knees come up in front
   'bar-dip': { yaw: 40, pitch: 8 },                 // half from the side: both bars, and the elbows going back
   'inverted-row': { yaw: 62, pitch: 10 },           // from the side: the line of the body under the bars
+  'goblet-squat': { yaw: 30, pitch: 10 },           // as the squat
+  'dumbbell-row': { yaw: 62, pitch: 10 },           // from the side: the trunk folded forward, the elbows going back
+  'dumbbell-floor-press': { yaw: 58, pitch: 13 },   // as the other exercises on the back
+  'dumbbell-shoulder-press': { yaw: 15, pitch: 8 }, // nearly from the front: both arms and the line of the two weights
+  'dumbbell-deadlift': { yaw: 65, pitch: 10 },      // from the side: the hips going back, the flat back
+  'dumbbell-curl': { yaw: 40, pitch: 8 },           // half from the side: the elbows at the ribs and the forearms coming up
+  'dumbbell-triceps-extension': { yaw: 58, pitch: 13 }, // as the other exercises on the back
+  'dumbbell-lunge': { yaw: 58, pitch: 10 },         // as the reverse lunge
+  'dumbbell-russian-twist': { yaw: 30, pitch: 13 }, // as the Russian twist
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -258,6 +267,15 @@ const POSTERS = {
   'hanging-knee-raise': 0.45, // the knees up, the thighs level
   'bar-dip': 0.45,            // the bottom: the elbows bent, the shoulders down by them
   'inverted-row': 0.44,       // the top: the chest at the bars
+  'goblet-squat': 0.44,               // the bottom of the squat, the dumbbell under the chin
+  'dumbbell-row': 0.44,               // the top: the hands by the waist
+  'dumbbell-floor-press': 0.14,       // near the bottom: the elbows out by the floor, the forearms upright
+  'dumbbell-shoulder-press': 0.14,    // near the bottom: the weights beside the ears
+  'dumbbell-deadlift': 0.46,          // the bottom: the trunk folded, the weights below the knees
+  'dumbbell-curl': 0.3,               // on the way up: the forearms level
+  'dumbbell-triceps-extension': 0.44, // the bottom: the elbows up, the weights beside the head
+  'dumbbell-lunge': 0.25,             // the bottom of the first lunge
+  'dumbbell-russian-twist': 0.25,     // turned to one side, the dumbbell by the hip
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of
@@ -267,10 +285,15 @@ const STANDING = 'squat';
 
 // What some exercises are done on: a pull-up bar, a pair of dip bars. It is not part of the
 // figure. The model carries it beside the clip as a few rods (tools/figure/build_figures.py,
-// APPARATUS), and the page draws them while that clip is the one on screen. Nobody chooses its
-// colour: steel, in the tone that reads on the background.
+// APPARATUS), and the page draws them while that clip is the one on screen. What an exercise
+// is done with, in the hands - a dumbbell - comes the same way (HELD), each rod with the name
+// of the bone that takes it along. Nobody chooses its colour: steel, in the tone that reads on
+// the background.
 const STEEL = { onLight: '#7A8288', onDark: '#A4ACB2' };
 const ROD_SIDES = 14;
+const UP = new Vector3(0, 1, 0);
+// The joints of the fingers, by the names the model gives them (tools/figure/human.py).
+const FINGER_JOINT = /^(fingers|fingertips|thumb)_/;
 
 const FOV = 30;
 const FADE_SECONDS = 0.35;
@@ -297,7 +320,7 @@ const state = {
 };
 
 let renderer, scene, camera, keyLight, ground;
-let model = null;        // { root, mixer, actions, bounds, bones, props }
+let model = null;        // { root, mixer, actions, bounds, bones (those that measure), props, held }
 let own = {};            // the colours the loaded model came with, by surface
 let current = null;      // the action that is playing
 let dirty = true;        // something changed that needs a new frame even when paused
@@ -392,9 +415,11 @@ async function loadFigure(id) {
 
     const root = gltf.scene;
     const bones = [];
+    let skin = null;
     own = {};
     root.traverse((node) => {
       if (node.isBone) bones.push(node);
+      if (node.isSkinnedMesh) skin ??= node;
       if (node.isMesh) {
         const name = node.material.name in materials ? node.material.name : 'skin';
         own[name] = node.material.color.clone();
@@ -406,22 +431,31 @@ async function loadFigure(id) {
     });
     scene.add(root);
 
+    // The space the figure takes is measured by its joints without those of the fingers: a hand
+    // is measured by its wrist, as it was before the fingers had joints of their own, so every
+    // movement is framed as it was. The watch app measures the same way (FigureModel.swept).
+    const measured = bones.filter((bone) => !FINGER_JOINT.test(bone.name));
+
     const mixer = new AnimationMixer(root);
     const actions = {};
     const bounds = {};
     const props = {};
+    const held = {};
     for (const clip of gltf.animations) {
       const action = mixer.clipAction(clip);
       action.setLoop(LoopRepeat, Infinity);
       actions[clip.name] = action;
-      bounds[clip.name] = measure(root, bones, mixer, action, clip.duration);
+      bounds[clip.name] = measure(root, measured, mixer, action, clip.duration);
       const rods = clip.userData?.rods;
       if (Array.isArray(rods) && rods.length) props[clip.name] = raise(rods, bounds[clip.name]);
+      const carried = clip.userData?.held;
+      if (skin && Array.isArray(carried) && carried.length) held[clip.name] = carry(carried, skin);
     }
     // after the measuring, and after the figure's surfaces got their materials: these keep their own
     for (const group of Object.values(props)) root.add(group);
+    for (const groups of Object.values(held)) for (const { bone, group } of groups) bone.add(group);
     mixer.stopAllAction();
-    model = { root, mixer, actions, bounds, bones, props };
+    model = { root, mixer, actions, bounds, bones: measured, props, held };
     root.scale.x = state.mirrored ? -1 : 1;
     applyColors();
     current = null;
@@ -485,24 +519,56 @@ function measure(root, bones, mixer, action, duration) {
 function raise(rods, box) {
   const group = new Group();
   group.visible = false;
-  const along = new Vector3(0, 1, 0);
   for (const [ax, ay, az, bx, by, bz, radius] of rods) {
     const start = new Vector3(ax, ay, az);
     const end = new Vector3(bx, by, bz);
-    const rod = new Mesh(new CylinderGeometry(radius, radius, start.distanceTo(end), ROD_SIDES), steel);
-    rod.position.copy(start).add(end).multiplyScalar(0.5);
-    rod.quaternion.setFromUnitVectors(along, end.clone().sub(start).normalize());
-    rod.castShadow = true;
-    group.add(rod);
+    group.add(rod(start, end, radius));
     box.expandByPoint(start).expandByPoint(end);
   }
   return group;
 }
 
-// Puts on the stage what this clip is done on and takes away what any other was. A cut: the
-// figure fades from one movement into the next, a bar does not.
+// One rod, from one point to another.
+function rod(start, end, radius) {
+  const made = new Mesh(new CylinderGeometry(radius, radius, start.distanceTo(end), ROD_SIDES), steel);
+  made.position.copy(start).add(end).multiplyScalar(0.5);
+  made.quaternion.setFromUnitVectors(UP, end.clone().sub(start).normalize());
+  made.castShadow = true;
+  return made;
+}
+
+// What one clip is done with, in the hands: its rods, each in the group of the bone that takes
+// it along, hidden until that clip is on screen. The ends of a rod are points of the rest pose,
+// and a bone moves them the way it moves the skin: from where the rest pose has them. So each
+// group begins by undoing where its bone stands at rest, which is what the model's skin keeps
+// for every bone. The space of the clip needs no room for them: they are within a hand of the
+// joints that it is measured by.
+function carry(held, skin) {
+  const groups = [];
+  const { bones, boneInverses } = skin.skeleton;
+  for (const [name, ax, ay, az, bx, by, bz, radius] of held) {
+    const index = bones.findIndex((bone) => bone.name === name);
+    if (index < 0) continue;
+    let mine = groups.find((made) => made.bone === bones[index]);
+    if (!mine) {
+      mine = { bone: bones[index], group: new Group() };
+      mine.group.visible = false;
+      mine.group.matrixAutoUpdate = false;
+      mine.group.matrix.multiplyMatrices(boneInverses[index], skin.bindMatrix);
+      groups.push(mine);
+    }
+    mine.group.add(rod(new Vector3(ax, ay, az), new Vector3(bx, by, bz), radius));
+  }
+  return groups;
+}
+
+// Puts on the stage what this clip is done on or with and takes away what any other was. A
+// cut: the figure fades from one movement into the next, a bar or a dumbbell does not.
 function stage(name) {
   for (const [clip, group] of Object.entries(model.props)) group.visible = clip === name;
+  for (const [clip, groups] of Object.entries(model.held)) {
+    for (const { group } of groups) group.visible = clip === name;
+  }
 }
 
 // The clip that shows the exercise asked for: its own, or the standing one when it has none.

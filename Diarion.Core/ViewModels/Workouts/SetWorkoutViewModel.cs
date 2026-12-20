@@ -143,6 +143,17 @@ public partial class SetWorkoutViewModel : BaseViewModel
     /// </summary>
     public ObservableCollection<WorkoutLevelChoice> Levels { get; } = new();
 
+    /// <summary>
+    /// The workout has a level to choose: its numbers differ by level. A workout with weights
+    /// has one number for everyone, the weight being the level, and shows no choice.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isLevelOffered;
+
+    /// <summary>The workout is done with weights: the screen says how heavy to take them.</summary>
+    [ObservableProperty]
+    private bool _isWeightHinted;
+
     // ---- The warm-up and the stretch ---------------------------------------------
 
     [ObservableProperty]
@@ -192,6 +203,8 @@ public partial class SetWorkoutViewModel : BaseViewModel
         About = WorkoutText.WorkoutAbout(workout.Id);
         HowText = string.Format(AppResources.WorkoutSetHow, SetWorkout.SetsPerExercise);
         RestText = SetWorkoutText.Rest();
+        IsLevelOffered = workout.HasLevels;
+        IsWeightHinted = workout.Equipment == WorkoutEquipment.Weights;
 
         IsWarmupOffered = workout.Warmup.Count > 0;
         WarmupText = WorkoutText.ExerciseCount(workout.Warmup.Count) + " · " +
@@ -268,7 +281,7 @@ public partial class SetWorkoutViewModel : BaseViewModel
     [RelayCommand]
     private async Task SelectLevelAsync(WorkoutLevelChoice? choice)
     {
-        if (choice is null || choice.IsSelected) return;
+        if (choice is null || choice.IsSelected || !IsLevelOffered) return;
 
         var profile = await _profiles.GetUserProfileAsync();
         profile.WorkoutBarLevel = choice.Level;

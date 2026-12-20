@@ -1347,7 +1347,7 @@ public class WorkoutsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task WithWorkoutsBySetsOfTheBar_TheBarIsNoLongerAmongTheKindsStillToCome()
+    public async Task WithWorkoutsBySets_NoKindIsStillToCome_TheBarAndTheWeightsHaveTheirSections()
     {
         var bySets = new SetWorkoutsViewModel(Catalog, WorkoutGuards.Open(), _navigation.Object);
         var screen = new WorkoutsViewModel(
@@ -1355,8 +1355,9 @@ public class WorkoutsViewModelTests : IDisposable
             _navigation.Object, _dialogs.Object, _pictures, _clock, workoutsBySets: bySets) { PictureStyle = "#E9E7E1/168" };
 
         screen.WorkoutsBySets.Should().BeSameAs(bySets);
-        screen.UpcomingKinds.Select(k => k.Name).Should().Equal("Гантелі та штанга");
-        bySets.Sections.Single().Title.Should().Be("Турнік і бруси");
+        // The owner, 2026-12-20: one section "Dumbbells and barbell", open with the dumbbells; the "Soon" card is gone.
+        screen.UpcomingKinds.Should().BeEmpty();
+        bySets.Sections.Select(s => s.Title).Should().Equal("Турнік і бруси", "Гантелі та штанга");
 
         // The cards follow the profile with the screen: the level of the bar is read as the screen is.
         var profile = await _profiles.GetUserProfileAsync();
@@ -1364,8 +1365,9 @@ public class WorkoutsViewModelTests : IDisposable
         await _profiles.SaveUserProfileAsync(profile);
         await screen.LoadAsync();
 
-        bySets.Sections.Single().Cards[0].ExerciseId.Should().Be("pull-up");
-        bySets.Sections.Single().Cards[0].LengthText.Should().NotBeEmpty();
+        bySets.Sections[0].Cards[0].ExerciseId.Should().Be("pull-up");
+        bySets.Sections[0].Cards[0].LengthText.Should().NotBeEmpty();
+        bySets.Sections[1].Cards[0].ExerciseId.Should().Be("goblet-squat");
     }
 
     [Fact]

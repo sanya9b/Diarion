@@ -20,6 +20,12 @@ public sealed record SetWorkoutExercise
         Advanced = advanced;
     }
 
+    /// <summary>The same number at every level: with a weight in the hands the weight is the level.</summary>
+    public SetWorkoutExercise(string exerciseId, int amount)
+        : this(exerciseId, amount, amount, amount)
+    {
+    }
+
     /// <summary>The catalogue's id of the exercise.</summary>
     public string ExerciseId { get; }
 
@@ -47,7 +53,8 @@ public sealed record SetWorkoutExercise
 /// so many, with a rest after every set. The person keeps the pace: a set is closed with "Done".
 /// The level is the workout's own kind's (the owner, the same day: a level for the bar that
 /// leaves the pace of the circuits alone) and gives the numbers and, for the beginner, the
-/// easier forms.
+/// easier forms. A workout with dumbbells has one number for everyone: there the weight the
+/// person takes is the level, and the workout has none to choose (<see cref="HasLevels"/>).
 /// </summary>
 /// <remarks>
 /// Names and words are not here: they live in the resources in both languages, keyed by
@@ -87,6 +94,13 @@ public sealed record SetWorkout
     /// </summary>
     public string? Cover { get; init; }
 
+    /// <summary>
+    /// The level changes the workout: some exercise of it has another number at another level.
+    /// A workout whose numbers are the same for everyone offers no level on its screen.
+    /// </summary>
+    public bool HasLevels => Exercises.Any(exercise =>
+        exercise.Beginner != exercise.Intermediate || exercise.Intermediate != exercise.Advanced);
+
     /// <summary>The exercises <paramref name="level"/> does, in order.</summary>
     public IReadOnlyList<SetWorkoutExercise> ExercisesAt(WorkoutLevel level) =>
         Exercises.Where(exercise => exercise.Amount(level) > 0).ToList();
@@ -99,13 +113,18 @@ public sealed record SetWorkout
 /// <summary>
 /// The workouts by sets the app has. On the bar and the dip bars the first three, as the owner
 /// took them on 2026-12-20: one of everything, one that pulls, one that pushes, each with the
-/// trunk at its end.
+/// trunk at its end. With dumbbells three as well (the owner, the same day: "three at once"):
+/// the whole body, the upper body, the legs with the trunk. Their numbers are the same at every
+/// level, and a number that counts both sides (a lunge, a twist) is even.
 /// </summary>
 public static class SetWorkouts
 {
     public const string BarBasics = "bar-basics";
     public const string BarPullCore = "bar-pull-core";
     public const string BarPushCore = "bar-push-core";
+    public const string DumbbellFullBody = "dumbbell-full-body";
+    public const string DumbbellUpper = "dumbbell-upper";
+    public const string DumbbellLowerCore = "dumbbell-lower-core";
 
     public static IReadOnlyList<SetWorkout> All { get; } =
     [
@@ -159,6 +178,58 @@ public static class SetWorkouts
             ],
             // Shoulders and elbows, and the chest that opens at the bottom of a dip.
             Warmup = ["march-arm-swings", "arm-circles", "shoulder-circles", "torso-twists"]
+        },
+        new()
+        {
+            Id = DumbbellFullBody,
+            Equipment = WorkoutEquipment.Weights,
+            Exercises =
+            [
+                // Legs, a pull, a push, the back of the legs, and the shoulders last: a tired
+                // shoulder would hold back the press from the floor, not the other way round.
+                new("goblet-squat", 12),
+                new("dumbbell-row", 12),
+                new("dumbbell-floor-press", 12),
+                new("dumbbell-deadlift", 12),
+                new("dumbbell-shoulder-press", 10)
+            ],
+            // Shoulders, hips, and the squat itself without a weight.
+            Warmup = ["march-arm-swings", "shoulder-circles", "hip-circles", "half-squat"]
+        },
+        new()
+        {
+            Id = DumbbellUpper,
+            Equipment = WorkoutEquipment.Weights,
+            Exercises =
+            [
+                // The large movements first, the arms alone at the end.
+                new("dumbbell-floor-press", 12),
+                new("dumbbell-row", 12),
+                new("dumbbell-shoulder-press", 10),
+                new("dumbbell-curl", 12),
+                new("dumbbell-triceps-extension", 12)
+            ],
+            // Elbows and shoulders, small circles before large ones.
+            Warmup = ["arm-circles", "shoulder-circles", "big-arm-circles", "torso-twists"]
+        },
+        new()
+        {
+            Id = DumbbellLowerCore,
+            Equipment = WorkoutEquipment.Weights,
+            Exercises =
+            [
+                new("goblet-squat", 12),
+                // Eight with each leg.
+                new("dumbbell-lunge", 16),
+                new("dumbbell-deadlift", 12),
+                // Ten to each side.
+                new("dumbbell-russian-twist", 20),
+                new("plank", 30) { Unit = ProgressionUnit.Seconds }
+            ],
+            // It begins like the whole body's; the lunge is its own.
+            Cover = "dumbbell-lunge",
+            // Hips and knees, and the bend from the hips a deadlift is.
+            Warmup = ["march-high-knees", "hip-circles", "forward-back-bends", "half-squat"]
         }
     ];
 

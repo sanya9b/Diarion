@@ -166,12 +166,111 @@ public class SetWorkoutTests : IDisposable
                     .Should().OnlyContain(rest => rest == 0, "a hold is a whole number of five seconds");
             }
 
-            // A number never falls as the level rises, where the exercise is done at both.
-            foreach (var exercise in workout.Exercises.Where(e => e.Intermediate > 0 && e.Advanced > 0))
+            // A number rises with the level, where the exercise is done at both and the workout has levels.
+            foreach (var exercise in workout.Exercises.Where(e => workout.HasLevels && e.Intermediate > 0 && e.Advanced > 0))
             {
                 exercise.Advanced.Should().BeGreaterThan(exercise.Intermediate, $"{exercise.ExerciseId} of {workout.Id}");
             }
         }
+    }
+
+    // ---- With dumbbells (the owner, 2026-12-20: one section, three workouts at once) ----------
+
+    [Fact]
+    public void TheWorkoutsWithDumbbells_AreThree_AndTheirNumbersAreOneForEveryLevel()
+    {
+        var weights = SetWorkouts.Of(WorkoutEquipment.Weights);
+
+        weights.Select(w => w.Id).Should().Equal(
+            SetWorkouts.DumbbellFullBody, SetWorkouts.DumbbellUpper, SetWorkouts.DumbbellLowerCore);
+        weights.Should().OnlyContain(w => !w.HasLevels, "with a weight in the hands the weight is the level");
+        SetWorkouts.Of(WorkoutEquipment.BarAndDips).Should().OnlyContain(w => w.HasLevels);
+
+        foreach (var workout in weights)
+        {
+            workout.Exercises.Should().HaveCount(5, workout.Id);
+            foreach (var level in Enum.GetValues<WorkoutLevel>())
+            {
+                workout.ExercisesAt(level).Should().Equal(workout.Exercises, $"{workout.Id} leaves nothing out at {level}");
+            }
+
+            // A count that covers both sides is even: as many to the left as to the right.
+            workout.Exercises.Where(e => _catalog.Exercise(e.ExerciseId).Sides == ExerciseSides.Alternating)
+                .Should().OnlyContain(e => e.Beginner % 2 == 0, workout.Id);
+        }
+
+        weights[0].Exercises.Select(e => (e.ExerciseId, e.Beginner)).Should().Equal(
+            ("goblet-squat", 12), ("dumbbell-row", 12), ("dumbbell-floor-press", 12),
+            ("dumbbell-deadlift", 12), ("dumbbell-shoulder-press", 10));
+        weights[2].Exercises[^1].Should().Match<SetWorkoutExercise>(
+            e => e.ExerciseId == "plank" && e.Unit == ProgressionUnit.Seconds && e.Beginner == 30);
+        // The same plan whatever the level of the bar says.
+        SetWorkoutPlanner.Plan(weights[1], WorkoutLevel.Advanced).Sets.Select(s => (s.ExerciseId, s.Planned))
+            .Should().Equal(SetWorkoutPlanner.Plan(weights[1], WorkoutLevel.Beginner).Sets.Select(s => (s.ExerciseId, s.Planned)));
+    }
+
+    [Fact]
+    public async Task TheScreenOfAWorkoutWithDumbbells_OffersNoLevel_AndSaysHowHeavyToTake()
+    {
+        await Change(profile => profile.WorkoutBarLevel = WorkoutLevel.Advanced);
+
+        var page = await Page(SetWorkouts.DumbbellUpper);
+
+        page.Title.Should().Be("Гантелі: верх");
+        page.About.Should().Be("Груди, спина, плечі й руки");
+        page.IsLevelOffered.Should().BeFalse();
+        page.IsWeightHinted.Should().BeTrue();
+        page.Rows.Select(r => (r.Name, r.SetsText)).Should().Equal(
+            ("Жим гантелей лежачи на підлозі", "3 × 12"),
+            ("Тяга гантелей у нахилі", "3 × 12"),
+            ("Жим гантелей стоячи", "3 × 10"),
+            ("Згинання рук із гантелями", "3 × 12"),
+            ("Французький жим із гантелями лежачи", "3 × 12"));
+        page.ExerciseId.Should().Be("dumbbell-floor-press");
+        page.IsWarmupOffered.Should().BeTrue();
+
+        // A press on a level that is not shown changes nothing: the level of the bar stays the person's.
+        await page.SelectLevelCommand.ExecuteAsync(page.Levels[0]);
+        (await _profiles.GetUserProfileAsync()).WorkoutBarLevel.Should().Be(WorkoutLevel.Advanced);
+
+        // The bar keeps its level and has no word about a weight.
+        var bar = await Page();
+        bar.IsLevelOffered.Should().BeTrue();
+        bar.IsWeightHinted.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AWorkoutWithDumbbells_GoesSetBySet_AndStandsInTheDiaryUnderItsName()
+    {
+        var session = await Session(SetWorkouts.DumbbellLowerCore);
+
+        session.ExerciseId.Should().Be("goblet-squat");
+        session.StageText.Should().Be("Вправа 1 із 5 · підхід 1 із 3");
+        session.AmountText.Should().Be("12");
+
+        // Four exercises of repetitions in three sets each, closed with "Done".
+        await Do(session, 12);
+
+        session.ExerciseId.Should().Be("plank");
+        session.AmountText.Should().Be("0:30");
+
+        // Three planks of thirty seconds, each after its "get ready".
+        for (var hold = 0; hold < 3; hold++)
+        {
+            await session.PrimaryCommand.ExecuteAsync(null);
+            Pass(5);
+            Pass(30);
+            session.SkipRestCommand.Execute(null);
+        }
+
+        await session.Closed;
+
+        var kept = (await _workouts.GetSessionsAsync()).Single();
+        kept.WorkoutId.Should().Be(SetWorkouts.DumbbellLowerCore);
+        kept.ExercisesDone.Should().Be(15);
+        kept.Outcome.Should().Be(WorkoutOutcome.Completed);
+        WorkoutText.SessionName(kept).Should().Be("Гантелі: низ і кор");
+        _habit.Verify(h => h.MarkAsync(It.Is<WorkoutSessionRecord>(s => s.Id == kept.Id)), Times.Once);
     }
 
     [Fact]
@@ -716,19 +815,28 @@ public class SetWorkoutTests : IDisposable
     }
 
     [Fact]
-    public async Task TheLeaf_HasTheWorkoutsOfTheBar_UnderTheKindsName()
+    public async Task TheLeaf_HasTheWorkoutsOfTheBarAndOfTheWeights_EachKindUnderItsName()
     {
         var leaf = Leaf();
 
         leaf.HasSections.Should().BeTrue();
-        var section = leaf.Sections.Single();
-        section.Equipment.Should().Be(WorkoutEquipment.BarAndDips);
+        leaf.Sections.Select(s => s.Equipment).Should().Equal(WorkoutEquipment.BarAndDips, WorkoutEquipment.Weights);
+        var section = leaf.Sections[0];
         section.Title.Should().Be("Турнік і бруси");
         section.Cards.Select(c => c.Name).Should().Equal("Турнік і бруси: основа", "Турнік: тяга і кор", "Бруси: жим і кор");
         leaf.Has(WorkoutEquipment.BarAndDips).Should().BeTrue();
-        leaf.Has(WorkoutEquipment.Weights).Should().BeFalse();
+        leaf.Has(WorkoutEquipment.Weights).Should().BeTrue();
+
+        // The owner, 2026-12-20: one section "Dumbbells and barbell", open with three workouts with dumbbells.
+        var weights = leaf.Sections[1];
+        weights.Title.Should().Be("Гантелі та штанга");
+        weights.Cards.Select(c => c.Name).Should().Equal("Гантелі: усе тіло", "Гантелі: верх", "Гантелі: низ і кор");
 
         leaf.Show(await _profiles.GetUserProfileAsync(), id => id + ".png");
+
+        weights.Cards.Select(c => c.ExerciseId).Should().Equal("goblet-squat", "dumbbell-floor-press", "dumbbell-lunge");
+        weights.Cards.Should().OnlyContain(c => c.ExercisesText == "5 вправ");
+        weights.Cards.Select(c => c.LengthText).Should().OnlyContain(text => text.StartsWith("≈ "));
 
         var basics = section.Cards[0];
         basics.ExerciseId.Should().Be("inverted-row");
@@ -751,7 +859,7 @@ public class SetWorkoutTests : IDisposable
     {
         _gate.SetupGet(g => g.IsPlusNeeded).Returns(true);
         var leaf = Leaf();
-        var card = leaf.Sections.Single().Cards[2];
+        var card = leaf.Sections[0].Cards[2];
 
         card.IsLocked.Should().BeTrue();
         await leaf.OpenCommand.ExecuteAsync(card);

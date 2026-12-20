@@ -106,7 +106,16 @@
         "exercise-inverted-row": "Горизонта́льні підтя́гування",
         "exercise-bar-dip": "Відтиска́ння на бру́сах",
         "exercise-dead-hang": "Вис на перекла́дині",
-        "exercise-hanging-knee-raise": "Підйо́м колі́н у ви́сі"
+        "exercise-hanging-knee-raise": "Підйо́м колі́н у ви́сі",
+        "exercise-goblet-squat": "Ку́бкові присіда́ння з ганте́ллю",
+        "exercise-dumbbell-row": "Тя́га ганте́лей у на́хилі",
+        "exercise-dumbbell-floor-press": "Жим ганте́лей ле́жачи на підло́зі",
+        "exercise-dumbbell-shoulder-press": "Жим ганте́лей сто́ячи",
+        "exercise-dumbbell-deadlift": "Руму́нська тя́га з ганте́лями",
+        "exercise-dumbbell-curl": "Згина́ння рук із ганте́лями",
+        "exercise-dumbbell-triceps-extension": "Францу́зький жим із ганте́лями ле́жачи",
+        "exercise-dumbbell-lunge": "Ви́пади наза́д із ганте́лями",
+        "exercise-dumbbell-russian-twist": "Поворо́ти ту́луба си́дячи з ваго́ю"
       }
     },
     "en": {

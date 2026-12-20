@@ -4297,6 +4297,15 @@
   <data name="WorkoutCatalogWorkoutBarPushCore" xml:space="preserve">
     <value>Бруси: жим і кор</value>
   </data>
+  <data name="WorkoutCatalogWorkoutDumbbellFullBody" xml:space="preserve">
+    <value>Гантелі: усе тіло</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDumbbellUpper" xml:space="preserve">
+    <value>Гантелі: верх</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDumbbellLowerCore" xml:space="preserve">
+    <value>Гантелі: низ і кор</value>
+  </data>
   <data name="WorkoutAboutBarBasics" xml:space="preserve">
     <value>Тяга, жим, прес і хват: усього потроху</value>
   </data>
@@ -4305,6 +4314,18 @@
   </data>
   <data name="WorkoutAboutBarPushCore" xml:space="preserve">
     <value>Відтискання на брусах і від підлоги, потім прес і планка</value>
+  </data>
+  <data name="WorkoutAboutDumbbellFullBody" xml:space="preserve">
+    <value>Ноги, спина, груди й плечі: по вправі на кожне</value>
+  </data>
+  <data name="WorkoutAboutDumbbellUpper" xml:space="preserve">
+    <value>Груди, спина, плечі й руки</value>
+  </data>
+  <data name="WorkoutAboutDumbbellLowerCore" xml:space="preserve">
+    <value>Ноги й сідниці, потім прес і планка</value>
+  </data>
+  <data name="WorkoutSetWeightHint" xml:space="preserve">
+    <value>Вагу беріть таку, щоб останні повторення підходу були важкі, а рух лишався чистим</value>
   </data>
   <data name="WorkoutSetStage" xml:space="preserve">
     <value>Вправа {0} із {1} · підхід {2} із {3}</value>
@@ -4344,6 +4365,33 @@
   </data>
   <data name="WorkoutCatalogExerciseHangingKneeRaise" xml:space="preserve">
     <value>Підйом колін у висі</value>
+  </data>
+  <data name="WorkoutCatalogExerciseGobletSquat" xml:space="preserve">
+    <value>Кубкові присідання з гантеллю</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellRow" xml:space="preserve">
+    <value>Тяга гантелей у нахилі</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellFloorPress" xml:space="preserve">
+    <value>Жим гантелей лежачи на підлозі</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellShoulderPress" xml:space="preserve">
+    <value>Жим гантелей стоячи</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellDeadlift" xml:space="preserve">
+    <value>Румунська тяга з гантелями</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellCurl" xml:space="preserve">
+    <value>Згинання рук із гантелями</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellTricepsExtension" xml:space="preserve">
+    <value>Французький жим із гантелями лежачи</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellLunge" xml:space="preserve">
+    <value>Випади назад із гантелями</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellRussianTwist" xml:space="preserve">
+    <value>Повороти тулуба сидячи з вагою</value>
   </data>
   <data name="WorkoutProgressionPullUps" xml:space="preserve">
     <value>Підтягування</value>

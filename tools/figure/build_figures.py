@@ -11,7 +11,8 @@ What it makes:
     T-shirt and shorts cut from MakeHuman's own "tights" shell, with its eyes and a hair cap.
     `human.py` reads the data files and stands the body in the rig's rest pose; `--mh` says where the
     unpacked MPFB add-on is;
-  * an armature of 21 bones, measured from the body's own joints;
+  * an armature of 27 bones, measured from the body's own joints (three of them a hand are its
+    fingers: they stay as the body has them unless a movement closes the hand round something);
   * one looping action per exercise, authored as "where the hips are, what stays planted" and
     solved here (FK in world axes, two-bone IK, pins), then written as plain keyframes;
   * `figure-<id>.glb` with every action as a named clip, and optional preview renders.
@@ -297,6 +298,15 @@ def skeleton(fig):
         add(f"upper_arm_{side}", sh, elbow, f"shoulder_{side}")
         add(f"forearm_{side}", elbow, wrist, f"upper_arm_{side}")
         add(f"hand_{side}", wrist, wrist + d * fig["hand"], f"forearm_{side}")
+
+        def of_hand(key):
+            """A measure of the hand: the figure carries the left hand's."""
+            x, y, z = fig[key]
+            return Vector((x * sx, y, z))
+
+        add(f"fingers_{side}", of_hand("knuckles"), of_hand("bends"), f"hand_{side}")
+        add(f"fingertips_{side}", of_hand("bends"), of_hand("fingertips"), f"fingers_{side}")
+        add(f"thumb_{side}", of_hand("thumb"), of_hand("thumb_tip"), f"hand_{side}")
 
         hx = fig["hip_x"] * sx
         ball = Vector((hx, fig["ball"][0], fig["ball"][1]))
@@ -1035,11 +1045,11 @@ def on_ball(rig, sx, degrees):
     return ball + rx(degrees) @ (rig.ankle(sx) - ball)
 
 
-def reverse_lunges(rig):
+def reverse_lunges(rig, arms=hands_on_hips):
     """Reverse lunges, one leg and then the other: a long step back onto the ball of the foot,
     down until the front thigh is nearly level and the back knee is near the floor, and back
     up to standing. The front foot never leaves its place: it is the forward lunge seen from
-    its other end."""
+    its other end. `arms` gives the pose its arms: the hands on the hips unless told otherwise."""
     fig = rig.fig
     thigh, shin = rig.thigh_len, rig.shin_len
     leg = thigh + shin
@@ -1067,8 +1077,8 @@ def reverse_lunges(rig):
                 target = rig.ankle(sx)
                 rot[f"foot_{side}"] = W(Matrix.Identity(3))
             legs[side] = (target, Vector((sx * 0.08, -1.0, 0.0)))
-        return hands_on_hips(rig, {"rot": rot, "legs": legs,
-                                   "root_loc": Vector((0.0, hips_y * along, -0.006 - drop * down))})
+        return arms(rig, {"rot": rot, "legs": legs,
+                          "root_loc": Vector((0.0, hips_y * along, -0.006 - drop * down))})
 
     def pose(t):
         return one(2.0 * t, "l") if t < 0.5 else one(2.0 * t - 1.0, "r")
@@ -4787,11 +4797,13 @@ def butterfly_stretch(rig):
     return 150, pose
 
 
-def russian_twists(rig):
+def russian_twists(rig, apart=0.03, raised=0.0, closed=0.0):
     """Russian twists: sitting with the knees bent and the feet on the floor, the trunk leaning
     back with the back straight and the hands together in front of the belly. The shoulders turn
     to one side and to the other, and the hands go round with them to beside the hip; the seat
-    and the legs stay where they are."""
+    and the legs stay where they are. `apart` is how far either wrist is from the middle: the
+    hands together, or with something between them; then `raised` holds them that much higher,
+    clear of the thighs, and `closed` bends the fingers round what they hold (`fists`)."""
     fig = rig.fig
     leg = rig.thigh_len + rig.shin_len
     centre = Vector((0.0, 0.0, fig["hip_z"]))
@@ -4800,7 +4812,7 @@ def russian_twists(rig):
     recline = 36.0
     sy, sz = fig["shoulder"][1], fig["shoulder"][2]
     # where the hands are held, as the chest carries them: in front of the belly
-    grip = Vector((0.0, sy - 0.50 * rig.arm_len, sz - 0.58 * rig.arm_len))
+    grip = Vector((0.0, sy - 0.50 * rig.arm_len, sz - 0.58 * rig.arm_len + raised))
 
     def pose(t):
         swing = math.sin(2.0 * math.pi * t)
@@ -4820,9 +4832,11 @@ def russian_twists(rig):
         # the hands sink a little as they come round to the side
         low = Vector((0.0, 0.04, -0.07)) * abs(turn)
         for side, sx in SIDES:
-            made["arms"][side] = (delta["chest"] @ (grip + low + Vector((sx * 0.03, 0.0, 0.0))),
+            made["arms"][side] = (delta["chest"] @ (grip + low + Vector((sx * apart, 0.0, 0.0))),
                                   chest @ Vector((sx, 0.3, -0.5)))
             rot[f"hand_{side}"] = W(chest @ hand_flat(fig, sx, (0.0, -1.0, -0.25), (-sx, 0.0, 0.0)))
+        if closed:
+            fists(rig, rot, closed)
         return made
 
     return 66, pose
@@ -5431,6 +5445,412 @@ def rod_object(start, end, radius, material):
     return obj
 
 
+# -- with dumbbells ------------------------------------------------------------------------------
+#
+# The third kind of workouts (spec 22): what a person does with dumbbells. A dumbbell stands
+# nowhere: a bone carries it. Where it lies in the hand is worked out here, in the rest pose
+# (HELD); the movements turn the hands the way a hand holds it, and the model carries it beside
+# the clip as a few rods tied to a bone (`slim_glb`), for whoever draws the figure to draw.
+# The hand closes round it (`fists`): the fingers bend at the knuckles and again in the middle.
+
+HANDLE_RADIUS = 0.013   # what a hand closes around
+HANDLE_HALF = 0.066     # half the handle: the palm and the thumb beside it fit between the heads
+HEAD_RADIUS = 0.044
+HEAD_LENGTH = 0.046
+BEHIND_KNUCKLES = 0.026 # the handle crosses the palm this far short of the knuckles
+GRIP_OFF = 0.026        # ... and this far off the middle of the hand, on the side of the palm
+GRIP_ALONG = 0.085      # the middle of the palm from the wrist joint: what a flat hand presses with
+CLOSED = (62.0, 56.0)   # how far the fingers bend round a handle, degrees: at the knuckles, in the middle
+BESIDE = 0.168          # a wrist this far outside its hip joint: the dumbbell it holds hangs clear of the thigh
+ON_THE_PALM = 0.014     # the wrist joint off something that the flat of the palm presses on
+HALF_APART = HANDLE_HALF + HEAD_LENGTH + ON_THE_PALM   # a wrist from the middle of a dumbbell held by its ends
+
+
+def dumbbell(centre, axis):
+    """A dumbbell as (start, end, radius) rows: the handle and a head on each end of it."""
+    centre, axis = Vector(centre), Vector(axis).normalized()
+    inner, outer = axis * HANDLE_HALF, axis * (HANDLE_HALF + HEAD_LENGTH)
+    return [(centre - inner, centre + inner, HANDLE_RADIUS),
+            (centre + inner, centre + outer, HEAD_RADIUS),
+            (centre - outer, centre - inner, HEAD_RADIUS)]
+
+
+def grip(rig, sx):
+    """The hand of that side at rest, as a hand that holds a handle: (the middle of the handle,
+    the way the fingers go, what the palm faces). The handle lies across the palm just short of
+    the knuckles, under the middle of them: where the fingers close round it."""
+    fig = rig.fig
+    along, inward = arm_dir(fig, sx), arm_side_axis(fig, sx) * -sx
+    across = along.cross(inward)
+    wrist = rig.head["hand_l" if sx > 0.0 else "hand_r"]
+    knuckles = Vector((fig["knuckles"][0] * sx, fig["knuckles"][1], fig["knuckles"][2])) - wrist
+    centre = (wrist + along * (knuckles.dot(along) - BEHIND_KNUCKLES) + inward * GRIP_OFF
+              + across * knuckles.dot(across))
+    return centre, along, inward
+
+
+def mirrored(m):
+    """A turn of the left side as the right side makes it."""
+    flip = Matrix.Diagonal((-1.0, 1.0, 1.0))
+    return flip @ m @ flip
+
+
+def fists(rig, rot, closed=1.0):
+    """Closes both hands of `rot` round a handle that lies where `grip` puts it: the fingers bend
+    at the knuckles and again in the middle, the thumb comes over the handle beside the index
+    finger. `closed` below 1 closes them a part of the way: a hand that cups something."""
+    fig = rig.fig
+    centre, along, inward = grip(rig, 1.0)
+    across = along.cross(inward)                      # towards the little finger
+
+    def hinge(axis, degrees):
+        axis = Vector(axis)
+        if axis.cross(along).dot(inward) < 0.0:       # the way that takes the fingers towards the palm
+            degrees = -degrees
+        return about(axis, degrees)
+
+    root, tip = Vector(fig["thumb"]), Vector(fig["thumb_tip"])
+    over = centre + inward * (HANDLE_RADIUS + 0.010) - across * (HANDLE_HALF - 0.0095)
+    thumb = (tip - root).rotation_difference(over - root).to_matrix()
+    left = {"fingers": hinge(fig["knuckle_axis"], CLOSED[0] * closed),
+            "fingertips": hinge(fig["bend_axis"], CLOSED[1] * closed),
+            "thumb": slerp(Matrix.Identity(3), thumb, closed)}
+    for bone, turn in left.items():
+        rot[f"{bone}_l"] = L(turn)
+        rot[f"{bone}_r"] = L(mirrored(turn))
+    return rot
+
+
+def in_each_hand(rig):
+    """A dumbbell in each hand, the handle across the palm: (bone, rows) pairs, the rows between
+    rest points that the bone carries."""
+    held = []
+    for side, sx in SIDES:
+        centre, along, inward = grip(rig, sx)
+        held.append((f"hand_{side}", dumbbell(centre, along.cross(inward))))
+    return held
+
+
+def between_the_palms(rig):
+    """One dumbbell held by its ends between the two palms; the left hand carries it."""
+    centre, _, inward = grip(rig, 1.0)
+    return [("hand_l", dumbbell(centre + inward * (HALF_APART - GRIP_OFF), inward))]
+
+
+def goblet(rig):
+    """A dumbbell held upright in front of the chest, under the chin, as the chest carries it
+    at rest: (its middle, then by side the wrists, the way the fingers go and what the palms
+    face). The heels of the hands are together under its upper head, the fingers lie up the
+    sides of the head and close over it."""
+    fig = rig.fig
+    sy, sz = fig["shoulder"][1], fig["shoulder"][2]
+    middle = Vector((0.0, sy - fig["lie"]["chest"] - HEAD_RADIUS - 0.05, sz - 0.13))
+    # a smaller hand reaches the head from nearer to it
+    wrists = {side: middle + Vector((sx * 0.030, 0.012, -0.34 * fig["hand"])) for side, sx in SIDES}
+    fingers = {side: Vector((sx * 0.30, -0.10, 0.95)) for side, sx in SIDES}
+    palms = {side: Vector((-sx * 0.95, 0.0, 0.30)) for side, sx in SIDES}
+    return middle, wrists, fingers, palms
+
+
+def at_the_chest(rig):
+    """The dumbbell of the goblet hold; the chest carries it."""
+    return [("chest", dumbbell(goblet(rig)[0], UP))]
+
+
+def shoulder_joints(rig, pose):
+    """The shoulder joints of a pose, by side: what its arms hang from. And where each bone of
+    the pose carries its rest points."""
+    _, delta = rig.solve(pose)
+    return {side: delta[f"shoulder_{side}"] @ rig.head[f"upper_arm_{side}"] for side, _ in SIDES}, delta
+
+
+def stood(rig, wide=0.05):
+    """The body of someone who stands under a weight while the arms work, without the arms: each
+    foot `wide` of a leg outside its hip, the toes a little out, the knees soft."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    out = wide * leg
+    drop = leg - math.sqrt(leg * leg - out * out)
+    rot, legs = {}, {}
+    for side, sx in SIDES:
+        rot[f"foot_{side}"] = W(rz(sx * 8.0))
+        legs[side] = (rig.ankle(sx, x=fig["hip_x"] + out), Vector((sx * 0.15, -1.0, 0.0)))
+    return {"rot": rot, "legs": legs, "root_loc": Vector((0.0, 0.0, -drop - 0.014))}
+
+
+def on_the_back(rig):
+    """The body of someone who lies on the back with the knees bent and the feet on the floor,
+    without the arms. The figure lies turned round: its left is on the world's -X side, its
+    head to the front."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    _, seat, tilt = lying(rig)
+    seat_at = Vector((0.0, 0.14, 0.0))
+    rot = {"hips": W(rx(tilt) @ SUPINE), "neck": W(rx(0.5 * tilt) @ SUPINE), "head": W(SUPINE)}
+    legs = {}
+    for side, sx in SIDES:
+        rot[f"foot_{side}"] = W(rz(180.0))
+        legs[side] = (Vector((-sx * 1.2 * fig["hip_x"], seat_at.y + 0.60 * leg, fig["ankle_z"])),
+                      Vector((-sx * 0.12, 0.0, 1.0)))
+    return {"rot": rot, "legs": legs, "plant": ("hips", seat, seat_at)}
+
+
+def weights_beside(rig, pose):
+    """Gives a pose that says nothing about the arms a dumbbell in each hand, hanging beside
+    the thighs on straight arms, the palms towards the legs."""
+    fig = rig.fig
+    joints, _ = shoulder_joints(rig, pose)
+    out = max(0.02, fig["hip_x"] + BESIDE - rig.head["upper_arm_l"].x)
+    drop = math.sqrt((0.975 * rig.arm_len) ** 2 - out * out)
+    rot, arms = dict(pose.get("rot", {})), {}
+    for side, sx in SIDES:
+        hang = Vector((sx * out, 0.0, -drop))
+        arms[side] = (joints[side] + hang, Vector((sx * 0.2, 1.0, 0.0)))
+        rot[f"hand_{side}"] = W(hand_flat(fig, sx, hang, (-sx, 0.0, 0.0)))
+    return {**pose, "rot": fists(rig, rot), "arms": arms}
+
+
+def goblet_squat(rig):
+    """Goblet squat: one dumbbell held upright against the chest in both hands, the elbows
+    down. The squat of the app with the trunk more upright: the weight in front lets it."""
+    fig = rig.fig
+    leg = fig["hip_z"]
+    stance, toes_out = 0.19 * leg, 14.0
+    _, wrists, fingers, palms = goblet(rig)
+
+    def pose(t):
+        d = there_and_back(t, 0.0, 0.40, 0.48, 0.86)
+        lean = 36.0 * d
+        rot = {"hips": W(rx(0.36 * lean)), "spine": L(rx(0.32 * lean)), "chest": L(rx(0.32 * lean)),
+               "neck": L(rx(-0.26 * lean)), "head": L(rx(-0.30 * lean))}
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * toes_out))
+            hint = Vector((math.sin(math.radians(toes_out + 6.0)) * sx, -1.0, 0.0))
+            legs[side] = (rig.ankle(sx, x=stance), hint)
+        made = {"rot": rot, "legs": legs,
+                "root_loc": Vector((0.0, 0.263 * leg * d, -0.006 - 0.473 * leg * d))}
+        _, delta = rig.solve(made)
+        chest = delta["chest"].to_3x3()
+        made["arms"] = {}
+        for side, sx in SIDES:
+            made["arms"][side] = (delta["chest"] @ wrists[side], chest @ Vector((sx * 0.45, 0.2, -1.0)))
+            rot[f"hand_{side}"] = W(chest @ hand_flat(fig, sx, fingers[side], palms[side]))
+        fists(rig, rot, 0.4)
+        return made
+
+    return 75, pose
+
+
+def dumbbell_row(rig):
+    """Bent-over row, a dumbbell in each hand: the trunk folded forward from the hips with the
+    back flat and the knees soft, the arms hanging. The elbows go back and up past the ribs
+    until the hands are beside the waist; then down under control to straight arms."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    hinge, back = 58.0, 0.20 * leg
+    feet = {side: rig.ankle(sx, x=fig["hip_x"] + 0.05 * leg) for side, sx in SIDES}
+    trunk = {"hips": W(rx(0.86 * hinge)), "spine": L(rx(0.08 * hinge)), "chest": L(rx(0.06 * hinge)),
+             "neck": L(rx(-0.24 * hinge)), "head": L(rx(-0.22 * hinge))}
+    height = hips_height(rig, trunk, 0.0, back, feet) - 0.06 * leg      # the knees stay bent
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.38, 0.50, 0.90)
+        rot = dict(trunk)
+        rot["chest"] = L(rx(0.06 * hinge - 4.0 * up))                   # the chest opens as the elbows go back
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * 8.0))
+            legs[side] = (feet[side], Vector((sx * 0.15, -1.0, 0.0)))
+        made = {"rot": rot, "legs": legs, "root_loc": Vector((0.0, back, height))}
+        joints, _ = shoulder_joints(rig, made)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            hang = Vector((sx * 0.03, -0.02, -0.975 * rig.arm_len))
+            pulled = upper * Vector((sx * 0.29, 0.90, -0.34)) + fore * Vector((0.0, -0.20, -0.98))
+            made["arms"][side] = (joints[side] + hang.lerp(pulled, up), Vector((sx * 0.3, 1.0, 0.35)))
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, (0.0, -0.20 * up, -1.0), (-sx, 0.0, 0.0)))
+        fists(rig, rot)
+        return made
+
+    return 75, pose
+
+
+def dumbbell_floor_press(rig):
+    """Floor press: on the back with the knees bent, a dumbbell in each hand. From the elbows on
+    the floor, out from the body, and the forearms upright, the arms press the weights straight
+    up over the shoulders; then down until the upper arms lie on the floor again."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    elbow_up = 0.045               # the elbow joint above the floor when the upper arm lies on it
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.50, 0.92)
+        made = on_the_back(rig)
+        joints, _ = shoulder_joints(rig, made)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            joint = joints[side]
+            dip = math.asin(max(-1.0, min(1.0, (joint.z - elbow_up) / upper)))
+            flat = math.cos(dip)
+            elbow = joint + upper * Vector((-sx * 0.72 * flat, 0.69 * flat, -math.sin(dip)))
+            low = elbow + Vector((0.0, 0.0, fore))
+            top = joint + Vector((sx * 0.03, 0.02, 0.985 * rig.arm_len))
+            made["arms"][side] = (low.lerp(top, up), Vector((-sx, 0.9, -0.5)))
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, UP, BACK))
+        fists(rig, made["rot"])
+        return made
+
+    return 75, pose
+
+
+def dumbbell_shoulder_press(rig):
+    """Shoulder press, standing, a dumbbell in each hand: from beside the ears, the elbows out
+    and under the wrists, the weights go up until the arms are straight overhead; then down."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.50, 0.92)
+        made = stood(rig)
+        rot = made["rot"]
+        rot["chest"] = L(rx(-3.0 * up))
+        for side, sx in SIDES:
+            rot[f"shoulder_{side}"] = L(ry(-sx * 24.0 * lerp(0.2, 0.85, up)))
+        joints, _ = shoulder_joints(rig, made)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            low = upper * Vector((sx * 0.85, -0.40, -0.34)) + Vector((0.0, 0.0, fore))
+            top = Vector((-sx * 0.02, -0.03, 0.985 * rig.arm_len))
+            made["arms"][side] = (joints[side] + low.lerp(top, up), Vector((sx, -0.45, -0.3)))
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, UP, FORWARD))
+        fists(rig, rot)
+        return made
+
+    return 75, pose
+
+
+def dumbbell_deadlift(rig):
+    """Romanian deadlift, a dumbbell in each hand in front of the thighs: the hips go back and
+    the trunk folds forward with the back flat, the knees only soft, and the weights go down
+    close to the legs to below the knees; then the hips come forward and the body stands up."""
+    fig = rig.fig
+    leg = rig.thigh_len + rig.shin_len
+    hinge, back = 66.0, 0.26 * leg
+    feet = {side: rig.ankle(sx, x=fig["hip_x"] + 0.04 * leg) for side, sx in SIDES}
+    # standing, the weights lie in front of the thighs: their middle this far in front of the hip joints
+    in_front = 0.085 + HEAD_RADIUS + 0.012
+    ahead_top = rig.head["upper_arm_l"].y + in_front + GRIP_OFF      # the wrists in front of the shoulders, standing
+
+    def trunk(fold):
+        return {"hips": W(rx(0.84 * fold)), "spine": L(rx(0.09 * fold)), "chest": L(rx(0.07 * fold)),
+                "neck": L(rx(-0.22 * fold)), "head": L(rx(-0.18 * fold))}
+
+    def pose(t):
+        down = there_and_back(t, 0.04, 0.42, 0.50, 0.92)
+        rot = trunk(hinge * down)
+        y = back * down
+        height = hips_height(rig, rot, 0.0, y, feet) - (0.014 + 0.045 * leg * down)
+        legs = {}
+        for side, sx in SIDES:
+            rot[f"foot_{side}"] = W(rz(sx * 8.0))
+            legs[side] = (feet[side], Vector((sx * 0.15, -1.0, 0.0)))
+        made = {"rot": rot, "legs": legs, "root_loc": Vector((0.0, y, height))}
+        joints, _ = shoulder_joints(rig, made)
+        # as the trunk folds the shoulders come forward of the legs, and the arms hang straight down
+        ahead = ahead_top * (1.0 - sstep(0.0, 0.6, down))
+        made["arms"] = {}
+        for side, sx in SIDES:
+            hang = Vector((sx * 0.03, -ahead, -math.sqrt((0.975 * rig.arm_len) ** 2 - ahead * ahead - 0.03 * 0.03)))
+            made["arms"][side] = (joints[side] + hang, Vector((sx * 0.4, 1.0, 0.0)))
+            rot[f"hand_{side}"] = W(hand_flat(fig, sx, hang, BACK))
+        fists(rig, rot)
+        return made
+
+    return 90, pose
+
+
+def dumbbell_curl(rig):
+    """Biceps curl, standing, a dumbbell in each hand, the palms forward: the elbows stay at
+    the sides and bend until the weights are in front of the shoulders; then down under control."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    out = math.radians(8.0)            # the upper arms hang this far out of the vertical
+    low, high = 20.0, 130.0            # the bend of the elbow, degrees
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.50, 0.92)
+        made = stood(rig)
+        joints, _ = shoulder_joints(rig, made)
+        ahead = math.radians(lerp(4.0, 12.0, up))           # the elbows come a little forward as the weights rise
+        a = ahead + math.radians(lerp(low, high, up))       # the forearm from straight down round to the front
+        fingers = Vector((0.0, -math.sin(a), -math.cos(a)))
+        palm = Vector((0.0, -math.cos(a), math.sin(a)))
+        made["arms"] = {}
+        for side, sx in SIDES:
+            elbow = upper * Vector((sx * math.sin(out), -math.sin(ahead) * math.cos(out),
+                                    -math.cos(ahead) * math.cos(out)))
+            made["arms"][side] = (joints[side] + elbow + fore * fingers, elbow)
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, fingers, palm))
+        fists(rig, made["rot"])
+        return made
+
+    return 75, pose
+
+
+def dumbbell_triceps_extension(rig):
+    """Lying triceps extension: on the back with the knees bent, a dumbbell in each hand, the
+    arms straight up and the palms facing each other. The elbows stay where they are and bend
+    until the weights are beside the head; then the arms straighten again."""
+    fig = rig.fig
+    upper, fore = fig["upper_arm"], fig["forearm"]
+    tilt = math.radians(14.0)          # the upper arms lean this far from upright towards the head
+    straight, folded = 8.0, 94.0       # the bend of the elbow, degrees
+
+    def pose(t):
+        down = there_and_back(t, 0.04, 0.40, 0.48, 0.90)
+        made = on_the_back(rig)
+        joints, _ = shoulder_joints(rig, made)
+        a = tilt + math.radians(lerp(straight, folded, down))
+        fingers = Vector((0.0, -math.sin(a), math.cos(a)))
+        made["arms"] = {}
+        for side, sx in SIDES:
+            elbow = joints[side] + upper * Vector((0.0, -math.sin(tilt), math.cos(tilt)))
+            made["arms"][side] = (elbow + fore * fingers, Vector((0.0, 0.5, 1.0)))
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, fingers, (sx, 0.0, 0.0)))
+        fists(rig, made["rot"])
+        return made
+
+    return 75, pose
+
+
+def dumbbell_lunge(rig):
+    """Reverse lunges with a dumbbell in each hand: the app's reverse lunge, the weights hanging
+    beside the thighs on straight arms."""
+    return reverse_lunges(rig, weights_beside)
+
+
+def dumbbell_russian_twist(rig):
+    """Russian twists with one dumbbell held by its ends between the palms: the app's Russian
+    twist, the weight going round with the shoulders."""
+    return russian_twists(rig, HALF_APART, raised=0.10, closed=0.7)
+
+
+# What an exercise is done with, in the hands: by clip, what gives the (bone, rows) pairs.
+HELD = {
+    "goblet-squat": at_the_chest,
+    "dumbbell-row": in_each_hand,
+    "dumbbell-floor-press": in_each_hand,
+    "dumbbell-shoulder-press": in_each_hand,
+    "dumbbell-deadlift": in_each_hand,
+    "dumbbell-curl": in_each_hand,
+    "dumbbell-triceps-extension": in_each_hand,
+    "dumbbell-lunge": in_each_hand,
+    "dumbbell-russian-twist": between_the_palms,
+}
+
+
 # Named after the exercises of the catalogue (workout-catalog.json): the clip is the exercise's id.
 EXERCISES = {
     "squat": squat,
@@ -5528,6 +5948,15 @@ EXERCISES = {
     "hanging-knee-raise": hanging_knee_raise,
     "bar-dip": bar_dip,
     "inverted-row": inverted_row,
+    "goblet-squat": goblet_squat,
+    "dumbbell-row": dumbbell_row,
+    "dumbbell-floor-press": dumbbell_floor_press,
+    "dumbbell-shoulder-press": dumbbell_shoulder_press,
+    "dumbbell-deadlift": dumbbell_deadlift,
+    "dumbbell-curl": dumbbell_curl,
+    "dumbbell-triceps-extension": dumbbell_triceps_extension,
+    "dumbbell-lunge": dumbbell_lunge,
+    "dumbbell-russian-twist": dumbbell_russian_twist,
 }
 
 # what the preview renders show: (exercise, t, camera yaw in degrees; 0 is the front, 90 the figure's left side)
@@ -5623,7 +6052,33 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
             ("hanging-knee-raise", 0.2, 40), ("hanging-knee-raise", 0.45, 40), ("hanging-knee-raise", 0.45, 90),
             ("bar-dip", 0.0, 30), ("bar-dip", 0.45, 30), ("bar-dip", 0.45, 90), ("bar-dip", 0.22, 60),
             ("inverted-row", 0.0, 60), ("inverted-row", 0.0, 90), ("inverted-row", 0.44, 60),
-            ("inverted-row", 0.44, 90), ("inverted-row", 0.44, 20), ("inverted-row", 0.22, 60)]
+            ("inverted-row", 0.44, 90), ("inverted-row", 0.44, 20), ("inverted-row", 0.22, 60),
+            ("goblet-squat", 0.0, 25), ("goblet-squat", 0.0, 90), ("goblet-squat", 0.44, 25),
+            ("goblet-squat", 0.44, 90), ("goblet-squat", 0.2, 60),
+            ("dumbbell-row", 0.0, 60), ("dumbbell-row", 0.0, 90), ("dumbbell-row", 0.44, 60),
+            ("dumbbell-row", 0.44, 90), ("dumbbell-row", 0.44, 0), ("dumbbell-row", 0.44, 150),
+            ("dumbbell-floor-press", 0.0, 60), ("dumbbell-floor-press", 0.0, 0), ("dumbbell-floor-press", 0.45, 60),
+            ("dumbbell-floor-press", 0.45, 0), ("dumbbell-floor-press", 0.22, 90),
+            ("dumbbell-shoulder-press", 0.0, 0), ("dumbbell-shoulder-press", 0.0, 60),
+            ("dumbbell-shoulder-press", 0.45, 0), ("dumbbell-shoulder-press", 0.45, 60),
+            ("dumbbell-shoulder-press", 0.22, 25),
+            ("dumbbell-deadlift", 0.0, 25), ("dumbbell-deadlift", 0.0, 90), ("dumbbell-deadlift", 0.15, 90),
+            ("dumbbell-deadlift", 0.25, 90), ("dumbbell-deadlift", 0.46, 90), ("dumbbell-deadlift", 0.46, 40),
+            ("dumbbell-curl", 0.0, 25), ("dumbbell-curl", 0.0, 90), ("dumbbell-curl", 0.45, 25),
+            ("dumbbell-curl", 0.45, 90), ("dumbbell-curl", 0.22, 60),
+            ("dumbbell-triceps-extension", 0.0, 60), ("dumbbell-triceps-extension", 0.44, 60),
+            ("dumbbell-triceps-extension", 0.44, 90), ("dumbbell-triceps-extension", 0.44, 0),
+            ("dumbbell-triceps-extension", 0.22, 60),
+            ("dumbbell-lunge", 0.0, 25), ("dumbbell-lunge", 0.25, 25), ("dumbbell-lunge", 0.25, 90),
+            ("dumbbell-lunge", 0.75, 60),
+            ("dumbbell-russian-twist", 0.0, 0), ("dumbbell-russian-twist", 0.25, 0),
+            ("dumbbell-russian-twist", 0.25, 60), ("dumbbell-russian-twist", 0.75, 60),
+            ("dumbbell-russian-twist", 0.0, 90), ("dumbbell-russian-twist", 0.12, 40)]
+
+# the hand on what it holds, from near: (exercise, t, camera yaw)
+GRIPS = [("dumbbell-curl", 0.0, 20), ("dumbbell-curl", 0.0, 110), ("dumbbell-curl", 0.45, 70),
+         ("dumbbell-lunge", 0.0, 60), ("dumbbell-lunge", 0.0, 150),
+         ("dumbbell-shoulder-press", 0.0, 40), ("goblet-squat", 0.0, 50), ("dumbbell-russian-twist", 0.0, 30)]
 
 
 # --------------------------------------------------------------------------------------------
@@ -5652,13 +6107,16 @@ def export_glb(path, objects):
     bpy.ops.export_scene.gltf(**{k: v for k, v in wanted.items() if k in known})
 
 
-def slim_glb(path, apparatus=None):
+def slim_glb(path, apparatus=None, held=None):
     """Drops what the exporter writes but the viewer never needs: animation channels that only
     repeat the rest pose (all scale, all translation except the root's, rotation of bones that
     stay put) and duplicate time arrays. A clip then costs what actually moves in it.
 
     What an exercise is done on goes in beside its clip, as the clip's `extras`: `rods`, each
-    [start x, y, z, end x, y, z, radius] in metres, in the axes of the model (Y up)."""
+    [start x, y, z, end x, y, z, radius] in metres, in the axes of the model (Y up). What it is
+    done with, in the hands, goes there as `held`: each [bone, start x, y, z, end x, y, z,
+    radius], the ends being points of the rest pose that the bone takes along, as it takes the
+    skin."""
     import json
     import struct
 
@@ -5700,10 +6158,18 @@ def slim_glb(path, apparatus=None):
         for c in kept:
             c["sampler"] = used.index(c["sampler"])
         anim["channels"] = kept
+        def row(a, b, radius):
+            return [round(v, 4) for v in (a[0], a[2], -a[1], b[0], b[2], -b[1], radius)]
+
+        extras = {}
         rods = (apparatus or {}).get(anim["name"])
         if rods:
-            anim["extras"] = {"rods": [[round(v, 4) for v in (a[0], a[2], -a[1], b[0], b[2], -b[1], radius)]
-                                       for a, b, radius in rods]}
+            extras["rods"] = [row(*rod) for rod in rods]
+        carried = (held or {}).get(anim["name"])
+        if carried:
+            extras["held"] = [[bone] + row(*rod) for bone, rows in carried for rod in rows]
+        if extras:
+            anim["extras"] = extras
 
     # rebuild the buffer from the accessors still referenced, sharing identical ones
     refs = []   # (container, key) pairs that hold an accessor index
@@ -5785,17 +6251,21 @@ def render_previews(folder, rig, exercises):
         shots += [("shirt", None, 0.0, yaw, ("chest", 0.12, 2.3)) for yaw in (0, 60, 180)]
         shots += [("shirt", exercises["squat"], 0.44, yaw, ("chest", 0.12, 2.3)) for yaw in (25, 110)]
     shots += [(n, exercises[n], t, yaw, None) for n, t, yaw in PREVIEWS if n in exercises]
+    shots += [(n, exercises[n], t, yaw, ("hand_l", -0.06, 1.25)) for n, t, yaw in GRIPS if n in exercises]
     metal = make_material("apparatus", (0.42, 0.46, 0.49))
     for name, exercise, t, yaw, close in shots:
         delta = rig.apply(exercise[1](t) if exercise else {})
         rods = [rod_object(*row, metal) for row in APPARATUS[name](rig)] if name in APPARATUS else []
+        stands = bool(rods)       # an apparatus that stands on the floor has to fit into the picture
+        for bone, rows in HELD[name](rig) if name in HELD else []:
+            rods += [rod_object(delta[bone] @ a, delta[bone] @ b, radius, metal) for a, b, radius in rows]
         if close:
             bone, up, distance = close
             centre, lift = delta[bone] @ (rig.head[bone] + Vector((0, 0, up))), 0.05
         else:
             # aim at the middle of the joints so floor exercises stay in frame
             points = [delta[b] @ rig.head[b] for b in rig.order]
-            centre, distance, lift = sum(points, Vector()) / len(points), 6.2 if rods else 4.6, 0.7
+            centre, distance, lift = sum(points, Vector()) / len(points), 6.2 if stands else 4.6, 0.7
         a = math.radians(yaw)
         cam.location = centre + Vector((math.sin(a) * distance, -math.cos(a) * distance, lift))
         cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
@@ -5861,7 +6331,8 @@ def build(recipe, args):
     path = os.path.join(args.out, f"figure-{fig['id']}.glb")
     export_glb(path, [arm_obj, body])
     exported = os.path.getsize(path)
-    channels = slim_glb(path, {name: APPARATUS[name](rig) for name in exercises if name in APPARATUS})
+    channels = slim_glb(path, {name: APPARATUS[name](rig) for name in exercises if name in APPARATUS},
+                        {name: HELD[name](rig) for name in exercises if name in HELD})
     tris = triangles(body)
     print(f"wrote {path}: {os.path.getsize(path) / 1024:.0f} KB (exporter gave {exported / 1024:.0f} KB), "
           f"{len(body.data.vertices)} vertices, {tris} triangles, channels per clip {channels}")

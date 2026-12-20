@@ -36,6 +36,8 @@ FILM_AIR = 1.02
 # measure() of viewer.js: this many moments of a clip, and this much around the joints.
 SWEEP_SAMPLES = 12
 SWEEP_MARGIN = 0.14
+# ...and without the joints of the fingers: a hand is measured by its wrist.
+FINGER_JOINTS = ("fingers_", "fingertips_", "thumb_")
 
 # The clips the examples are taken from: standing, lying, one done on each side, a quick one,
 # a slow one, and one whose hips travel.
@@ -205,8 +207,11 @@ class Figure:
         duration = self.duration(clip)
         low = [math.inf] * 3
         high = [-math.inf] * 3
+        measured = [place for place, joint in enumerate(self.joints)
+                    if not self.nodes[joint].get("name", "").startswith(FINGER_JOINTS)]
         for i in range(SWEEP_SAMPLES):
-            for point in self.joint_positions(clip, duration * i / SWEEP_SAMPLES):
+            points = self.joint_positions(clip, duration * i / SWEEP_SAMPLES)
+            for point in (points[place] for place in measured):
                 for axis in range(3):
                     low[axis] = min(low[axis], point[axis])
                     high[axis] = max(high[axis], point[axis])

@@ -153,13 +153,18 @@
                                TextColor="{DynamicResource Theme_Ocean_Dust}" />
                         <Label Text="{Binding RestText}" FontSize="12" LineBreakMode="WordWrap" Margin="0,0,0,4"
                                TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <!-- With weights the numbers are one for everyone: how heavy to take them is said here. -->
+                        <Label Text="{localization:Translate Key=WorkoutSetWeightHint}" FontSize="12" LineBreakMode="WordWrap"
+                               Margin="0,0,0,4" IsVisible="{Binding IsWeightHinted}"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <!-- The level of the bar (the owner, 2026-12-20): the person's own for this kind of
                      workouts, chosen here and kept. The line under it says what it does and what it
-                     leaves alone. -->
-                <Border Style="{StaticResource Card}">
+                     leaves alone. A workout whose numbers are the same at every level (one with
+                     weights: the weight is the level) shows no such card. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLevelOffered}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="{localization:Translate Key=WorkoutSetLevelTitle}" Style="{StaticResource SectionHeader}"
                                SemanticProperties.HeadingLevel="Level2" />

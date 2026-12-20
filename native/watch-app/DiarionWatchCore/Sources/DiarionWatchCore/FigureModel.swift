@@ -281,15 +281,18 @@ public struct FigureModel: @unchecked Sendable {
 
     /// The space a movement sweeps through, from the joints, with room for the limbs around them
     /// and down to the floor: what the camera frames, so that it shows the whole movement from
-    /// one place and does not chase the figure. `measure()` of the phone's page, number for number.
+    /// one place and does not chase the figure. `measure()` of the phone's page, number for number:
+    /// the joints of the fingers are left out there too, so a hand is measured by its wrist.
     public func swept(by clip: FigureClip) -> FigureBox {
         var low = SIMD3<Float>(repeating: .infinity)
         var high = SIMD3<Float>(repeating: -.infinity)
+        let measured = joints.indices.filter { FigureBox.measures(nodes[joints[$0]].name) }
         for sample in 0..<FigureBox.sweepSamples {
             let moment = clip.duration * Float(sample) / Float(FigureBox.sweepSamples)
-            for place in jointPlaces(clip.pose(at: moment, over: rest)) {
-                low = pointwiseMin(low, place)
-                high = pointwiseMax(high, place)
+            let places = jointPlaces(clip.pose(at: moment, over: rest))
+            for index in measured {
+                low = pointwiseMin(low, places[index])
+                high = pointwiseMax(high, places[index])
             }
         }
         low -= SIMD3<Float>(repeating: FigureBox.sweepMargin)
@@ -714,6 +717,13 @@ public struct FigureBox: Equatable, Sendable {
     public static let sweepSamples = 12
     /// Limbs have thickness, and the head is wider than its joint: this much around the joints, in metres.
     public static let sweepMargin: Float = 0.14
+
+    /// Whether a joint of this name takes part in measuring the space of a movement. Those of
+    /// the fingers do not: the frame of a movement stayed where it was when the fingers got
+    /// joints of their own.
+    public static func measures(_ joint: String) -> Bool {
+        !(joint.hasPrefix("fingers_") || joint.hasPrefix("fingertips_") || joint.hasPrefix("thumb_"))
+    }
 
     public let min: SIMD3<Float>
     public let max: SIMD3<Float>

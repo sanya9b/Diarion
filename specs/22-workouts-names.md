@@ -732,3 +732,64 @@ confirm or replace.
 - **ukrainian:** Підйом колін у висі
 - **alternatives:** «Підйоми колін у висі» (the plural, as in the app's «Підйоми ніг лежачи»); «Підтягування колін у висі»; «Підйом ніг у висі» (that names the harder form with straight legs).
 - **confidence:** not researched.
+
+## Added 2026-12-20: the nine exercises with dumbbells of the kind «Гантелі та штанга»
+
+Numbers 95 to 103. Nothing was searched for these nine either: the names are the ones in common
+use, written down without a source checked. English names are ours. All nine are for the owner
+to confirm or replace. The plural «гантелей» is the form the dictionaries give; the singular in
+the instrumental case («з гантеллю») is said by the recorded voice as «з гантелею» more often
+than not, which is why only one name keeps it.
+
+### goblet-squat
+- **english:** Goblet squats.
+- **ukrainian:** Кубкові присідання з гантеллю
+- **alternatives:** «Гоблет-присідання»; «Присідання з гантеллю біля грудей» (says what is done, without the term).
+- **confidence:** not researched. «Кубкові» is the translation in use for "goblet"; a person who does not know the term has the picture. The listening model hears the recorded line as «з гантелю»: the double consonant is short. Nobody has checked it by ear.
+
+### dumbbell-row
+- **english:** Bent-over dumbbell rows.
+- **ukrainian:** Тяга гантелей у нахилі
+- **alternatives:** «Тяга гантелей до пояса в нахилі».
+- **confidence:** not researched. The usual words.
+
+### dumbbell-floor-press
+- **english:** Dumbbell floor press.
+- **ukrainian:** Жим гантелей лежачи на підлозі
+- **alternatives:** «Жим гантелей із підлоги».
+- **confidence:** not researched. The app has no bench (the owner took chairs and walls out), so the press is the one from the floor, and the name says so.
+
+### dumbbell-shoulder-press
+- **english:** Standing dumbbell press.
+- **ukrainian:** Жим гантелей стоячи
+- **alternatives:** «Жим гантелей над головою»; «Армійський жим із гантелями».
+- **confidence:** not researched.
+
+### dumbbell-deadlift
+- **english:** Romanian deadlifts with dumbbells.
+- **ukrainian:** Румунська тяга з гантелями
+- **alternatives:** «Станова тяга на прямих ногах із гантелями» (the name gyms also use; the movement drawn keeps the knees soft and bends from the hips, which is the Romanian one).
+- **confidence:** not researched. A name with a country in it is the term of the movement, not a source: the rule about sources is about programmes and organisations.
+
+### dumbbell-curl
+- **english:** Dumbbell curls.
+- **ukrainian:** Згинання рук із гантелями
+- **alternatives:** «Підйом гантелей на біцепс».
+- **confidence:** not researched. The usual words.
+
+### dumbbell-triceps-extension
+- **english:** Lying triceps extensions.
+- **ukrainian:** Французький жим із гантелями лежачи
+- **alternatives:** «Розгинання рук із гантелями лежачи» (says what is done, without the term).
+- **confidence:** not researched. The movement is the lying one with a dumbbell in each hand: the form with one dumbbell behind the head, standing, was left out, the figure's hands went through the head there. The listening model hears «жим із» as «жими з»: the same sounds.
+
+### dumbbell-lunge
+- **english:** Reverse lunges with dumbbells.
+- **ukrainian:** Випади назад із гантелями
+- **confidence:** not researched. The app's «Випади назад» with what is in the hands.
+
+### dumbbell-russian-twist
+- **english:** Russian twists with a dumbbell.
+- **ukrainian:** Повороти тулуба сидячи з вагою
+- **alternatives:** «Повороти тулуба сидячи з гантеллю» (what was written first: the recorded voice said «з гантелею» in five recordings out of five, so the word was changed); «Російські скручування з гантеллю».
+- **confidence:** not researched. The app's «Повороти тулуба сидячи» with a weight. The English name says "a dumbbell", the Ukrainian one "a weight".

@@ -207,6 +207,78 @@
       "voice": "Sulafat",
       "words": "Downward-facing dog"
     },
+    "exercise-dumbbell-curl": {
+      "fingerprint": "af7883f587c177d1",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Dumbbell curls",
+      "seconds": 1.34,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Dumbbell curls"
+    },
+    "exercise-dumbbell-deadlift": {
+      "fingerprint": "0aa5ab29ea3c4ef0",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Romanian deadlifts with dumbbells",
+      "seconds": 2.23,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Romanian deadlifts with dumbbells"
+    },
+    "exercise-dumbbell-floor-press": {
+      "fingerprint": "bc2c5d1ba5d05632",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Dumbbell floor press",
+      "seconds": 1.63,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Dumbbell floor press"
+    },
+    "exercise-dumbbell-lunge": {
+      "fingerprint": "cf91aac909f1dc9d",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Reverse lunges with dumbbells",
+      "seconds": 2.1,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Reverse lunges with dumbbells"
+    },
+    "exercise-dumbbell-row": {
+      "fingerprint": "8fa4ab98924092d4",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Bent-over dumbbell rows",
+      "seconds": 1.95,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Bent-over dumbbell rows"
+    },
+    "exercise-dumbbell-russian-twist": {
+      "fingerprint": "f3fc9705ca6812cd",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Russian twists with a dumbbell",
+      "seconds": 1.86,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Russian twists with a dumbbell"
+    },
+    "exercise-dumbbell-shoulder-press": {
+      "fingerprint": "7e001ad4a9b9a5c2",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Standing dumbbell press",
+      "seconds": 1.65,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Standing dumbbell press"
+    },
+    "exercise-dumbbell-triceps-extension": {
+      "fingerprint": "9f3763a3c6c018b9",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Lying triceps extensions",
+      "seconds": 1.98,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Lying triceps extensions"
+    },
     "exercise-fire-hydrant": {
       "fingerprint": "e0c442e83652cb07",
       "model": "gemini-3.8-flash-tts",
@@ -260,6 +332,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Glute bridge"
+    },
+    "exercise-goblet-squat": {
+      "fingerprint": "c13061837ff1825f",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Goblet squats",
+      "seconds": 1.21,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Goblet squats"
     },
     "exercise-half-squat": {
       "fingerprint": "adeb66f8044305ca",
@@ -1136,6 +1217,78 @@
       "voice": "Sulafat",
       "words": "Собака мордою вниз"
     },
+    "exercise-dumbbell-curl": {
+      "fingerprint": "08a3c45e04992ef3",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Згина́ння рук із ганте́лями",
+      "seconds": 2.15,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Згинання рук із гантелями"
+    },
+    "exercise-dumbbell-deadlift": {
+      "fingerprint": "0806bf92e3a55f07",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Руму́нська тя́га з ганте́лями",
+      "seconds": 1.93,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Румунська тяга з гантелями"
+    },
+    "exercise-dumbbell-floor-press": {
+      "fingerprint": "ec1f8824a8ef4d69",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Жим ганте́лей ле́жачи на підло́зі",
+      "seconds": 2.19,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Жим гантелей лежачи на підлозі"
+    },
+    "exercise-dumbbell-lunge": {
+      "fingerprint": "b2b3e1033b39979b",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Ви́пади наза́д із ганте́лями",
+      "seconds": 1.79,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Випади назад із гантелями"
+    },
+    "exercise-dumbbell-row": {
+      "fingerprint": "7d2d0adeb26248be",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Тя́га ганте́лей у на́хилі",
+      "seconds": 1.99,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Тяга гантелей у нахилі"
+    },
+    "exercise-dumbbell-russian-twist": {
+      "fingerprint": "cd9abeea785e7812",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Поворо́ти ту́луба си́дячи з ваго́ю",
+      "seconds": 2.41,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Повороти тулуба сидячи з вагою"
+    },
+    "exercise-dumbbell-shoulder-press": {
+      "fingerprint": "6dee400c18964283",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Жим ганте́лей сто́ячи",
+      "seconds": 1.75,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Жим гантелей стоячи"
+    },
+    "exercise-dumbbell-triceps-extension": {
+      "fingerprint": "e798ad8ff2b5a860",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Францу́зький жим із ганте́лями ле́жачи",
+      "seconds": 2.35,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Французький жим із гантелями лежачи"
+    },
     "exercise-fire-hydrant": {
       "fingerprint": "31bdd625a15bf2e0",
       "model": "gemini-3.8-flash-tts",
@@ -1189,6 +1342,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Сідничний місток"
+    },
+    "exercise-goblet-squat": {
+      "fingerprint": "6c5e72becd2839a1",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Ку́бкові присіда́ння з ганте́ллю",
+      "seconds": 1.9,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Кубкові присідання з гантеллю"
     },
     "exercise-half-squat": {
       "fingerprint": "ced18db6a157901d",

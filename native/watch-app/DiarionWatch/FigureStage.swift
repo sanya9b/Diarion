@@ -16,7 +16,7 @@ import DiarionWatchCore
 /// (`Resources/Raw/figure/figure-b.glb`, copied into the watch app by the build), its skeleton
 /// moved by the movement of the exercise, and where the skeleton stands worked out anew for
 /// every frame the screen draws. The model is small: about fourteen thousand triangles on
-/// twenty-one joints, no textures.
+/// twenty-seven joints (three of them in each hand, for the fingers), no textures.
 ///
 /// One stage serves the whole app. The dial says which exercise it wants (`show`); from then on
 /// SceneKit asks before each frame where the movement has come to (`renderer(_:updateAtTime:)`,

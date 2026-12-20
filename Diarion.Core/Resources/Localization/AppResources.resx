@@ -4297,6 +4297,15 @@
   <data name="WorkoutCatalogWorkoutBarPushCore" xml:space="preserve">
     <value>Dips: push and core</value>
   </data>
+  <data name="WorkoutCatalogWorkoutDumbbellFullBody" xml:space="preserve">
+    <value>Dumbbells: full body</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDumbbellUpper" xml:space="preserve">
+    <value>Dumbbells: upper body</value>
+  </data>
+  <data name="WorkoutCatalogWorkoutDumbbellLowerCore" xml:space="preserve">
+    <value>Dumbbells: lower body and core</value>
+  </data>
   <data name="WorkoutAboutBarBasics" xml:space="preserve">
     <value>A pull, a push, the abs and the grip: a little of each</value>
   </data>
@@ -4305,6 +4314,18 @@
   </data>
   <data name="WorkoutAboutBarPushCore" xml:space="preserve">
     <value>Dips and push-ups, then the abs and a plank</value>
+  </data>
+  <data name="WorkoutAboutDumbbellFullBody" xml:space="preserve">
+    <value>Legs, back, chest and shoulders: an exercise for each</value>
+  </data>
+  <data name="WorkoutAboutDumbbellUpper" xml:space="preserve">
+    <value>Chest, back, shoulders and arms</value>
+  </data>
+  <data name="WorkoutAboutDumbbellLowerCore" xml:space="preserve">
+    <value>Legs and glutes, then the abs and a plank</value>
+  </data>
+  <data name="WorkoutSetWeightHint" xml:space="preserve">
+    <value>Take a weight that makes the last repetitions of a set hard while the movement stays clean</value>
   </data>
   <data name="WorkoutSetStage" xml:space="preserve">
     <value>Exercise {0} of {1} · set {2} of {3}</value>
@@ -4344,6 +4365,33 @@
   </data>
   <data name="WorkoutCatalogExerciseHangingKneeRaise" xml:space="preserve">
     <value>Hanging knee raises</value>
+  </data>
+  <data name="WorkoutCatalogExerciseGobletSquat" xml:space="preserve">
+    <value>Goblet squats</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellRow" xml:space="preserve">
+    <value>Bent-over dumbbell rows</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellFloorPress" xml:space="preserve">
+    <value>Dumbbell floor press</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellShoulderPress" xml:space="preserve">
+    <value>Standing dumbbell press</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellDeadlift" xml:space="preserve">
+    <value>Romanian deadlifts with dumbbells</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellCurl" xml:space="preserve">
+    <value>Dumbbell curls</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellTricepsExtension" xml:space="preserve">
+    <value>Lying triceps extensions</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellLunge" xml:space="preserve">
+    <value>Reverse lunges with dumbbells</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDumbbellRussianTwist" xml:space="preserve">
+    <value>Russian twists with a dumbbell</value>
   </data>
   <data name="WorkoutProgressionPullUps" xml:space="preserve">
     <value>Pull-ups</value>
