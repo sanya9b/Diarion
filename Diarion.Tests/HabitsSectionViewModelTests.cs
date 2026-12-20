@@ -86,4 +86,89 @@ public class HabitsSectionViewModelTests
                 d => d.ContainsKey("HabitId") && (string)d["HabitId"] == habitId.ToString())),
             Times.Once);
     }
+
+    // --- The amount of a counted habit typed by hand (spec 24, step C) ---
+
+    private static HabitItemViewModel CountedRow(double? amount = null) => new(new HabitItem
+    {
+        HabitId = Guid.NewGuid(),
+        Name = "Water",
+        Amount = amount,
+        Measure = new HabitMeasure { Unit = "ml", DailyGoal = 2000, Step = 250 },
+    });
+
+    private void TheUserTypes(string? typed) =>
+        _dialogServiceMock
+            .Setup(d => d.ShowNumberPromptAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(typed);
+
+    [Fact]
+    public async Task EnterHabitAmount_AsksWithThePresentAmountInTheField_AndPutsWhatWasTyped()
+    {
+        var row = CountedRow(amount: 750);
+        TheUserTypes("1250");
+
+        await _viewModel.EnterHabitAmountCommand.ExecuteAsync(row);
+
+        _dialogServiceMock.Verify(d => d.ShowNumberPromptAsync(
+            "Water", It.Is<string>(message => message.Contains("2000 ml")), It.IsAny<string>(), It.IsAny<string>(), "750", It.IsAny<int>()), Times.Once);
+        row.Amount.Should().Be(1250);
+        row.IsCompleted.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task EnterHabitAmount_ReachingTheGoal_TicksTheDay()
+    {
+        var row = CountedRow();
+        TheUserTypes("2000");
+
+        await _viewModel.EnterHabitAmountCommand.ExecuteAsync(row);
+
+        row.IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task EnterHabitAmount_BackedOut_ChangesNothing()
+    {
+        var row = CountedRow(amount: 750);
+        TheUserTypes(null);
+
+        await _viewModel.EnterHabitAmountCommand.ExecuteAsync(row);
+
+        row.Amount.Should().Be(750);
+    }
+
+    [Fact]
+    public async Task EnterHabitAmount_AnEmptyFieldAccepted_IsNothingCounted()
+    {
+        var row = CountedRow(amount: 750);
+        TheUserTypes("");
+
+        await _viewModel.EnterHabitAmountCommand.ExecuteAsync(row);
+
+        row.Amount.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task EnterHabitAmount_NotANumber_SaysSo_AndChangesNothing()
+    {
+        var row = CountedRow(amount: 750);
+        TheUserTypes("a lot");
+
+        await _viewModel.EnterHabitAmountCommand.ExecuteAsync(row);
+
+        row.Amount.Should().Be(750);
+        _dialogServiceMock.Verify(d => d.ShowAlertAsync("Water", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EnterHabitAmount_OnAYesNoHabit_AsksNothing()
+    {
+        var row = new HabitItemViewModel(new HabitItem { HabitId = Guid.NewGuid(), Name = "Reading" });
+
+        await _viewModel.EnterHabitAmountCommand.ExecuteAsync(row);
+
+        _dialogServiceMock.Verify(d => d.ShowNumberPromptAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+    }
 }

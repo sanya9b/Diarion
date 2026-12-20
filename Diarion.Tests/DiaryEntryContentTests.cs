@@ -78,4 +78,34 @@ public class DiaryEntryContentTests
     {
         entry.HasContent().Should().BeTrue();
     }
+
+    [Fact]
+    public void HasContent_AnAmountOfACountedHabitShortOfItsGoal_IsTrue()
+    {
+        // 750 of 2000 ml is something the person recorded that day, although the day is not ticked (spec 24, step C).
+        var entry = new DiaryEntry
+        {
+            HabitsList = new List<HabitItem>
+            {
+                new() { Name = "Water", Amount = 750, Measure = new HabitMeasure { Unit = "ml", DailyGoal = 2000, Step = 250 } }
+            }
+        };
+
+        entry.HasContent().Should().BeTrue();
+    }
+
+    [Fact]
+    public void HasContent_ACountedHabitWithNothingCounted_IsFalse()
+    {
+        // The measure is given to every day that is opened, like the habit rows themselves.
+        var entry = new DiaryEntry
+        {
+            HabitsList = new List<HabitItem>
+            {
+                new() { Name = "Water", Measure = new HabitMeasure { Unit = "ml", DailyGoal = 2000, Step = 250 } }
+            }
+        };
+
+        entry.HasContent().Should().BeFalse();
+    }
 }

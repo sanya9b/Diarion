@@ -109,4 +109,119 @@ public class HabitEditorViewModelTests
         vm.HasValidationMessage.Should().BeTrue();
         _habitService.Verify(s => s.AddHabitDefinitionAsync(It.IsAny<HabitDefinition>()), Times.Never);
     }
+
+    // --- Counted habits (spec 24, step C) ---
+
+    [Fact]
+    public async Task Save_NewHabit_IsYesNo_UnlessItsOwnerSaysCounted()
+    {
+        var vm = CreateVm();
+        vm.Name = "Reading";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.IsCounted.Should().BeFalse();
+        _habitService.Verify(s => s.AddHabitDefinitionAsync(It.Is<HabitDefinition>(h => h.Measure == null)), Times.Once);
+    }
+
+    [Fact]
+    public async Task Save_CountedHabit_AddsWithUnitGoalAndStep()
+    {
+        var vm = CreateVm();
+        vm.Name = "Water";
+        vm.SetCountedCommand.Execute(null);
+        vm.Unit = " ml ";
+        vm.DailyGoalText = "2000";
+        vm.StepText = "250";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _habitService.Verify(s => s.AddHabitDefinitionAsync(It.Is<HabitDefinition>(h =>
+            h.Measure != null &&
+            h.Measure.Unit == "ml" &&
+            h.Measure.DailyGoal == 2000 &&
+            h.Measure.Step == 250)), Times.Once);
+        _navigation.Verify(n => n.NavigateBackAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Save_CountedHabit_ReadsACommaAsADecimal_AndNeedsNoUnit()
+    {
+        var vm = CreateVm();
+        vm.Name = "Water";
+        vm.SetCountedCommand.Execute(null);
+        vm.DailyGoalText = "1,5";
+        vm.StepText = "0,25";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _habitService.Verify(s => s.AddHabitDefinitionAsync(It.Is<HabitDefinition>(h =>
+            h.Measure != null && h.Measure.DailyGoal == 1.5 && h.Measure.Step == 0.25 && h.Measure.Unit == "")), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("", "250")]
+    [InlineData("0", "250")]
+    [InlineData("many", "250")]
+    [InlineData("2000", "")]
+    [InlineData("2000", "0")]
+    public async Task Save_CountedHabit_WithoutAGoalOrAStep_ShowsValidation_AndDoesNotSave(string goal, string step)
+    {
+        var vm = CreateVm();
+        vm.Name = "Water";
+        vm.SetCountedCommand.Execute(null);
+        vm.DailyGoalText = goal;
+        vm.StepText = step;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.HasValidationMessage.Should().BeTrue();
+        _habitService.Verify(s => s.AddHabitDefinitionAsync(It.IsAny<HabitDefinition>()), Times.Never);
+        _navigation.Verify(n => n.NavigateBackAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task Load_CountedHabit_ShowsItsFields_AndSavingItBackAsYesNoClearsTheMeasure()
+    {
+        var id = Guid.NewGuid();
+        var stored = new HabitDefinition
+        {
+            Id = id,
+            Name = "Water",
+            Measure = new HabitMeasure { Unit = "ml", DailyGoal = 2000, Step = 250 },
+        };
+        _habitService.Setup(s => s.GetHabitDefinitionByIdAsync(id)).ReturnsAsync(stored);
+
+        var vm = CreateVm();
+        vm.HabitId = id.ToString();
+        await Task.Yield();
+
+        vm.IsCounted.Should().BeTrue();
+        vm.IsYesNo.Should().BeFalse();
+        vm.Unit.Should().Be("ml");
+        vm.DailyGoalText.Should().Be("2000");
+        vm.StepText.Should().Be("250");
+
+        vm.SetYesNoCommand.Execute(null);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _habitService.Verify(s => s.UpdateHabitDefinitionAsync(It.Is<HabitDefinition>(h => h.Id == id && h.Measure == null)), Times.Once);
+    }
+
+    [Fact]
+    public async Task Load_YesNoHabit_KeepsTheCountOff_AndSavingKeepsItYesNo()
+    {
+        var id = Guid.NewGuid();
+        _habitService.Setup(s => s.GetHabitDefinitionByIdAsync(id)).ReturnsAsync(new HabitDefinition { Id = id, Name = "Reading" });
+
+        var vm = CreateVm();
+        vm.HabitId = id.ToString();
+        await Task.Yield();
+
+        vm.IsCounted.Should().BeFalse();
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _habitService.Verify(s => s.UpdateHabitDefinitionAsync(It.Is<HabitDefinition>(h => h.Measure == null)), Times.Once);
+    }
 }

@@ -93,6 +93,42 @@ public partial class HabitsSectionViewModel : ObservableObject
         });
     }
 
+    /// <summary>The field of the amount takes this many characters: room for any day's number.</summary>
+    private const int AmountFieldLength = 9;
+
+    /// <summary>
+    /// The amount of a counted habit typed by hand (spec 24, step C): the way to put a number the +
+    /// button does not make, and the only way to take one back. The row itself saves, as a tick does.
+    /// </summary>
+    [RelayCommand]
+    public async Task EnterHabitAmountAsync(HabitItemViewModel item)
+    {
+        if (item is not { IsMeasured: true }) return;
+
+        var typed = await _dialogService.ShowNumberPromptAsync(
+            item.Name,
+            string.Format(Diarion.Resources.Localization.AppResources.HabitAmountPromptFormat, item.GoalText),
+            Diarion.Resources.Localization.AppResources.OkButtonLabel,
+            Diarion.Resources.Localization.AppResources.CancelButtonLabel,
+            item.AmountText,
+            AmountFieldLength);
+
+        // Backed out. An empty field accepted means "nothing counted", like a typed zero.
+        if (typed is null) return;
+
+        var amount = 0d;
+        if (!string.IsNullOrWhiteSpace(typed) && !HabitCounting.TryParse(typed, out amount))
+        {
+            await _dialogService.ShowAlertAsync(
+                item.Name,
+                Diarion.Resources.Localization.AppResources.HabitAmountInvalid,
+                Diarion.Resources.Localization.AppResources.OkButtonLabel);
+            return;
+        }
+
+        item.SetAmount(amount);
+    }
+
     [RelayCommand]
     public async Task DeleteHabitAsync(HabitItemViewModel item)
     {

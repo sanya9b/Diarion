@@ -113,11 +113,13 @@ public class MainViewModelTests
             _navigationServiceMock.Object);
     }
 
-    private MainViewModel CreateViewModel(Diarion.Services.Review.IReviewPromptService? reviewPrompt = null)
+    private MainViewModel CreateViewModel(
+        Diarion.Services.Review.IReviewPromptService? reviewPrompt = null,
+        IDiaryHabitSyncService? habitSync = null)
     {
         return new MainViewModel(
             _diaryServiceMock.Object,
-            new Mock<IDiaryHabitSyncService>().Object,
+            habitSync ?? new Mock<IDiaryHabitSyncService>().Object,
             _navigationServiceMock.Object,
             _dialogServiceMock.Object,
             _profileServiceMock.Object,
@@ -811,5 +813,94 @@ public class MainViewModelTests
 
         _diaryServiceMock.Verify(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()), Times.Never);
         viewModel.CurrentEntry.Should().BeSameAs(held);
+    }
+
+    // --- Counted habits (spec 24, step C) ---
+
+    private void TheDayHasACountedHabit(double? amount = null) =>
+        _diaryServiceMock
+            .Setup(s => s.GetEntryForDateAsync(It.IsAny<DateTime>()))
+            .ReturnsAsync(new DiaryEntry
+            {
+                HabitsList =
+                {
+                    new HabitItem
+                    {
+                        HabitId = Guid.NewGuid(),
+                        Name = "Water",
+                        Amount = amount,
+                        Measure = new HabitMeasure { Unit = "ml", DailyGoal = 2000, Step = 250 },
+                    },
+                },
+            });
+
+    [Fact]
+    public async Task ThePlusButtonOfACountedHabit_SavesTheDayWithItsAmount()
+    {
+        TheDayHasACountedHabit(amount: 1750);
+        var viewModel = CreateViewModel();
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        viewModel.CurrentEntry!.Habits.Single().AddStepCommand.Execute(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        _diaryServiceMock.Verify(
+            s => s.SaveEntryAsync(It.Is<DiaryEntry>(e =>
+                e.HabitsList.Single().Amount == 2000 && e.HabitsList.Single().IsCompleted)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task OpeningADayWithACountedHabit_SavesNothing()
+    {
+        TheDayHasACountedHabit(amount: 750);
+        var viewModel = CreateViewModel();
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+        await viewModel.FlushAutoSaveAsync();
+
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ADayJudgedAgainAgainstAnEditedGoal_IsStoredWhenItIsOpened()
+    {
+        // The sync says the tick of the day came out different: statistics and widgets read the stored one.
+        TheDayHasACountedHabit(amount: 1600);
+        var sync = new Mock<IDiaryHabitSyncService>();
+        sync.Setup(s => s.SyncHabitsForEntryAsync(It.IsAny<DiaryEntry>())).ReturnsAsync(true);
+        var viewModel = CreateViewModel(habitSync: sync.Object);
+
+        await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+        _diaryServiceMock.Verify(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ADayJudgedAgain_InADiaryThatTakesNoChanges_OpensQuietly()
+    {
+        TheDayHasACountedHabit(amount: 1600);
+        _diaryServiceMock
+            .Setup(s => s.SaveEntryAsync(It.IsAny<DiaryEntry>()))
+            .ThrowsAsync(new Diarion.Services.Store.ReadOnlyAccessException());
+        var sync = new Mock<IDiaryHabitSyncService>();
+        sync.Setup(s => s.SyncHabitsForEntryAsync(It.IsAny<DiaryEntry>())).ReturnsAsync(true);
+        var paywalls = 0;
+        var listener = new object();
+        CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default
+            .Register<Diarion.Messages.PaywallRequestedMessage>(listener, (_, _) => paywalls++);
+        try
+        {
+            var viewModel = CreateViewModel(habitSync: sync.Object);
+
+            await viewModel.LoadEntriesCommand.ExecuteAsync(null);
+
+            viewModel.CurrentEntry.Should().NotBeNull();
+            paywalls.Should().Be(0, "nobody asked for a write: opening a day must not raise the paywall");
+        }
+        finally
+        {
+            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.UnregisterAll(listener);
+        }
     }
 }

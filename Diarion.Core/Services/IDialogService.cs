@@ -9,8 +9,10 @@ public interface IDialogService
     Task<string> ShowPromptAsync(string title, string message, string accept = "OK", string cancel = "Cancel");
 
     /// <summary>
-    /// Asks for a whole number, with the number keyboard and the field filled with
-    /// <paramref name="initialValue"/>. Returns what was typed, or null when the person backed out.
+    /// Asks for a number: the numeric keyboard, and <paramref name="initialValue"/> already in the
+    /// field so that a correction is a correction and not a retyping; the field takes no more than
+    /// <paramref name="maxLength"/> characters. Returns what was typed, as text (the caller knows
+    /// what a number is for it), or null when the user backed out — an empty field accepted is not that.
     /// </summary>
     Task<string?> ShowNumberPromptAsync(
         string title, string message, string accept, string cancel, string initialValue, int maxLength);

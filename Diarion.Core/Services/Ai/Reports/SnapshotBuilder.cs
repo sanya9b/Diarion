@@ -103,6 +103,15 @@ public sealed class SnapshotBuilder : ISnapshotBuilder
             energyCorrelations.AddRange(foundEnergy.Select(ToSnapshot));
         }
 
+        // With the cycle switched off for this sending, what was counted from it stays home as well
+        // (spec 24, D26): a coefficient named after her period tells a third party that she keeps
+        // the calendar and how her mood goes with it, which is what the switch said not to send.
+        if (!options.IncludeCycle)
+        {
+            correlations.RemoveAll(c => CorrelationService.Factors.IsCycle(c.Factor));
+            energyCorrelations.RemoveAll(c => CorrelationService.Factors.IsCycle(c.Factor));
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         var habits = await _habits.GetHabitCompletionsAsync(range.Start, range.End);
 

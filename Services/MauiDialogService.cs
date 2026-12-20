@@ -44,6 +44,7 @@ public class MauiDialogService : IDialogService
         var page = GetActivePage();
         if (page is null) return null;
 
+        // The system prompt gives null for the cancel button and the typed text, empty included, for accept.
         return await page.DisplayPromptAsync(
             title, message, accept, cancel,
             placeholder: null, maxLength: maxLength, keyboard: Keyboard.Numeric, initialValue: initialValue);
