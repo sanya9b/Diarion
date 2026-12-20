@@ -952,6 +952,21 @@
   <data name="CycleLateFormat" xml:space="preserve">
     <value>Expected {0} days ago</value>
   </data>
+  <data name="CycleOutlookInDaysFormat" xml:space="preserve">
+    <value>Period in ~{0} days</value>
+  </data>
+  <data name="CycleOutlookTomorrow" xml:space="preserve">
+    <value>Period expected tomorrow</value>
+  </data>
+  <data name="CycleOutlookToday" xml:space="preserve">
+    <value>Period expected today</value>
+  </data>
+  <data name="CycleOutlookYesterday" xml:space="preserve">
+    <value>Period was expected yesterday</value>
+  </data>
+  <data name="CycleOutlookLateFormat" xml:space="preserve">
+    <value>Period was expected {0} days ago</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

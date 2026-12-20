@@ -33,7 +33,19 @@
                     </Border>
                 </Border>
             </Grid>
-            
+
+            <!-- The next period in words (spec 24, A1). Only on today's screen, and only from a week
+                 before the expected day until a period is recorded: the rest of the month the line is
+                 not there and the block is as it was. A tap is the drop's tap, the same recording panel,
+                 because "expected today" is the moment to record it. -->
+            <Label Text="{Binding CycleOutlook}" IsVisible="{Binding HasCycleOutlook}"
+                   FontSize="12" FontAttributes="Bold" LineBreakMode="WordWrap"
+                   TextColor="{DynamicResource Theme_Berry}">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCycleChipTapped" />
+                </Label.GestureRecognizers>
+            </Label>
+
             <!-- Read-only: the number is counted from the recorded periods, not typed here. The row is
                  gone entirely when there is nothing to count, so a blank never reads as "day zero".
                  Where the intimate-life row is shown the day sits under its label instead, read

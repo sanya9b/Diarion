@@ -940,6 +940,21 @@
   <data name="CycleLateFormat" xml:space="preserve">
     <value>Очікувались {0} дн. тому</value>
   </data>
+  <data name="CycleOutlookInDaysFormat" xml:space="preserve">
+    <value>Місячні через ~{0} дн.</value>
+  </data>
+  <data name="CycleOutlookTomorrow" xml:space="preserve">
+    <value>Місячні очікуються завтра</value>
+  </data>
+  <data name="CycleOutlookToday" xml:space="preserve">
+    <value>Місячні очікуються сьогодні</value>
+  </data>
+  <data name="CycleOutlookYesterday" xml:space="preserve">
+    <value>Місячні очікувались учора</value>
+  </data>
+  <data name="CycleOutlookLateFormat" xml:space="preserve">
+    <value>Місячні очікувались {0} дн. тому</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>
