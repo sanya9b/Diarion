@@ -136,6 +136,37 @@ public class CycleRecordViewModelTests
         vm.Days.Should().Be(2);
     }
 
+    /// <summary>
+    /// The last-day field is a date picker whose minimum is the first day; like the real one, the stand-in
+    /// here moves a date that is before its minimum up to it, and keeps what it then shows.
+    /// </summary>
+    [Theory]
+    [InlineData(-25)]
+    [InlineData(-3)]
+    public async Task MovingTheFirstDay_LeavesTheLastDayFieldShowingTheLastDay(int firstDayFromToday)
+    {
+        var vm = CreateVm();
+        await vm.OpenCommand.ExecuteAsync(null);
+        vm.Start = DateTime.Today.AddDays(-10);
+        var minimum = vm.Start;
+        var shown = vm.End;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.Start))
+            {
+                minimum = vm.Start;
+                if (shown < minimum) shown = minimum;
+            }
+
+            if (e.PropertyName == nameof(vm.End)) shown = vm.End < minimum ? minimum : vm.End;
+        };
+
+        vm.Start = DateTime.Today.AddDays(firstDayFromToday);
+
+        shown.Should().Be(vm.End, "the field must show the day that will be saved");
+        vm.Days.Should().BeInRange(1, 5);
+    }
+
     [Fact]
     public async Task AFirstDayAfterTheChosenLastDay_PullsTheLastDayForward()
     {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -34,6 +35,8 @@ public partial class CycleRecordViewModel : ObservableObject
     // The last day follows the first until the user moves it; after that it is theirs.
     private bool _endChosen;
     private bool _settingEnd;
+
+    private static readonly PropertyChangedEventArgs EndChangedArgs = new(nameof(End));
 
     public CycleRecordViewModel(ICycleLogService cycleLogService, IProfileService profileService)
     {
@@ -98,6 +101,19 @@ public partial class CycleRecordViewModel : ObservableObject
     partial void OnEndChanged(DateTime value)
     {
         if (!_settingEnd) _endChosen = true;
+    }
+
+    /// <summary>
+    /// The last day is said once more after the first. On screen it is a picker whose minimum is the first
+    /// day, and a picker keeps its date inside its range by moving it. The last day is set while the first
+    /// is changing, so the view heard it before the new first day: with the first day moved back, the
+    /// picker still held the old minimum, showed that instead and went on showing it over a range that was
+    /// right underneath ("25 Nov – 20 Dec, 5 days", saved as 25–29 Nov).
+    /// </summary>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(Start)) base.OnPropertyChanged(EndChangedArgs);
     }
 
     /// <summary>
