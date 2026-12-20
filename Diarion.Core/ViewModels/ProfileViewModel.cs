@@ -29,6 +29,7 @@ public partial class ProfileViewModel : BaseViewModel
     private readonly Diarion.Diagnostics.ICrashReporter _crashReporter;
     private readonly IShareService _shareService;
     private readonly ITourService _tourService;
+    private readonly ICycleReminderService? _cycleReminders;
 
     [ObservableProperty]
     private UserProfile _profile = new();
@@ -60,6 +61,8 @@ public partial class ProfileViewModel : BaseViewModel
         [nameof(UserProfile.CycleLength)] = (shown, kept) => kept.CycleLength = shown.CycleLength,
         [nameof(UserProfile.PeriodLength)] = (shown, kept) => kept.PeriodLength = shown.PeriodLength,
         [nameof(UserProfile.CyclePausedSince)] = (shown, kept) => kept.CyclePausedSince = shown.CyclePausedSince,
+        [nameof(UserProfile.IsCycleReminderEnabled)] = (shown, kept) => kept.IsCycleReminderEnabled = shown.IsCycleReminderEnabled,
+        [nameof(UserProfile.CycleReminderDaysBefore)] = (shown, kept) => kept.CycleReminderDaysBefore = shown.CycleReminderDaysBefore,
 
         [nameof(UserProfile.IsMoodBlockVisible)] = (shown, kept) => kept.IsMoodBlockVisible = shown.IsMoodBlockVisible,
         [nameof(UserProfile.IsSleepBlockVisible)] = (shown, kept) => kept.IsSleepBlockVisible = shown.IsSleepBlockVisible,
@@ -99,6 +102,21 @@ public partial class ProfileViewModel : BaseViewModel
         nameof(UserProfile.IsForgivingStreaksEnabled),
         nameof(UserProfile.StreakGraceDays),
         nameof(UserProfile.AutoMigrateUncompletedTasksEnabled)
+    };
+
+    /// <summary>
+    /// The edited fields that move the reminder of the next period (spec 24, A3): its own two, and
+    /// everything the expected day or the right to a cycle calendar is counted from.
+    /// </summary>
+    private static readonly HashSet<string> CycleReminderFields = new()
+    {
+        nameof(UserProfile.IsCycleReminderEnabled),
+        nameof(UserProfile.CycleReminderDaysBefore),
+        nameof(UserProfile.CyclePausedSince),
+        nameof(UserProfile.IsMenstrualTrackingEnabled),
+        nameof(UserProfile.CycleLength),
+        nameof(UserProfile.Gender),
+        nameof(UserProfile.BirthDate)
     };
 
     /// <summary>Fields changed on screen and not yet written. Locked: in tests a write ends off the thread that began it.</summary>
@@ -169,6 +187,11 @@ public partial class ProfileViewModel : BaseViewModel
                 await AskLeaveToRemindAsync(shown);
             }
 
+            if (names.Contains(nameof(UserProfile.IsCycleReminderEnabled)))
+            {
+                await AskLeaveForCycleReminderAsync(shown);
+            }
+
             var kept = await _profileService.GetUserProfileAsync();
             foreach (var name in names)
             {
@@ -186,6 +209,12 @@ public partial class ProfileViewModel : BaseViewModel
             if (names.Any(WidgetFields.Contains))
             {
                 WeakReferenceMessenger.Default.Send(new WidgetRefreshRequestedMessage());
+            }
+
+            // After the save: the reminder is counted from the profile in the database.
+            if (_cycleReminders is not null && names.Any(CycleReminderFields.Contains))
+            {
+                await _cycleReminders.RefreshAsync();
             }
         }
         catch (Exception ex)
@@ -214,6 +243,23 @@ public partial class ProfileViewModel : BaseViewModel
 
         IsReminderRefused = true;
         TakeIn(() => shown.IsDailyReminderEnabled = false);
+    }
+
+    /// <summary>True after the phone refused notifications for the cycle reminder: the switch went back, and the card says why.</summary>
+    [ObservableProperty]
+    private bool _isCycleReminderRefused;
+
+    /// <summary>The cycle reminder's switch asks the phone itself, the same way the daily one does.</summary>
+    private async Task AskLeaveForCycleReminderAsync(UserProfile shown)
+    {
+        if (!shown.IsCycleReminderEnabled || await _notificationService.RequestPermissionsAsync())
+        {
+            IsCycleReminderRefused = false;
+            return;
+        }
+
+        IsCycleReminderRefused = true;
+        TakeIn(() => shown.IsCycleReminderEnabled = false);
     }
 
     private void ApplyDailyReminder(UserProfile kept)
@@ -348,10 +394,12 @@ public partial class ProfileViewModel : BaseViewModel
         Diarion.Diagnostics.ICrashReporter crashReporter,
         IShareService shareService,
         ITourService tourService,
-        TourViewModel tour)
+        TourViewModel tour,
+        ICycleReminderService? cycleReminders = null)
     {
         Tour = tour;
         _tourService = tourService;
+        _cycleReminders = cycleReminders;
         _crashReporter = crashReporter;
         _shareService = shareService;
         _profileService = profileService;
@@ -397,6 +445,7 @@ public partial class ProfileViewModel : BaseViewModel
         });
 
         IsReminderRefused = false;
+        IsCycleReminderRefused = false;
         NotifyLockState();
         LoadWidgetPrivacy();
         RefreshCrashReport();
@@ -777,6 +826,10 @@ public partial class ProfileViewModel : BaseViewModel
         // The new profile has the reminder off, and the one placed for the old profile would go on
         // arriving every evening: nothing else takes it away.
         _notificationService.CancelDailyJournalReminder();
+
+        // The same for the reminder of the next period (spec 24, A3): the periods it was counted
+        // from are gone with the rest.
+        _notificationService.CancelCycleReminder();
 
         // Reload empty profile
         await LoadProfileAsync();

@@ -378,6 +378,33 @@ public class LocalNotificationService : INotificationService
 #endif
     }
 
+    // A fixed id for the one reminder of the next period (spec 24, A3).
+    private const int CycleReminderId = 990600;
+
+    public void ScheduleCycleReminder(string title, string text, DateTime moment)
+    {
+#if ANDROID || IOS || MACCATALYST
+        CancelCycleReminder();
+
+        if (moment <= DateTime.Now) return;
+
+        LocalNotificationCenter.Current.Show(new NotificationRequest
+        {
+            NotificationId = CycleReminderId,
+            Title = title,
+            Description = text,
+            Schedule = At(moment)
+        });
+#endif
+    }
+
+    public void CancelCycleReminder()
+    {
+#if ANDROID || IOS || MACCATALYST
+        LocalNotificationCenter.Current.Cancel(CycleReminderId);
+#endif
+    }
+
     public async Task<bool> RequestPermissionsAsync()
     {
 #if ANDROID || IOS || MACCATALYST

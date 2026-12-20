@@ -967,6 +967,24 @@
   <data name="CyclePausedForecastNote" xml:space="preserve">
     <value>Під час паузи прогнозу немає. Він повернеться, коли ви запишете нові місячні або знімете паузу в налаштуваннях.</value>
   </data>
+  <data name="CycleReminderLabel" xml:space="preserve">
+    <value>Нагадати перед місячними</value>
+  </data>
+  <data name="CycleReminderNote" xml:space="preserve">
+    <value>Одне сповіщення о 9:00 за кілька днів до очікуваного дня. На заблокованому екрані воно не називає місячних.</value>
+  </data>
+  <data name="CycleReminderDaysBeforeLabel" xml:space="preserve">
+    <value>За скільки днів</value>
+  </data>
+  <data name="CycleReminderTitle" xml:space="preserve">
+    <value>Нагадування з календаря</value>
+  </data>
+  <data name="CycleReminderBodyDaysFormat" xml:space="preserve">
+    <value>Очікується через {0} дн.</value>
+  </data>
+  <data name="CycleReminderBodyTomorrow" xml:space="preserve">
+    <value>Очікується завтра.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Ваші цикли дуже різняться, тож ця оцінка приблизна</value>
   </data>

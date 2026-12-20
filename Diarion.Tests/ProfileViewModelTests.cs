@@ -23,7 +23,8 @@ public class ProfileViewModelTests
         Mock<INotificationService>? notif = null,
         Mock<IAppLockService>? appLock = null,
         Mock<IShareService>? share = null,
-        Mock<IDialogService>? dialogs = null)
+        Mock<IDialogService>? dialogs = null,
+        Mock<ICycleReminderService>? cycle = null)
     {
         return new ProfileViewModel(
             profiles,
@@ -37,7 +38,8 @@ public class ProfileViewModelTests
             new Mock<Diarion.Diagnostics.ICrashReporter>().Object,
             (share ?? new Mock<IShareService>()).Object,
             new TourService(),
-            new TourViewModel(profiles, new TourService()));
+            new TourViewModel(profiles, new TourService()),
+            cycle?.Object);
     }
 
     private static Mock<INotificationService> AllowingNotifications()
@@ -135,6 +137,7 @@ public class ProfileViewModelTests
         nameof(UserProfile.CycleLength) => 31,
         nameof(UserProfile.PeriodLength) => 6,
         nameof(UserProfile.CyclePausedSince) => new DateTime(2026, 11, 3),
+        nameof(UserProfile.CycleReminderDaysBefore) => 4,
         nameof(UserProfile.CurrencyCode) => "EUR",
         nameof(UserProfile.DailyReminderTime) => new TimeSpan(7, 30, 0),
         nameof(UserProfile.StreakGraceDays) => 3,
@@ -185,6 +188,117 @@ public class ProfileViewModelTests
         vm.IsCyclePaused.Should().BeFalse();
         told.Should().Contain(nameof(ProfileViewModel.IsCyclePaused), "the switch on screen has to move");
         profiles.Verify(p => p.SaveUserProfileAsync(It.IsAny<UserProfile>()), Times.Never);
+    }
+
+    // ---- The reminder of the next period (spec 24, A3) ----
+
+    private static Mock<ICycleReminderService> CycleReminders()
+    {
+        var cycle = new Mock<ICycleReminderService>();
+        cycle.Setup(c => c.RefreshAsync()).Returns(Task.CompletedTask);
+        return cycle;
+    }
+
+    [Fact]
+    public async Task SwitchingTheCycleReminderOn_AsksThePhone_KeepsIt_AndHasItPlaced()
+    {
+        using var db = new DatabaseContext(useInMemory: true);
+        var profiles = new ProfileService(db);
+        var notif = AllowingNotifications();
+        var cycle = new Mock<ICycleReminderService>();
+        var keptWhenCounted = false;
+        cycle.Setup(c => c.RefreshAsync())
+            .Returns(async () => { keptWhenCounted = (await profiles.GetUserProfileAsync()).IsCycleReminderEnabled; });
+        var vm = Create(profiles, notif, cycle: cycle);
+        await vm.LoadProfileAsync();
+
+        vm.Profile.IsCycleReminderEnabled = true;
+        await vm.WhenSavedAsync();
+
+        notif.Verify(n => n.RequestPermissionsAsync(), Times.Once);
+        cycle.Verify(c => c.RefreshAsync(), Times.Once);
+        keptWhenCounted.Should().BeTrue("the reminder is counted from the profile in the database, so the save comes first");
+        vm.IsCycleReminderRefused.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ACycleReminderThePhoneRefuses_GoesBackOff_AndTheCardSaysWhy()
+    {
+        using var db = new DatabaseContext(useInMemory: true);
+        var profiles = new ProfileService(db);
+        var notif = new Mock<INotificationService>();
+        notif.Setup(n => n.RequestPermissionsAsync()).ReturnsAsync(false);
+        var vm = Create(profiles, notif, cycle: CycleReminders());
+        await vm.LoadProfileAsync();
+
+        vm.Profile.IsCycleReminderEnabled = true;
+        await vm.WhenSavedAsync();
+
+        vm.Profile.IsCycleReminderEnabled.Should().BeFalse("a switch left on would promise a reminder that cannot arrive");
+        vm.IsCycleReminderRefused.Should().BeTrue();
+        vm.IsReminderRefused.Should().BeFalse("the line under the daily reminder is about another switch");
+        (await profiles.GetUserProfileAsync()).IsCycleReminderEnabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SwitchingTheCycleReminderOff_AsksThePhoneNothing_AndHasItTakenAway()
+    {
+        var notif = AllowingNotifications();
+        var cycle = CycleReminders();
+        var vm = Create(Holding(new UserProfile { IsCycleReminderEnabled = true }).Object, notif, cycle: cycle);
+        await vm.LoadProfileAsync();
+
+        vm.Profile.IsCycleReminderEnabled = false;
+        await vm.WhenSavedAsync();
+
+        notif.Verify(n => n.RequestPermissionsAsync(), Times.Never);
+        cycle.Verify(c => c.RefreshAsync(), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(nameof(UserProfile.CycleReminderDaysBefore))]
+    [InlineData(nameof(UserProfile.CycleLength))]
+    [InlineData(nameof(UserProfile.IsMenstrualTrackingEnabled))]
+    [InlineData(nameof(UserProfile.Gender))]
+    [InlineData(nameof(UserProfile.BirthDate))]
+    public async Task WhatMovesTheExpectedDayOrTheReminder_HasItCountedAgain(string field)
+    {
+        var cycle = CycleReminders();
+        var vm = Create(Holding(new UserProfile()).Object, cycle: cycle);
+        await vm.LoadProfileAsync();
+        var property = typeof(UserProfile).GetProperty(field)!;
+
+        property.SetValue(vm.Profile, AnotherValue(field, property.GetValue(vm.Profile)));
+        await vm.WhenSavedAsync();
+
+        cycle.Verify(c => c.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task ThePauseSwitch_HasTheCycleReminderCountedAgain()
+    {
+        var cycle = CycleReminders();
+        var vm = Create(Holding(new UserProfile()).Object, cycle: cycle);
+        await vm.LoadProfileAsync();
+
+        vm.IsCyclePaused = true;
+        await vm.WhenSavedAsync();
+
+        cycle.Verify(c => c.RefreshAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task AFieldThatIsNotAboutTheCycle_LeavesItsReminderAlone()
+    {
+        var cycle = CycleReminders();
+        var vm = Create(Holding(new UserProfile()).Object, cycle: cycle);
+        await vm.LoadProfileAsync();
+
+        vm.Profile.IsBudgetsEnabled = !vm.Profile.IsBudgetsEnabled;
+        vm.Profile.Name = "Олена";
+        await vm.WhenSavedAsync();
+
+        cycle.Verify(c => c.RefreshAsync(), Times.Never);
     }
 
     [Fact]
@@ -343,6 +457,22 @@ public class ProfileViewModelTests
 
         profiles.Verify(p => p.ClearAllDataAsync(), Times.Once);
         notif.Verify(n => n.CancelDailyJournalReminder(), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeletingAllData_TakesTheCycleReminderAway()
+    {
+        // It was counted from periods that are deleted with everything else.
+        var notif = AllowingNotifications();
+        var dialogs = new Mock<IDialogService>();
+        dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(true);
+        var vm = Create(Holding(new UserProfile { IsCycleReminderEnabled = true }).Object, notif, dialogs: dialogs);
+        await vm.LoadProfileAsync();
+
+        await vm.ClearAllDataCommand.ExecuteAsync(null);
+
+        notif.Verify(n => n.CancelCycleReminder(), Times.Once);
     }
 
     [Fact]

@@ -81,6 +81,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDiaryService, DiaryService>();
         services.AddSingleton<INoteService, NoteService>();
         services.AddSingleton<ICycleLogService, CycleLogService>();
+        // The reminder of the next period (spec 24, A3): follows the recorded periods and the settings.
+        services.AddSingleton<ICycleReminderService, CycleReminderService>();
         services.AddSingleton<ICalendarService, CalendarService>();
         services.AddSingleton<IStatisticsService, StatisticsService>();
         // Spec 23: what Apple Health measured, a row per day. The correlations read it from here.

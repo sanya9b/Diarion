@@ -431,6 +431,27 @@
 
                                 <BoxView Style="{StaticResource RowLine}" />
 
+                                <!-- The reminder of the next period (spec 24, A3). Its text on the lock screen
+                                     names no period; the note says so, since that is what one asks before
+                                     switching it on. -->
+                                <controls:SettingSwitchRow Title="{x:Static localization:AppResources.CycleReminderLabel}"
+                                                           Note="{x:Static localization:AppResources.CycleReminderNote}"
+                                                           IsToggled="{Binding Profile.IsCycleReminderEnabled}" />
+
+                                <Label Text="{x:Static localization:AppResources.SettingsReminderDenied}" IsVisible="{Binding IsCycleReminderRefused}"
+                                       Style="{StaticResource RowNote}" TextColor="{DynamicResource Theme_Amber}" Margin="0,0,0,10" />
+
+                                <VerticalStackLayout Spacing="0" IsVisible="{Binding Profile.IsCycleReminderEnabled}">
+                                    <BoxView Style="{StaticResource RowLine}" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="60">
+                                        <Label Grid.Column="0" Text="{x:Static localization:AppResources.CycleReminderDaysBeforeLabel}" Style="{StaticResource RowTitle}" />
+                                        <controls:NumberStepper Grid.Column="1" Value="{Binding Profile.CycleReminderDaysBefore}" Minimum="1" Maximum="7"
+                                                                Subject="{x:Static localization:AppResources.CycleReminderDaysBeforeLabel}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+
+                                <BoxView Style="{StaticResource RowLine}" />
+
                                 <!-- Pause (spec 24, A2): for the months without periods. Before it the only way
                                      to stop "expected N days ago" from growing was the switch at the top, which
                                      takes the whole calendar off the screens. -->

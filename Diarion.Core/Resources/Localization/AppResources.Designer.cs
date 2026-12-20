@@ -168,6 +168,12 @@ namespace Diarion.Resources.Localization {
         public static string CyclePauseNote => ResourceManager.GetString("CyclePauseNote", resourceCulture);
         public static string CyclePausedSinceFormat => ResourceManager.GetString("CyclePausedSinceFormat", resourceCulture);
         public static string CyclePausedForecastNote => ResourceManager.GetString("CyclePausedForecastNote", resourceCulture);
+        public static string CycleReminderLabel => ResourceManager.GetString("CycleReminderLabel", resourceCulture);
+        public static string CycleReminderNote => ResourceManager.GetString("CycleReminderNote", resourceCulture);
+        public static string CycleReminderDaysBeforeLabel => ResourceManager.GetString("CycleReminderDaysBeforeLabel", resourceCulture);
+        public static string CycleReminderTitle => ResourceManager.GetString("CycleReminderTitle", resourceCulture);
+        public static string CycleReminderBodyDaysFormat => ResourceManager.GetString("CycleReminderBodyDaysFormat", resourceCulture);
+        public static string CycleReminderBodyTomorrow => ResourceManager.GetString("CycleReminderBodyTomorrow", resourceCulture);
         public static string CycleHighVariabilityNote => ResourceManager.GetString("CycleHighVariabilityNote", resourceCulture);
         public static string CycleDisclaimer => ResourceManager.GetString("CycleDisclaimer", resourceCulture);
         public static string DeleteButton => ResourceManager.GetString("DeleteButton", resourceCulture) ?? string.Empty;

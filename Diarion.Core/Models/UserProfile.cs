@@ -11,6 +11,8 @@ public partial class UserProfile : ObservableObject
     public const int DefaultPeriodLength = 5;
     public const int DefaultStreakGraceDays = 1;
     public const int MaxStreakGraceDays = 3;
+    public const int DefaultCycleReminderDaysBefore = 2;
+    public const int MaxCycleReminderDaysBefore = 7;
 
     public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -91,6 +93,15 @@ public partial class UserProfile : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCyclePaused))]
     private DateTime? _cyclePausedSince;
+
+    /// <summary>
+    /// One notification some days before the expected period (spec 24, A3). Off until asked for, which
+    /// is also what a profile written before the field existed reads as; the number of days has its
+    /// default in the initializer for the same reason. When it falls is counted by
+    /// <see cref="Services.CycleReminderPlanner"/>.
+    /// </summary>
+    [ObservableProperty] private bool _isCycleReminderEnabled;
+    [ObservableProperty] private int _cycleReminderDaysBefore = DefaultCycleReminderDaysBefore;
 
     // Безпека
     [ObservableProperty] private bool _isBiometricAuthEnabled;
@@ -270,6 +281,12 @@ public partial class UserProfile : ObservableObject
         var periodLength = PeriodLength > 0 ? PeriodLength : DefaultPeriodLength;
         return Math.Min(periodLength, cycleLength);
     }
+
+    /// <summary>How many days before the expected period the reminder comes: one to a week.</summary>
+    public int GetNormalizedCycleReminderDaysBefore()
+        => CycleReminderDaysBefore <= 0
+            ? DefaultCycleReminderDaysBefore
+            : Math.Min(CycleReminderDaysBefore, MaxCycleReminderDaysBefore);
 
     /// <summary>Missed days a streak may forgive; zero when the feature is off, so callers need no branch.</summary>
     public int GetEffectiveStreakGrace()

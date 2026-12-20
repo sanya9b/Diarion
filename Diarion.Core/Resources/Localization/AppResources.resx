@@ -979,6 +979,24 @@
   <data name="CyclePausedForecastNote" xml:space="preserve">
     <value>There is no forecast during a pause. It comes back when you record a new period or switch the pause off in Settings.</value>
   </data>
+  <data name="CycleReminderLabel" xml:space="preserve">
+    <value>Remind me before a period</value>
+  </data>
+  <data name="CycleReminderNote" xml:space="preserve">
+    <value>One notification at 9:00 a few days before the expected day. On the lock screen it does not mention periods.</value>
+  </data>
+  <data name="CycleReminderDaysBeforeLabel" xml:space="preserve">
+    <value>Days before</value>
+  </data>
+  <data name="CycleReminderTitle" xml:space="preserve">
+    <value>A reminder from your calendar</value>
+  </data>
+  <data name="CycleReminderBodyDaysFormat" xml:space="preserve">
+    <value>Expected in {0} days.</value>
+  </data>
+  <data name="CycleReminderBodyTomorrow" xml:space="preserve">
+    <value>Expected tomorrow.</value>
+  </data>
   <data name="CycleHighVariabilityNote" xml:space="preserve">
     <value>Your cycles vary a lot, so this estimate is rough</value>
   </data>

@@ -78,6 +78,8 @@ public partial class App : Application
         services?.GetService<PaywallPresenter>()?.Start();
         StartReminderCoordinator(services);
         RefreshWorkoutReminders(services);
+        // The reminder of the next period (spec 24, A3): placed anew at each start, then follows the records.
+        services?.GetService<Diarion.Services.ICycleReminderService>()?.Start();
         // Widgets (spec 20): subscribes to the saves and publishes the first snapshot of this launch.
         services?.GetService<WidgetSnapshotCoordinator>()?.Start();
         // iCloud recovery (spec 21): follows the saves so the background copy knows there is something new.
