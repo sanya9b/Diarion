@@ -117,7 +117,14 @@ public class WorkoutService : IWorkoutService
     public Task<bool> DeleteSessionAsync(Guid sessionId)
     {
         _accessGuard.EnsureWritable();
-        return Announcing(Task.Run(() => Sessions.Delete(sessionId)));
+        return Announcing(Task.Run(() =>
+        {
+            // The weights lifted in the session are a row under the same id (R19) and go with it.
+            _dbContext
+                .GetCollection<WorkoutLoadRecord>(DatabaseConstants.WorkoutLoadsCollection)
+                .Delete(sessionId);
+            return Sessions.Delete(sessionId);
+        }));
     }
 
     public Task<List<WorkoutSessionRecord>> GetSessionsAsync() => Task.Run(AllSessions);

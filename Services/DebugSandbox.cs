@@ -112,6 +112,18 @@ internal static class DebugSandbox
         false;
 #endif
 
+    /// <summary>
+    /// <c>DIARION_SANDBOX_LOADS=1</c> gives a sandbox run three weeks of made-up weights of the
+    /// exercises with dumbbells (<c>DebugWorkoutLoads</c>), so that the card of the weight can be
+    /// looked at with its line. Written once, and only into a sandbox diary that has none.
+    /// </summary>
+    public static bool FakesLoads =>
+#if DEBUG
+        DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_LOADS") == "1";
+#else
+        false;
+#endif
+
     public static bool ShowsOnboarding =>
 #if DEBUG
         DataDirectory is not null && Environment.GetEnvironmentVariable("DIARION_SANDBOX_ONBOARDING") == "1";

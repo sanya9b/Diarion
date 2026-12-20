@@ -4327,6 +4327,36 @@
   <data name="WorkoutSetWeightHint" xml:space="preserve">
     <value>Вагу беріть таку, щоб останні повторення підходу були важкі, а рух лишався чистим</value>
   </data>
+  <data name="WorkoutLoadKilograms" xml:space="preserve">
+    <value>{0} кг</value>
+  </data>
+  <data name="WorkoutLoadAsk" xml:space="preserve">
+    <value>Вказати вагу</value>
+  </data>
+  <data name="WorkoutLoadCaption" xml:space="preserve">
+    <value>вага однієї гантелі</value>
+  </data>
+  <data name="WorkoutLoadPrompt" xml:space="preserve">
+    <value>Вага однієї гантелі в кілограмах. Порожнє поле прибирає вагу</value>
+  </data>
+  <data name="WorkoutLoadLighter" xml:space="preserve">
+    <value>Зменшити вагу</value>
+  </data>
+  <data name="WorkoutLoadHeavier" xml:space="preserve">
+    <value>Збільшити вагу</value>
+  </data>
+  <data name="WorkoutLoadTitle" xml:space="preserve">
+    <value>Вага</value>
+  </data>
+  <data name="WorkoutLoadSummary" xml:space="preserve">
+    <value>Остання: {0} · Найбільша: {1}</value>
+  </data>
+  <data name="WorkoutLoadEmpty" xml:space="preserve">
+    <value>Вкажіть вагу під час підходу, і тут буде видно, як вона росте</value>
+  </data>
+  <data name="WorkoutLoadNone" xml:space="preserve">
+    <value>Цю вправу роблять без ваги</value>
+  </data>
   <data name="WorkoutSetStage" xml:space="preserve">
     <value>Вправа {0} із {1} · підхід {2} із {3}</value>
   </data>

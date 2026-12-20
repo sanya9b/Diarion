@@ -129,6 +129,9 @@ public class DatabaseContext : IDatabaseContext, IDisposable
         // per day done, read by its run.
         db.GetCollection<ProgressionRun>(DatabaseConstants.ProgressionRunsCollection);
         var progressionDaysCollection = db.GetCollection<ProgressionDayRecord>(DatabaseConstants.ProgressionDaysCollection);
+        // The weights of the workouts by sets (R19): a row per session, keyed by the session's own
+        // id and read whole, so there is nothing more to index.
+        db.GetCollection<WorkoutLoadRecord>(DatabaseConstants.WorkoutLoadsCollection);
         // What Apple Health measured, a row per day (spec 23). The day itself is the key, so there
         // is nothing more to index.
         db.GetCollection<HealthDay>(DatabaseConstants.HealthDaysCollection);

@@ -29,6 +29,7 @@ public class SetWorkoutTests : IDisposable
     private readonly DatabaseContext _db = new(useInMemory: true);
     private readonly ProfileService _profiles;
     private readonly WorkoutService _workouts;
+    private readonly WorkoutLoadService _loads;
     private readonly WorkoutCatalog _catalog = WorkoutCatalog.LoadEmbedded();
     private readonly FakeTimeProvider _clock = new(new DateTime(2026, 12, 7, 10, 0, 0));
     private readonly HandTimer _timer = new();
@@ -46,6 +47,7 @@ public class SetWorkoutTests : IDisposable
         AppResources.Culture = new CultureInfo("uk");
         _profiles = new ProfileService(_db);
         _workouts = new WorkoutService(_db, _catalog, _profiles);
+        _loads = new WorkoutLoadService(_db);
         _access.SetupGet(a => a.CanWrite).Returns(true);
         _dialogs.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .ReturnsAsync(true);
@@ -68,7 +70,7 @@ public class SetWorkoutTests : IDisposable
     {
         var session = new SetWorkoutSessionViewModel(
             _catalog, _workouts, _profiles, _cues, _timer, _screen.Object, _navigation.Object, _dialogs.Object,
-            _clock, habitMarker: _habit.Object)
+            _clock, habitMarker: _habit.Object, loads: _loads)
         {
             WorkoutId = workoutId
         };
@@ -79,7 +81,7 @@ public class SetWorkoutTests : IDisposable
     private async Task<SetWorkoutViewModel> Page(string workoutId = SetWorkouts.BarBasics)
     {
         var page = new SetWorkoutViewModel(
-            _catalog, _profiles, _gate.Object, _access.Object, _navigation.Object, _dialogs.Object, _clock)
+            _catalog, _profiles, _gate.Object, _access.Object, _navigation.Object, _dialogs.Object, _clock, _loads)
         {
             WorkoutId = workoutId
         };
@@ -111,6 +113,31 @@ public class SetWorkoutTests : IDisposable
             session.SkipRestCommand.Execute(null);
         }
     }
+
+    /// <summary>What the person gives the window that asks for a number; null for backing out of it.</summary>
+    private void TheUserTypes(string? typed) =>
+        _dialogs.Setup(d => d.ShowNumberPromptAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(typed);
+
+    /// <summary>The weights of a past session: every exercise with the weight of its sets in order.</summary>
+    private Task Lifted(DateTime day, params (string ExerciseId, double[] Weights)[] exercises) =>
+        _loads.SaveAsync(new WorkoutLoadRecord
+        {
+            Id = Guid.NewGuid(),
+            Date = day,
+            StartedAt = day.Date.AddHours(19),
+            WorkoutId = SetWorkouts.DumbbellFullBody,
+            Sets = exercises
+                .SelectMany(exercise => exercise.Weights.Select((kg, index) => new WorkoutLoadSet
+                {
+                    ExerciseId = exercise.ExerciseId,
+                    Number = index + 1,
+                    Amount = 12,
+                    WeightKg = kg
+                }))
+                .ToList()
+        });
 
     private IDictionary<string, object>? SummaryParameters()
     {
@@ -271,6 +298,198 @@ public class SetWorkoutTests : IDisposable
         kept.Outcome.Should().Be(WorkoutOutcome.Completed);
         WorkoutText.SessionName(kept).Should().Be("Гантелі: низ і кор");
         _habit.Verify(h => h.MarkAsync(It.Is<WorkoutSessionRecord>(s => s.Id == kept.Id)), Times.Once);
+    }
+
+    // ---- The weight, with its history (the owner, 2026-12-20) ---------------------
+
+    [Fact]
+    public async Task ASetWithDumbbells_CarriesItsWeight_AndTheWeightIsWrittenBesideTheSession()
+    {
+        var session = await Session(SetWorkouts.DumbbellLowerCore);
+
+        // Never done before: the row under the number only asks for the weight.
+        session.IsWeightShown.Should().BeTrue();
+        session.HasWeight.Should().BeFalse();
+        session.WeightText.Should().Be("Вказати вагу");
+
+        TheUserTypes("7,5");
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.Weight.Should().Be(7.5);
+        session.WeightText.Should().Be("7,5 кг");
+
+        session.IncreaseWeightCommand.Execute(null);
+        session.WeightText.Should().Be("8 кг");
+        await Do(session, 1);
+
+        // The next set of the exercise keeps the weight; a step lighter for the two that are left.
+        session.Weight.Should().Be(8);
+        session.DecreaseWeightCommand.Execute(null);
+        await Do(session, 2);
+
+        // Another exercise has a weight of its own, none yet; its sets are closed without one.
+        session.ExerciseId.Should().Be("dumbbell-lunge");
+        session.IsWeightShown.Should().BeTrue();
+        session.HasWeight.Should().BeFalse();
+        await Do(session, 3);
+
+        // A weight given at the first set stands for every set of the exercise.
+        session.ExerciseId.Should().Be("dumbbell-deadlift");
+        TheUserTypes("20");
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        await Do(session, 3);
+
+        await Do(session, 3);
+
+        // A plank among the dumbbells is done without a weight: no row asks for one.
+        session.ExerciseId.Should().Be("plank");
+        session.IsWeightShown.Should().BeFalse();
+        session.HasWeight.Should().BeFalse();
+
+        await session.CloseCommand.ExecuteAsync(null);
+        await session.Closed;
+
+        var kept = (await _workouts.GetSessionsAsync()).Single();
+        kept.ExercisesDone.Should().Be(12);
+        var row = (await _loads.GetAllAsync()).Should().ContainSingle().Subject;
+        row.Id.Should().Be(kept.Id);
+        row.Date.Should().Be(kept.Date);
+        row.WorkoutId.Should().Be(SetWorkouts.DumbbellLowerCore);
+        row.Sets.Select(set => (set.ExerciseId, set.Number, set.Amount, set.WeightKg)).Should().Equal(
+            ("goblet-squat", 1, 12, 8.0),
+            ("goblet-squat", 2, 12, 7.5),
+            ("goblet-squat", 3, 12, 7.5),
+            ("dumbbell-deadlift", 1, 12, 20.0),
+            ("dumbbell-deadlift", 2, 12, 20.0),
+            ("dumbbell-deadlift", 3, 12, 20.0));
+
+        // The next time the screen starts from what the exercise was last done with.
+        var again = await Session(SetWorkouts.DumbbellLowerCore);
+        again.Weight.Should().Be(7.5);
+        again.WeightText.Should().Be("7,5 кг");
+    }
+
+    [Fact]
+    public async Task TheWeightTyped_AnEmptyFieldTakesItAway_AndBackingOutOrANonNumberChangesNothing()
+    {
+        var session = await Session(SetWorkouts.DumbbellFullBody);
+
+        TheUserTypes("10");
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.Weight.Should().Be(10);
+
+        TheUserTypes(null);
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.Weight.Should().Be(10, "the person backed out of the window");
+
+        TheUserTypes("ten");
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.Weight.Should().Be(10, "what is not a number is no answer");
+
+        // The window is the exercise's, and opens with the weight in it: a correction, not a retyping.
+        _dialogs.Verify(
+            d => d.ShowNumberPromptAsync(
+                "Кубкові присідання з гантеллю", AppResources.WorkoutLoadPrompt,
+                It.IsAny<string>(), It.IsAny<string>(), "10", 6),
+            Times.Exactly(2));
+
+        TheUserTypes(string.Empty);
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.HasWeight.Should().BeFalse();
+        session.WeightText.Should().Be("Вказати вагу");
+
+        // A set closed without a weight is a set done, and leaves no row of weights.
+        await Do(session, 1);
+        await session.CloseCommand.ExecuteAsync(null);
+        await session.Closed;
+
+        (await _workouts.GetSessionsAsync()).Should().ContainSingle();
+        (await _loads.GetAllAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASessionOnTheBar_ShowsNoWeight_AndWritesNone()
+    {
+        var session = await Session();
+
+        session.IsWeightShown.Should().BeFalse();
+        session.IncreaseWeightCommand.Execute(null);
+        await session.EnterWeightCommand.ExecuteAsync(null);
+        session.Weight.Should().BeNull();
+        _dialogs.Verify(
+            d => d.ShowNumberPromptAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()),
+            Times.Never);
+
+        await Do(session, 2);
+        await session.CloseCommand.ExecuteAsync(null);
+        await session.Closed;
+
+        (await _workouts.GetSessionsAsync()).Should().ContainSingle();
+        (await _loads.GetAllAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TheScreenOfAWorkoutWithDumbbells_ShowsWhatEveryExerciseWasLastDoneWith_AndHowTheWeightGrew()
+    {
+        await Lifted(new DateTime(2026, 12, 1), ("goblet-squat", [6, 6, 8]), ("dumbbell-row", [10, 10, 10]));
+        await Lifted(new DateTime(2026, 12, 4), ("goblet-squat", [8, 10, 8]));
+
+        var page = await Page(SetWorkouts.DumbbellFullBody);
+
+        page.IsLoadShown.Should().BeTrue();
+        page.Rows.Select(r => (r.ExerciseId, r.WeightText)).Should().Equal(
+            ("goblet-squat", "8 кг"),
+            ("dumbbell-row", "10 кг"),
+            ("dumbbell-floor-press", ""),
+            ("dumbbell-deadlift", ""),
+            ("dumbbell-shoulder-press", ""));
+        page.Rows[0].Spoken.Should().Be("Кубкові присідання з гантеллю, 3 × 12, 8 кг");
+        page.Rows[2].Spoken.Should().Be("Жим гантелей лежачи на підлозі, 3 × 12");
+
+        // The card speaks of the exercise on the figure: the first one. Two days make a line.
+        page.LoadExerciseName.Should().Be("Кубкові присідання з гантеллю");
+        page.LoadSummary.Should().Be("Остання: 8 кг · Найбільша: 10 кг");
+        page.HasLoadNote.Should().BeFalse();
+        page.HasLoadChart.Should().BeTrue();
+        page.LoadPoints.Select(p => (p.Date, p.Valence, p.HasData)).Should().Equal(
+            (new DateTime(2026, 12, 1), 8.0, true),
+            (new DateTime(2026, 12, 4), 10.0, true));
+        page.LoadChartMin.Should().Be(7);
+        page.LoadChartMax.Should().Be(11);
+        page.LoadDays.Select(d => (d.DateText, d.WeightsText)).Should().Equal(
+            ("4 грудня", "8 · 10 · 8 кг"),
+            ("1 грудня", "6 · 6 · 8 кг"));
+
+        // One day is numbers without a line.
+        page.ShowExerciseCommand.Execute(page.Rows[1]);
+        page.LoadExerciseName.Should().Be("Тяга гантелей у нахилі");
+        page.LoadSummary.Should().Be("Остання: 10 кг · Найбільша: 10 кг");
+        page.HasLoadChart.Should().BeFalse();
+        page.LoadDays.Should().ContainSingle().Which.WeightsText.Should().Be("10 · 10 · 10 кг");
+
+        // An exercise never done with a weight says where the weight is given.
+        page.ShowExerciseCommand.Execute(page.Rows[2]);
+        page.HasLoadSummary.Should().BeFalse();
+        page.LoadNote.Should().Be("Вкажіть вагу під час підходу, і тут буде видно, як вона росте");
+        page.HasLoadChart.Should().BeFalse();
+        page.LoadDays.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TheCardOfTheWeight_SaysOfAPlankThatItHasNone_AndTheBarHasNoSuchCard()
+    {
+        var page = await Page(SetWorkouts.DumbbellLowerCore);
+
+        page.IsLoadShown.Should().BeTrue();
+        page.ShowExerciseCommand.Execute(page.Rows.Single(r => r.ExerciseId == "plank"));
+        page.LoadExerciseName.Should().Be("Планка на передпліччях");
+        page.LoadNote.Should().Be("Цю вправу роблять без ваги");
+        page.HasLoadSummary.Should().BeFalse();
+
+        var bar = await Page();
+        bar.IsLoadShown.Should().BeFalse();
+        bar.HasLoadNote.Should().BeFalse();
+        bar.Rows.Should().OnlyContain(r => !r.HasWeight);
     }
 
     [Fact]

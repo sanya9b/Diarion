@@ -30,6 +30,9 @@ public static class DatabaseConstants
     /// <summary>The days done in those runs, each with the result of every set.</summary>
     public const string ProgressionDaysCollection = "progression_days";
 
+    /// <summary>The weights lifted in the workouts by sets (spec 22, R19): a row per session that had one.</summary>
+    public const string WorkoutLoadsCollection = "workout_loads";
+
     /// <summary>What Apple Health measured, a row per day (spec 23). Not in the copy in iCloud.</summary>
     public const string HealthDaysCollection = "health_days";
 }

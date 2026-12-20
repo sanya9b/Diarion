@@ -8,7 +8,8 @@
   set is "as many as you can", and the person says how many it was. A hold is kept by the clock:
   "Start", a few seconds to get into position, and the ring counts the hold. When the person asked
   for a warm-up, the day begins with the program's own: its moves one after another by the clock,
-  and a way past them. A workout by sets that has a stretch ends with it the same way.
+  and a way past them. A workout by sets that has a stretch ends with it the same way. A set
+  done with a weight shows how heavy it is under its number, for the person to change or leave.
 
   Laid out like the session of a circuit, so that the two read as one module: the figure small on
   top, the name of the exercise, and one large thing in the middle. The ring is Sage for a rest
@@ -16,6 +17,7 @@
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:behaviors="clr-namespace:Diarion.Behaviors"
              xmlns:controls="clr-namespace:Diarion.Controls"
              xmlns:converters="clr-namespace:Diarion.Converters"
              xmlns:localization="clr-namespace:Diarion.Resources.Localization;assembly=Diarion.Core"
@@ -98,6 +100,44 @@
                         </DataTrigger>
                     </Label.Triggers>
                 </Label>
+
+                <!-- A set done with a weight (the owner's "weight with history", 2026-12-20): how
+                     heavy, under the number. The weight the exercise was last done with stands
+                     there already; a step lighter or heavier, or a touch of the number to type it.
+                     On a card, like everything entered on this screen: an outline alone vanishes
+                     on the page. Without a weight the card only asks for one, and the set is
+                     closed with "Done" all the same. The middle takes the press, the card under
+                     it carries the colour. Nothing here moves: it is touched at every set. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsWeightShown}"
+                        StrokeShape="RoundRectangle 34" Padding="6" Margin="0,4,0,0"
+                        HorizontalOptions="Center">
+                    <Grid ColumnDefinitions="56,148,56" ColumnSpacing="4">
+                        <Button Grid.Column="0" Style="{StaticResource StepButton}" Text="−"
+                                IsVisible="{Binding HasWeight}"
+                                SemanticProperties.Description="{localization:Translate Key=WorkoutLoadLighter}"
+                                Command="{Binding DecreaseWeightCommand}" />
+                        <Grid Grid.Column="1" behaviors:PressFeedback.IsEnabled="True" BackgroundColor="Transparent"
+                              HeightRequest="56"
+                              SemanticProperties.Description="{Binding WeightText}"
+                              SemanticProperties.Hint="{localization:Translate Key=WorkoutLoadCaption}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding EnterWeightCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Spacing="0" VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{Binding WeightText}" FontSize="20" FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center" LineBreakMode="NoWrap"
+                                       TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                <Label Text="{localization:Translate Key=WorkoutLoadCaption}" FontSize="11"
+                                       HorizontalTextAlignment="Center" LineBreakMode="NoWrap"
+                                       TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Button Grid.Column="2" Style="{StaticResource StepButton}" Text="+"
+                                IsVisible="{Binding HasWeight}"
+                                SemanticProperties.Description="{localization:Translate Key=WorkoutLoadHeavier}"
+                                Command="{Binding IncreaseWeightCommand}" />
+                    </Grid>
+                </Border>
             </VerticalStackLayout>
 
             <!-- A clock: the rest, the "get ready", the hold. The ring's track is the colour of a

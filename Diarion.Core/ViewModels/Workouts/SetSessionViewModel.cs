@@ -62,6 +62,12 @@ public sealed record SetSessionStep
 
     /// <summary>What stands over the name of the exercise while the set is on: "Set 2 of 5", "Test".</summary>
     public required string Stage { get; init; }
+
+    /// <summary>The set is done with a weight in the hands: the screen shows how heavy and lets the person say.</summary>
+    public bool Weighted { get; init; }
+
+    /// <summary>The weight the exercise was last done with, in kilograms; null when it never was.</summary>
+    public double? WeightKg { get; init; }
 }
 
 /// <summary>Everything a screen of sets runs: its sets in order, and what is done before and after them.</summary>
@@ -103,6 +109,11 @@ public sealed record SetSessionScript
 /// rest wakes up at the next set.
 /// </para>
 /// <para>
+/// A set done with a weight shows how heavy it is under its number (the owner's "weight with
+/// history", 2026-12-20): the weight the exercise was last done with, a step up or down, or a
+/// number typed. It is the person's to give or to leave: a set without one is still a set done.
+/// </para>
+/// <para>
 /// What the sets are and where they are written is not here: a day of a program to a result and a
 /// workout by sets each give their own (<see cref="ReadAsync"/>, <see cref="RecordAsync"/>).
 /// </para>
@@ -127,6 +138,12 @@ public abstract partial class SetSessionViewModel : BaseViewModel
     private readonly TimeProvider _time;
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<int> _done = [];
+
+    /// <summary>The weight of every set that was closed, in step with <see cref="_done"/>; null where none was given.</summary>
+    private readonly List<double?> _doneWeights = [];
+
+    /// <summary>The weight the person has for each exercise in this session, once the screen showed it.</summary>
+    private readonly Dictionary<string, double?> _weightOf = new(StringComparer.Ordinal);
 
     /// <summary>The moves of the warm-up; empty when the person asked for none.</summary>
     private IReadOnlyList<string> _warmup = [];
@@ -176,7 +193,7 @@ public abstract partial class SetSessionViewModel : BaseViewModel
     public Task Closed => _closed.Task;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWarmup), nameof(IsStretch), nameof(IsSet), nameof(IsGetReady), nameof(IsHold), nameof(IsEnter), nameof(IsRest), nameof(IsClockShown), nameof(IsWorking), nameof(IsNextShown), nameof(IsButtonShown), nameof(IsFigurePlaying))]
+    [NotifyPropertyChangedFor(nameof(IsWarmup), nameof(IsStretch), nameof(IsSet), nameof(IsGetReady), nameof(IsHold), nameof(IsEnter), nameof(IsRest), nameof(IsClockShown), nameof(IsWorking), nameof(IsNextShown), nameof(IsButtonShown), nameof(IsFigurePlaying), nameof(IsWeightShown))]
     private SetSessionPhase _phase = SetSessionPhase.Loading;
 
     public bool IsSet => Phase == SetSessionPhase.Set;
@@ -294,6 +311,28 @@ public abstract partial class SetSessionViewModel : BaseViewModel
         }
         private set => EnteredText = Math.Clamp(value, 0, 9999).ToString(CultureInfo.InvariantCulture);
     }
+
+    // ---- The weight of the set in hand ------------------------------------------
+
+    /// <summary>The set that waits is done with a weight: the row under its number is up.</summary>
+    public bool IsWeightShown => IsSet && _script is not null && Current.Weighted;
+
+    /// <summary>The weight of the set in hand, in kilograms; null while the person has given none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWeight), nameof(WeightText))]
+    private double? _weight;
+
+    /// <summary>A weight is given: plus and minus stand beside it. Without one the row only asks for it.</summary>
+    public bool HasWeight => Weight is not null;
+
+    /// <summary>"8 kg", or the words that ask for the weight while none is given.</summary>
+    public string WeightText => Weight is { } kg ? WorkoutLoadText.Weight(kg) : AppResources.WorkoutLoadAsk;
+
+    /// <summary>
+    /// The weight of every set that was closed, in step with what <see cref="RecordAsync"/> is
+    /// given; null where the person gave none or the set has none.
+    /// </summary>
+    protected IReadOnlyList<double?> DoneWeights => _doneWeights;
 
     private IReadOnlyList<SetSessionStep> Steps => _script!.Steps;
 
@@ -444,8 +483,61 @@ public abstract partial class SetSessionViewModel : BaseViewModel
             HintText = string.Empty;
         }
 
+        // The weight: what the person has for the exercise in this session, and before they
+        // touched it, what the exercise was last done with.
+        Weight = !set.Weighted ? null
+            : _weightOf.TryGetValue(set.ExerciseId, out var kept) ? kept
+            : WorkoutLoads.Normalize(set.WeightKg);
+
         ButtonText = CountsSeconds ? AppResources.WorkoutProgressionHoldStart : AppResources.WorkoutProgressionDone;
         Phase = SetSessionPhase.Set;
+        OnPropertyChanged(nameof(IsWeightShown));
+    }
+
+    private void PutWeight(double? kg)
+    {
+        if (!IsWeightShown) return;
+
+        Weight = WorkoutLoads.Normalize(kg);
+        _weightOf[Current.ExerciseId] = Weight;
+    }
+
+    /// <summary>A step heavier.</summary>
+    [RelayCommand]
+    private void IncreaseWeight() => PutWeight(WorkoutLoads.Stepped(Weight, 1));
+
+    /// <summary>A step lighter; below the lightest there is no weight.</summary>
+    [RelayCommand]
+    private void DecreaseWeight() => PutWeight(WorkoutLoads.Stepped(Weight, -1));
+
+    /// <summary>
+    /// The weight as a number typed. An empty field or a zero takes the weight away; what is not a
+    /// number, or backing out, changes nothing.
+    /// </summary>
+    [RelayCommand]
+    private async Task EnterWeightAsync()
+    {
+        if (!IsWeightShown || _asking || _over) return;
+
+        _asking = true;
+        try
+        {
+            var set = _set;
+            var typed = await _dialogs.ShowNumberPromptAsync(
+                ExerciseName,
+                AppResources.WorkoutLoadPrompt,
+                AppResources.WorkoutProgressionSave,
+                AppResources.WorkoutProgressionCancel,
+                Weight is { } kg ? WorkoutLoadText.Number(kg) : string.Empty,
+                maxLength: 6);
+
+            if (typed is null || _over || set != _set || !IsWeightShown) return;
+            if (WorkoutLoads.TryParse(typed, out var weight)) PutWeight(weight);
+        }
+        finally
+        {
+            _asking = false;
+        }
     }
 
     /// <summary>The one button of a set: "Done" for repetitions, "Start" and then "Stop" for a hold.</summary>
@@ -502,6 +594,7 @@ public abstract partial class SetSessionViewModel : BaseViewModel
     private async Task SetDoneAsync(int done)
     {
         _done.Add(done);
+        _doneWeights.Add(Current.Weighted ? Weight : null);
         if (_set + 1 >= Steps.Count)
         {
             // The last set. A session that has a stretch goes on into it; any other is over.

@@ -3,6 +3,7 @@
   The screen of one workout by sets (spec 22, R19), before its start: the figure doing an exercise
   of it, the exercises with their sets at the person's level of the bar, that level, the warm-up
   and the stretch as the person wants them. The one button at the foot leads into the workout.
+  A workout with weights also has the card of the weight: how it grew for the exercise shown.
 
   Laid out like the screen of a program to a result, so that the two read as one module.
   Monochrome: ink for what is chosen, an outline for the rest. The figure's own colours are the
@@ -141,9 +142,16 @@
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
-                                        <Label Grid.Column="2" Text="{Binding SetsText}" FontSize="15" FontAttributes="Bold"
-                                               VerticalTextAlignment="Center" InputTransparent="True"
-                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                        <!-- The sets, and under them the weight the exercise was last done with. -->
+                                        <VerticalStackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center"
+                                                             InputTransparent="True">
+                                            <Label Text="{Binding SetsText}" FontSize="15" FontAttributes="Bold"
+                                                   HorizontalTextAlignment="End"
+                                                   TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                            <Label Text="{Binding WeightText}" IsVisible="{Binding HasWeight}" FontSize="12"
+                                                   HorizontalTextAlignment="End"
+                                                   TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        </VerticalStackLayout>
                                     </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
@@ -157,6 +165,48 @@
                         <Label Text="{localization:Translate Key=WorkoutSetWeightHint}" FontSize="12" LineBreakMode="WordWrap"
                                Margin="0,0,0,4" IsVisible="{Binding IsWeightHinted}"
                                TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- The weight (the owner's "weight with history", 2026-12-20), for the exercise on
+                     the figure: what it was last done with and the heaviest it was, the line of
+                     the growth once there are two days to join, and the latest days set by set.
+                     Before the first weight is written, and for an exercise done without one, the
+                     words say so. The line is ink: the screen is monochrome. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoadShown}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{localization:Translate Key=WorkoutLoadTitle}" Style="{StaticResource SectionHeader}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="{Binding LoadExerciseName}" FontSize="15" FontAttributes="Bold" LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                        <Label Text="{Binding LoadSummary}" IsVisible="{Binding HasLoadSummary}" FontSize="13"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <Label Text="{Binding LoadNote}" IsVisible="{Binding HasLoadNote}" FontSize="13"
+                               LineBreakMode="WordWrap"
+                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <controls:LineChart HeightRequest="110" IsVisible="{Binding HasLoadChart}"
+                                            Items="{Binding LoadPoints}"
+                                            MinValue="{Binding LoadChartMin}" MaxValue="{Binding LoadChartMax}"
+                                            LineColor="{DynamicResource Theme_Midnight_Snow}"
+                                            SurfaceColor="{DynamicResource Theme_Snow_Black}"
+                                            TextColor="{DynamicResource Theme_Midnight_Snow}"
+                                            MutedColor="{DynamicResource Theme_Ocean_Dust}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding LoadDays}" Spacing="2">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="workouts:WorkoutLoadDayRow">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="24"
+                                          SemanticProperties.Description="{Binding Spoken}">
+                                        <Label Grid.Column="0" Text="{Binding DateText}" FontSize="13"
+                                               VerticalTextAlignment="Center"
+                                               TextColor="{DynamicResource Theme_Ocean_Dust}" />
+                                        <Label Grid.Column="1" Text="{Binding WeightsText}" FontSize="13" FontAttributes="Bold"
+                                               VerticalTextAlignment="Center"
+                                               TextColor="{DynamicResource Theme_Midnight_Snow}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

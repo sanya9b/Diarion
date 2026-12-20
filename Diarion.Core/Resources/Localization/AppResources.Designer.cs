@@ -5184,6 +5184,46 @@ public static string ClearAllDataSuccessMsg {
             get { return ResourceManager.GetString("WorkoutSetWeightHint", resourceCulture) ?? string.Empty; }
         }
 
+        public static string WorkoutLoadKilograms {
+            get { return ResourceManager.GetString("WorkoutLoadKilograms", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadAsk {
+            get { return ResourceManager.GetString("WorkoutLoadAsk", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadCaption {
+            get { return ResourceManager.GetString("WorkoutLoadCaption", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadPrompt {
+            get { return ResourceManager.GetString("WorkoutLoadPrompt", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadLighter {
+            get { return ResourceManager.GetString("WorkoutLoadLighter", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadHeavier {
+            get { return ResourceManager.GetString("WorkoutLoadHeavier", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadTitle {
+            get { return ResourceManager.GetString("WorkoutLoadTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadSummary {
+            get { return ResourceManager.GetString("WorkoutLoadSummary", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadEmpty {
+            get { return ResourceManager.GetString("WorkoutLoadEmpty", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutLoadNone {
+            get { return ResourceManager.GetString("WorkoutLoadNone", resourceCulture) ?? string.Empty; }
+        }
+
         public static string WorkoutSetStage {
             get { return ResourceManager.GetString("WorkoutSetStage", resourceCulture) ?? string.Empty; }
         }

@@ -228,6 +228,17 @@ public class ReadOnlyWriteGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task Workout_load_service_refuses_its_write()
+    {
+        var service = new WorkoutLoadService(_db, ReadOnly);
+
+        await ShouldRefuse(("SaveAsync", () => service.SaveAsync(null!)));
+
+        // How the weight grew stays readable.
+        (await service.GetAllAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Automatic_write_paths_fall_silent_instead_of_throwing()
     {
         // The planner's day load and the Finance page's due postings run by themselves on open;

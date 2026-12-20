@@ -183,6 +183,15 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWorkoutService, WorkoutService>();
         // The programs to a result (R18): their runs and the days done in them.
         services.AddSingleton<IProgressionService, ProgressionService>();
+        // The weights of the workouts by sets (R19): what a set was lifted with, and how it grew.
+        services.AddSingleton<IWorkoutLoadService, WorkoutLoadService>();
+#if DEBUG
+        // A sandbox run asked for made-up weights. The later registration is the one that is resolved.
+        if (DebugSandbox.FakesLoads)
+        {
+            services.AddSingleton<IWorkoutLoadService, DebugWorkoutLoads>();
+        }
+#endif
         // Who may start which workout (R10). The tier is not asked about until phase F.
         services.AddSingleton(WorkoutAccessPolicy.Current);
 #if DEBUG

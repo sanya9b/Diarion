@@ -15,6 +15,11 @@ namespace Diarion.ViewModels.Workouts;
 /// does, one after another, each in its sets, every set closed with "Done" and none of them open.
 /// It begins with the workout's own warm-up and ends with the module's stretch when the person
 /// asked for them: the answers they give for every workout of the module.
+/// <para>
+/// An exercise done with weights carries its weight (the owner's "weight with history",
+/// 2026-12-20): the screen starts from what the exercise was last done with, and the weight of
+/// every set that had one is written beside the session.
+/// </para>
 /// </summary>
 [QueryProperty(nameof(WorkoutId), WorkoutRoutes.SetWorkoutParameter)]
 public partial class SetWorkoutSessionViewModel : SetSessionViewModel
@@ -28,6 +33,7 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
     private readonly ICrashReporter? _crashReporter;
     private readonly IWorkoutHabitMarker? _habitMarker;
     private readonly IWorkoutHealthWriter? _health;
+    private readonly IWorkoutLoadService? _loads;
 
     private SetWorkoutPlan? _plan;
 
@@ -43,7 +49,8 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
         TimeProvider time,
         ICrashReporter? crashReporter = null,
         IWorkoutHabitMarker? habitMarker = null,
-        IWorkoutHealthWriter? health = null)
+        IWorkoutHealthWriter? health = null,
+        IWorkoutLoadService? loads = null)
         : base(profiles, cues, timer, screen, navigation, dialogs, time)
     {
         _catalog = catalog;
@@ -52,6 +59,7 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
         _crashReporter = crashReporter;
         _habitMarker = habitMarker;
         _health = health;
+        _loads = loads;
     }
 
     /// <summary>Which workout (<see cref="SetWorkout.Id"/>); set by the navigation before the screen appears.</summary>
@@ -66,6 +74,11 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
         var plan = SetWorkoutPlanner.Plan(workout, profile.WorkoutBarLevel);
         _plan = plan;
 
+        // What every exercise was last done with: the weight its first set starts from.
+        var last = _loads is null
+            ? new Dictionary<string, double>()
+            : WorkoutLoads.LastWeights(await _loads.GetAllAsync());
+
         return new SetSessionScript
         {
             Title = WorkoutText.WorkoutName(workout.Id),
@@ -79,11 +92,17 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
                     Unit = set.Unit,
                     Planned = set.Planned,
                     RestSeconds = set.RestSeconds,
-                    Stage = SetWorkoutText.Stage(set, plan.ExerciseCount)
+                    Stage = SetWorkoutText.Stage(set, plan.ExerciseCount),
+                    Weighted = IsWeighted(set.ExerciseId),
+                    WeightKg = last.TryGetValue(set.ExerciseId, out var kg) ? kg : null
                 })
                 .ToList()
         };
     }
+
+    /// <summary>An exercise of the kind with weights is done with one in the hands; a plank beside it is not.</summary>
+    private bool IsWeighted(string exerciseId) =>
+        _loads is not null && _catalog.FindExercise(exerciseId)?.Equipment == WorkoutEquipment.Weights;
 
     /// <summary>
     /// Writes the workout as the row of the diary it is: what the streak, the habit of the day,
@@ -98,6 +117,7 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
         {
             var session = SetWorkoutSessions.RecordOf(_plan, done.Count, startedAt, endedAt);
             await _workouts.SaveSessionAsync(session);
+            await SaveWeightsAsync(session, done);
 
             // A workout that counts is physical activity: the habit of the day is ticked (never throws).
             if (_habitMarker is not null) await _habitMarker.MarkAsync(session);
@@ -119,6 +139,27 @@ public partial class SetWorkoutSessionViewModel : SetSessionViewModel
         {
             _crashReporter?.Record("SetWorkoutSession.Record (survived)", ex);
             return null;
+        }
+    }
+
+    /// <summary>
+    /// The weights of the sets, beside the session that is already written. Never throws: a
+    /// weight that could not be kept does not take the workout's row and its summary away.
+    /// </summary>
+    private async Task SaveWeightsAsync(WorkoutSessionRecord session, IReadOnlyList<int> done)
+    {
+        if (_loads is null || _plan is null) return;
+
+        try
+        {
+            if (WorkoutLoads.RecordOf(session, _plan.Sets, done, DoneWeights) is { } weights)
+            {
+                await _loads.SaveAsync(weights);
+            }
+        }
+        catch (Exception ex)
+        {
+            _crashReporter?.Record("SetWorkoutSession.Weights (survived)", ex);
         }
     }
 }

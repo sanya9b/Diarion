@@ -4327,6 +4327,36 @@
   <data name="WorkoutSetWeightHint" xml:space="preserve">
     <value>Take a weight that makes the last repetitions of a set hard while the movement stays clean</value>
   </data>
+  <data name="WorkoutLoadKilograms" xml:space="preserve">
+    <value>{0} kg</value>
+  </data>
+  <data name="WorkoutLoadAsk" xml:space="preserve">
+    <value>Set the weight</value>
+  </data>
+  <data name="WorkoutLoadCaption" xml:space="preserve">
+    <value>weight of one dumbbell</value>
+  </data>
+  <data name="WorkoutLoadPrompt" xml:space="preserve">
+    <value>The weight of one dumbbell in kilograms. An empty field removes the weight</value>
+  </data>
+  <data name="WorkoutLoadLighter" xml:space="preserve">
+    <value>Less weight</value>
+  </data>
+  <data name="WorkoutLoadHeavier" xml:space="preserve">
+    <value>More weight</value>
+  </data>
+  <data name="WorkoutLoadTitle" xml:space="preserve">
+    <value>Weight</value>
+  </data>
+  <data name="WorkoutLoadSummary" xml:space="preserve">
+    <value>Last: {0} · Heaviest: {1}</value>
+  </data>
+  <data name="WorkoutLoadEmpty" xml:space="preserve">
+    <value>Set the weight during a set, and this card will show how it grows</value>
+  </data>
+  <data name="WorkoutLoadNone" xml:space="preserve">
+    <value>This exercise is done without a weight</value>
+  </data>
   <data name="WorkoutSetStage" xml:space="preserve">
     <value>Exercise {0} of {1} · set {2} of {3}</value>
   </data>
