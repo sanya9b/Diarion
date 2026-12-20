@@ -183,7 +183,12 @@ public class ProgressionViewModelsTests : IDisposable
         var leaf = Leaf();
 
         // Before anything is read the cards stand already.
-        leaf.Cards.Select(card => card.Name).Should().Equal("Відтискання", "Прес", "Присідання", "Планка на час");
+        leaf.Cards.Select(card => card.Name).Should().Equal(
+            "Відтискання", "Прес", "Присідання", "Планка на час",
+            "Підтягування", "Відтискання на брусах", "Вис на час", "Підйом колін у висі");
+        // They stand by what they need: the name of a kind is over its first card.
+        leaf.Cards.Select(card => card.KindTitle).Should().Equal("Без інвентарю", "", "", "", "Турнік і бруси", "", "", "");
+        leaf.Cards.Select(card => card.HasKindTitle).Should().Equal(true, false, false, false, true, false, false, false);
         leaf.Cards.Should().OnlyContain(card => !card.IsActive && card.NextText == "Починається з тесту" && card.Share == 0);
         leaf.Cards[0].GoalText.Should().Be("Ціль: 50 за один раз");
 
@@ -259,6 +264,28 @@ public class ProgressionViewModelsTests : IDisposable
     }
 
     // ---- The screen of a program ---------------------------------------------
+
+    [Fact]
+    public async Task AProgramOnTheBar_ShowsItsExercise_AndTheTestOfAHangHasItsOwnWords()
+    {
+        var pullUps = await Page(ProgressionPrograms.PullUps);
+
+        pullUps.Title.Should().Be("Підтягування");
+        pullUps.ExerciseId.Should().Be("pull-up");
+        pullUps.GoalText.Should().Be("Ціль: 20 за один раз");
+        pullUps.Steps.Should().HaveCount(6);
+
+        var hang = await Page(ProgressionPrograms.DeadHang);
+
+        hang.Title.Should().Be("Вис на час");
+        hang.ExerciseId.Should().Be("dead-hang");
+        hang.GoalText.Should().Be("Ціль: 2:00 без перерви");
+        hang.DayText.Should().Be("Один підхід: висіть на прямих руках, скільки зможете, поки тримає хват.");
+
+        // The plank is told what it was told before: a hold is known by what gives way first.
+        (await Page(ProgressionPrograms.PlankHold)).DayText
+            .Should().Be("Один підхід: тримайте планку, скільки зможете, поки тіло рівне.");
+    }
 
     [Fact]
     public async Task AProgramNotBegun_ShowsItsLadder_AndStartsWithATest()
@@ -1015,6 +1042,30 @@ public class ProgressionViewModelsTests : IDisposable
         summary.ProgressionTitle.Should().Be("Тест: 1");
         summary.ProgressionDetail.Should().Be("Почнемо з легшої форми: Відтискання з колін. Тест із неї можна пройти вже зараз.");
         summary.ProgressionNext.Should().Be("Наступний день: сьогодні");
+    }
+
+    [Fact]
+    public async Task AFirstTestOfTwoPullUps_IsKept_AndTheSummarySendsUnderTheBars()
+    {
+        await _progressions.StartAsync(ProgressionPrograms.PullUps, Today);
+        var day = await Day(ProgressionPrograms.PullUps);
+
+        await day.PrimaryCommand.ExecuteAsync(null);
+        day.IncreaseCommand.Execute(null);
+        day.IncreaseCommand.Execute(null);
+        await day.SaveEnteredCommand.ExecuteAsync(null);
+        await day.Closed;
+
+        var status = (await _progressions.GetStatusAsync(ProgressionPrograms.PullUps))!;
+        status.Days.Single().Sets.Single().Done.Should().Be(2);
+        status.StepIndex.Should().Be(0, "two pull-ups are next to none: the rows under the bars come first");
+        (await _workouts.GetSessionsAsync()).Single().Counts.Should().BeTrue();
+
+        var given = SummaryParameters();
+        given.Should().NotBeNull("a day that was done ends with its summary, not with a silent step back");
+        var summary = Summary((ProgressionDayResult)given![WorkoutRoutes.ProgressionParameter]);
+        summary.ProgressionTitle.Should().Be("Тест: 2");
+        summary.ProgressionDetail.Should().Be("Почнемо з легшої форми: Горизонтальні підтягування. Тест із неї можна пройти вже зараз.");
     }
 
     [Fact]

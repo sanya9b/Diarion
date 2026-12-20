@@ -19,11 +19,22 @@ public static class ProgressionText
     /// <summary>One line on where a program leads, keyed like its name.</summary>
     public const string AboutKeyPrefix = "WorkoutProgressionAbout";
 
+    /// <summary>What the test of a hold asks for, where a program has words of its own: keyed like its name.</summary>
+    public const string TestHoldKeyPrefix = "WorkoutProgressionTestHoldText";
+
     private static CultureInfo Culture => AppResources.Culture ?? CultureInfo.CurrentUICulture;
 
     public static string Name(string? programId) => Lookup(NameKeyPrefix, programId) is { Length: > 0 } name ? name : programId ?? string.Empty;
 
     public static string About(string? programId) => Lookup(AboutKeyPrefix, programId);
+
+    /// <summary>
+    /// What the test of a hold asks for. A hold is known by what gives way first, and that is the
+    /// exercise's own: a plank ends when the body sags, a hang when the grip goes. A program with
+    /// words of its own has them keyed like its name; any other is told what the plank is told.
+    /// </summary>
+    public static string TestHold(string? programId) =>
+        Lookup(TestHoldKeyPrefix, programId) is { Length: > 0 } own ? own : AppResources.WorkoutProgressionTestHoldText;
 
     /// <summary>A number of a program as it is read: repetitions as they are, seconds as a clock ("1:30").</summary>
     public static string Amount(ProgressionUnit unit, int value) =>

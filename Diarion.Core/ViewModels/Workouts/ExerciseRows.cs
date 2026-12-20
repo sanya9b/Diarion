@@ -69,10 +69,19 @@ public partial class ExerciseLibraryRow : ExerciseRow
     public bool IsAdded => Count > 0;
 }
 
-/// <summary>The exercises of one category of difficulty, under its name.</summary>
+/// <summary>
+/// The exercises of one category of difficulty, under its name; or those of a kind of workouts
+/// that needs equipment, under the name of the kind.
+/// </summary>
 public sealed record ExerciseLibrarySection
 {
     public required ExerciseDifficulty Difficulty { get; init; }
+
+    /// <summary>What every exercise of the section needs; nothing for a category of difficulty.</summary>
+    public WorkoutEquipment Equipment { get; init; }
+
+    /// <summary>The section is a category of difficulty: its header draws how hard. A kind's does not.</summary>
+    public bool IsByDifficulty => Equipment == WorkoutEquipment.None;
 
     public required string Title { get; init; }
 
@@ -91,10 +100,11 @@ public sealed record ExerciseLibrarySection
 /// </summary>
 public partial class ExerciseLibraryFilterChoice : ObservableObject
 {
-    private ExerciseLibraryFilterChoice(string name, ExerciseDifficulty? difficulty)
+    private ExerciseLibraryFilterChoice(string name, ExerciseDifficulty? difficulty, WorkoutEquipment equipment = WorkoutEquipment.None)
     {
         Name = name;
         Difficulty = difficulty;
+        Equipment = equipment;
     }
 
     public static ExerciseLibraryFilterChoice All() => new(AppResources.WorkoutFilterAll, null);
@@ -102,18 +112,29 @@ public partial class ExerciseLibraryFilterChoice : ObservableObject
     public static ExerciseLibraryFilterChoice Of(ExerciseDifficulty difficulty) =>
         new(WorkoutText.DifficultyName(difficulty), difficulty);
 
+    /// <summary>The exercises of a kind of workouts that needs equipment, named as the kind is.</summary>
+    public static ExerciseLibraryFilterChoice Of(WorkoutEquipment equipment) =>
+        new(WorkoutText.EquipmentName(equipment), null, equipment);
+
     public string Name { get; }
 
-    /// <summary>The category it holds; null for "all".</summary>
+    /// <summary>The category it holds; null for "all" and for a kind of workouts.</summary>
     public ExerciseDifficulty? Difficulty { get; }
 
-    public bool IsAll => Difficulty is null;
+    /// <summary>The kind of workouts it holds; nothing for "all" and for a category of difficulty.</summary>
+    public WorkoutEquipment Equipment { get; }
+
+    public bool IsAll => Difficulty is null && Equipment == WorkoutEquipment.None;
 
     public bool Holds(ExerciseLibrarySection section)
     {
         ArgumentNullException.ThrowIfNull(section);
 
-        return IsAll || section.Difficulty == Difficulty;
+        if (IsAll) return true;
+
+        return Difficulty is null
+            ? section.Equipment == Equipment
+            : section.IsByDifficulty && section.Difficulty == Difficulty;
     }
 
     [ObservableProperty]
@@ -124,16 +145,19 @@ public partial class ExerciseLibraryFilterChoice : ObservableObject
 public static class ExerciseLibrary
 {
     /// <summary>
-    /// The exercises the figure can show, by difficulty: the warm-up moves first, the hardest last,
-    /// and within a category in the order of the spec's table. A category nothing stands in yet is
-    /// left out. In the category the warm-up shares with the stretch the stretches stand last,
-    /// whatever their numbers: the rows that say "warm-up" are together, and so are the others.
+    /// The exercises the figure can show that need no equipment, by difficulty: the warm-up moves
+    /// first, the hardest last, and within a category in the order of the spec's table. A category
+    /// nothing stands in yet is left out. In the category the warm-up shares with the stretch the
+    /// stretches stand last, whatever their numbers: the rows that say "warm-up" are together, and
+    /// so are the others. This is what a workout is built from: a built workout is a circuit, and
+    /// a circuit is done without equipment.
     /// </summary>
     public static IReadOnlyList<ExerciseLibrarySection> Sections(IWorkoutCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
 
         return catalog.LibraryExercises
+            .Where(exercise => exercise.Equipment == WorkoutEquipment.None)
             .GroupBy(exercise => exercise.Difficulty)
             .OrderBy(group => group.Key)
             .Select(group => new ExerciseLibrarySection
@@ -142,6 +166,28 @@ public static class ExerciseLibrary
                 Title = WorkoutText.DifficultyName(group.Key),
                 Rows = group.OrderBy(exercise => exercise.Group == ExerciseGroup.Stretch).Select(Row).ToList()
             })
+            .ToList();
+    }
+
+    /// <summary>
+    /// The exercises that need equipment, a kind of workouts after a kind in the catalogue's
+    /// order, each under the name of its kind and in the order of the spec's table. A kind that
+    /// has no exercises yet is left out.
+    /// </summary>
+    public static IReadOnlyList<ExerciseLibrarySection> KindSections(IWorkoutCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        return catalog.Kinds
+            .Where(kind => kind.Equipment != WorkoutEquipment.None)
+            .Select(kind => new ExerciseLibrarySection
+            {
+                Difficulty = ExerciseDifficulty.Warmup,
+                Equipment = kind.Equipment,
+                Title = WorkoutText.EquipmentName(kind.Equipment),
+                Rows = catalog.LibraryExercises.Where(exercise => exercise.Equipment == kind.Equipment).Select(Row).ToList()
+            })
+            .Where(section => section.Rows.Count > 0)
             .ToList();
     }
 

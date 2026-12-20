@@ -300,10 +300,12 @@ public partial class WorkoutsViewModel : BaseViewModel
             Programs.Add(choice);
         }
 
-        // What the workouts on offer need, and the kinds the catalogue names as still to come.
+        // What the workouts on offer need, and the kinds whose workouts are still to come: those
+        // the catalogue names so, and one that has its exercises and its programs to a result
+        // already but no workout of this leaf yet.
         ProgramsKindName = WorkoutText.EquipmentName(catalog.Kinds.First(k => k.Available).Equipment);
         UpcomingKinds = catalog.Kinds
-            .Where(k => !k.Available)
+            .Where(k => !k.Available || !catalog.FeaturedWorkouts.Any(workout => workout.Equipment == k.Equipment))
             .Select(k => new WorkoutUpcomingKind(WorkoutText.EquipmentName(k.Equipment), WorkoutText.EquipmentAbout(k.Equipment)))
             .ToList();
 
@@ -321,6 +323,14 @@ public partial class WorkoutsViewModel : BaseViewModel
             Library.Add(section);
             ShownLibrary.Add(section);
             LibraryFilters.Add(ExerciseLibraryFilterChoice.Of(section.Difficulty));
+        }
+
+        // After them what needs a bar or weights, a kind under its own name.
+        foreach (var section in ExerciseLibrary.KindSections(catalog))
+        {
+            Library.Add(section);
+            ShownLibrary.Add(section);
+            LibraryFilters.Add(ExerciseLibraryFilterChoice.Of(section.Equipment));
         }
 
         IsWarmupOffered = catalog.HasWarmup;

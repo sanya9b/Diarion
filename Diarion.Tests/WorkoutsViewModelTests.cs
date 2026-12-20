@@ -1323,9 +1323,11 @@ public class WorkoutsViewModelTests : IDisposable
         screen.ProgramsKindName.Should().Be("Без інвентарю");
         screen.HasUpcomingKinds.Should().BeTrue();
         screen.UpcomingKinds.Select(k => k.Name).Should().Equal("Турнік і бруси", "Гантелі та штанга");
-        screen.UpcomingKinds.Select(k => k.About)
-            .Should().Equal("Підтягування, відтискання на брусах, виси", "Силові програми з вагою");
-        screen.UpcomingKinds[0].Description.Should().Be("Турнік і бруси. Підтягування, відтискання на брусах, виси");
+        // The bar has its exercises and its programs to a result; its workouts of this leaf are still to come.
+        screen.UpcomingKinds.Select(k => k.About).Should().Equal(
+            "Комплекси на турніку й брусах. Програми до результату вже у вкладці «Прогресії»", "Силові програми з вагою");
+        screen.UpcomingKinds[0].Description.Should().Be(
+            "Турнік і бруси. Комплекси на турніку й брусах. Програми до результату вже у вкладці «Прогресії»");
 
         // A kind that is still to come is words only: nothing of it stands among the workouts.
         screen.Programs.Should().OnlyContain(p => p.Workout.Equipment == WorkoutEquipment.None);
@@ -1339,13 +1341,24 @@ public class WorkoutsViewModelTests : IDisposable
 
         screen.ProgramsKindName.Should().Be("No equipment");
         screen.UpcomingKinds.Select(k => k.Name).Should().Equal("Pull-up bar and dip bars", "Dumbbells and barbell");
-        screen.UpcomingKinds.Select(k => k.About).Should().Equal("Pull-ups, dips, hangs", "Strength programs with weights");
+        screen.UpcomingKinds.Select(k => k.About).Should().Equal(
+            "Routines on the bar and the dip bars. The programs to a result are already in the Progressions tab",
+            "Strength programs with weights");
     }
 
     [Fact]
     public void ACatalogueWithNoKindsStillToCome_ShowsNoneOfThem()
     {
-        var screen = Screen(WorkoutCatalogs.Parse(root => root.AsObject().Remove("kinds")));
+        var screen = Screen(WorkoutCatalogs.Parse(root =>
+        {
+            // A catalogue that names no kinds has the one that needs nothing, and nothing of any other.
+            root.AsObject().Remove("kinds");
+            var exercises = root["exercises"]!.AsArray();
+            foreach (var exercise in exercises.Where(e => e!["equipment"] is not null).ToList())
+            {
+                exercises.Remove(exercise);
+            }
+        }));
 
         screen.ProgramsKindName.Should().Be("Без інвентарю");
         screen.HasUpcomingKinds.Should().BeFalse();

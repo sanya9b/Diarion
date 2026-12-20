@@ -18,6 +18,15 @@
       "voice": "Sulafat",
       "words": "Back extensions"
     },
+    "exercise-bar-dip": {
+      "fingerprint": "f4ccec0f892fb7ec",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Bar dips",
+      "seconds": 1.5,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Bar dips"
+    },
     "exercise-bicycle-crunches": {
       "fingerprint": "370f45db619ca571",
       "model": "gemini-3.8-flash-tts",
@@ -162,6 +171,15 @@
       "voice": "Sulafat",
       "words": "Dead bug"
     },
+    "exercise-dead-hang": {
+      "fingerprint": "5f748d57bffc35d2",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Dead hang",
+      "seconds": 0.98,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Dead hang"
+    },
     "exercise-dive-bomber-push-up": {
       "fingerprint": "0f6fe437e861db8f",
       "model": "gemini-3.8-flash-tts",
@@ -252,6 +270,15 @@
       "voice": "Sulafat",
       "words": "Half squat"
     },
+    "exercise-hanging-knee-raise": {
+      "fingerprint": "f8e0a8064acd0db1",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Hanging knee raises",
+      "seconds": 1.71,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Hanging knee raises"
+    },
     "exercise-high-jumper": {
       "fingerprint": "969e0296bda79410",
       "model": "gemini-3.8-flash-tts",
@@ -296,6 +323,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Hops in place"
+    },
+    "exercise-inverted-row": {
+      "fingerprint": "1a7d009d72bc3988",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Inverted rows",
+      "seconds": 1.41,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Inverted rows"
     },
     "exercise-jog-in-place": {
       "fingerprint": "3a8fb6fb6ab09c2c",
@@ -449,6 +485,15 @@
       "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
       "voice": "Sulafat",
       "words": "Plank shoulder taps"
+    },
+    "exercise-pull-up": {
+      "fingerprint": "c2c830d89e807947",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Pull-ups",
+      "seconds": 1.1,
+      "style": "lively and warm, with a smile in the voice, like a real coach beside you cheering you on; natural and human, without an announcer's evenness",
+      "voice": "Sulafat",
+      "words": "Pull-ups"
     },
     "exercise-push-up": {
       "fingerprint": "e82198faef57d765",
@@ -902,6 +947,15 @@
       "voice": "Sulafat",
       "words": "Гіперекстензія на підлозі"
     },
+    "exercise-bar-dip": {
+      "fingerprint": "7c50b4770284cc89",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Відтиска́ння на бру́сах",
+      "seconds": 1.61,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Відтискання на брусах"
+    },
     "exercise-bicycle-crunches": {
       "fingerprint": "5423ea3c73921da5",
       "model": "gemini-3.8-flash-tts",
@@ -1046,6 +1100,15 @@
       "voice": "Sulafat",
       "words": "Мертвий жук"
     },
+    "exercise-dead-hang": {
+      "fingerprint": "93696798e7328422",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Вис на перекла́дині",
+      "seconds": 1.68,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Вис на перекладині"
+    },
     "exercise-dive-bomber-push-up": {
       "fingerprint": "752c9c49c697c702",
       "model": "gemini-3.8-flash-tts",
@@ -1136,6 +1199,15 @@
       "voice": "Sulafat",
       "words": "Напівприсідання"
     },
+    "exercise-hanging-knee-raise": {
+      "fingerprint": "4b825bd9d987ad23",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Підйо́м колі́н у ви́сі",
+      "seconds": 1.63,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Підйом колін у висі"
+    },
     "exercise-high-jumper": {
       "fingerprint": "1584386599c45186",
       "model": "gemini-3.8-flash-tts",
@@ -1180,6 +1252,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Стрибки на місці на обох ногах"
+    },
+    "exercise-inverted-row": {
+      "fingerprint": "c9fef9d53f2baa09",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Горизонта́льні підтя́гування",
+      "seconds": 1.73,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Горизонтальні підтягування"
     },
     "exercise-jog-in-place": {
       "fingerprint": "24514b8b49a79ac6",
@@ -1333,6 +1414,15 @@
       "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
       "voice": "Sulafat",
       "words": "Планка з торканням плечей"
+    },
+    "exercise-pull-up": {
+      "fingerprint": "4a371a654d130bae",
+      "model": "gemini-3.8-flash-tts",
+      "say": "Підтя́гування",
+      "seconds": 1.14,
+      "style": "жваво й тепло, з усмішкою в голосі, як справжня тренерка поруч, що підбадьорює; природно, по-людськи, без дикторської рівності",
+      "voice": "Sulafat",
+      "words": "Підтягування"
     },
     "exercise-push-up": {
       "fingerprint": "2e160b98df1abd95",

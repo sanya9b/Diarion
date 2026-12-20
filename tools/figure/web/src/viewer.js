@@ -24,8 +24,10 @@ import {
   AnimationMixer,
   Box3,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   DoubleSide,
+  Group,
   HemisphereLight,
   LoopRepeat,
   MathUtils,
@@ -147,6 +149,11 @@ const VIEWS = {
   'standing-knee-hug': { yaw: 35, pitch: 10 },
   'side-lying-quad-stretch': { yaw: 25, pitch: 30 }, // from above: the foot is held behind the body
   'lying-twist': { yaw: 55, pitch: 18 },            // a little from above: the knee goes across the body
+  'pull-up': { yaw: 25, pitch: 6 },                 // nearly from the front: the bar across the view, the chin over it
+  'dead-hang': { yaw: 25, pitch: 6 },
+  'hanging-knee-raise': { yaw: 50, pitch: 6 },      // more from the side: the knees come up in front
+  'bar-dip': { yaw: 40, pitch: 8 },                 // half from the side: both bars, and the elbows going back
+  'inverted-row': { yaw: 62, pitch: 10 },           // from the side: the line of the body under the bars
 };
 
 // The moment of each clip that tells the exercise apart in a still picture: the bottom of a
@@ -247,12 +254,23 @@ const POSTERS = {
   'standing-knee-hug': 0.25,  // the first knee in both hands
   'side-lying-quad-stretch': 0.5, // the foot in the hand, the heel at the seat
   'lying-twist': 0.5,         // the knee across the body, low over the floor
+  'pull-up': 0.46,            // the top: the chin over the bar
+  'hanging-knee-raise': 0.45, // the knees up, the thighs level
+  'bar-dip': 0.45,            // the bottom: the elbows bent, the shoulders down by them
+  'inverted-row': 0.44,       // the top: the chest at the bars
 };
 
 // A movement the model does not have yet. The figure then stands still, on the first frame of
 // this clip, which is a person standing upright: going on with the exercise before would show
 // the wrong movement with full confidence.
 const STANDING = 'squat';
+
+// What some exercises are done on: a pull-up bar, a pair of dip bars. It is not part of the
+// figure. The model carries it beside the clip as a few rods (tools/figure/build_figures.py,
+// APPARATUS), and the page draws them while that clip is the one on screen. Nobody chooses its
+// colour: steel, in the tone that reads on the background.
+const STEEL = { onLight: '#7A8288', onDark: '#A4ACB2' };
+const ROD_SIDES = 14;
 
 const FOV = 30;
 const FADE_SECONDS = 0.35;
@@ -279,7 +297,7 @@ const state = {
 };
 
 let renderer, scene, camera, keyLight, ground;
-let model = null;        // { root, mixer, actions, bounds, bones }
+let model = null;        // { root, mixer, actions, bounds, bones, props }
 let own = {};            // the colours the loaded model came with, by surface
 let current = null;      // the action that is playing
 let dirty = true;        // something changed that needs a new frame even when paused
@@ -297,6 +315,7 @@ let wanted = null;       // list pictures asked for before there was a figure to
 const materials = Object.fromEntries(Object.entries(SURFACES).map(([name, surface]) => [name, new MeshStandardMaterial({
   roughness: surface.roughness, metalness: 0, side: DoubleSide,
 })]));
+const steel = new MeshStandardMaterial({ roughness: 0.5, metalness: 0.15 });
 
 // The camera eases towards `goal`; dragging adds an offset on top of the exercise's own angle.
 const view = {
@@ -390,14 +409,19 @@ async function loadFigure(id) {
     const mixer = new AnimationMixer(root);
     const actions = {};
     const bounds = {};
+    const props = {};
     for (const clip of gltf.animations) {
       const action = mixer.clipAction(clip);
       action.setLoop(LoopRepeat, Infinity);
       actions[clip.name] = action;
       bounds[clip.name] = measure(root, bones, mixer, action, clip.duration);
+      const rods = clip.userData?.rods;
+      if (Array.isArray(rods) && rods.length) props[clip.name] = raise(rods, bounds[clip.name]);
     }
+    // after the measuring, and after the figure's surfaces got their materials: these keep their own
+    for (const group of Object.values(props)) root.add(group);
     mixer.stopAllAction();
-    model = { root, mixer, actions, bounds, bones };
+    model = { root, mixer, actions, bounds, bones, props };
     root.scale.x = state.mirrored ? -1 : 1;
     applyColors();
     current = null;
@@ -456,6 +480,31 @@ function measure(root, bones, mixer, action, duration) {
   return box;
 }
 
+// The rods of one clip as a group that goes with the figure, hidden until that clip is on
+// screen. The space the clip takes grows to hold them, so the camera frames the bar as well.
+function raise(rods, box) {
+  const group = new Group();
+  group.visible = false;
+  const along = new Vector3(0, 1, 0);
+  for (const [ax, ay, az, bx, by, bz, radius] of rods) {
+    const start = new Vector3(ax, ay, az);
+    const end = new Vector3(bx, by, bz);
+    const rod = new Mesh(new CylinderGeometry(radius, radius, start.distanceTo(end), ROD_SIDES), steel);
+    rod.position.copy(start).add(end).multiplyScalar(0.5);
+    rod.quaternion.setFromUnitVectors(along, end.clone().sub(start).normalize());
+    rod.castShadow = true;
+    group.add(rod);
+    box.expandByPoint(start).expandByPoint(end);
+  }
+  return group;
+}
+
+// Puts on the stage what this clip is done on and takes away what any other was. A cut: the
+// figure fades from one movement into the next, a bar does not.
+function stage(name) {
+  for (const [clip, group] of Object.entries(model.props)) group.visible = clip === name;
+}
+
 // The clip that shows the exercise asked for: its own, or the standing one when it has none.
 function clipName() {
   return model.actions[state.exercise] ? state.exercise : STANDING;
@@ -467,6 +516,7 @@ function showExercise(name, instant = false) {
   const known = Boolean(model.actions[name]);
   const next = model.actions[clipName()];
   if (!next) return;
+  stage(clipName());
   // before anything is on screen there is nothing to fade from
   instant = instant || !shown || state.reduceMotion;
   const fade = instant ? 0 : FADE_SECONDS;
@@ -636,6 +686,7 @@ function takePictures() {
   for (const name of names) {
     const action = model.actions[name];
     if (!action) continue;
+    stage(name);
 
     if (strip) {
       const swept = model.bounds[name];
@@ -733,6 +784,7 @@ function applyColors() {
   // a shadow that reads on cream is invisible on Midnight, and the other way round
   const luminance = 0.2126 * background.r + 0.7152 * background.g + 0.0722 * background.b;
   ground.material.opacity = luminance > 0.25 ? 0.16 : 0.45;
+  steel.color.set(luminance > 0.25 ? STEEL.onLight : STEEL.onDark);
   dirty = true;
 }
 

@@ -20,15 +20,30 @@ namespace Diarion.Services;
 /// The page is the window itself on purpose. An earlier version navigated to its page from the
 /// Shell's Loaded event: fine on Windows, and on iOS the home screen stayed where it was.
 /// </para>
+/// <para>
+/// With <c>workouts</c> in the variable the window is the workouts screen itself. Beside a made-up
+/// watch (<c>DIARION_SANDBOX_WATCH</c>) that is how the films the watch app ships with are drawn
+/// anew with no hand on the mouse: see the summary of <c>WatchShippedFilmsTests</c>. Nothing on
+/// that screen leads anywhere in such a run, since there is no Shell under it.
+/// </para>
 /// </summary>
 public static class FigureCheck
 {
     public const string Variable = "DIARION_OPEN_FIGURE";
 
+    /// <summary>What <see cref="Variable"/> says to have the workouts screen itself as the window.</summary>
+    public const string TheWorkoutsScreen = "workouts";
+
     /// <summary>The window to show instead of the app, or null when the check was not asked for.</summary>
     public static Window? TryOpen(IServiceProvider? services)
     {
-        if (Environment.GetEnvironmentVariable(Variable) != "1") return null;
+        var asked = Environment.GetEnvironmentVariable(Variable);
+        if (asked == TheWorkoutsScreen && services?.GetService<WorkoutsPage>() is { } workouts)
+        {
+            return new Window(workouts);
+        }
+
+        if (asked != "1") return null;
         if (services?.GetService<WorkoutSettingsPage>() is not { } page) return null;
 
         var sinceOpened = Stopwatch.StartNew();

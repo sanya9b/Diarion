@@ -19,11 +19,14 @@ namespace Diarion.Tests;
 /// The file is drawn by the app itself and committed, so it goes stale when the catalogue gains an
 /// exercise or the figure's model changes, motions and all: these tests say so. To draw it anew,
 /// on Windows: build Debug, start Diarion.exe with <c>DIARION_SANDBOX_DIR</c> set to an empty
-/// folder and <c>DIARION_SANDBOX_WATCH=1</c>, open the workouts screen and leave it in front until
-/// <c>watch-poses.bin</c> appears in that folder (about three minutes), copy it over the file named
-/// above, and put the model's new SHA-256 into <c>native/watch-app/films-drawn-from.txt</c>. A
-/// fresh sandbox has the figure and the colours nobody has chosen yet, which is what ships, and
-/// keeps the films it draws in its own folder: an empty folder always draws them anew.
+/// folder, <c>DIARION_SANDBOX_WATCH=1</c> and <c>DIARION_OPEN_FIGURE=workouts</c> (the workouts
+/// screen is then the whole window, so nobody has to click their way to it, and the window may
+/// stand behind others), wait until <c>watch-poses.bin</c> appears in that folder (about a
+/// minute), copy it over the file named above, and put the model's new SHA-256 into
+/// <c>native/watch-app/films-drawn-from.txt</c>. A fresh sandbox has the figure and the colours
+/// nobody has chosen yet, which is what ships, and keeps the films it draws in its own folder: an
+/// empty folder always draws them anew. Films of movements that did not change come out byte for
+/// byte as they were, so the difference of the two packs shows what was drawn anew.
 /// </para>
 /// </summary>
 public class WatchShippedFilmsTests

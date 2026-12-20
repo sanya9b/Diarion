@@ -123,8 +123,11 @@ public class WorkoutBuilderViewModelTests : IDisposable
 
         builder.Sections.Select(s => s.Difficulty).Should().BeInAscendingOrder();
         builder.Sections[0].Title.Should().Be("Розминка й розтяжка", "category 0 is there to build from like any other");
+        // A built workout is a circuit, and a circuit is done without equipment: nothing of the bar is offered.
         builder.Sections.SelectMany(s => s.Rows).Select(r => r.ExerciseId)
-            .Should().BeEquivalentTo(Catalog.LibraryExercises.Select(e => e.Id));
+            .Should().BeEquivalentTo(Catalog.LibraryExercises.Where(e => e.Equipment == WorkoutEquipment.None).Select(e => e.Id))
+            .And.NotContain("pull-up");
+        builder.Sections.Should().OnlyContain(s => s.IsByDifficulty);
         builder.Sections.SelectMany(s => s.Rows).Should().OnlyContain(r => r.Count == 0 && !r.IsAdded);
     }
 

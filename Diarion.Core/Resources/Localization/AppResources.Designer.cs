@@ -5080,5 +5080,61 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutProgressionTestAfterShortfalls {
             get { return ResourceManager.GetString("WorkoutProgressionTestAfterShortfalls", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutCatalogExercisePullUp {
+            get { return ResourceManager.GetString("WorkoutCatalogExercisePullUp", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseInvertedRow {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseInvertedRow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseBarDip {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseBarDip", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseDeadHang {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseDeadHang", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutCatalogExerciseHangingKneeRaise {
+            get { return ResourceManager.GetString("WorkoutCatalogExerciseHangingKneeRaise", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionPullUps {
+            get { return ResourceManager.GetString("WorkoutProgressionPullUps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionBarDips {
+            get { return ResourceManager.GetString("WorkoutProgressionBarDips", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionDeadHang {
+            get { return ResourceManager.GetString("WorkoutProgressionDeadHang", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionHangingKneeRaises {
+            get { return ResourceManager.GetString("WorkoutProgressionHangingKneeRaises", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutPullUps {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutPullUps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutBarDips {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutBarDips", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutDeadHang {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutDeadHang", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutHangingKneeRaises {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutHangingKneeRaises", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionTestHoldTextDeadHang {
+            get { return ResourceManager.GetString("WorkoutProgressionTestHoldTextDeadHang", resourceCulture) ?? string.Empty; }
+        }
     }
 }

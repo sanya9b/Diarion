@@ -217,6 +217,11 @@
             <VerticalStackLayout Padding="24,8,24,32" Spacing="14" BindableLayout.ItemsSource="{Binding Progressions.Cards}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="workouts:ProgressionCard">
+                        <!-- The programs stand by what they need: the name of a kind of workouts is
+                             over the first card of the kind. -->
+                        <VerticalStackLayout Spacing="10">
+                        <Label Text="{Binding KindTitle}" IsVisible="{Binding HasKindTitle}"
+                               Style="{StaticResource SectionHeader}" Margin="4,6,4,0" />
                         <ContentView behaviors:PressFeedback.IsEnabled="True"
                                      SemanticProperties.Description="{Binding Name}">
                             <ContentView.GestureRecognizers>
@@ -258,6 +263,7 @@
                                 </Grid>
                             </Border>
                         </ContentView>
+                        </VerticalStackLayout>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
@@ -719,9 +725,11 @@
                         <DataTemplate x:DataType="workouts:ExerciseLibrarySection">
                             <VerticalStackLayout Spacing="10">
                                 <!-- The category: three bars for how hard, its name, how many it holds. The
-                                     colour of the bars repeats what their number says. -->
+                                     colour of the bars repeats what their number says. A kind of workouts
+                                     that needs equipment has its name and no bars. -->
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="4,0">
-                                    <HorizontalStackLayout Grid.Column="0" Spacing="2" HeightRequest="16" VerticalOptions="Center">
+                                    <HorizontalStackLayout Grid.Column="0" Spacing="2" HeightRequest="16" VerticalOptions="Center"
+                                                           IsVisible="{Binding IsByDifficulty}">
                                         <BoxView Style="{StaticResource DifficultyBar}" HeightRequest="8">
                                             <BoxView.Triggers>
                                                 <DataTrigger TargetType="BoxView" Binding="{Binding Difficulty}" Value="{x:Static models:ExerciseDifficulty.Easy}">

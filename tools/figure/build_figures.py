@@ -5196,6 +5196,241 @@ def burpee_no_jump(rig):
     return burpee_with_push_up(rig, quiet=True)
 
 
+# -- on the bar and on the dip bars ------------------------------------------------------------
+#
+# The second kind of workouts (spec 22): what a person does hanging on a bar or holding
+# themselves up between two bars. The apparatus is not part of the figure: where it stands for
+# this figure is worked out here, the movements hold on to it, and the model carries it beside
+# the clip as a few rods (APPARATUS, `slim_glb`), for whoever draws the figure to draw.
+
+BAR_RADIUS = 0.017    # a bar a hand closes around
+POST_RADIUS = 0.026   # what the bars stand on
+POINTED = 32.0        # the feet of a body that hangs: the toes down
+UP = Vector((0.0, 0.0, 1.0))
+
+
+def hanging(rig, lean, shoulder_yz, knees=0.0):
+    """The body of someone who hangs or holds themselves up on their hands, without the arms:
+    leaning back by `lean` degrees (forward when negative), the shoulder joints at the given
+    depth and height, the shoulder girdle up by the share `shoulder_yz[2]` of a full reach, the
+    shins folded back by `knees` degrees, the feet hanging."""
+    y, z, girdle = shoulder_yz
+    rot = {"hips": W(rx(-lean))}
+    for side, sx in SIDES:
+        rot[f"shoulder_{side}"] = L(ry(-sx * 24.0 * girdle))
+        rot[f"foot_{side}"] = L(rx(POINTED))
+        if knees:
+            rot[f"thigh_{side}"] = W(Matrix.Identity(3))
+            rot[f"shin_{side}"] = W(rx(knees))
+    joint = rig.head["upper_arm_l"]
+    centred = rig.at({"rot": rot}, "shoulder_l", joint)
+    return {"rot": rot, "plant": ("shoulder_l", joint, (centred.x, y, z))}
+
+
+def pull_up_bar(rig):
+    """Where the pull-up bar is for this figure: {wrists, bar (centre y, centre z), half its
+    width, the shoulders of the hang (y, z)}. The hands lie on it a little wider than the
+    shoulders; hanging on straight arms the figure has its feet clear of the floor."""
+    lift = 0.20                                    # how far the hang lifts the standing figure
+    at_rest = rig.at({"rot": {f"shoulder_{s}": L(ry(-sx * 24.0)) for s, sx in SIDES}},
+                     "shoulder_l", rig.head["upper_arm_l"])
+    grip = at_rest.x + 0.085
+    reach = math.sqrt((0.985 * rig.arm_len) ** 2 - (grip - at_rest.x) ** 2)
+    wrist_z = at_rest.z + lift + reach
+    wrists = {side: Vector((sx * grip, at_rest.y, wrist_z)) for side, sx in SIDES}
+    return {"wrists": wrists, "bar": (at_rest.y - 0.045, wrist_z - PALM - BAR_RADIUS + 0.012),
+            "half": grip + 0.26, "hang": (at_rest.y, at_rest.z + lift)}
+
+
+def on_the_bar(rig, pose, bar, elbows):
+    """Gives a hanging body its arms: the hands over the bar, the elbows the way `elbows` says."""
+    rot, arms = dict(pose["rot"]), {}
+    for side, sx in SIDES:
+        arms[side] = (bar["wrists"][side], Vector((sx * elbows[0], elbows[1], elbows[2])))
+        rot[f"hand_{side}"] = W(hand_flat(rig.fig, sx, FORWARD, DOWN))
+    return {**pose, "rot": rot, "arms": arms}
+
+
+def dead_hang(rig):
+    """Hang: on the bar with straight arms, the body long and still; only the breath moves."""
+    bar = pull_up_bar(rig)
+    y, z = bar["hang"]
+
+    def pose(t):
+        breath = math.sin(2.0 * math.pi * t)
+        body = hanging(rig, 0.5 * breath, (y, z + 0.004 * breath, 1.0))
+        body["rot"]["chest"] = L(rx(-1.5 * breath))
+        return on_the_bar(rig, body, bar, (1.0, 0.2, -0.3))
+
+    return 90, pose
+
+
+def pull_up(rig):
+    """Pull-up: from a hang on straight arms the elbows go down and out and the body rises
+    until the chin is over the bar, leaning back a little to pass it; then down under control
+    to straight arms."""
+    bar = pull_up_bar(rig)
+    y, z = bar["hang"]
+    lean_top, behind = 11.0, 0.115
+
+    def chin(height):
+        made = hanging(rig, lean_top, (y + behind, height, 0.45))
+        return rig.at(made, "head", rig.head["head"]).z
+
+    over = bar["bar"][1] + BAR_RADIUS + 0.035       # the joint under the skull this far over the bar
+    z_top = bisect(lambda h: chin(h) - over, z, z + 0.8)
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.42, 0.50, 0.94)
+        body = hanging(rig, lerp(0.0, lean_top, up),
+                       (y + behind * up, lerp(z, z_top, up), lerp(1.0, 0.45, up)))
+        body["rot"]["neck"] = L(rx(-6.0 * up))
+        body["rot"]["head"] = L(rx(-8.0 * up))
+        return on_the_bar(rig, body, bar, (1.0, 0.25, -0.5))
+
+    return 75, pose
+
+
+def hanging_knee_raise(rig):
+    """Hanging knee raise: from a hang on straight arms the knees come up in front until the
+    thighs are level, the pelvis tucking under; then the legs go down long again, without a
+    swing."""
+    bar = pull_up_bar(rig)
+    y, z = bar["hang"]
+
+    def pose(t):
+        up = there_and_back(t, 0.05, 0.40, 0.50, 0.90)
+        body = hanging(rig, 13.0 * up, (y, z, 1.0))
+        rot = body["rot"]
+        rot["spine"] = L(rx(7.0 * up))               # the pelvis tucks, the chest stays where it hangs
+        rot["chest"] = L(rx(6.0 * up))
+        for side, _ in SIDES:
+            rot[f"thigh_{side}"] = W(rx(-96.0 * up))
+            rot[f"shin_{side}"] = W(rx(10.0 * up))
+        return on_the_bar(rig, body, bar, (1.0, 0.2, -0.3))
+
+    return 66, pose
+
+
+def dip_bars(rig):
+    """Where the dip bars are for this figure: {wrists, bar top z, half the distance between
+    the bars, the shoulders at the top (y, z)}. On straight arms between the bars the figure
+    stands off the floor with its shins folded back."""
+    lift = 0.30
+    at_rest = Vector(rig.head["upper_arm_l"])
+    half = at_rest.x + 0.055
+    reach = math.sqrt((0.985 * rig.arm_len) ** 2 - (half - at_rest.x) ** 2)
+    wrist_z = at_rest.z + lift - reach
+    wrists = {side: Vector((sx * half, at_rest.y, wrist_z)) for side, sx in SIDES}
+    return {"wrists": wrists, "top": wrist_z - PALM, "half": half, "up": (at_rest.y, at_rest.z + lift)}
+
+
+def bar_dip(rig):
+    """Dip: between two bars on straight arms, the shins folded back. The elbows bend straight
+    back, the body sinks leaning a little forward until the shoulders are level with the
+    elbows, and the arms press it up again."""
+    fig = rig.fig
+    bars = dip_bars(rig)
+    y, z = bars["up"]
+    sink = 0.80 * fig["upper_arm"]
+    lean_top, lean_low, forward = -6.0, -17.0, 0.07
+
+    def pose(t):
+        down = there_and_back(t, 0.03, 0.42, 0.48, 0.88)
+        body = hanging(rig, lerp(lean_top, lean_low, down), (y - forward * down, z - sink * down, 0.0), knees=78.0)
+        body["rot"]["neck"] = L(rx(-6.0 * down))
+        return on_the_bar(rig, body, bars, (0.12, 1.0, 0.1))
+
+    return 66, pose
+
+
+def inverted_row(rig):
+    """Row under the bars: face up under the dip bars, a hand over each, the heels on the floor
+    and the body in one line. From straight arms the elbows go down past the ribs and the chest
+    comes up to the bars; then down under control to straight arms."""
+    fig = rig.fig
+    bars = dip_bars(rig)
+    out = 0.045                                    # the wrists this far outside the bars: the hands hook over them
+    y0 = bars["wrists"]["l"].y
+    grip_z = bars["top"] + PALM - 0.012
+    heel = Vector((fig["hip_x"], 0.045, 0.004))    # the back of the heel, at rest
+
+    def body(recline, heel_y=0.0):
+        rot = {"hips": W(rx(-recline)), "neck": L(rx(8.0)), "head": L(rx(6.0))}
+        for side, _ in SIDES:
+            rot[f"foot_{side}"] = L(rx(-6.0))
+        return {"rot": rot, "plant": ("foot_l", heel, (heel.x, heel_y, 0.0))}
+
+    def shoulder(recline, heel_y=0.0):
+        return rig.at(body(recline, heel_y), "shoulder_l", rig.head["upper_arm_l"])
+
+    wrist_x = bars["half"] + out
+    across = wrist_x - shoulder(60.0).x
+    low_z = grip_z - math.sqrt((0.985 * rig.arm_len) ** 2 - across ** 2)
+    top_z = grip_z - 0.125                         # the chest at the bars
+    low = bisect(lambda r: low_z - shoulder(r).z, 20.0, 88.0)
+    top = bisect(lambda r: top_z - shoulder(r).z, 5.0, 88.0)
+    heel_y = y0 - shoulder(low).y                  # at the bottom the shoulders are right under the hands
+    wrists = {side: Vector((sx * wrist_x, y0, grip_z)) for side, sx in SIDES}
+
+    def pose(t):
+        up = there_and_back(t, 0.04, 0.40, 0.48, 0.90)
+        made = body(lerp(low, top, up), heel_y)
+        made["arms"] = {}
+        for side, sx in SIDES:
+            made["arms"][side] = (wrists[side], Vector((sx * 0.35, 0.1, -1.0)))
+            made["rot"][f"hand_{side}"] = W(hand_flat(fig, sx, Vector((-sx, 0.0, 0.0)), DOWN))
+        return made
+
+    return 66, pose
+
+
+def bar_rods(rig):
+    """The pull-up bar on its two posts, as (start, end, radius) rows."""
+    bar = pull_up_bar(rig)
+    y, z = bar["bar"]
+    half = bar["half"]
+    return [((-half, y, z), (half, y, z), BAR_RADIUS),
+            ((half, y, 0.0), (half, y, z + 0.06), POST_RADIUS),
+            ((-half, y, 0.0), (-half, y, z + 0.06), POST_RADIUS)]
+
+
+def dip_rods(rig):
+    """The two dip bars, each on two posts, as (start, end, radius) rows."""
+    bars = dip_bars(rig)
+    z = bars["top"] - BAR_RADIUS
+    y0 = bars["wrists"]["l"].y
+    rows = []
+    for _, sx in SIDES:
+        x = sx * bars["half"]
+        rows.append(((x, y0 - 0.32, z), (x, y0 + 0.34, z), BAR_RADIUS))
+        rows.append(((x, y0 - 0.26, 0.0), (x, y0 - 0.26, z), POST_RADIUS))
+        rows.append(((x, y0 + 0.28, 0.0), (x, y0 + 0.28, z), POST_RADIUS))
+    return rows
+
+
+# What an exercise is done on; most are done on the floor and are not here.
+APPARATUS = {
+    "pull-up": bar_rods,
+    "dead-hang": bar_rods,
+    "hanging-knee-raise": bar_rods,
+    "bar-dip": dip_rods,
+    "inverted-row": dip_rods,
+}
+
+
+def rod_object(start, end, radius, material):
+    """A rod of the apparatus as an object, for the preview renders."""
+    start, end = Vector(start), Vector(end)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=(end - start).length)
+    obj = bpy.context.active_object
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = UP.rotation_difference((end - start).normalized())
+    obj.location = (start + end) / 2.0
+    obj.data.materials.append(material)
+    return obj
+
+
 # Named after the exercises of the catalogue (workout-catalog.json): the clip is the exercise's id.
 EXERCISES = {
     "squat": squat,
@@ -5288,6 +5523,11 @@ EXERCISES = {
     "standing-knee-hug": standing_knee_hug,
     "side-lying-quad-stretch": side_lying_quad_stretch,
     "lying-twist": lying_twist,
+    "pull-up": pull_up,
+    "dead-hang": dead_hang,
+    "hanging-knee-raise": hanging_knee_raise,
+    "bar-dip": bar_dip,
+    "inverted-row": inverted_row,
 }
 
 # what the preview renders show: (exercise, t, camera yaw in degrees; 0 is the front, 90 the figure's left side)
@@ -5376,7 +5616,14 @@ PREVIEWS = [("squat", 0.0, 25), ("squat", 0.44, 25), ("squat", 0.44, 90), ("squa
             ("side-lying-quad-stretch", 0.5, 180), ("side-lying-quad-stretch", 0.5, 220),
             ("lying-twist", 0.0, 60), ("lying-twist", 0.12, 60), ("lying-twist", 0.2, 60), ("lying-twist", 0.3, 60),
             ("lying-twist", 0.5, 60), ("lying-twist", 0.5, 0), ("lying-twist", 0.5, 120), ("lying-twist", 0.5, 300),
-            ("lying-twist", 0.5, 180)]
+            ("lying-twist", 0.5, 180),
+            ("dead-hang", 0.0, 25), ("dead-hang", 0.0, 90),
+            ("pull-up", 0.0, 25), ("pull-up", 0.22, 25), ("pull-up", 0.46, 25), ("pull-up", 0.46, 90),
+            ("pull-up", 0.46, 160),
+            ("hanging-knee-raise", 0.2, 40), ("hanging-knee-raise", 0.45, 40), ("hanging-knee-raise", 0.45, 90),
+            ("bar-dip", 0.0, 30), ("bar-dip", 0.45, 30), ("bar-dip", 0.45, 90), ("bar-dip", 0.22, 60),
+            ("inverted-row", 0.0, 60), ("inverted-row", 0.0, 90), ("inverted-row", 0.44, 60),
+            ("inverted-row", 0.44, 90), ("inverted-row", 0.44, 20), ("inverted-row", 0.22, 60)]
 
 
 # --------------------------------------------------------------------------------------------
@@ -5405,10 +5652,13 @@ def export_glb(path, objects):
     bpy.ops.export_scene.gltf(**{k: v for k, v in wanted.items() if k in known})
 
 
-def slim_glb(path):
+def slim_glb(path, apparatus=None):
     """Drops what the exporter writes but the viewer never needs: animation channels that only
     repeat the rest pose (all scale, all translation except the root's, rotation of bones that
-    stay put) and duplicate time arrays. A clip then costs what actually moves in it."""
+    stay put) and duplicate time arrays. A clip then costs what actually moves in it.
+
+    What an exercise is done on goes in beside its clip, as the clip's `extras`: `rods`, each
+    [start x, y, z, end x, y, z, radius] in metres, in the axes of the model (Y up)."""
     import json
     import struct
 
@@ -5450,6 +5700,10 @@ def slim_glb(path):
         for c in kept:
             c["sampler"] = used.index(c["sampler"])
         anim["channels"] = kept
+        rods = (apparatus or {}).get(anim["name"])
+        if rods:
+            anim["extras"] = {"rods": [[round(v, 4) for v in (a[0], a[2], -a[1], b[0], b[2], -b[1], radius)]
+                                       for a, b, radius in rods]}
 
     # rebuild the buffer from the accessors still referenced, sharing identical ones
     refs = []   # (container, key) pairs that hold an accessor index
@@ -5531,20 +5785,24 @@ def render_previews(folder, rig, exercises):
         shots += [("shirt", None, 0.0, yaw, ("chest", 0.12, 2.3)) for yaw in (0, 60, 180)]
         shots += [("shirt", exercises["squat"], 0.44, yaw, ("chest", 0.12, 2.3)) for yaw in (25, 110)]
     shots += [(n, exercises[n], t, yaw, None) for n, t, yaw in PREVIEWS if n in exercises]
+    metal = make_material("apparatus", (0.42, 0.46, 0.49))
     for name, exercise, t, yaw, close in shots:
         delta = rig.apply(exercise[1](t) if exercise else {})
+        rods = [rod_object(*row, metal) for row in APPARATUS[name](rig)] if name in APPARATUS else []
         if close:
             bone, up, distance = close
             centre, lift = delta[bone] @ (rig.head[bone] + Vector((0, 0, up))), 0.05
         else:
             # aim at the middle of the joints so floor exercises stay in frame
             points = [delta[b] @ rig.head[b] for b in rig.order]
-            centre, distance, lift = sum(points, Vector()) / len(points), 4.6, 0.7
+            centre, distance, lift = sum(points, Vector()) / len(points), 6.2 if rods else 4.6, 0.7
         a = math.radians(yaw)
         cam.location = centre + Vector((math.sin(a) * distance, -math.cos(a) * distance, lift))
         cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = os.path.join(folder, f"{name}_{int(t * 100):03d}_{yaw:03d}.png")
         bpy.ops.render.render(write_still=True)
+        for made in rods:
+            bpy.data.objects.remove(made, do_unlink=True)
 
 
 def report(rig, exercises):
@@ -5603,7 +5861,7 @@ def build(recipe, args):
     path = os.path.join(args.out, f"figure-{fig['id']}.glb")
     export_glb(path, [arm_obj, body])
     exported = os.path.getsize(path)
-    channels = slim_glb(path)
+    channels = slim_glb(path, {name: APPARATUS[name](rig) for name in exercises if name in APPARATUS})
     tris = triangles(body)
     print(f"wrote {path}: {os.path.getsize(path) / 1024:.0f} KB (exporter gave {exported / 1024:.0f} KB), "
           f"{len(body.data.vertices)} vertices, {tris} triangles, channels per clip {channels}")

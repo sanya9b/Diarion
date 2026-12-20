@@ -294,7 +294,7 @@ public partial class ProgressionViewModel : BaseViewModel
             // A program not begun starts with a test too.
             DayTitle = AppResources.WorkoutProgressionTestTitle;
             DayText = program.Unit == ProgressionUnit.Seconds
-                ? AppResources.WorkoutProgressionTestHoldText
+                ? ProgressionText.TestHold(program.Id)
                 : AppResources.WorkoutProgressionTestText;
 
             // A test that came early says why: the person did not ask for it.

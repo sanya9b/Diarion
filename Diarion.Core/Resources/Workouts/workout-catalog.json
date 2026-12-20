@@ -101,7 +101,12 @@
     { "id": "side-plank-leg-raise", "number": 86, "group": "Core", "difficulty": "Hard", "sides": "Each", "clip": "side-plank-leg-raise", "camera": { "yaw": 20, "pitch": 13 }, "quiet": true, "animated": true },
     { "id": "standing-knee-hug", "number": 87, "group": "Warmup", "difficulty": "Warmup", "sides": "Alternating", "clip": "standing-knee-hug", "camera": { "yaw": 35, "pitch": 10 }, "quiet": true, "animated": true },
     { "id": "side-lying-quad-stretch", "number": 88, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "side-lying-quad-stretch", "camera": { "yaw": 25, "pitch": 30 }, "quiet": true, "animated": true },
-    { "id": "lying-twist", "number": 89, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "lying-twist", "camera": { "yaw": 55, "pitch": 18 }, "quiet": true, "animated": true }
+    { "id": "lying-twist", "number": 89, "group": "Stretch", "difficulty": "Warmup", "sides": "Each", "clip": "lying-twist", "camera": { "yaw": 55, "pitch": 18 }, "quiet": true, "animated": true },
+    { "id": "pull-up", "number": 90, "group": "Upper", "difficulty": "Hard", "sides": "None", "equipment": "BarAndDips", "clip": "pull-up", "camera": { "yaw": 25, "pitch": 6 }, "quiet": true, "animated": true },
+    { "id": "inverted-row", "number": 91, "group": "Upper", "difficulty": "Medium", "sides": "None", "equipment": "BarAndDips", "clip": "inverted-row", "camera": { "yaw": 62, "pitch": 10 }, "quiet": true, "animated": true },
+    { "id": "bar-dip", "number": 92, "group": "Upper", "difficulty": "Hard", "sides": "None", "equipment": "BarAndDips", "clip": "bar-dip", "camera": { "yaw": 40, "pitch": 8 }, "quiet": true, "animated": true },
+    { "id": "dead-hang", "number": 93, "group": "Upper", "difficulty": "Easy", "sides": "None", "equipment": "BarAndDips", "clip": "dead-hang", "camera": { "yaw": 25, "pitch": 6 }, "quiet": true, "animated": true },
+    { "id": "hanging-knee-raise", "number": 94, "group": "Core", "difficulty": "Medium", "sides": "None", "equipment": "BarAndDips", "clip": "hanging-knee-raise", "camera": { "yaw": 50, "pitch": 6 }, "quiet": true, "animated": true }
   ],
   "blocks": {
     "warmup": ["march-arm-swings", "arm-circles", "torso-twists", "hip-circles"],
@@ -208,7 +213,7 @@
                "cardio", "cardio-quiet", "cardio-circuit", "intervals-30-30", "intervals-40-20"],
   "kinds": [
     { "equipment": "None", "available": true },
-    { "equipment": "BarAndDips", "available": false },
+    { "equipment": "BarAndDips", "available": true },
     { "equipment": "Weights", "available": false }
   ],
   "plans": [

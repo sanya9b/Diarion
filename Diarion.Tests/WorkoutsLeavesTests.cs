@@ -164,7 +164,7 @@ public class WorkoutsLeavesTests : IDisposable
         var screen = await Loaded();
         var catalog = WorkoutCatalogs.WithWarmup;
 
-        screen.Library.Select(s => s.Difficulty).Should().BeInAscendingOrder().And.OnlyHaveUniqueItems();
+        screen.Library.Where(s => s.IsByDifficulty).Select(s => s.Difficulty).Should().BeInAscendingOrder().And.OnlyHaveUniqueItems();
         screen.Library[0].Difficulty.Should().Be(ExerciseDifficulty.Warmup);
         screen.Library[0].Title.Should().Be("Розминка й розтяжка");
         screen.Library[0].Level.Should().Be(0, "the owner's category 0 is the warm-up moves");
@@ -181,7 +181,35 @@ public class WorkoutsLeavesTests : IDisposable
         listed.Should().BeEquivalentTo(catalog.LibraryExercises.Select(e => e.Id));
         listed.Should().NotContain("burpee-no-jump", "a form that is only somebody's variant is not listed on its own");
         listed.Should().OnlyContain(id => catalog.Exercise(id).Animated);
-        screen.Library.Should().OnlyContain(s => s.Rows.All(r => r.Difficulty == s.Difficulty));
+        screen.Library.Where(s => s.IsByDifficulty).Should().OnlyContain(s => s.Rows.All(r => r.Difficulty == s.Difficulty));
+    }
+
+    [Fact]
+    public async Task WhatNeedsABar_StandsAfterTheCategories_UnderTheNameOfItsKind()
+    {
+        var screen = await Loaded();
+
+        var kind = screen.Library[^1];
+        kind.IsByDifficulty.Should().BeFalse();
+        kind.Equipment.Should().Be(WorkoutEquipment.BarAndDips);
+        kind.Title.Should().Be("Турнік і бруси");
+        kind.Rows.Select(r => r.ExerciseId).Should().Equal("pull-up", "inverted-row", "bar-dip", "dead-hang", "hanging-knee-raise");
+        kind.CountText.Should().Be("5 вправ");
+        screen.Library.Where(s => s.IsByDifficulty).SelectMany(s => s.Rows)
+            .Should().NotContain(r => r.ExerciseId == "pull-up", "a category of difficulty holds what a circuit is built from");
+
+        // It has a way of its own to look through the library, after the categories.
+        var choice = screen.LibraryFilters[^1];
+        choice.Name.Should().Be("Турнік і бруси");
+        choice.IsAll.Should().BeFalse();
+        screen.SelectLibraryFilterCommand.Execute(choice);
+        screen.ShownLibrary.Should().ContainSingle().Which.Should().BeSameAs(kind);
+
+        // A category of difficulty does not hold it, and "all" does.
+        screen.SelectLibraryFilterCommand.Execute(screen.LibraryFilters[1]);
+        screen.ShownLibrary.Should().NotContain(kind);
+        screen.SelectLibraryFilterCommand.Execute(screen.LibraryFilters[0]);
+        screen.ShownLibrary.Should().Contain(kind);
     }
 
     [Fact]
@@ -223,9 +251,9 @@ public class WorkoutsLeavesTests : IDisposable
     {
         var screen = await Loaded(WorkoutCatalogs.WithoutBlocks);
 
-        screen.Library.Select(s => s.Difficulty).Should().NotContain(ExerciseDifficulty.Warmup);
+        screen.Library.Where(s => s.IsByDifficulty).Select(s => s.Difficulty).Should().NotContain(ExerciseDifficulty.Warmup);
         screen.Library[0].Title.Should().Be("Легкі");
-        screen.LibraryFilters.Select(f => f.Name).Should().Equal("Усі", "Легкі", "Середні", "Складні");
+        screen.LibraryFilters.Select(f => f.Name).Should().Equal("Усі", "Легкі", "Середні", "Складні", "Турнік і бруси");
     }
 
     // ---- The ways to look through the library (the owner's word of 2026-12-09) --------------
@@ -235,8 +263,13 @@ public class WorkoutsLeavesTests : IDisposable
     {
         var screen = await Loaded(WorkoutCatalogs.WithBlocks);
 
-        screen.LibraryFilters.Select(f => f.Name).Should().Equal("Усі", "Розминка й розтяжка", "Легкі", "Середні", "Складні");
-        screen.LibraryFilters.Skip(1).Select(f => f.Difficulty).Should().Equal(screen.Library.Select(s => (ExerciseDifficulty?)s.Difficulty));
+        // All of it, the categories of difficulty, then what needs equipment, a kind under its name.
+        screen.LibraryFilters.Select(f => f.Name)
+            .Should().Equal("Усі", "Розминка й розтяжка", "Легкі", "Середні", "Складні", "Турнік і бруси");
+        screen.LibraryFilters.Skip(1).Where(f => f.Equipment == WorkoutEquipment.None).Select(f => f.Difficulty)
+            .Should().Equal(screen.Library.Where(s => s.IsByDifficulty).Select(s => (ExerciseDifficulty?)s.Difficulty));
+        screen.LibraryFilters[^1].Equipment.Should().Be(WorkoutEquipment.BarAndDips);
+        screen.LibraryFilters[^1].Difficulty.Should().BeNull();
         screen.LibraryFilter.IsAll.Should().BeTrue();
         screen.LibraryFilters.Where(f => f.IsSelected).Should().Equal(screen.LibraryFilter);
         screen.ShownLibrary.Should().Equal(screen.Library);

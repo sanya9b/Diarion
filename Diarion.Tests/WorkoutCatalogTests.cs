@@ -25,11 +25,12 @@ public class WorkoutCatalogTests
     }
 
     [Fact]
-    public void Library_HasTheEightyNineExercisesOfTheSpec_NumberedInOrder()
+    public void Library_HasTheNinetyFourExercisesOfTheSpec_NumberedInOrder()
     {
         var library = Catalog.Exercises.Where(e => !e.VariantOnly).ToList();
 
-        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 89));
+        // Eighty-nine that need nothing, then the five of the bar and the dip bars.
+        library.Select(e => e.Number).Should().Equal(Enumerable.Range(1, 94));
         library.Select(e => e.Id).Should().OnlyHaveUniqueItems();
         Catalog.Exercises.Where(e => e.VariantOnly).Select(e => e.Id).Should().Equal("burpee-no-jump");
         Catalog.Exercises.Where(e => e.VariantOnly).Should().OnlyContain(e => e.Number == 0);
@@ -38,8 +39,8 @@ public class WorkoutCatalogTests
     [Theory]
     [InlineData(ExerciseGroup.Cardio, 15)]
     [InlineData(ExerciseGroup.Legs, 19)]
-    [InlineData(ExerciseGroup.Upper, 11)]
-    [InlineData(ExerciseGroup.Core, 23)]
+    [InlineData(ExerciseGroup.Upper, 15)]
+    [InlineData(ExerciseGroup.Core, 24)]
     [InlineData(ExerciseGroup.Warmup, 11)]
     [InlineData(ExerciseGroup.Stretch, 10)]
     public void Library_GroupsAreTheSizesOfTheSpecTable(ExerciseGroup group, int expected)
@@ -629,7 +630,8 @@ public class WorkoutCatalogTests
                 "half-squat", "windmill",
                 "woodchopper",
                 "squat-calf-raise",
-                "high-jumper"
+                "high-jumper",
+                "dead-hang"
             ]),
             (ExerciseDifficulty.Medium,
             [
@@ -640,14 +642,16 @@ public class WorkoutCatalogTests
                 "sit-up", "side-plank-hip-raise", "plank-leg-raise", "ski-jumps",
                 "tiptoe-squat", "close-grip-push-up", "roll-up",
                 "push-up-leg-raise", "rower-sit-up",
-                "squat-toe-touch"
+                "squat-toe-touch",
+                "inverted-row", "hanging-knee-raise"
             ]),
             (ExerciseDifficulty.Hard,
             [
                 "burpee", "push-up-rotation", "burpee-no-push-up", "split-squat-jumps", "dive-bomber-push-up",
                 "leg-wipers", "v-up", "tuck-jumps",
                 "plank-arm-leg-raise",
-                "side-plank-leg-raise"
+                "side-plank-leg-raise",
+                "pull-up", "bar-dip"
             ])
         ];
 
@@ -942,23 +946,57 @@ public class WorkoutCatalogTests
     // ---- The kinds of workouts by what they need (owner, 2026-12-16: laid down now, two of them shown as coming) ----
 
     [Fact]
-    public void ShippedCatalogue_HasWhatNeedsNoEquipment_AndNamesTwoKindsAsStillToCome()
+    public void ShippedCatalogue_HasTheBarAndTheDipBarsBegun_AndNamesTheWeightsAsStillToCome()
     {
         Catalog.Kinds.Select(k => (k.Equipment, k.Available)).Should().Equal(
             (WorkoutEquipment.None, true),
-            (WorkoutEquipment.BarAndDips, false),
+            (WorkoutEquipment.BarAndDips, true),
             (WorkoutEquipment.Weights, false));
+
+        // The bar begins with its exercises (the programs to a result are made of them); a workout
+        // of this catalogue is a circuit, and a circuit still needs nothing.
         Catalog.Workouts.Should().OnlyContain(w => w.Equipment == WorkoutEquipment.None);
-        Catalog.Exercises.Should().OnlyContain(e => e.Equipment == WorkoutEquipment.None);
+        Catalog.Exercises.Where(e => e.Equipment != WorkoutEquipment.None).Select(e => (e.Id, e.Equipment)).Should().Equal(
+            ("pull-up", WorkoutEquipment.BarAndDips),
+            ("inverted-row", WorkoutEquipment.BarAndDips),
+            ("bar-dip", WorkoutEquipment.BarAndDips),
+            ("dead-hang", WorkoutEquipment.BarAndDips),
+            ("hanging-knee-raise", WorkoutEquipment.BarAndDips));
+
+        // Nothing sends a person from the floor to a bar they may not have, or back.
+        Catalog.Exercises.Where(e => e.Equipment != WorkoutEquipment.None)
+            .Should().OnlyContain(e => e.Easier == null && e.Harder == null && e.Sides == ExerciseSides.None);
+        Catalog.Exercises.Select(e => e.Easier).Concat(Catalog.Exercises.Select(e => e.Harder))
+            .Where(id => id != null)
+            .Should().OnlyContain(id => Catalog.Exercise(id!).Equipment == WorkoutEquipment.None);
+        Catalog.WarmupExercises.Concat(Catalog.StretchExercises)
+            .Should().OnlyContain(id => Catalog.Exercise(id).Equipment == WorkoutEquipment.None);
     }
 
     [Fact]
     public void ACatalogueThatListsNoKinds_HasTheOneThatNeedsNothing()
     {
-        var catalog = WorkoutCatalog.Parse(Mutate(root => root.AsObject().Remove("kinds")));
+        var catalog = WorkoutCatalog.Parse(Mutate(root =>
+        {
+            root.AsObject().Remove("kinds");
+            DropWhatNeedsEquipment(root);
+        }));
 
         catalog.Kinds.Should().ContainSingle()
             .Which.Should().Be(new WorkoutEquipmentKind { Equipment = WorkoutEquipment.None, Available = true });
+
+        // And it may hold nothing that needs more: the exercises of the bar go with their kind.
+        Refused(Mutate(root => root.AsObject().Remove("kinds")))
+            .Should().Contain("exercise 'pull-up'").And.Contain("not available");
+    }
+
+    private static void DropWhatNeedsEquipment(JsonNode root)
+    {
+        var exercises = root["exercises"]!.AsArray();
+        foreach (var exercise in exercises.Where(e => e!["equipment"] is not null).ToList())
+        {
+            exercises.Remove(exercise);
+        }
     }
 
     [Fact]
@@ -976,8 +1014,10 @@ public class WorkoutCatalogTests
     {
         Refused(Mutate(root => Workout(root, "core")["equipment"] = "Weights"))
             .Should().Contain("workout 'core'").And.Contain("not available");
-        Refused(Mutate(root => Exercise(root, "plank")["equipment"] = "BarAndDips"))
+        Refused(Mutate(root => Exercise(root, "plank")["equipment"] = "Weights"))
             .Should().Contain("exercise 'plank'").And.Contain("not available");
+        Refused(Mutate(root => root["kinds"]![1]!["available"] = false))
+            .Should().Contain("exercise 'pull-up'").And.Contain("not available");
     }
 
     [Fact]
@@ -993,7 +1033,7 @@ public class WorkoutCatalogTests
         }));
         catalog.FindWorkout("core")!.Equipment.Should().Be(WorkoutEquipment.Weights);
         catalog.Kinds.Where(k => k.Available).Select(k => k.Equipment)
-            .Should().Equal(WorkoutEquipment.None, WorkoutEquipment.Weights);
+            .Should().Equal(WorkoutEquipment.None, WorkoutEquipment.BarAndDips, WorkoutEquipment.Weights);
 
         // ...and a workout that needs nothing may not hold a move with a weight.
         Refused(Mutate(root =>

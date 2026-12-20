@@ -47,12 +47,35 @@ public class ProgressionPlannerTests
     // ---- The programs --------------------------------------------------------
 
     [Fact]
-    public void ThePrograms_AreTheFourTheOwnerChose()
+    public void ThePrograms_AreTheOwnersFour_AndThoseOfTheBarAndTheDipBars()
     {
-        ProgressionPrograms.All.Select(program => program.Id)
-            .Should().Equal("push-ups", "abs", "squats", "plank-hold");
-        ProgressionPrograms.Find("pull-ups").Should().BeNull("pull-ups come with the kind of workouts that needs a bar");
+        ProgressionPrograms.All.Select(program => program.Id).Should().Equal(
+            "push-ups", "abs", "squats", "plank-hold", "pull-ups", "bar-dips", "dead-hang", "hanging-knee-raises");
+        ProgressionPrograms.Find("muscle-ups").Should().BeNull();
         ProgressionPrograms.Find(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void ThePrograms_StandByWhatTheyNeed_AKindAfterAKind()
+    {
+        ProgressionPrograms.All.Take(4).Should().OnlyContain(program => program.Equipment == WorkoutEquipment.None);
+        ProgressionPrograms.All.Skip(4).Should().OnlyContain(program => program.Equipment == WorkoutEquipment.BarAndDips);
+
+        // The name of a kind stands over its first program: a kind that was left is not come back to.
+        var kinds = ProgressionPrograms.All.Select(program => program.Equipment).ToList();
+        kinds.Where((kind, i) => i == 0 || kinds[i - 1] != kind).Should().OnlyHaveUniqueItems();
+
+        // A program asks for nothing beyond its kind, and its kind is one the catalogue has begun.
+        var catalog = WorkoutCatalog.LoadEmbedded();
+        foreach (var program in ProgressionPrograms.All)
+        {
+            catalog.Kinds.Should().Contain(kind => kind.Equipment == program.Equipment && kind.Available, program.Id);
+            catalog.FindExercise(program.MainExerciseId)!.Equipment.Should().Be(program.Equipment, program.Id);
+            program.Steps.Select(step => catalog.FindExercise(step.ExerciseId)!.Equipment)
+                .Should().OnlyContain(needed => needed == WorkoutEquipment.None || needed == program.Equipment, program.Id);
+            program.Warmup.Select(id => catalog.FindExercise(id)!.Equipment)
+                .Should().OnlyContain(needed => needed == WorkoutEquipment.None, "a warm-up is done before the bar ({0})", program.Id);
+        }
     }
 
     [Fact]
@@ -109,6 +132,46 @@ public class ProgressionPlannerTests
         {
             Program(id).EntryStepIndex.Should().Be(0);
         }
+    }
+
+    [Fact]
+    public void PullUpsAndDips_BeginFromAnEasierForm_AndTheHangCountsSeconds()
+    {
+        var pullUps = Program(ProgressionPrograms.PullUps);
+        pullUps.MainExerciseId.Should().Be("pull-up");
+        pullUps.EntryStepIndex.Should().Be(2);
+        pullUps.Steps.Take(2).Should().OnlyContain(step => step.ExerciseId == "inverted-row");
+        pullUps.Steps[^1].Should().Be(new ProgressionStep("pull-up", 20));
+
+        var dips = Program(ProgressionPrograms.BarDips);
+        dips.MainExerciseId.Should().Be("bar-dip");
+        dips.EntryStepIndex.Should().Be(2);
+        dips.Steps.Take(2).Should().OnlyContain(step => step.ExerciseId == "floor-dips", "the easier form needs no bars");
+        dips.Steps[^1].Should().Be(new ProgressionStep("bar-dip", 30));
+
+        var hang = Program(ProgressionPrograms.DeadHang);
+        hang.Unit.Should().Be(ProgressionUnit.Seconds);
+        hang.EntryStepIndex.Should().Be(0);
+        hang.Steps.Select(step => step.Target).Should().Equal(30, 60, 90, 120);
+
+        var knees = Program(ProgressionPrograms.HangingKneeRaises);
+        knees.Unit.Should().Be(ProgressionUnit.Reps);
+        knees.EntryStepIndex.Should().Be(0);
+        knees.Steps.Select(step => step.Target).Should().Equal(10, 15, 20, 30);
+    }
+
+    [Fact]
+    public void SomeoneWhoCannotPullUpYet_BeginsFromTheRowUnderTheBars()
+    {
+        var status = After(Begun(ProgressionPrograms.PullUps), 0);
+
+        status.StepIndex.Should().Be(0);
+        status.Level.Should().BeNull();
+
+        var plan = ProgressionPlanner.Plan(status)!;
+        plan.Kind.Should().Be(ProgressionDayKind.Test);
+        plan.ExerciseId.Should().Be("inverted-row");
+        plan.Target.Should().Be(10);
     }
 
     [Fact]
@@ -559,6 +622,11 @@ public class ProgressionPlannerTests
     [InlineData(ProgressionPrograms.Abs, 12)]
     [InlineData(ProgressionPrograms.Squats, 15)]
     [InlineData(ProgressionPrograms.PlankHold, 30)]
+    [InlineData(ProgressionPrograms.PullUps, 0)]
+    [InlineData(ProgressionPrograms.PullUps, 4)]
+    [InlineData(ProgressionPrograms.BarDips, 6)]
+    [InlineData(ProgressionPrograms.DeadHang, 20)]
+    [InlineData(ProgressionPrograms.HangingKneeRaises, 4)]
     public void SomeoneWhoDoesTheLeastEveryDay_ComesToTheTop(string programId, int firstTest)
     {
         var program = Program(programId);

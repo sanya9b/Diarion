@@ -38,6 +38,12 @@ public sealed record ProgressionProgram
     /// <summary>The steps in the order they are climbed; steps of one exercise stand together, ascending.</summary>
     public required IReadOnlyList<ProgressionStep> Steps { get; init; }
 
+    /// <summary>
+    /// What the program needs besides the body and the floor: a program belongs to a kind of
+    /// workouts as an exercise does, and stands under the kind's name. Nothing, unless it says.
+    /// </summary>
+    public WorkoutEquipment Equipment { get; init; }
+
     /// <summary>How long one move of a warm-up is done (the owner, 2026-12-20: twenty seconds each).</summary>
     public const int WarmupMoveSeconds = 20;
 
@@ -122,9 +128,11 @@ public sealed record ProgressionProgram
 }
 
 /// <summary>
-/// The programs to a result the app has (the owner's choice of the first four, 2026-12-20:
-/// push-ups, abs, squats and the plank on time, all of exercises the figure already does).
-/// Pull-ups and dips come with the kind of workouts that needs a bar.
+/// The programs to a result the app has, a kind of workouts after a kind. Without equipment: the
+/// owner's choice of the first four, 2026-12-20 (push-ups, abs, squats and the plank on time).
+/// On the bar and the dip bars: pull-ups and dips, which the owner named with the first ones
+/// (2026-12-19: "pull-ups, abs, push-ups, dips and whatever else there may be of that sort"), and
+/// of that sort the hang on time and the knee raise in a hang.
 /// </summary>
 public static class ProgressionPrograms
 {
@@ -132,6 +140,10 @@ public static class ProgressionPrograms
     public const string Abs = "abs";
     public const string Squats = "squats";
     public const string PlankHold = "plank-hold";
+    public const string PullUps = "pull-ups";
+    public const string BarDips = "bar-dips";
+    public const string DeadHang = "dead-hang";
+    public const string HangingKneeRaises = "hanging-knee-raises";
 
     public static IReadOnlyList<ProgressionProgram> All { get; } =
     [
@@ -170,6 +182,57 @@ public static class ProgressionPrograms
             Steps = [new("plank", 60), new("plank", 120), new("plank", 180), new("plank", 300)],
             // Shoulders and the trunk; the last move is already on the floor, where the plank is.
             Warmup = ["shoulder-circles", "overhead-reach-breath", "torso-twists", "cat-cow"]
+        },
+        new()
+        {
+            Id = PullUps,
+            Unit = ProgressionUnit.Reps,
+            Equipment = WorkoutEquipment.BarAndDips,
+            // Someone who does next to no pull-ups begins from the row under the dip bars: the
+            // same pull with the heels on the floor.
+            Steps =
+            [
+                new("inverted-row", 10), new("inverted-row", 20),
+                new("pull-up", 5), new("pull-up", 10), new("pull-up", 15), new("pull-up", 20)
+            ],
+            // Shoulders and arms, and the reach overhead a hang begins from.
+            Warmup = ["march-arm-swings", "shoulder-circles", "big-arm-circles", "overhead-reach-breath"]
+        },
+        new()
+        {
+            Id = BarDips,
+            Unit = ProgressionUnit.Reps,
+            Equipment = WorkoutEquipment.BarAndDips,
+            // The easier form is the dip from the floor, which needs no bars.
+            Steps =
+            [
+                new("floor-dips", 10), new("floor-dips", 20),
+                new("bar-dip", 5), new("bar-dip", 10), new("bar-dip", 20), new("bar-dip", 30)
+            ],
+            // Shoulders and elbows, and the chest that opens at the bottom of a dip.
+            Warmup = ["march-arm-swings", "arm-circles", "shoulder-circles", "torso-twists"]
+        },
+        new()
+        {
+            Id = DeadHang,
+            Unit = ProgressionUnit.Seconds,
+            Equipment = WorkoutEquipment.BarAndDips,
+            Steps = [new("dead-hang", 30), new("dead-hang", 60), new("dead-hang", 90), new("dead-hang", 120)],
+            // Shoulders, and the sides of the trunk a hang pulls long.
+            Warmup = ["shoulder-circles", "big-arm-circles", "overhead-reach-breath", "side-bends"]
+        },
+        new()
+        {
+            Id = HangingKneeRaises,
+            Unit = ProgressionUnit.Reps,
+            Equipment = WorkoutEquipment.BarAndDips,
+            Steps =
+            [
+                new("hanging-knee-raise", 10), new("hanging-knee-raise", 15),
+                new("hanging-knee-raise", 20), new("hanging-knee-raise", 30)
+            ],
+            // The shoulders that hold the hang, the trunk, and the hips that lift the knees.
+            Warmup = ["march-high-knees", "shoulder-circles", "torso-twists", "forward-back-bends"]
         }
     ];
 

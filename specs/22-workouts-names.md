@@ -698,3 +698,37 @@ are the collection's, shortened. English names are ours.
 - **ukrainian:** Поворот таза лежачи
 - **alternatives:** «Скручування лежачи» (what the collection found for the one-leg form on two pages translated from Russian; pages written in Ukrainian use it for the form with both knees, and the same words usually name an ab exercise, so the collection advises against it without a qualifier); «Скручування хребта лежачи»; «Поворот таза лежачи з перенесенням ноги» (the collection's working name in full).
 - **confidence:** low: the beginning of the collection's working name. The listening model hears the recorded line as «Поворот та залежачи» (the same sounds, another word boundary); nobody has checked it by ear. For the owner to confirm or replace.
+
+## Added 2026-12-20: the five exercises of the kind «Турнік і бруси»
+
+Numbers 90 to 94. Nothing was searched for these five: the names are the ones in common use,
+written down without a source checked. English names are ours. All five are for the owner to
+confirm or replace.
+
+### pull-up
+- **english:** Pull-ups.
+- **ukrainian:** Підтягування
+- **confidence:** not researched. The usual word; the bar is not named, the picture shows it.
+
+### inverted-row
+- **english:** Inverted rows.
+- **ukrainian:** Горизонтальні підтягування
+- **alternatives:** «Австралійські підтягування»; «Тяга до перекладини лежачи».
+- **confidence:** not researched. The descriptive one of the names in use. In the app the movement is done under the dip bars, which the name does not say.
+
+### bar-dip
+- **english:** Bar dips.
+- **ukrainian:** Відтискання на брусах
+- **confidence:** not researched. The usual words.
+
+### dead-hang
+- **english:** Dead hang.
+- **ukrainian:** Вис на перекладині
+- **alternatives:** «Вис на турніку».
+- **confidence:** not researched. The kind is called «Турнік і бруси» and this name says «перекладина»: both words are in use for the same bar. Kept as written until the owner picks one.
+
+### hanging-knee-raise
+- **english:** Hanging knee raises.
+- **ukrainian:** Підйом колін у висі
+- **alternatives:** «Підйоми колін у висі» (the plural, as in the app's «Підйоми ніг лежачи»); «Підтягування колін у висі»; «Підйом ніг у висі» (that names the harder form with straight legs).
+- **confidence:** not researched.

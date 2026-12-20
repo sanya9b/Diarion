@@ -3467,7 +3467,7 @@
     <value>Гантелі та штанга</value>
   </data>
   <data name="WorkoutEquipmentAboutBarAndDips" xml:space="preserve">
-    <value>Підтягування, відтискання на брусах, виси</value>
+    <value>Комплекси на турніку й брусах. Програми до результату вже у вкладці «Прогресії»</value>
   </data>
   <data name="WorkoutEquipmentAboutWeights" xml:space="preserve">
     <value>Силові програми з вагою</value>
@@ -4143,5 +4143,47 @@
   </data>
   <data name="WorkoutProgressionTestAfterShortfalls" xml:space="preserve">
     <value>Два дні поспіль вийшло менше, ніж у плані. Тест покаже, від чого рахувати підходи далі.</value>
+  </data>
+  <data name="WorkoutCatalogExercisePullUp" xml:space="preserve">
+    <value>Підтягування</value>
+  </data>
+  <data name="WorkoutCatalogExerciseInvertedRow" xml:space="preserve">
+    <value>Горизонтальні підтягування</value>
+  </data>
+  <data name="WorkoutCatalogExerciseBarDip" xml:space="preserve">
+    <value>Відтискання на брусах</value>
+  </data>
+  <data name="WorkoutCatalogExerciseDeadHang" xml:space="preserve">
+    <value>Вис на перекладині</value>
+  </data>
+  <data name="WorkoutCatalogExerciseHangingKneeRaise" xml:space="preserve">
+    <value>Підйом колін у висі</value>
+  </data>
+  <data name="WorkoutProgressionPullUps" xml:space="preserve">
+    <value>Підтягування</value>
+  </data>
+  <data name="WorkoutProgressionBarDips" xml:space="preserve">
+    <value>Відтискання на брусах</value>
+  </data>
+  <data name="WorkoutProgressionDeadHang" xml:space="preserve">
+    <value>Вис на час</value>
+  </data>
+  <data name="WorkoutProgressionHangingKneeRaises" xml:space="preserve">
+    <value>Підйом колін у висі</value>
+  </data>
+  <data name="WorkoutProgressionAboutPullUps" xml:space="preserve">
+    <value>Від тяги під брусами до вашої цілі на перекладині, сходинка за сходинкою.</value>
+  </data>
+  <data name="WorkoutProgressionAboutBarDips" xml:space="preserve">
+    <value>Від відтискань від підлоги до вашої цілі на брусах, сходинка за сходинкою.</value>
+  </data>
+  <data name="WorkoutProgressionAboutDeadHang" xml:space="preserve">
+    <value>Вис на перекладині: сходинками до вашої цілі без перерви.</value>
+  </data>
+  <data name="WorkoutProgressionAboutHangingKneeRaises" xml:space="preserve">
+    <value>Підйом колін у висі: сходинками до вашої цілі за один раз.</value>
+  </data>
+  <data name="WorkoutProgressionTestHoldTextDeadHang" xml:space="preserve">
+    <value>Один підхід: висіть на прямих руках, скільки зможете, поки тримає хват.</value>
   </data>
 </root>

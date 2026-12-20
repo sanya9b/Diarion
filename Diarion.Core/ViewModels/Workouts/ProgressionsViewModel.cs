@@ -30,6 +30,14 @@ public partial class ProgressionCard : ObservableObject
 
     public string Name { get; }
 
+    /// <summary>
+    /// What stands over the card: the name of the kind of workouts that begins with it ("No
+    /// equipment", "Pull-up bar and dip bars"). Empty for every other card.
+    /// </summary>
+    public string KindTitle { get; init; } = string.Empty;
+
+    public bool HasKindTitle => KindTitle.Length > 0;
+
     /// <summary>The exercise the card pictures: the one of the step being climbed, else the program's own.</summary>
     public string ExerciseId { get; private set; } = string.Empty;
 
@@ -132,9 +140,15 @@ public partial class ProgressionsViewModel : ObservableObject
         _navigation = navigation;
 
         // The cards stand from the first moment, in the app's order; the database fills them in.
+        // The programs stand by what they need, and the name of a kind is over its first card.
+        WorkoutEquipment? kind = null;
         foreach (var program in ProgressionPrograms.All)
         {
-            var card = new ProgressionCard(program.Id);
+            var card = new ProgressionCard(program.Id)
+            {
+                KindTitle = program.Equipment == kind ? string.Empty : WorkoutText.EquipmentName(program.Equipment)
+            };
+            kind = program.Equipment;
             card.Show(ProgressionStatus.From(program, null, []), DateTime.Today);
             Cards.Add(card);
         }
