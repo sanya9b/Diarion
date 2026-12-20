@@ -256,7 +256,12 @@ public class WorkoutService : IWorkoutService
                 SessionsDone = standing.SessionsDone,
                 Achievements = standing.Marks,
                 LevelAdvice = WorkoutLevelAdvisor.Advise(
-                    sessions, level, session => _catalog.FindWorkout(session.WorkoutId) is { HasOwnDurations: true }),
+                    sessions,
+                    level,
+                    // A day of a program to a result has its own numbers too: how it felt says
+                    // nothing about the pace of the circuits.
+                    session => _catalog.FindWorkout(session.WorkoutId) is { HasOwnDurations: true }
+                        || ProgressionSessions.ProgramIdOf(session.WorkoutId) is not null),
                 ActivePlan = ActivePlan(standing.Plans)
             };
         });

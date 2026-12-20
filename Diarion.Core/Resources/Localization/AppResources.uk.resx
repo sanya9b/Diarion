@@ -3955,4 +3955,169 @@
   <data name="WorkoutHealthByWatch" xml:space="preserve">
     <value>У «Здоров'я» записує годинник, з пульсом і калоріями</value>
   </data>
+  <data name="WorkoutsTabProgressions" xml:space="preserve">
+    <value>Прогресії</value>
+  </data>
+  <data name="WorkoutProgressionPushUps" xml:space="preserve">
+    <value>Відтискання</value>
+  </data>
+  <data name="WorkoutProgressionAbs" xml:space="preserve">
+    <value>Прес</value>
+  </data>
+  <data name="WorkoutProgressionSquats" xml:space="preserve">
+    <value>Присідання</value>
+  </data>
+  <data name="WorkoutProgressionPlankHold" xml:space="preserve">
+    <value>Планка на час</value>
+  </data>
+  <data name="WorkoutProgressionAboutPushUps" xml:space="preserve">
+    <value>Від перших відтискань до п'ятдесяти за один раз.</value>
+  </data>
+  <data name="WorkoutProgressionAboutAbs" xml:space="preserve">
+    <value>Скручування: до ста за один раз.</value>
+  </data>
+  <data name="WorkoutProgressionAboutSquats" xml:space="preserve">
+    <value>Присідання: до ста за один раз.</value>
+  </data>
+  <data name="WorkoutProgressionAboutPlankHold" xml:space="preserve">
+    <value>Планка: до п'яти хвилин без перерви.</value>
+  </data>
+  <data name="WorkoutProgressionGoalReps" xml:space="preserve">
+    <value>{0} за один раз</value>
+  </data>
+  <data name="WorkoutProgressionGoalHold" xml:space="preserve">
+    <value>{0} без перерви</value>
+  </data>
+  <data name="WorkoutProgressionGoalLabel" xml:space="preserve">
+    <value>Ціль: {0}</value>
+  </data>
+  <data name="WorkoutProgressionLevelNow" xml:space="preserve">
+    <value>Зараз: {0}</value>
+  </data>
+  <data name="WorkoutProgressionStepOf" xml:space="preserve">
+    <value>Сходинка {0} з {1}</value>
+  </data>
+  <data name="WorkoutProgressionNotBegun" xml:space="preserve">
+    <value>Починається з тесту</value>
+  </data>
+  <data name="WorkoutProgressionNextDay" xml:space="preserve">
+    <value>Наступний день: {0}</value>
+  </data>
+  <data name="WorkoutProgressionCompleted" xml:space="preserve">
+    <value>Програму пройдено</value>
+  </data>
+  <data name="WorkoutProgressionCompletedOn" xml:space="preserve">
+    <value>Пройдено {0}</value>
+  </data>
+  <data name="WorkoutProgressionDayToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="WorkoutProgressionDayTomorrow" xml:space="preserve">
+    <value>завтра</value>
+  </data>
+  <data name="WorkoutProgressionTestTitle" xml:space="preserve">
+    <value>Тест</value>
+  </data>
+  <data name="WorkoutProgressionTestText" xml:space="preserve">
+    <value>Один підхід: скільки зможете за один раз.</value>
+  </data>
+  <data name="WorkoutProgressionTestHoldText" xml:space="preserve">
+    <value>Один підхід: тримайте планку, скільки зможете.</value>
+  </data>
+  <data name="WorkoutProgressionTrainingTitle" xml:space="preserve">
+    <value>Тренування</value>
+  </data>
+  <data name="WorkoutProgressionSetsText" xml:space="preserve">
+    <value>{0} підходів: {1}</value>
+  </data>
+  <data name="WorkoutProgressionRestText" xml:space="preserve">
+    <value>Відпочинок між підходами: {0} с</value>
+  </data>
+  <data name="WorkoutProgressionRestAdvice" xml:space="preserve">
+    <value>Сьогодні краще відпочити. Наступний день: {0}.</value>
+  </data>
+  <data name="WorkoutProgressionStartTest" xml:space="preserve">
+    <value>Пройти тест</value>
+  </data>
+  <data name="WorkoutProgressionStartDay" xml:space="preserve">
+    <value>Почати тренування</value>
+  </data>
+  <data name="WorkoutProgressionRestart" xml:space="preserve">
+    <value>Почати заново</value>
+  </data>
+  <data name="WorkoutProgressionRestartQuestion" xml:space="preserve">
+    <value>Почати програму заново? Вона знову почнеться з тесту.</value>
+  </data>
+  <data name="WorkoutProgressionLeave" xml:space="preserve">
+    <value>Покинути програму</value>
+  </data>
+  <data name="WorkoutProgressionLeaveQuestion" xml:space="preserve">
+    <value>Покинути програму? Повернутися до неї можна буде лише з початку, з тесту.</value>
+  </data>
+  <data name="WorkoutProgressionCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="WorkoutProgressionStepsTitle" xml:space="preserve">
+    <value>Сходинки</value>
+  </data>
+  <data name="WorkoutProgressionDaysTitle" xml:space="preserve">
+    <value>Зроблені дні</value>
+  </data>
+  <data name="WorkoutProgressionDayTest" xml:space="preserve">
+    <value>Тест: {0}</value>
+  </data>
+  <data name="WorkoutProgressionSetOf" xml:space="preserve">
+    <value>Підхід {0} з {1}</value>
+  </data>
+  <data name="WorkoutProgressionDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="WorkoutProgressionAsManyAsYouCan" xml:space="preserve">
+    <value>Скільки зможете</value>
+  </data>
+  <data name="WorkoutProgressionAtLeast" xml:space="preserve">
+    <value>не менше {0}</value>
+  </data>
+  <data name="WorkoutProgressionHowMany" xml:space="preserve">
+    <value>Скільки вийшло?</value>
+  </data>
+  <data name="WorkoutProgressionSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="WorkoutProgressionRest" xml:space="preserve">
+    <value>Відпочинок</value>
+  </data>
+  <data name="WorkoutProgressionSkipRest" xml:space="preserve">
+    <value>Пропустити відпочинок</value>
+  </data>
+  <data name="WorkoutProgressionNextSet" xml:space="preserve">
+    <value>Далі: {0}</value>
+  </data>
+  <data name="WorkoutProgressionHoldStart" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="WorkoutProgressionHoldStop" xml:space="preserve">
+    <value>Стоп</value>
+  </data>
+  <data name="WorkoutProgressionEndQuestion" xml:space="preserve">
+    <value>Закінчити на сьогодні? Зроблені підходи збережуться.</value>
+  </data>
+  <data name="WorkoutProgressionEndYes" xml:space="preserve">
+    <value>Закінчити</value>
+  </data>
+  <data name="WorkoutProgressionEndNo" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="WorkoutProgressionStepReached" xml:space="preserve">
+    <value>Сходинку взято: {0}</value>
+  </data>
+  <data name="WorkoutProgressionLevelChange" xml:space="preserve">
+    <value>За один раз: {0} → {1}</value>
+  </data>
+  <data name="WorkoutProgressionSummaryTop" xml:space="preserve">
+    <value>Програму пройдено. Вітаємо!</value>
+  </data>
+  <data name="WorkoutProgressionEasierForm" xml:space="preserve">
+    <value>Почнемо з легшої форми: {0}. Тест із неї можна пройти вже зараз.</value>
+  </data>
 </root>

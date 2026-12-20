@@ -342,6 +342,10 @@ public static class ServiceCollectionExtensions
         services.AddTransient<WorkoutSummaryViewModel>();
         services.AddTransient<WorkoutSettingsViewModel>();
         services.AddTransient<WorkoutPlanViewModel>();
+        // The programs to a result (R18): the leaf of cards, the screen of a program, a day of it.
+        services.AddTransient<ProgressionsViewModel>();
+        services.AddTransient<ProgressionViewModel>();
+        services.AddTransient<ProgressionSessionViewModel>();
 
         return services;
     }

@@ -3955,4 +3955,169 @@
   <data name="WorkoutHealthByWatch" xml:space="preserve">
     <value>Your watch saves it to Health, with heart rate and calories</value>
   </data>
+  <data name="WorkoutsTabProgressions" xml:space="preserve">
+    <value>Progressions</value>
+  </data>
+  <data name="WorkoutProgressionPushUps" xml:space="preserve">
+    <value>Push-ups</value>
+  </data>
+  <data name="WorkoutProgressionAbs" xml:space="preserve">
+    <value>Abs</value>
+  </data>
+  <data name="WorkoutProgressionSquats" xml:space="preserve">
+    <value>Squats</value>
+  </data>
+  <data name="WorkoutProgressionPlankHold" xml:space="preserve">
+    <value>Plank hold</value>
+  </data>
+  <data name="WorkoutProgressionAboutPushUps" xml:space="preserve">
+    <value>From the first push-ups to fifty in one go.</value>
+  </data>
+  <data name="WorkoutProgressionAboutAbs" xml:space="preserve">
+    <value>Crunches: up to a hundred in one go.</value>
+  </data>
+  <data name="WorkoutProgressionAboutSquats" xml:space="preserve">
+    <value>Squats: up to a hundred in one go.</value>
+  </data>
+  <data name="WorkoutProgressionAboutPlankHold" xml:space="preserve">
+    <value>The plank: up to five minutes without a break.</value>
+  </data>
+  <data name="WorkoutProgressionGoalReps" xml:space="preserve">
+    <value>{0} in one go</value>
+  </data>
+  <data name="WorkoutProgressionGoalHold" xml:space="preserve">
+    <value>{0} without a break</value>
+  </data>
+  <data name="WorkoutProgressionGoalLabel" xml:space="preserve">
+    <value>Goal: {0}</value>
+  </data>
+  <data name="WorkoutProgressionLevelNow" xml:space="preserve">
+    <value>Now: {0}</value>
+  </data>
+  <data name="WorkoutProgressionStepOf" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="WorkoutProgressionNotBegun" xml:space="preserve">
+    <value>Starts with a test</value>
+  </data>
+  <data name="WorkoutProgressionNextDay" xml:space="preserve">
+    <value>Next day: {0}</value>
+  </data>
+  <data name="WorkoutProgressionCompleted" xml:space="preserve">
+    <value>Program completed</value>
+  </data>
+  <data name="WorkoutProgressionCompletedOn" xml:space="preserve">
+    <value>Completed on {0}</value>
+  </data>
+  <data name="WorkoutProgressionDayToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="WorkoutProgressionDayTomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+  </data>
+  <data name="WorkoutProgressionTestTitle" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="WorkoutProgressionTestText" xml:space="preserve">
+    <value>One set: as many as you can in one go.</value>
+  </data>
+  <data name="WorkoutProgressionTestHoldText" xml:space="preserve">
+    <value>One set: hold the plank for as long as you can.</value>
+  </data>
+  <data name="WorkoutProgressionTrainingTitle" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="WorkoutProgressionSetsText" xml:space="preserve">
+    <value>{0} sets: {1}</value>
+  </data>
+  <data name="WorkoutProgressionRestText" xml:space="preserve">
+    <value>Rest between sets: {0} s</value>
+  </data>
+  <data name="WorkoutProgressionRestAdvice" xml:space="preserve">
+    <value>Better to rest today. Next day: {0}.</value>
+  </data>
+  <data name="WorkoutProgressionStartTest" xml:space="preserve">
+    <value>Take the test</value>
+  </data>
+  <data name="WorkoutProgressionStartDay" xml:space="preserve">
+    <value>Start training</value>
+  </data>
+  <data name="WorkoutProgressionRestart" xml:space="preserve">
+    <value>Start over</value>
+  </data>
+  <data name="WorkoutProgressionRestartQuestion" xml:space="preserve">
+    <value>Start the program over? It will begin with a test again.</value>
+  </data>
+  <data name="WorkoutProgressionLeave" xml:space="preserve">
+    <value>Leave the program</value>
+  </data>
+  <data name="WorkoutProgressionLeaveQuestion" xml:space="preserve">
+    <value>Leave the program? You can come back to it only from the start, with a test.</value>
+  </data>
+  <data name="WorkoutProgressionCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="WorkoutProgressionStepsTitle" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="WorkoutProgressionDaysTitle" xml:space="preserve">
+    <value>Days done</value>
+  </data>
+  <data name="WorkoutProgressionDayTest" xml:space="preserve">
+    <value>Test: {0}</value>
+  </data>
+  <data name="WorkoutProgressionSetOf" xml:space="preserve">
+    <value>Set {0} of {1}</value>
+  </data>
+  <data name="WorkoutProgressionDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="WorkoutProgressionAsManyAsYouCan" xml:space="preserve">
+    <value>As many as you can</value>
+  </data>
+  <data name="WorkoutProgressionAtLeast" xml:space="preserve">
+    <value>at least {0}</value>
+  </data>
+  <data name="WorkoutProgressionHowMany" xml:space="preserve">
+    <value>How many did you do?</value>
+  </data>
+  <data name="WorkoutProgressionSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="WorkoutProgressionRest" xml:space="preserve">
+    <value>Rest</value>
+  </data>
+  <data name="WorkoutProgressionSkipRest" xml:space="preserve">
+    <value>Skip the rest</value>
+  </data>
+  <data name="WorkoutProgressionNextSet" xml:space="preserve">
+    <value>Next: {0}</value>
+  </data>
+  <data name="WorkoutProgressionHoldStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="WorkoutProgressionHoldStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="WorkoutProgressionEndQuestion" xml:space="preserve">
+    <value>Finish for today? The sets you have done will be kept.</value>
+  </data>
+  <data name="WorkoutProgressionEndYes" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="WorkoutProgressionEndNo" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="WorkoutProgressionStepReached" xml:space="preserve">
+    <value>Step reached: {0}</value>
+  </data>
+  <data name="WorkoutProgressionLevelChange" xml:space="preserve">
+    <value>In one go: {0} → {1}</value>
+  </data>
+  <data name="WorkoutProgressionSummaryTop" xml:space="preserve">
+    <value>Program completed. Well done!</value>
+  </data>
+  <data name="WorkoutProgressionEasierForm" xml:space="preserve">
+    <value>Let's begin with an easier form: {0}. You can take its test right away.</value>
+  </data>
 </root>

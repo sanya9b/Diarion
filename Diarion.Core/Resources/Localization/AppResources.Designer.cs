@@ -4828,5 +4828,225 @@ public static string ClearAllDataSuccessMsg {
         public static string WorkoutHealthByWatch {
             get { return ResourceManager.GetString("WorkoutHealthByWatch", resourceCulture) ?? string.Empty; }
         }
+
+        public static string WorkoutsTabProgressions {
+            get { return ResourceManager.GetString("WorkoutsTabProgressions", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionPushUps {
+            get { return ResourceManager.GetString("WorkoutProgressionPushUps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAbs {
+            get { return ResourceManager.GetString("WorkoutProgressionAbs", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSquats {
+            get { return ResourceManager.GetString("WorkoutProgressionSquats", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionPlankHold {
+            get { return ResourceManager.GetString("WorkoutProgressionPlankHold", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutPushUps {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutPushUps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutAbs {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutAbs", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutSquats {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutSquats", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAboutPlankHold {
+            get { return ResourceManager.GetString("WorkoutProgressionAboutPlankHold", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionGoalReps {
+            get { return ResourceManager.GetString("WorkoutProgressionGoalReps", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionGoalHold {
+            get { return ResourceManager.GetString("WorkoutProgressionGoalHold", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionGoalLabel {
+            get { return ResourceManager.GetString("WorkoutProgressionGoalLabel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionLevelNow {
+            get { return ResourceManager.GetString("WorkoutProgressionLevelNow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionStepOf {
+            get { return ResourceManager.GetString("WorkoutProgressionStepOf", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionNotBegun {
+            get { return ResourceManager.GetString("WorkoutProgressionNotBegun", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionNextDay {
+            get { return ResourceManager.GetString("WorkoutProgressionNextDay", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionCompleted {
+            get { return ResourceManager.GetString("WorkoutProgressionCompleted", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionCompletedOn {
+            get { return ResourceManager.GetString("WorkoutProgressionCompletedOn", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionDayToday {
+            get { return ResourceManager.GetString("WorkoutProgressionDayToday", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionDayTomorrow {
+            get { return ResourceManager.GetString("WorkoutProgressionDayTomorrow", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionTestTitle {
+            get { return ResourceManager.GetString("WorkoutProgressionTestTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionTestText {
+            get { return ResourceManager.GetString("WorkoutProgressionTestText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionTestHoldText {
+            get { return ResourceManager.GetString("WorkoutProgressionTestHoldText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionTrainingTitle {
+            get { return ResourceManager.GetString("WorkoutProgressionTrainingTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSetsText {
+            get { return ResourceManager.GetString("WorkoutProgressionSetsText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionRestText {
+            get { return ResourceManager.GetString("WorkoutProgressionRestText", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionRestAdvice {
+            get { return ResourceManager.GetString("WorkoutProgressionRestAdvice", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionStartTest {
+            get { return ResourceManager.GetString("WorkoutProgressionStartTest", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionStartDay {
+            get { return ResourceManager.GetString("WorkoutProgressionStartDay", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionRestart {
+            get { return ResourceManager.GetString("WorkoutProgressionRestart", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionRestartQuestion {
+            get { return ResourceManager.GetString("WorkoutProgressionRestartQuestion", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionLeave {
+            get { return ResourceManager.GetString("WorkoutProgressionLeave", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionLeaveQuestion {
+            get { return ResourceManager.GetString("WorkoutProgressionLeaveQuestion", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionCancel {
+            get { return ResourceManager.GetString("WorkoutProgressionCancel", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionStepsTitle {
+            get { return ResourceManager.GetString("WorkoutProgressionStepsTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionDaysTitle {
+            get { return ResourceManager.GetString("WorkoutProgressionDaysTitle", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionDayTest {
+            get { return ResourceManager.GetString("WorkoutProgressionDayTest", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSetOf {
+            get { return ResourceManager.GetString("WorkoutProgressionSetOf", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionDone {
+            get { return ResourceManager.GetString("WorkoutProgressionDone", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAsManyAsYouCan {
+            get { return ResourceManager.GetString("WorkoutProgressionAsManyAsYouCan", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionAtLeast {
+            get { return ResourceManager.GetString("WorkoutProgressionAtLeast", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionHowMany {
+            get { return ResourceManager.GetString("WorkoutProgressionHowMany", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSave {
+            get { return ResourceManager.GetString("WorkoutProgressionSave", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionRest {
+            get { return ResourceManager.GetString("WorkoutProgressionRest", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSkipRest {
+            get { return ResourceManager.GetString("WorkoutProgressionSkipRest", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionNextSet {
+            get { return ResourceManager.GetString("WorkoutProgressionNextSet", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionHoldStart {
+            get { return ResourceManager.GetString("WorkoutProgressionHoldStart", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionHoldStop {
+            get { return ResourceManager.GetString("WorkoutProgressionHoldStop", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionEndQuestion {
+            get { return ResourceManager.GetString("WorkoutProgressionEndQuestion", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionEndYes {
+            get { return ResourceManager.GetString("WorkoutProgressionEndYes", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionEndNo {
+            get { return ResourceManager.GetString("WorkoutProgressionEndNo", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionStepReached {
+            get { return ResourceManager.GetString("WorkoutProgressionStepReached", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionLevelChange {
+            get { return ResourceManager.GetString("WorkoutProgressionLevelChange", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionSummaryTop {
+            get { return ResourceManager.GetString("WorkoutProgressionSummaryTop", resourceCulture) ?? string.Empty; }
+        }
+
+        public static string WorkoutProgressionEasierForm {
+            get { return ResourceManager.GetString("WorkoutProgressionEasierForm", resourceCulture) ?? string.Empty; }
+        }
     }
 }

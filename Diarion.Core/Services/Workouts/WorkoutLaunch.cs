@@ -32,6 +32,21 @@ public static class WorkoutRoutes
     public const string Builder = "WorkoutBuilder";
     public const string Plan = "WorkoutPlan";
 
+    /// <summary>The screen of one program to a result (R18).</summary>
+    public const string Progression = "WorkoutProgression";
+
+    /// <summary>A day of such a program: its sets one after another.</summary>
+    public const string ProgressionSession = "WorkoutProgressionSession";
+
+    /// <summary>The id of the program (<see cref="ProgressionProgram.Id"/>) those two screens are of.</summary>
+    public const string ProgramParameter = "ProgramId";
+
+    /// <summary>
+    /// The <see cref="ProgressionDayResult"/> of a day just done, for the screen that asks how it
+    /// went: handed over beside <see cref="SessionParameter"/>.
+    /// </summary>
+    public const string ProgressionParameter = "Progression";
+
     /// <summary>
     /// The statistics screen, one of the app's own tabs: its workouts tab is where the history and
     /// the marks are (the owner's word of 2026-12-09).

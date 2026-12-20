@@ -27,7 +27,10 @@ public enum WorkoutsTab
     Programs,
 
     /// <summary>The exercises the figure can show, by difficulty.</summary>
-    Exercises
+    Exercises,
+
+    /// <summary>The programs to a result, a card each (R18).</summary>
+    Progressions
 }
 
 /// <summary>What the first leaf says of the day's workout.</summary>
@@ -272,8 +275,10 @@ public partial class WorkoutsViewModel : BaseViewModel
         IDialogService dialogs,
         IExercisePictureStore pictures,
         TimeProvider time,
-        WatchPoses? watchPoses = null)
+        WatchPoses? watchPoses = null,
+        ProgressionsViewModel? progressions = null)
     {
+        Progressions = progressions;
         _catalog = catalog;
         _builder = builder;
         _workouts = workouts;
@@ -347,8 +352,13 @@ public partial class WorkoutsViewModel : BaseViewModel
     // ---- The leaves ----------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTodayTab), nameof(IsProgramsTab), nameof(IsExercisesTab))]
+    [NotifyPropertyChangedFor(nameof(IsTodayTab), nameof(IsProgramsTab), nameof(IsExercisesTab), nameof(IsProgressionsTab))]
     private WorkoutsTab _tab;
+
+    /// <summary>The fourth leaf: the programs to a result (R18). Null where nobody gave one (older tests).</summary>
+    public ProgressionsViewModel? Progressions { get; }
+
+    public bool IsProgressionsTab => Tab == WorkoutsTab.Progressions;
 
     public bool IsTodayTab => Tab == WorkoutsTab.Today;
 
@@ -722,6 +732,9 @@ public partial class WorkoutsViewModel : BaseViewModel
 
         ShowPrograms(await _workouts.GetCustomWorkoutsAsync());
         ShowChoice(profile);
+
+        // The fourth leaf: where the person stands in the programs to a result (R18).
+        if (Progressions is not null) await Progressions.LoadAsync(today, id => _files.GetValueOrDefault(id));
 
         // Back from a workout that counts: the leaf of the day is where it shows (the tick beside
         // the day's words, the disc of the week, the streak), whichever leaf it was begun from.
@@ -1308,6 +1321,7 @@ public partial class WorkoutsViewModel : BaseViewModel
         }
 
         IsBuilderLocked = _gate.IsPlusNeeded;
+        Progressions?.ShowLocks();
         BeginText = StartWords(OnList);
         TodayStartText = StartWords(_todayProgram);
     }
@@ -1493,6 +1507,8 @@ public partial class WorkoutsViewModel : BaseViewModel
     /// <summary>Puts the kept pictures into every row and card that shows an exercise.</summary>
     private void ShowPictures()
     {
+        Progressions?.ShowPictures(id => _files.GetValueOrDefault(id));
+
         // A row whose picture is of another look loses it: the file is gone with that look.
         foreach (var row in Preview)
         {

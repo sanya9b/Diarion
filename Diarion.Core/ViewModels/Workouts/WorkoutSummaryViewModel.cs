@@ -31,6 +31,7 @@ namespace Diarion.ViewModels.Workouts;
 /// </para>
 /// </summary>
 [QueryProperty(nameof(Session), WorkoutRoutes.SessionParameter)]
+[QueryProperty(nameof(Progression), WorkoutRoutes.ProgressionParameter)]
 public partial class WorkoutSummaryViewModel : BaseViewModel
 {
     private readonly IWorkoutService _workouts;
@@ -76,7 +77,92 @@ public partial class WorkoutSummaryViewModel : BaseViewModel
             ExercisesText = string.Format(
                 CultureInfo.CurrentCulture, AppResources.WorkoutExercisesDoneFormat, value.ExercisesDone, value.ExercisesPlanned);
             Rating = value.Rating;
+            if (_progression is not null) ShowProgression(_progression);
         }
+    }
+
+    private ProgressionDayResult? _progression;
+
+    /// <summary>
+    /// Set when the session was a day of a program to a result (R18): what the day gave is said
+    /// under what was done.
+    /// </summary>
+    public ProgressionDayResult? Progression
+    {
+        get => _progression;
+        set
+        {
+            _progression = value;
+            ShowProgression(value);
+        }
+    }
+
+    /// <summary>What the day of a program gave: "Step reached: 20 in one go", "Test: 12", the sets as done.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgression))]
+    private string _progressionTitle = string.Empty;
+
+    public bool HasProgression => ProgressionTitle.Length > 0;
+
+    /// <summary>"In one go: 10 → 12", or the word about the easier form; empty when there is nothing to add.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgressionDetail))]
+    private string _progressionDetail = string.Empty;
+
+    public bool HasProgressionDetail => ProgressionDetail.Length > 0;
+
+    /// <summary>"Next day: Wednesday"; empty once the program is climbed to the top.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgressionNext))]
+    private string _progressionNext = string.Empty;
+
+    public bool HasProgressionNext => ProgressionNext.Length > 0;
+
+    /// <summary>The day reached a step: the one line of the block that may be festive.</summary>
+    [ObservableProperty]
+    private bool _isProgressionStepReached;
+
+    private void ShowProgression(ProgressionDayResult? result)
+    {
+        if (result?.Day is not { } day)
+        {
+            ProgressionTitle = string.Empty;
+            ProgressionDetail = string.Empty;
+            ProgressionNext = string.Empty;
+            IsProgressionStepReached = false;
+            return;
+        }
+
+        var status = result.Status;
+        var program = status.Program;
+        var done = ProgressionText.Done(program.Unit, day.Sets);
+        var last = day.Sets.Count > 0 ? day.Sets[^1].Done : 0;
+
+        // The second number of the card: what a test gave, or everything done in the day.
+        ExercisesText = ProgressionText.Amount(
+            program.Unit,
+            day.Kind == ProgressionDayKind.Test ? last : day.Sets.Sum(set => set.Done));
+
+        IsProgressionStepReached = day.StepReached;
+        var reached = program.Steps[Math.Clamp(day.StepAfter - 1, 0, program.Steps.Count - 1)];
+        ProgressionTitle = status.IsCompleted ? AppResources.WorkoutProgressionSummaryTop
+            : day.StepReached ? string.Format(AppResources.WorkoutProgressionStepReached, ProgressionText.Goal(program, reached))
+            : day.Kind == ProgressionDayKind.Test ? string.Format(AppResources.WorkoutProgressionDayTest, done)
+            : done;
+
+        ProgressionDetail = day.StepAfter < day.StepIndex && status.Step is { } easier
+            ? string.Format(AppResources.WorkoutProgressionEasierForm, WorkoutText.ExerciseName(easier.ExerciseId))
+            : day.LevelBefore is { } before && day.LevelAfter is { } after && before != after
+                ? string.Format(
+                    AppResources.WorkoutProgressionLevelChange,
+                    ProgressionText.Amount(program.Unit, before),
+                    ProgressionText.Amount(program.Unit, after))
+                : string.Empty;
+
+        var today = _time.GetLocalNow().Date;
+        ProgressionNext = status.IsActive && status.NextDate(today) is { } next
+            ? string.Format(AppResources.WorkoutProgressionNextDay, ProgressionText.Day(next, today))
+            : string.Empty;
     }
 
     /// <summary>The time actually spent, as minutes and seconds.</summary>

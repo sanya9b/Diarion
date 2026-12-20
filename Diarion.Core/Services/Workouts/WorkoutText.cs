@@ -40,7 +40,10 @@ public static class WorkoutText
     public static string ExerciseName(string? exerciseId) => Lookup(ExerciseKeyPrefix, exerciseId);
 
     /// <summary>The name of a workout the app ships with. A built workout carries its own name.</summary>
-    public static string WorkoutName(string? workoutId) => Lookup(WorkoutKeyPrefix, workoutId);
+    public static string WorkoutName(string? workoutId) =>
+        ProgressionSessions.ProgramIdOf(workoutId) is { } program
+            ? ProgressionText.Name(program) // a day of a program to a result goes under the program's name
+            : Lookup(WorkoutKeyPrefix, workoutId);
 
     /// <summary>One line on what a shipped workout is; empty for a workout that has none.</summary>
     public static string WorkoutAbout(string? workoutId)
